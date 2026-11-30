@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.6.1 (2026-11-30)
+
+Sailcast im Auto: Mit Sailplay (kabelloses CarPlay für Sailfish OS) durchsuchst und startest du deine Folgen auf dem Bildschirm des Autos. Danke an Boris Solodki für die Sailplay-Anbindung.
+
+### Neu
+
+- **Autobildschirm (Sailplay):** mit Sailplay (kabelloses CarPlay für Sailfish OS) bietet Sailcast seine Folgen auf dem Bildschirm des Autos an – Weiterhören, Neue Folgen, Playlist, Podcasts und eine Suche; eine Folge antippen und sie spielt. Auch in der Jolla-Store-Version: Sailcast braucht dafür kein zusätzliches Sandbox-Profil
+- **Fortschrittsbalken bei Fernbedienungen:** Länge und Position der Folge gehen an MPRIS, Seek/SetPosition springen in der Folge – der Fortschrittsbalken des Autobildschirms (und anderer Fernbedienungen) funktioniert
+
+### Geändert
+
+- **Im Auto wird auf dem Telefon nichts gefragt:** eine Folge, die du auf dem Autobildschirm wählst, öffnet am Telefon nie eine Frage (Datei von der Speicherkarte über Mobilfunk streamen, Video über Mobilfunk abspielen). Sie spielt, wenn es geht – mit WLAN, bei Videos die Audioversion –, sonst zeigt der Autobildschirm den Grund. Folgen, deren Datei auf einer nicht eingesteckten Speicherkarte liegt, sagen das schon in der Liste. Lange Listen laden seitenweise, und Cover werden nur für die Zeilen geholt, die das Auto zeigt
+
 ## 1.6 (2026-11-29)
 
 Sailcast kann Podcasts jetzt auf der Speicherkarte ablegen – und sagt dir, wo jede Datei liegt. Dazu Dateien für andere Player und Skripte, ein neu gebauter Videoplayer und viele kleinere Fehlerbehebungen. Danke an alle, die im Forum etwas gemeldet haben!

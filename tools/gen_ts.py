@@ -32,9 +32,9 @@ strpat = r'"((?:[^"\\]|\\.)*)"'
 call = re.compile(r'\b(qsTr|tr)\(\s*' + strpat + r'(\s*,\s*' + strpat + r'\s*,)?')
 def unq(s): return s.encode().decode('unicode_escape').encode('latin1').decode('utf-8')
 contexts = {}
-files = sorted(glob.glob(root + '/qml/**/*.qml', recursive=True)) + [root + '/src/appcore.cpp']
+files = sorted(glob.glob(root + '/qml/**/*.qml', recursive=True)) + [root + '/src/appcore.cpp', root + '/src/sailplaybridge.cpp']
 for f in files:
-    ctx = 'AppCore' if f.endswith('.cpp') else os.path.splitext(os.path.basename(f))[0]
+    ctx = ('SailplayBridge' if f.endswith('sailplaybridge.cpp') else 'AppCore') if f.endswith('.cpp') else os.path.splitext(os.path.basename(f))[0]
     text = open(f, encoding='utf-8').read()
     for m in call.finditer(text):
         if f.endswith('.cpp') and m.group(1) != 'tr': continue

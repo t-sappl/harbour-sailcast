@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.1 (2026-11-30)
+
+Sailcast in the car: with Sailplay (wireless CarPlay for Sailfish OS) you can browse and start your episodes on the car screen. Thanks to Boris Solodki for the Sailplay integration.
+
+### New
+
+- **Car screen (Sailplay):** with Sailplay (wireless CarPlay for Sailfish OS), Sailcast offers its episodes on the car screen – Continue listening, New episodes, Playlist, Podcasts and a search; tap an episode to play it. The Jolla Store version has it too: Sailcast needs no extra sandbox profile for it
+- **Progress bar on remote controls:** the episode length and position are given to MPRIS, and Seek/SetPosition move within the episode – the progress bar of the car screen (and other remote controls) works
+
+### Changed
+
+- **Nothing is asked on the phone while you are in the car:** an episode chosen on the car screen never opens a question on the phone (stream a memory-card file over mobile data, play a video over mobile data). It plays when it can – on Wi-Fi, the audio version of a video – otherwise the car screen shows why it cannot. Episodes whose file is on a memory card that is not there say so in the list. Long lists load page by page, and covers are only fetched for the rows the car shows
+
 ## 1.6 (2026-11-29)
 
 Sailcast can now keep your podcasts on the memory card – and tells you where every file is. Files for other players and scripts, a rebuilt video player, and a lot of smaller fixes. Thanks to everyone who reported things in the forum!

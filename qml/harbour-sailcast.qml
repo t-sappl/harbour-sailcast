@@ -422,6 +422,54 @@ ApplicationWindow {
         function openUrl(urls) { appWindow.openPodcastLinks(urls) }
     }
 
+    // Sailplay (car screen, see src/sailplaybridge.h): an episode chosen in
+    // the car plays here; the car's player itself goes through MPRIS
+    Connections {
+        target: sailplay
+        onPlayRequested: {
+            // Choosing the episode that is playing does not pause it
+            if (episodeId === playerController.episodeId && playerController.playing) {
+                return
+            }
+            // (1.6.1) From the car nothing is asked on the phone: a question
+            // (stream a card file over mobile data, play a video over mobile
+            // data) becomes a refusal, and the car is told why (its status
+            // line shows the text)
+            appWindow._sailplayRefusal = ""
+            playerController.remoteRequest = true
+            var started = false
+            try {
+                started = playerController.playOrToggle(episodeId, fromPlaylist) === true
+            } catch (e) {
+                console.warn("Sailplay: play request failed: " + e)
+                started = false
+            } finally {
+                playerController.remoteRequest = false
+            }
+            if (!started) {
+                sailplay.refusePlay(appWindow._sailplayRefusal !== ""
+                                    ? appWindow._sailplayRefusal
+                                    : qsTr("This episode cannot be played right now"))
+            }
+        }
+    }
+    // The reason of a refusal while a car request is handled
+    property string _sailplayRefusal: ""
+    Connections {
+        target: playerController
+        onError: if (playerController.remoteRequest) appWindow._sailplayRefusal = message
+        onCardUnavailable: if (playerController.remoteRequest)
+            appWindow._sailplayRefusal = qsTr("The file is on the memory card, which is not available")
+    }
+    Connections {
+        target: playerController
+        onEpisodeIdChanged: appWindow._sailplayPlayback()
+        onPlayingChanged: appWindow._sailplayPlayback()
+    }
+    function _sailplayPlayback() {
+        sailplay.setPlayback(playerController.episodeId, playerController.playing)
+    }
+
     // podcast://host/feed -> https://host/feed; pcast://https://host/feed
     // and podcast:https://host/feed -> https://host/feed
     function podcastLinkAddress(link) {

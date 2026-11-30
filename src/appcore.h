@@ -661,6 +661,9 @@ public:
     // there (cardMissingFor), or a playback error of it may come from the card
     // (cardTrouble: the same, asked right at a playback error)
     Q_INVOKABLE bool cardMissingFor(int episodeId) const;
+    // (1.6.1) The same judgement as the "cardMissing" of episode() for a row
+    // already read (no database access; the car lists ask it per row)
+    bool cardMissingForRow(const EpisodeRow &e) const;
     Q_INVOKABLE bool cardTrouble(int episodeId) const;
     // (390) "Save in Music" would move the file (else it is only marked)
     Q_INVOKABLE bool keepMovesFile(int episodeId) const;

@@ -1175,7 +1175,7 @@ QString AppCore::archiveRoot() const
 
 QString AppCore::versionText()
 {
-    return QStringLiteral("1.6");
+    return QStringLiteral("1.6.1 (build 402)");
 }
 
 QString AppCore::version() const
@@ -6309,6 +6309,14 @@ bool AppCore::cardTrouble(int episodeId) const
     // after "changed" was wrong - the signal also comes on every return to
     // the app; the player asks again 4 s after an error instead.)
     return m_downloads->storageMissing(e.downloadPath);
+}
+
+bool AppCore::cardMissingForRow(const EpisodeRow &e) const
+{
+    // As in episode(): the card state of the last scan, never a stat; before
+    // the first scan the state is unknown, not "missing"
+    return e.id && e.downloaded && m_downloads->isCardPath(e.downloadPath) && m_cards->firstScanDone()
+            && (m_downloads->storageMissing(e.downloadPath) || m_downloads->cardEntryMissing(e.id));
 }
 
 bool AppCore::cardMissingFor(int episodeId) const

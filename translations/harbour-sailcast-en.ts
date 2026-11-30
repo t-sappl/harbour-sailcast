@@ -6505,6 +6505,88 @@ New folder: pull down</source>
     </message>
 </context>
 <context>
+    <name>SailplayBridge</name>
+    <message numerus="yes">
+        <source>%n unplayed</source>
+        <translation>
+            <numerusform>%n unplayed</numerusform>
+            <numerusform>%n unplayed</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Continue listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast is starting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No episode started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The playlist is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No podcasts subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SearchPage</name>
     <message numerus="yes">
         <source>%n episodes</source>
@@ -8689,6 +8771,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Share log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This episode cannot be played right now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

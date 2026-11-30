@@ -523,6 +523,10 @@ Item {
     // does nothing when another episode was loaded since it was offered
     property int _loadCount: 0
     property bool _cardRefused: false
+    // (1.6.1, Sailplay) The play request comes from the car screen: nothing
+    // is asked on the phone (no stream question, no mobile-data video
+    // dialog) - the load is refused with a message, as in the background
+    property bool remoteRequest: false
 
     // For the sleep timer (fades the volume out); (241) the VideoView
     // attaches its output to it
@@ -1268,8 +1272,8 @@ Item {
                 console.warn("Player: episode " + id + " is on the missing memory card - not streamed on mobile data in the playlist")
                 return false
             } else if (_cardStreamOk !== id) {
-                if (Qt.application.state !== Qt.ApplicationActive) {
-                    // No question in the background (headset, lock screen)
+                if (remoteRequest || Qt.application.state !== Qt.ApplicationActive) {
+                    // No question in the background (headset, lock screen, car)
                     _cardRefused = true
                     console.warn("Player: episode " + id + " is on the missing memory card - no question in the background")
                     error(qsTr("The file is on the memory card, which is not available"))
@@ -1319,9 +1323,13 @@ Item {
                                             || ("" + (data.mimeType || "")).indexOf("video/") === 0)
         if (autoPlay && videoStream && _mobileVideoOk !== id && !core.onWifi()) {
             var mode = core.setting("video.mobile", "ask")
-            if (mode === "never" || (mode === "ask" && Qt.application.state !== Qt.ApplicationActive)) {
+            if (mode === "never" || (mode === "ask" && (remoteRequest || Qt.application.state !== Qt.ApplicationActive))) {
                 if (data.videoVersion === true && data.sources.length > 1) {
                     // The audio version instead (no question in the background)
+                    // (1.6.1) kept for a later retry of this episode, which must not ask either
+                    if (remoteRequest) {
+                        _audioOnly = id
+                    }
                     data.sources = data.sources.slice(1)
                     data.videoVersion = false
                     appWindow.showMessage(qsTr("No Wi-Fi: playing the audio version"))
@@ -1453,7 +1461,7 @@ Item {
                     seek(0)
                 }
                 toggle()
-                return
+                return true
             }
         } else {
             _setQueueMode(fromPlaylist === true)
@@ -1463,7 +1471,8 @@ Item {
         _nextFinish = null
         _nextFinishId = -1
         var data = core.episode(id)
-        _load(id, _startFor(data), true)
+        // (1.6.1) true when the episode was loaded (the car screen asks)
+        return _load(id, _startFor(data), true) === true
     }
 
     // Plays an episode from a given second (chapters)
