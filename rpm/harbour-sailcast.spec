@@ -40,25 +40,27 @@ BuildRequires:  qt5-qttools-linguist
 %description
 Sailcast is a podcast player for Sailfish OS with a native C++ core and
 gpodder.net-compatible synchronization of subscriptions and playback state.
-%if "%{?vendor}" == "chum"
-PackageName: Sailcast
-PackagerName: Thomas Sappl
+
+%if 0%{?_chum}
+Title: Sailcast
 DeveloperName: Thomas Sappl
 Type: desktop-application
 Categories:
  - Audio
  - Music
-Icon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
+PackageIcon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
 Screenshots:
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/new-episodes.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/episode-page.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/player-bar.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/discover.png
-Url:
+Links:
  Homepage: https://github.com/t-sappl/harbour-sailcast
  Bugtracker: https://github.com/t-sappl/harbour-sailcast/issues
 Custom:
  Repo: https://github.com/t-sappl/harbour-sailcast
+AIRating: V
+AINote: Developed by Thomas Sappl together with Claude (Anthropic) - analysis, design, code, reviews and tests.
 %endif
 
 %prep
