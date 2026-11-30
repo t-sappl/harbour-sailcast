@@ -4,7 +4,8 @@ Name:       harbour-sailcast
 Summary:    Podcast player for Sailfish OS
 Version:    1.6
 Release:    1
-License:    GPL-3.0-or-later
+License:    GPLv3+
+URL:        https://github.com/t-sappl/harbour-sailcast
 Source0:    %{name}-%{version}.tar.bz2
 
 # Unversioned on purpose: Harbour only allows unversioned Requires
