@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.6 (2026-11-29)
+
+Sailcast can now keep your podcasts on the memory card – and tells you where every file is. Files for other players and scripts, a rebuilt video player, and a lot of smaller fixes. Thanks to everyone who reported things in the forum!
+
+### New
+
+- **Memory card as a download location:** choose per podcast (or for all) whether downloads go to the phone, the Music folder or the memory card (`<card>/Podcasts/<podcast>` or a folder of your choice, visible to other players). Sailcast knows which card it is: a different card is never used without asking, and nothing on the card is ever deleted automatically when the card is missing or Sailcast is not sure
+- **"Where are my podcasts?":** a page that shows how many downloads are on the phone, in the Music folder and on the memory card, the free space, and per podcast where its files are; tap a podcast to open it, hold it for its location settings or to move its downloads; reachable from the download settings and the free-space tile
+- **A different memory card:** inserting another card asks what to do with the old entries; downloads to the card wait until you decide
+- **Entries of a card that is gone:** downloads on a memory card that is no longer inserted or used (broken, formatted) can be removed in Settings → Downloads; files are never touched
+- **Playing without the card:** with the card out, an episode streams (on mobile data it asks first); the playlist skips what cannot be played and the player says why
+- **Move downloads:** moves downloads between the phone, the Music folder and the memory card – for one podcast or several – with progress, stop and a summary. Files are copied and checked before the old ones are removed; the episode playing and running downloads are skipped; videos are not moved to or from the card yet. Afterwards the playlists and covers of the moved podcasts are written in small steps, so the screen stays usable; if an episode stays because it is in the player, the dialog and the banner name it
+- **Your own folder on the memory card:** choose the folder for downloads on the card (for example `Audio/Podcasts`, up to four levels) by typing it or with the folder picker; downloads already on the card can be moved into it – within the card they are only renamed, so it takes seconds, not minutes; the row is also in each card podcast's settings (it says there that a change applies to all podcasts), "Where are my podcasts?" shows the folder and what is left in earlier folders, "Rescan folder" looks there too
+- **French:** Sailcast speaks French – thanks to Gwilherm Baudic (gbaudic) for the translation
+- **Download location when subscribing:** the subscribe dialog asks where the downloads of the new podcast go (as set globally, phone, Music folder or memory card)
+- **Stop keeping:** any kept download can become a normal download again (episode menu, or all of a podcast in its settings). For a file that comes from a podcast archive the dialog warns that the clean-up can then delete it – and that a backup mirroring the folder (such as rclone sync) loses it too. Sailcast tells archive copies from files you kept yourself once, in the background, when you update from an older version. "Keep" asks only when the file is moved into the Music or Videos folder (or for a whole podcast); otherwise a short note says it is kept. "Never delete for" is now "Never delete played episodes"
+- **Files for other players and scripts:** every podcast folder in Music (and on the card) gets a playlist (`<podcast>.m3u8`) and a cover (`folder.jpg`); a file of your own is never changed
+- **Rescan folder:** after you added or removed files with a file manager, a script or another player, one tap brings the list in line with the folder (phone, Music folder and card). It also finds files you copied in by hand, named like Sailcast names them (`<date> <title>.mp3`), even before the first download
+- **Podcast settings in three sections:** Downloads, Files and Clean up. "Files" shows where the podcast lives and its folders (a tap copies the path); the podcast page shows the download location under "About this podcast"
+- **Automatic clean-up:** a page that shows what is happening with your downloads right now (kept, protected, not played yet, played and when clean-up deletes them) and lists exactly what is deleted automatically – and what never is. The episode page says when that episode will be deleted, or why it will not be
+- **Show hidden episodes:** a pulley entry on New episodes shows the episodes of the hidden podcasts for now ("shown below" in the line, a quiet "hidden" at the episodes; off again at the next start)
+- **Playlist names:** the playlist of a podcast folder no longer has `#`, `'`, `%` or `&` in its name (the indexer missed some lists); an old list of Sailcast is replaced
+- **Show notes with doubled HTML:** some feeds encode their show notes twice, so `<p>` or `<strong>` appeared as visible text. Those tags (known names only) are turned back into formatting; a "<" in running text stays as it is. Also: the Downloads filter hides the player bar while the keyboard is open, and long podcast titles on the storage page take two lines.
+- **Sort on "Where are my podcasts?":** the order (by size, A–Z, by location) is a line in the list header like on the Downloads page; "By location" groups the podcasts under Phone, Music folder, memory card and several places. Searching downloads is called "Search" everywhere; the episode count comes first in the statistics line of a podcast
+- **Where each download is:** the episode page, the Downloads page and the lists show where a file is (phone, Music folder, card)
+- **Subscribing:** choose how many older episodes to keep as unplayed (all, or only the newest 1, 3 or 5); the rest count as played on this phone only. After subscribing a banner says so, with "Open"
+- **Cancel a download with one tap:** the download shows in its own blue line with a ✕; "Cancel download" is at the top of the episode menu
+- **The player closes itself:** when the last episode ends and nothing follows, the player bar goes away (switch in the settings; "end of episode" of the sleep timer closes it too)
+- **Video player rebuilt:** one picture that follows you between the episode page and the player bar
+
+### Changed
+
+- **Unsubscribing:** a podcast with many downloads is removed in steps with a short "Removing …" page instead of freezing the app; the dialog says where the files are (phone, Music folder, card) and what stays on the card
+- **Names:** "Save in Music" is now **"Keep in Music folder"** – kept episodes are never deleted by Sailcast
+- "Replace names" (log and sharing) also matches host names in capitals and texts with `&amp;`
+- **The memory card in the lists** shows as "SD · 65 MB" before the size ("SD ✕" when the card is out) instead of a symbol; the Music folder has no mark
+- The podcast settings say why nothing can be moved (kept downloads, the episode playing)
+- A download shows as text in its own line instead of a second ring; the "·" at the end of a line in the podcast list is gone
+
+### Fixed
+
+- **Downloads that were moved or deleted outside the app** (a folder renamed, files removed with a file manager) no longer count as downloaded, stream instead, or show "0 MB"; playlist episodes are not skipped, and the app notices at once when you play or tap ➕
+- **Every automatic deletion is visible:** in the log with podcast and title, and after "Delete played" with a short message (number and size)
+- The podcast settings show the real folder (and a tap copies the path)
+- **Downloads page:** the kept and archived episodes at the end of the list are reachable again – "Kept and archived ›" jumps to them and scrolling gets there; they have the normal episode menu
+- **"Download all" on a long podcast froze the phone** ("not responding") – the work is done in small steps, and "Cancel all downloads" is fast
+- **The Podcasts page stuttered after subscribing** (eight lists reloaded the same data every time)
+- Finishing a download on the memory card no longer freezes the whole screen (it waited for the card; now a worker does)
+- The app icon's corner
+- **Unsubscribing a very large podcast froze the screen for almost a second** – it now works in small steps with a short "Removing …" screen
+- **"Delete played" says why something stayed** (memory card not available, in the playlist, playing now); episodes on a memory card that is not there say so in their row and on the Downloads page
+- **Without a network the player says "No network connection"** instead of a technical error, and does not retry in vain
+- Changing to the next episode and finishing a download no longer stall the screen
+
+### Known issues
+
+- Changing the playback speed while a video plays makes the picture jump briefly forward and back
+
 ## 1.5 (2026-11-20)
 
 From now on Sailcast tells you about new versions itself – so fixes reach you quickly, even while OpenRepos is down. Plus a number of wishes from the forum, and fixes for the player. Thanks for all the feedback!

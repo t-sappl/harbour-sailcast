@@ -9,6 +9,19 @@ import "../"
 // description at the top. "Only unplayed" is remembered.
 Page {
     id: page
+    // (390b) A data change while the page was not shown: refreshed when it
+    // becomes active again
+    property bool _dataStale: false
+    Connections {
+        target: page
+        onStatusChanged: {
+            if (page.status === PageStatus.Active && page._dataStale) {
+                page._dataStale = false
+                page.unavailableCount = core.missingCardEpisodes(page.podcastId)
+                appWindow.timed("EpisodesPage (back)", function() { page.podcast = core.podcast(page.podcastId) })
+            }
+        }
+    }
     objectName: "episodesPage"
     property int podcastId: -1
     property var podcast: core.podcast(podcastId)
@@ -46,9 +59,20 @@ Page {
 
     readonly property bool archiving: core.archivingPodcastId === podcastId
 
+    // (393) Downloads of this podcast on a memory card that is not there
+    property int unavailableCount: core.missingCardEpisodes(podcastId)
     Connections {
         target: core
-        onDataChanged: page.podcast = core.podcast(page.podcastId)
+        onRemovableCardsChanged: page.unavailableCount = core.missingCardEpisodes(page.podcastId)
+        onDataSettled: {
+            // (390b) Only while the page is shown; else once when it comes back
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            page.unavailableCount = core.missingCardEpisodes(page.podcastId)
+            appWindow.timed("EpisodesPage podcast", function() { page.podcast = core.podcast(page.podcastId) })
+        }
     }
     // (262) Starting an episode of this podcast = "Keep all unplayed"
     Connections {
@@ -165,7 +189,7 @@ Page {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.secondaryHighlightColor
-                text: page.unplayedOnly ? qsTr("No unplayed episodes – pull down to show all episodes")
+                text: page.unplayedOnly ? qsTr("No unplayed episodes – tap “Showing: only unplayed” above to show all episodes")
                     : ((page.podcast.lastError || "").length > 0
                        ? qsTr("The feed could not be loaded (see above) – pull down → Update to try again")
                        : (core.updating ? qsTr("Loading the episodes …")
@@ -299,10 +323,11 @@ Page {
                     Label {
                         width: parent.width
                         // (362) Started ones named as in the podcast list
-                        text: qsTr("%n unplayed", "", page.podcast.unplayed || 0)
-                              + ((page.podcast.started || 0) > 0 ? " " + qsTr("(%n started)", "", page.podcast.started) : "")
+                        // (398d, Thomas 26 Nov) The whole first, then the part
+                        text: qsTr("%n episodes", "", page.podcast.episodeCount || 0)
                               + " · "
-                              + qsTr("%n episodes", "", page.podcast.episodeCount || 0)
+                              + qsTr("%n unplayed", "", page.podcast.unplayed || 0)
+                              + ((page.podcast.started || 0) > 0 ? " " + qsTr("(%n started)", "", page.podcast.started) : "")
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.highlightColor
@@ -579,6 +604,30 @@ Page {
                     label: qsTr("Newest episode")
                     value: visible ? Qt.formatDate(new Date(page.podcast.newest), Qt.DefaultLocaleShortDate) : ""
                 }
+                // (401e, Thomas 27 Nov) Where the files lie (the real places, all
+                // of them); without downloads where new ones go - nothing for the
+                // phone then (the app's own folder, nothing to look for)
+                DetailItem {
+                    // (review) page.podcast: it is set again when the page is shown again
+                    // and after data changes - the row follows
+                    readonly property var storage: (aboutColumn.visible && page.podcast) ? core.podcastStorage(page.podcastId) : ({})
+                    readonly property string where: {
+                        var parts = []
+                        if ((storage.cardCount || 0) > 0) parts.push(qsTr("Memory card"))
+                        if ((storage.musicCount || 0) > 0) parts.push(qsTr("Music folder"))
+                        if ((storage.phoneCount || 0) > 0) parts.push(qsTr("Phone"))
+                        if (parts.length > 0) {
+                            return parts.join(", ")
+                        }
+                        var place = (aboutColumn.visible && page.podcast) ? core.locationOf(page.podcastId) : "phone"
+                        if (place === "card") return qsTr("Memory card (for new downloads)")
+                        if (place === "music") return qsTr("Music folder (for new downloads)")
+                        return ""
+                    }
+                    visible: where.length > 0
+                    label: qsTr("Download location")
+                    value: where
+                }
 
                 // The feed address on its own lines (162: in a DetailItem it
                 // was squeezed into the right half)
@@ -643,6 +692,40 @@ Page {
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: unplayedSwitch.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                     text: page.showingText
+                }
+            }
+
+            // (393) Downloads on a memory card that is not there: a line of its
+            // own (words and symbol, not only a colour); the rows say it again
+            Row {
+                visible: page.unavailableCount > 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: visible ? implicitHeight + Theme.paddingSmall : 0
+                spacing: Theme.paddingSmall
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "image://theme/icon-s-sd-card?" + Theme.errorColor
+                    width: Theme.iconSizeExtraSmall
+                    height: width
+                    sourceSize.width: width
+                    sourceSize.height: height
+                }
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "image://theme/icon-s-blocked?" + Theme.errorColor
+                    width: Theme.iconSizeExtraSmall
+                    height: width
+                    sourceSize.width: width
+                    sourceSize.height: height
+                }
+                Label {
+                    width: parent.width - 2 * (Theme.iconSizeExtraSmall + Theme.paddingSmall)
+                    anchors.verticalCenter: parent.verticalCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.errorColor
+                    text: qsTr("%n episodes unavailable", "", page.unavailableCount)
                 }
             }
 

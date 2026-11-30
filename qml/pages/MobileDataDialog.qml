@@ -12,6 +12,9 @@ Dialog {
     id: dialog
     objectName: "mobileDataDialog"
     property string acceptLabel: qsTr("Download")
+    // (390) Also the question before streaming an episode whose file is on a
+    // missing memory card, and before closing the episode in the player
+    property string heading: qsTr("No Wi-Fi connection")
     property string message: qsTr("Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?")
     // (274) A second choice besides accepting, e.g. "Sound only (about 40 MB)"
     // for a video with an audio version; empty = no such button. It closes
@@ -39,7 +42,7 @@ Dialog {
             wrapMode: Text.Wrap
             color: Theme.highlightColor
             font.pixelSize: Theme.fontSizeLarge
-            text: qsTr("No Wi-Fi connection")
+            text: dialog.heading
         }
 
         Label {

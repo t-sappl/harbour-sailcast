@@ -28,5 +28,19 @@ for v, e in en.items():
 for v in de:
     if v not in en:
         print('only in German: %s' % v); problems += 1
+# (Thomas 29 Nov) CHANGELOG.fr.md from 1.6 on: older versions may be missing
+# (shown in English); every version in it must match the English one
+if os.path.exists(os.path.join(root, 'CHANGELOG.fr.md')):
+    fr = parse('CHANGELOG.fr.md')
+    for v, f in fr.items():
+        e = en.get(v)
+        if not e:
+            print('only in French: %s' % v); problems += 1; continue
+        for k in ('date', 'h', 'item', 'sub'):
+            if e[k] != f[k]:
+                print('%s: %s differs (en %s, fr %s)' % (v, k, e[k], f[k])); problems += 1
+    newest = min(en, key=lambda v: en[v]['order']) if en else None
+    if newest and newest not in fr and not newest.startswith('1.5') and not newest.startswith('1.4'):
+        print('missing in French: %s (newest version)' % newest); problems += 1
 print('%d problems' % problems)
 sys.exit(1 if problems else 0)

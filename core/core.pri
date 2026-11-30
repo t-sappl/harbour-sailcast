@@ -25,12 +25,15 @@ HEADERS += \
     $$PWD/urlmask.h \
     $$PWD/logscrub.h \
     $$PWD/downloadmanager.h \
+    $$PWD/downloadmover.h \
     $$PWD/episodeaction.h \
     $$PWD/feedparser.h \
     $$PWD/feedprobe.h \
     $$PWD/feedtypes.h \
     $$PWD/feedupdater.h \
+    $$PWD/cardfolder.h \
     $$PWD/filenames.h \
+    $$PWD/folderextras.h \
     $$PWD/foryou.h \
     $$PWD/fyyd.h \
     $$PWD/gpodderimport.h \
@@ -39,6 +42,7 @@ HEADERS += \
     $$PWD/podcastindex.h \
     $$PWD/podnews.h \
     $$PWD/releasenotes.h \
+    $$PWD/removablemedia.h \
     $$PWD/shownoteschapters.h \
     $$PWD/sqltext.h \
     $$PWD/syncengine.h \
@@ -57,10 +61,13 @@ SOURCES += \
     $$PWD/nextcloudlogin.cpp \
     $$PWD/logscrub.cpp \
     $$PWD/downloadmanager.cpp \
+    $$PWD/downloadmover.cpp \
     $$PWD/feedparser.cpp \
     $$PWD/feedprobe.cpp \
     $$PWD/feedupdater.cpp \
+    $$PWD/cardfolder.cpp \
     $$PWD/filenames.cpp \
+    $$PWD/folderextras.cpp \
     $$PWD/foryou.cpp \
     $$PWD/fyyd.cpp \
     $$PWD/gpodderimport.cpp \
@@ -68,6 +75,7 @@ SOURCES += \
     $$PWD/podcastindex.cpp \
     $$PWD/podnews.cpp \
     $$PWD/releasenotes.cpp \
+    $$PWD/removablemedia.cpp \
     $$PWD/shownoteschapters.cpp \
     $$PWD/syncengine.cpp \
     $$PWD/timeparse.cpp \

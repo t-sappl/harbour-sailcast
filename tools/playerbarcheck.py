@@ -28,7 +28,7 @@ for name in sorted(os.listdir(pdir)):
     pages.append({"file": name[:-4], "objectName": m.group(1) if m else "",
                   "hidesPlayerBar": "readonly property bool hidesPlayerBar: true" in text})
 
-js = "function hidden(page){ return %s }\nvar pages=%s;\nconsole.log(JSON.stringify(pages.map(function(p){return hidden(p)})))" % (expr, json.dumps(pages))
+js = "var Qt={inputMethod:{visible:false}}; var appWindow={landscapeLayout:false};\nfunction hidden(page){ return %s }\nvar pages=%s;\nconsole.log(JSON.stringify(pages.map(function(p){return hidden(p)})))" % (expr, json.dumps(pages))
 out = subprocess.run(["node", "-e", js], capture_output=True, text=True)
 if out.returncode != 0:
     print(out.stderr); sys.exit(2)

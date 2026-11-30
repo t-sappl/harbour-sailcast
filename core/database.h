@@ -243,6 +243,17 @@ public:
     // the given one (the player's)
     QList<qint64> staleProvisional(int days, qint64 keepEpisodeId) const;
     bool removePodcast(qint64 id, bool queueForSync = true);
+    // (391) Unsubscribe in slices: delete up to `limit` episodes of the podcast
+    // (bookmarks, chapters, queue entries go with each episode); returns the
+    // number deleted, -1 on error. The podcast row goes last (removePodcast).
+    int removeEpisodeSlice(qint64 podcastId, int limit);
+    // (391) The sync removal first (an outbox entry only), before any slice;
+    // nothing for a podcast that was never subscribed
+    void queuePodcastRemoval(qint64 podcastId);
+    // (391, review) A removal that failed: the queued "remove" is replaced by "add" (latest change wins)
+    void queuePodcastRemovalUndo(qint64 podcastId);
+    // (391, review) The playlist entries of a podcast (before its episodes go in slices)
+    void queueRemovePodcast(qint64 podcastId);
     QStringList podcastUrls() const;
     QList<PodcastRow> podcasts() const;
     PodcastRow podcast(qint64 id) const;    // id 0 if not found
@@ -370,6 +381,13 @@ public:
     bool clearNewOfPodcast(qint64 podcastId);
     // (302) Podcast ids hidden on the page "New episodes"
     QList<qint64> hiddenFromNew() const;
+    // (398e) "Show hidden episodes" on New episodes: kept in memory only (off
+    // at every start). The pages of New episodes (list, counts, "Clear New")
+    // read homeHiddenIds() - empty while it is on; the line "n podcasts
+    // hidden" and the choice page keep reading hiddenFromNew().
+    bool showHiddenOnHome() const { return m_showHiddenOnHome; }
+    void setShowHiddenOnHome(bool on) { m_showHiddenOnHome = on; }
+    QList<qint64> homeHiddenIds() const { return m_showHiddenOnHome ? QList<qint64>() : hiddenFromNew(); }
     // (334) Podcasts hidden from the statistics (setting stats.hiddenPodcasts)
     QList<qint64> statsHidden() const;
     bool setStatsHidden(const QList<qint64> &ids);
@@ -417,6 +435,10 @@ public:
     bool setArchiveFolder(qint64 podcastId, const QString &folder);
     bool isArchiveFolderUsed(const QString &folder, qint64 exceptPodcastId) const;
     bool setDownloaded(qint64 episodeId, const QString &path);
+    // (390) Path -> episode id of every finished download (two columns only)
+    QHash<QString, qint64> downloadPathOwners() const;
+    // (390b) Subscribed podcasts (as stats().podcasts, without the episode scan)
+    int subscribedPodcastCount() const;
     bool clearDownload(qint64 episodeId);
     bool setArchiveFile(qint64 episodeId, const QString &fileName);
     QString episodeDescription(qint64 episodeId, bool html) const;
@@ -453,6 +475,11 @@ public:
     void queueClearPins();
     // Marks all unplayed episodes of a podcast as played; returns the number
     int markAllPlayed(qint64 podcastId, bool keepNewest = false);
+    // (385, Abo-Umbau) At subscribing: all but the newest `keepNewest` episodes
+    // count as listened - on this phone only: no sync action, no listening
+    // log, not in "Recently finished" (position_updated stays 0, last_played
+    // too); only episodes not played and not started. Returns how many.
+    int markOlderPlayedLocal(qint64 podcastId, int keepNewest);
     // (248) How many markAllPlayed would mark
     int markAllPlayedCount(qint64 podcastId, bool keepNewest) const;
     // (168) After an import: all but the newest episode as played; episodes
@@ -532,6 +559,7 @@ private:
     bool fail(const QString &context, const QString &error) const;
 
     QString m_connection;
+    bool m_showHiddenOnHome = false;    // (398e) not stored
     mutable QString m_lastError;
 };
 

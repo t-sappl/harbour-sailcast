@@ -1,29 +1,715 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "downloadmanager.h"
+#include "cardfolder.h"
 
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRunnable>
 #include <QSet>
 #include <QStorageInfo>
+#include <QThread>
+#include <QThreadPool>
 #include <QTimer>
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "database.h"
 #include "feedupdater.h"
 #include "filenames.h"
 #include "netutil.h"
+#include "removablemedia.h"
 
 namespace {
 const int MaxRedirects = 10;
 const int StallTimeoutMs = 60000;
 const char PartSuffix[] = ".part";
 }
+
+// (377) Lets the worker reach the manager as long as it lives (same pattern
+// as RemovableMedia): the destructor clears target under the mutex
+struct DownloadManager::VerifyShared
+{
+    QMutex mutex;
+    DownloadManager *target = nullptr;
+};
+
+namespace {
+// (388) File names of vfat are not compared by their bytes: a PC can change
+// case or the Unicode form (Mac: decomposed umlauts)
+QString nameKey(const QString &name)
+{
+    return name.normalized(QString::NormalizationForm_C).toLower();
+}
+
+// (388) The names in a folder: key (nameKey) -> real name. Returns 0 or the
+// errno of the failing call. ENOENT/ENOTDIR = the folder is not there; every
+// other error (EIO, EACCES, ...) means "the card does not tell", never
+// "missing".
+int listFolder(const QString &folder, QHash<QString, QString> *names, QSet<QString> *doubles = nullptr)
+{
+    DIR *dir = opendir(QFile::encodeName(folder).constData());
+    if (!dir) {
+        return errno;
+    }
+    errno = 0;
+    while (struct dirent *entry = readdir(dir)) {
+        const QString name = QFile::decodeName(entry->d_name);
+        if (name != QLatin1String(".") && name != QLatin1String("..")) {
+            const QString key = nameKey(name);
+            if (doubles && names->contains(key)) {
+                doubles->insert(key);       // (401e) two names that count as one (vfat: NFC and NFD side by side)
+            }
+            names->insert(key, name);
+        }
+        errno = 0;
+    }
+    const int error = errno;
+    closedir(dir);
+    return error;
+}
+
+bool folderGone(int error)
+{
+    return error == ENOENT || error == ENOTDIR;
+}
+
+// <mount>/<card folder>/<podcast folder> - the only folders Sailcast removes
+// (400: the card folder is the user's, default "Podcasts")
+bool isPodcastFolder(const QString &folder, const QString &mountPoint)
+{
+    const QString root = CardFolder::root(mountPoint) + QLatin1Char('/');
+    const QString clean = QDir::cleanPath(folder);
+    return clean.startsWith(root, Qt::CaseInsensitive) && clean.mid(root.size()).indexOf(QLatin1Char('/')) < 0
+            && clean.size() > root.size();
+}
+} // namespace
+
+// (377) Which downloads on a card that is there have lost their file. All file
+// access happens here, never in the GUI thread. A file counts as gone only
+// when the card answers as the expected one (mounted, not read-only, same
+// UUID) before the look and after it.
+// (388) One directory listing per podcast folder instead of a stat per file
+// (thousands of files on vfat); only ENOENT means missing, any other error
+// ends the look at this card without a result; a listing that misses more
+// than half of the entries is made once more after a second (slow card, file
+// system not ready); names are compared without case and in NFC.
+class CardVerifyJob : public QRunnable
+{
+public:
+    CardVerifyJob(const QSharedPointer<DownloadManager::VerifyShared> &shared, const QList<CardEntry> &entries,
+                  int generation, bool cleanParts, const QSet<QString> &activeParts)
+        : m_shared(shared), m_entries(entries), m_generation(generation), m_cleanParts(cleanParts)
+        , m_activeParts(activeParts) {}
+    void run() override
+    {
+        QElapsedTimer clock;
+        clock.start();
+        QHash<QString, QList<CardEntry> > byCard;
+        for (int i = 0; i < m_entries.size(); ++i) {
+            byCard[m_entries.at(i).cardId].append(m_entries.at(i));
+        }
+        QList<qint64> missingIds;
+        QStringList missingPaths;
+        QList<qint64> foundIds;
+        QList<qint64> foundSizes;
+        QList<qint64> gonePodcasts;
+        QList<qint64> scannedPodcasts;
+        for (QHash<QString, QList<CardEntry> >::const_iterator it = byCard.constBegin(); it != byCard.constEnd(); ++it) {
+            const QString uuid = it.value().first().uuid;
+            // (review) Without a remembered UUID the card cannot be told from
+            // another one with the same folder name: nothing is removed
+            if (uuid.isEmpty() || !RemovableMedia::usableNow(it.key(), uuid)) {
+                continue;
+            }
+            QHash<QString, QList<CardEntry> > byFolder;
+            for (int i = 0; i < it.value().size(); ++i) {
+                byFolder[QFileInfo(it.value().at(i).path).absolutePath()].append(it.value().at(i));
+            }
+            QList<qint64> cMissingIds;
+            QStringList cMissingPaths;
+            QList<qint64> cFoundIds;
+            QList<qint64> cFoundSizes;
+            QList<qint64> cGone;
+            QList<qint64> cScanned;
+            QStringList partFolders;
+            bool aborted = false;
+            for (QHash<QString, QList<CardEntry> >::const_iterator f = byFolder.constBegin();
+                 f != byFolder.constEnd() && !aborted; ++f) {
+                QHash<QString, QString> names;
+                int error = listFolder(f.key(), &names);
+                if (error != 0 && !folderGone(error)) {
+                    qWarning("Downloads: card %s - listing a podcast folder failed (error %d), nothing is judged",
+                             qPrintable(it.key()), error);
+                    aborted = true;
+                    break;
+                }
+                if (error == 0) {
+                    int absent = 0;
+                    for (int i = 0; i < f.value().size(); ++i) {
+                        if (!names.contains(nameKey(QFileInfo(f.value().at(i).path).fileName()))) {
+                            ++absent;
+                        }
+                    }
+                    if (absent * 2 > f.value().size()) {
+                        // (388) Looks like a lot: a second look after a pause
+                        QThread::msleep(1000);
+                        names.clear();
+                        error = listFolder(f.key(), &names);
+                        if (error != 0 && !folderGone(error)) {
+                            qWarning("Downloads: card %s - listing a podcast folder failed (error %d), nothing is judged",
+                                     qPrintable(it.key()), error);
+                            aborted = true;
+                            break;
+                        }
+                    }
+                }
+                const bool gone = error != 0;
+                if (!gone) {
+                    partFolders.append(f.key());
+                }
+                for (int i = 0; i < f.value().size(); ++i) {
+                    const CardEntry &e = f.value().at(i);
+                    if (!cScanned.contains(e.podcastId)) {
+                        cScanned.append(e.podcastId);
+                    }
+                    const QString real = gone ? QString() : names.value(nameKey(QFileInfo(e.path).fileName()));
+                    if (real.isEmpty()) {
+                        cMissingIds.append(e.id);
+                        cMissingPaths.append(e.path);
+                        if (gone && !cGone.contains(e.podcastId)) {
+                            cGone.append(e.podcastId);
+                        }
+                    } else {
+                        cFoundIds.append(e.id);
+                        cFoundSizes.append(QFileInfo(f.key() + QLatin1Char('/') + real).size());
+                    }
+                }
+            }
+            // (review) The card must still be the one after the last look: a
+            // card pulled meanwhile makes every file "not there"
+            if (aborted || !RemovableMedia::usableNow(it.key(), uuid)) {
+                continue;
+            }
+            missingIds += cMissingIds;
+            missingPaths += cMissingPaths;
+            foundIds += cFoundIds;
+            foundSizes += cFoundSizes;
+            gonePodcasts += cGone;
+            scannedPodcasts += cScanned;
+            if (m_cleanParts) {
+                QString mount;
+                if (RemovableMedia::state(it.key(), uuid, &mount) == RemovableMedia::Mounted && !mount.isEmpty()) {
+                    // (388, review) Only <card>/Podcasts/<folder>: other folders
+                    // (archive, Music, other apps) are not ours
+                    QStringList own;
+                    for (int i = 0; i < partFolders.size(); ++i) {
+                        if (isPodcastFolder(partFolders.at(i), mount)) {
+                            own.append(partFolders.at(i));
+                        }
+                    }
+                    removeOldParts(it.key(), uuid, own);
+                }
+            }
+        }
+        qInfo("Downloads: card scan of %d entries took %lld ms, %d not there", int(m_entries.size()),
+              (long long)clock.elapsed(), int(missingIds.size()));
+        QMutexLocker lock(&m_shared->mutex);
+        if (m_shared->target) {
+            QMetaObject::invokeMethod(m_shared->target, "onCardsVerified", Qt::QueuedConnection,
+                                      Q_ARG(int, m_generation),
+                                      Q_ARG(QList<qint64>, missingIds), Q_ARG(QStringList, missingPaths),
+                                      Q_ARG(QList<qint64>, foundIds), Q_ARG(QList<qint64>, foundSizes),
+                                      Q_ARG(QList<qint64>, gonePodcasts), Q_ARG(QList<qint64>, scannedPodcasts));
+        }
+    }
+private:
+    // (388) ".part" files of failed downloads in the folders of our podcasts:
+    // at least 24 h old (vfat keeps local time with 2 s resolution; a changed
+    // clock must not make a fresh file old), not of a running or waiting job
+    void removeOldParts(const QString &cardId, const QString &uuid, const QStringList &folders)
+    {
+        const QDateTime limit = QDateTime::currentDateTime().addDays(-1);
+        int removed = 0;
+        for (int i = 0; i < folders.size(); ++i) {
+            QHash<QString, QString> names;
+            if (listFolder(folders.at(i), &names) != 0) {
+                continue;
+            }
+            for (QHash<QString, QString>::const_iterator n = names.constBegin(); n != names.constEnd(); ++n) {
+                if (!n.value().endsWith(QLatin1String(PartSuffix), Qt::CaseInsensitive)) {
+                    continue;
+                }
+                const QFileInfo info(folders.at(i) + QLatin1Char('/') + n.value());
+                if (!info.isFile() || m_activeParts.contains(info.absoluteFilePath()) || !(info.lastModified() < limit)) {
+                    continue;
+                }
+                if (!RemovableMedia::usableNow(cardId, uuid)) {
+                    return;
+                }
+                if (QFile::remove(info.absoluteFilePath())) {
+                    ++removed;
+                }
+            }
+        }
+        if (removed > 0) {
+            qInfo("Downloads: card %s - %d old .part files of failed downloads removed", qPrintable(cardId), removed);
+        }
+    }
+
+    QSharedPointer<DownloadManager::VerifyShared> m_shared;
+    QList<CardEntry> m_entries;
+    int m_generation;
+    bool m_cleanParts;
+    QSet<QString> m_activeParts;
+};
+
+// (388) "Rescan": the missing files again, by name. The folders directly below
+// <mount>/Podcasts are listed once; an entry is linked to the file of the same
+// name (case and Unicode form ignored) when exactly one such file exists.
+class CardRescanJob : public QRunnable
+{
+public:
+    CardRescanJob(const QSharedPointer<DownloadManager::VerifyShared> &shared, const QList<CardEntry> &entries,
+                  const CardLookFor &lookFor, const QString &lookForUuid, int generation)
+        : m_shared(shared), m_entries(entries), m_lookFor(lookFor), m_lookForUuid(lookForUuid)
+        , m_generation(generation) {}
+    void run() override
+    {
+        QHash<QString, QList<CardEntry> > byCard;
+        for (int i = 0; i < m_entries.size(); ++i) {
+            byCard[m_entries.at(i).cardId].append(m_entries.at(i));
+        }
+        QList<qint64> ids;
+        QStringList newPaths;
+        for (QHash<QString, QList<CardEntry> >::const_iterator it = byCard.constBegin(); it != byCard.constEnd(); ++it) {
+            const QString uuid = it.value().first().uuid;
+            QString mount;
+            if (uuid.isEmpty() || RemovableMedia::state(it.key(), uuid, &mount) != RemovableMedia::Mounted
+                    || !RemovableMedia::usableNow(it.key(), uuid) || mount.isEmpty()) {
+                continue;
+            }
+            const QString root = CardFolder::root(mount);     // (400)
+            // file name key -> full paths of that name: in the card folder,
+            // (401b) and in the earlier card folders (a move stopped half-way,
+            // a file left behind) - a name in the card folder wins
+            QHash<QString, QStringList> found;
+            QHash<QString, QStringList> foundEarlier;
+            if (collect(root, &found) != 0) {
+                continue;
+            }
+            QStringList earlierRoots;
+            const QStringList previous = CardFolder::previous();
+            for (int p = 0; p < previous.size(); ++p) {
+                const QString old = QDir::cleanPath(mount + QLatin1Char('/') + previous.at(p));
+                bool seen = old.compare(root, Qt::CaseInsensitive) == 0;
+                for (int k = 0; !seen && k < earlierRoots.size(); ++k) {
+                    seen = earlierRoots.at(k).compare(old, Qt::CaseInsensitive) == 0;
+                }
+                if (!seen) {
+                    earlierRoots.append(old);
+                    collect(old, &foundEarlier);    // a folder that is gone is no error
+                }
+            }
+            for (int i = 0; i < it.value().size(); ++i) {
+                const QString key = nameKey(QFileInfo(it.value().at(i).path).fileName());
+                QStringList hits = found.value(key);
+                if (hits.isEmpty()) {
+                    hits = foundEarlier.value(key);
+                }
+                if (hits.size() == 1) {
+                    ids.append(it.value().at(i).id);
+                    newPaths.append(hits.first());
+                }
+            }
+            if (!RemovableMedia::usableNow(it.key(), uuid)) {
+                // The card went while we looked: nothing found counts
+                ids.clear();
+                newPaths.clear();
+            }
+        }
+        QList<qint64> linkIds;
+        QStringList linkPaths;
+        lookForFiles(&linkIds, &linkPaths);
+        QMutexLocker lock(&m_shared->mutex);
+        if (m_shared->target) {
+            QMetaObject::invokeMethod(m_shared->target, "onCardsRescanned", Qt::QueuedConnection,
+                                      Q_ARG(int, m_generation), Q_ARG(QList<qint64>, ids), Q_ARG(QStringList, newPaths),
+                                      Q_ARG(QList<qint64>, linkIds), Q_ARG(QStringList, linkPaths));
+        }
+    }
+private:
+    // The names of the entries (folders and files) in a folder, as listFolder
+    static int listFolderNames(const QString &folder, QHash<QString, QString> *names)
+    {
+        return listFolder(folder, names);
+    }
+
+    // The files of the podcast folders below root into found (0 = root read)
+    static int collect(const QString &root, QHash<QString, QStringList> *found)
+    {
+        QHash<QString, QString> folders;
+        const int error = listFolderNames(root, &folders);
+        if (error != 0) {
+            return error;
+        }
+        for (QHash<QString, QString>::const_iterator f = folders.constBegin(); f != folders.constEnd(); ++f) {
+            const QString folder = root + QLatin1Char('/') + f.value();
+            QHash<QString, QString> files;
+            if (listFolder(folder, &files) != 0) {
+                continue;       // a file, or not readable: not looked at
+            }
+            for (QHash<QString, QString>::const_iterator n = files.constBegin(); n != files.constEnd(); ++n) {
+                (*found)[n.key()].append(folder + QLatin1Char('/') + n.value());
+            }
+        }
+        return 0;
+    }
+
+    // (401e) The files of episodes without a download, in the podcast's own
+    // folder on the card (the card folder first, then the earlier ones): a
+    // name is a hit when exactly one file has it and it is not empty. Every
+    // candidate gets one file at most; the names are tried in their order.
+    void lookForFiles(QList<qint64> *linkIds, QStringList *linkPaths) const
+    {
+        if (m_lookFor.isEmpty() || m_lookForUuid.isEmpty()) {
+            return;
+        }
+        QString mount;
+        if (RemovableMedia::state(m_lookFor.cardId, m_lookForUuid, &mount) != RemovableMedia::Mounted
+                || !RemovableMedia::usableNow(m_lookFor.cardId, m_lookForUuid) || mount.isEmpty()) {
+            return;
+        }
+        QStringList roots;
+        roots.append(CardFolder::root(mount));
+        const QStringList previous = CardFolder::previous();
+        for (int p = 0; p < previous.size(); ++p) {
+            const QString old = QDir::cleanPath(mount + QLatin1Char('/') + previous.at(p));
+            bool seen = false;
+            for (int k = 0; !seen && k < roots.size(); ++k) {
+                seen = roots.at(k).compare(old, Qt::CaseInsensitive) == 0;
+            }
+            if (!seen) {
+                roots.append(old);
+            }
+        }
+        // The names in the podcast folder of each root (a folder that is gone
+        // or does not tell has no names)
+        QList<QHash<QString, QString> > names;
+        QList<QSet<QString> > doubles;      // names that occur twice in a folder: not a unique file
+        QStringList folders;
+        for (int r = 0; r < roots.size(); ++r) {
+            QHash<QString, QString> listed;
+            QSet<QString> twice;
+            const QString folder = roots.at(r) + QLatin1Char('/') + m_lookFor.folderName;
+            if (listFolder(folder, &listed, &twice) != 0) {
+                listed.clear();
+                twice.clear();
+            }
+            names.append(listed);
+            doubles.append(twice);
+            folders.append(folder);
+        }
+        QSet<QString> used;
+        for (int i = 0; i < m_lookFor.candidates.size(); ++i) {
+            const CardCandidate &candidate = m_lookFor.candidates.at(i);
+            bool linked = false;
+            for (int n = 0; !linked && n < candidate.names.size(); ++n) {
+                const QString key = nameKey(candidate.names.at(n));
+                // The card folder wins over an earlier one
+                for (int r = 0; !linked && r < roots.size(); ++r) {
+                    if (!names.at(r).contains(key) || doubles.at(r).contains(key)) {
+                        continue;
+                    }
+                    const QString path = folders.at(r) + QLatin1Char('/') + names.at(r).value(key);
+                    const QFileInfo file(path);
+                    if (used.contains(path) || !file.isFile() || file.size() <= 0) {     // not a folder of that name
+                        continue;
+                    }
+                    used.insert(path);
+                    linkIds->append(candidate.id);
+                    linkPaths->append(path);
+                    linked = true;
+                }
+            }
+        }
+        if (!RemovableMedia::usableNow(m_lookFor.cardId, m_lookForUuid)) {
+            // The card went while we looked: nothing found counts
+            linkIds->clear();
+            linkPaths->clear();
+        }
+    }
+
+    QSharedPointer<DownloadManager::VerifyShared> m_shared;
+    QList<CardEntry> m_entries;
+    CardLookFor m_lookFor;
+    QString m_lookForUuid;
+    int m_generation;
+};
+
+// (388) The manual "delete played" for files on a card: removes the files
+// (a missing file counts as deleted), then the podcast folders that are empty
+// afterwards - only <mount>/Podcasts/<folder>, only with rmdir (a folder with
+// foreign files stays). The card is asked again before every 25th file.
+class CardDeleteJob : public QRunnable
+{
+public:
+    CardDeleteJob(const QSharedPointer<DownloadManager::VerifyShared> &shared, const QList<CardEntry> &entries,
+                  int generation)
+        : m_shared(shared), m_entries(entries), m_generation(generation) {}
+    void run() override
+    {
+        QList<qint64> ids;
+        QStringList paths;
+        int failed = 0;
+        qint64 bytes = 0;
+        QHash<QString, QString> mounts;     // card id -> mount point
+        QHash<QString, bool> usable;        // card id -> answered at the last look
+        QSet<QString> folders;
+        for (int i = 0; i < m_entries.size(); ++i) {
+            const CardEntry &e = m_entries.at(i);
+            if (i % 25 == 0) {
+                usable.clear();
+            }
+            if (!usable.contains(e.cardId)) {
+                QString mount;
+                const bool ok = !e.uuid.isEmpty()
+                        && RemovableMedia::state(e.cardId, e.uuid, &mount) == RemovableMedia::Mounted
+                        && RemovableMedia::usableNow(e.cardId, e.uuid);
+                usable.insert(e.cardId, ok);
+                if (ok) {
+                    mounts.insert(e.cardId, mount);
+                }
+            }
+            if (!usable.value(e.cardId)) {
+                ++failed;
+                continue;
+            }
+            const QFileInfo info(e.path);
+            const qint64 size = info.size();
+            // (388, review) Only a real unlink or ENOENT counts as deleted; any
+            // other error (EIO, EACCES, read-only) keeps the entry, and "not
+            // found" is believed only while the card still answers as the card
+            bool gone = ::unlink(QFile::encodeName(e.path).constData()) == 0;
+            if (!gone && errno == ENOENT) {
+                gone = RemovableMedia::usableNow(e.cardId, e.uuid);
+            }
+            if (gone) {
+                ids.append(e.id);
+                paths.append(e.path);
+                bytes += qMax<qint64>(0, size);
+                folders.insert(info.absolutePath() + QLatin1Char('\t') + e.cardId);
+            } else {
+                ++failed;
+            }
+        }
+        for (QSet<QString>::const_iterator it = folders.constBegin(); it != folders.constEnd(); ++it) {
+            const QStringList parts = it->split(QLatin1Char('\t'));
+            const QString mount = mounts.value(parts.value(1));
+            if (mount.isEmpty() || !isPodcastFolder(parts.value(0), mount)) {
+                continue;
+            }
+            QHash<QString, QString> left;
+            if (listFolder(parts.value(0), &left) == 0 && left.isEmpty()) {
+                QDir().rmdir(parts.value(0));
+            }
+        }
+        QMutexLocker lock(&m_shared->mutex);
+        if (m_shared->target) {
+            QMetaObject::invokeMethod(m_shared->target, "onCardFilesDeleted", Qt::QueuedConnection,
+                                      Q_ARG(int, m_generation), Q_ARG(QList<qint64>, ids), Q_ARG(QStringList, paths),
+                                      Q_ARG(int, failed), Q_ARG(qint64, bytes));
+        }
+    }
+private:
+    QSharedPointer<DownloadManager::VerifyShared> m_shared;
+    QList<CardEntry> m_entries;
+    int m_generation;
+};
+
+// (389) Closes the file of a finished card download and puts it in place. On
+// a card mounted with "flush" the last close() waits until the file's dirty
+// pages are on the card (seconds at 1-4 MB/s); in the GUI thread that froze
+// the whole interface. The descriptor was dup()ed, so the QFile in the GUI
+// thread is closed at once and this is the last holder.
+class CardFinishJob : public QRunnable
+{
+public:
+    CardFinishJob(const QSharedPointer<DownloadManager::VerifyShared> &shared, qint64 episodeId, int fd,
+                  const QString &part, const QString &target, const QString &ownPath)
+        : m_shared(shared), m_episodeId(episodeId), m_fd(fd), m_part(part), m_target(target), m_own(ownPath) {}
+    void run() override
+    {
+        QElapsedTimer clock;
+        clock.start();
+        const bool closeFailed = ::close(m_fd) != 0 && errno != EINTR;
+        if (closeFailed) {
+            qWarning("Downloads: closing %s failed (errno %d)", qPrintable(m_part), errno);
+        }
+        const qint64 closeMs = clock.elapsed();
+        clock.restart();
+        int result = 0;
+        if (closeFailed) {
+            // (389, review) The last write did not reach the card: not a finished file
+            result = 3;
+        }
+        // A file of that name that is not this episode's own (another episode,
+        // another app): not replaced
+        QString target = m_target;
+        if (result == 0 && QFile::exists(target) && m_own != target) {
+            target = DownloadManager::withEpisodeNumber(target, m_episodeId);
+        }
+        // An old file of the same name is kept as ".old" until the new one is
+        // in place (a failed rename on a card would have lost both)
+        const QString old = target + QStringLiteral(".old");
+        const bool replacing = result == 0 && QFile::exists(target);
+        // (review) ::rename, not QFile::rename: Qt falls back to copy + remove,
+        // which on a failing card could leave a partial copy
+        const auto move = [](const QString &from, const QString &to) {
+            return ::rename(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0;
+        };
+        if (replacing) {
+            QFile::remove(old);
+            if (!move(target, old)) {
+                result = 1;
+            }
+        }
+        if (result == 0 && !move(m_part, target)) {
+            if (replacing) {
+                move(old, target);
+            }
+            result = 2;
+        }
+        if (result == 0 && replacing) {
+            QFile::remove(old);
+        }
+        // (398, TODO 14c a) The new name is durable before the database points
+        // to it (fsync of the file does not cover its name); vfat may answer
+        // EINVAL - then there is nothing more to do
+        if (result == 0) {
+            const int dirFd = ::open(QFile::encodeName(QFileInfo(target).absolutePath()).constData(),
+                                     O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+            if (dirFd >= 0) {
+                if (::fsync(dirFd) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EROFS) {
+                    qWarning("Downloads: folder sync after %s failed (errno %d)",
+                             qPrintable(QFileInfo(target).fileName()), errno);
+                }
+                ::close(dirFd);
+            }
+        }
+        const qint64 renameMs = clock.elapsed();
+        QMutexLocker lock(&m_shared->mutex);
+        if (m_shared->target) {
+            QMetaObject::invokeMethod(m_shared->target, "onCardFinished", Qt::QueuedConnection,
+                                      Q_ARG(qint64, m_episodeId), Q_ARG(int, result), Q_ARG(QString, target),
+                                      Q_ARG(qint64, closeMs), Q_ARG(qint64, renameMs));
+        }
+    }
+private:
+    QSharedPointer<DownloadManager::VerifyShared> m_shared;
+    qint64 m_episodeId;
+    int m_fd;
+    QString m_part;
+    QString m_target;
+    QString m_own;
+};
+
+// (389) Removes the files of an unsubscribed podcast from a card (no result
+// is needed: the entries go with the podcast). Same rules as CardDeleteJob:
+// only a real unlink counts, the card is looked at every 25 files, a folder
+// goes only when it is <card>/Podcasts/<name> and empty.
+class CardRemoveJob : public QRunnable
+{
+public:
+    explicit CardRemoveJob(const QList<CardEntry> &entries) : m_entries(entries) {}
+    void run() override
+    {
+        int removed = 0;
+        int kept = 0;
+        QHash<QString, QString> mounts;
+        QHash<QString, bool> usable;
+        QSet<QString> folders;
+        for (int i = 0; i < m_entries.size(); ++i) {
+            const CardEntry &e = m_entries.at(i);
+            if (i % 25 == 0) {
+                usable.clear();
+            }
+            if (!usable.contains(e.cardId)) {
+                QString mount;
+                const bool ok = !e.uuid.isEmpty()
+                        && RemovableMedia::state(e.cardId, e.uuid, &mount) == RemovableMedia::Mounted
+                        && RemovableMedia::usableNow(e.cardId, e.uuid);
+                usable.insert(e.cardId, ok);
+                if (ok) {
+                    mounts.insert(e.cardId, mount);
+                }
+            }
+            if (!usable.value(e.cardId)) {
+                ++kept;
+                continue;
+            }
+            if (::unlink(QFile::encodeName(e.path).constData()) == 0 || errno == ENOENT) {
+                ++removed;
+                folders.insert(QFileInfo(e.path).absolutePath() + QLatin1Char('\t') + e.cardId);
+            } else {
+                ++kept;
+            }
+        }
+        for (QSet<QString>::const_iterator it = folders.constBegin(); it != folders.constEnd(); ++it) {
+            const QStringList parts = it->split(QLatin1Char('\t'));
+            const QString mount = mounts.value(parts.value(1));
+            if (mount.isEmpty() || !isPodcastFolder(parts.value(0), mount)) {
+                continue;
+            }
+            // Sailcast's own playlist (named after the folder) and the cover
+            // that goes with it would keep the folder alive
+            // (398e) The name has # ' % & replaced since 398e (FileNames::indexerSafe)
+            const QString folderName = QFileInfo(parts.value(0)).fileName();
+            const QString playlist = QDir(parts.value(0)).filePath(folderName + QStringLiteral(".m3u8"));
+            const QString playlistSafe = QDir(parts.value(0)).filePath(FileNames::indexerSafe(folderName)
+                                                                       + QStringLiteral(".m3u8"));
+            // (398e, review) Each list only if it carries Sailcast's header (the
+            // worker has no database for the SHA record): a list of the user's own stays
+            bool removedList = false;
+            const QStringList lists = playlist == playlistSafe ? QStringList(playlist)
+                                                               : (QStringList() << playlist << playlistSafe);
+            for (int l = 0; l < lists.size(); ++l) {
+                QFile list(lists.at(l));
+                if (!list.open(QIODevice::ReadOnly)) {
+                    continue;
+                }
+                const bool ours = list.readLine(64).trimmed() == "#EXTM3U"
+                                  && list.readLine(64).trimmed() == "# Sailcast";
+                list.close();
+                if (ours && QFile::remove(lists.at(l))) {
+                    removedList = true;
+                }
+            }
+            if (removedList) {
+                QFile::remove(QDir(parts.value(0)).filePath(QStringLiteral("folder.jpg")));
+            }
+            QHash<QString, QString> left;
+            if (listFolder(parts.value(0), &left) == 0 && left.isEmpty()) {
+                QDir().rmdir(parts.value(0));
+            }
+        }
+        qInfo("Downloads: unsubscribed podcast - %d files removed from the memory card, %d stay", removed, kept);
+    }
+private:
+    QList<CardEntry> m_entries;
+};
 
 DownloadManager::DownloadManager(Database *database, FeedUpdater *updater, QObject *parent)
     : QObject(parent)
@@ -32,6 +718,9 @@ DownloadManager::DownloadManager(Database *database, FeedUpdater *updater, QObje
     , m_network(new QNetworkAccessManager(this))
 {
     NetworkAccess::keepAccessible(m_network);
+    qRegisterMetaType<QList<qint64> >("QList<qint64>");
+    m_verifyShared.reset(new VerifyShared);
+    m_verifyShared->target = this;
     if (m_updater) {
         // Retry downloads that waited for a feed update (expired links)
         connect(m_updater, &FeedUpdater::podcastUpdated, this,
@@ -43,6 +732,29 @@ DownloadManager::DownloadManager(Database *database, FeedUpdater *updater, QObje
 
 DownloadManager::~DownloadManager()
 {
+    // (377) A verify job stuck on a failing card must not keep the app from
+    // closing: the pool is left behind then (same rule as RemovableMedia)
+    if (m_verifyShared) {
+        QMutexLocker lock(&m_verifyShared->mutex);
+        m_verifyShared->target = nullptr;
+    }
+    if (m_verifyPool) {
+        m_verifyPool->clear();
+        if (m_verifyPool->waitForDone(2000)) {
+            delete m_verifyPool;
+        } else {
+            qWarning("Downloads: a card does not answer - not waiting for it");
+        }
+    }
+    if (m_finishPool) {
+        // (389) A close that hangs on a card is left behind, as above (queued
+        // finishes still run: their files are complete)
+        if (m_finishPool->waitForDone(2000)) {
+            delete m_finishPool;
+        } else {
+            qWarning("Downloads: a card does not finish a file - not waiting for it");
+        }
+    }
     for (QHash<qint64, JobPtr>::iterator it = m_active.begin(); it != m_active.end(); ++it) {
         if (it.value()->reply) {
             it.value()->reply->abort();
@@ -119,6 +831,12 @@ bool DownloadManager::cancel(qint64 episodeId)
     if (!job) {
         return false;
     }
+    if (job->finishing) {
+        // (389) The file is complete and being put in place: it is removed
+        // when that is done (onCardFinished)
+        job->cancelRequested = true;
+        return true;
+    }
     job->cancelled = true;
     if (job->reply) {
         // onFinished() sees "cancelled" and cleans up
@@ -165,6 +883,212 @@ bool DownloadManager::fitsInStorage(qint64 bytes) const
     return free < 0 || free - qMax<qint64>(0, bytes) >= reserveBytes();
 }
 
+namespace {
+// (380) The card of the last scan with this id (empty id: none)
+RemovableMedia::Card snapshotCard(const RemovableMedia *cards, const QString &cardId)
+{
+    if (cards && !cardId.isEmpty()) {
+        const QList<RemovableMedia::Card> list = cards->snapshot();
+        for (int i = 0; i < list.size(); ++i) {
+            if (list.at(i).id == cardId) {
+                return list.at(i);
+            }
+        }
+    }
+    return RemovableMedia::Card();
+}
+
+// (380) The folder is the root of a mounted file system right now (reads the
+// mount table; a folder left behind or a parent file system is not)
+bool isMountRoot(const QString &root)
+{
+    if (root.isEmpty() || !QFileInfo(root).isDir()) {
+        return false;
+    }
+    const QStorageInfo info(root);
+    return info.isValid() && QDir::cleanPath(info.rootPath()) == QDir::cleanPath(root);
+}
+} // namespace
+
+qint64 DownloadManager::freeBytesAt(const QString &path) const
+{
+    if (!isCardPath(path)) {
+        return freeBytes();
+    }
+    if (m_cards->pathState(path) != RemovableMedia::CardAvailable) {
+        return 0;
+    }
+    const QString root = RemovableMedia::volumeOf(path, RemovableMedia::mountRoots());
+    QElapsedTimer clock;
+    clock.start();
+    qint64 free = 0;
+    if (isMountRoot(root)) {
+        const QStorageInfo info(root);
+        free = info.bytesAvailable();
+    }
+    if (m_timingLog) {
+        qWarning("TIMING card free space %lld MB, asked in %lld ms (scan said %lld MB)",
+                 qint64(free / 1048576), qint64(clock.elapsed()),
+                 qint64(snapshotCard(m_cards, m_cards->idForPath(path)).bytesFree / 1048576));
+    }
+    return free;
+}
+
+qint64 DownloadManager::reserveFor(const QString &path) const
+{
+    return isCardPath(path) ? 100LL * 1024 * 1024 : reserveBytes();
+}
+
+bool DownloadManager::fitsAt(const QString &path, qint64 bytes) const
+{
+    if (!isCardPath(path)) {
+        return fitsInStorage(bytes);
+    }
+    const qint64 free = freeBytesAt(path);
+    return free - qMax<qint64>(0, bytes) >= reserveFor(path);
+}
+
+bool DownloadManager::makeFolder(const QString &folder, QString *error) const
+{
+    const auto failWith = [error](const QString &text) {
+        if (error) {
+            *error = text;
+        }
+        return false;
+    };
+    const QString clean = QDir::cleanPath(folder);
+    if (!onCardByName(clean)) {
+        return QDir().mkpath(clean) ? true : failWith(QStringLiteral("Cannot create the folder %1").arg(clean));
+    }
+    // Only the known card that is there (scan), and not read-only; without
+    // the card class (CLI) the mount check below decides alone
+    if (m_cards) {
+        if (m_cards->pathState(clean) != RemovableMedia::CardAvailable) {
+            return failWith(cardMissingError());
+        }
+        if (snapshotCard(m_cards, m_cards->idForPath(clean)).readOnly) {
+            return failWith(cardReadOnlyError());
+        }
+    }
+    // The scan can be 1.5 s old: the card's folder must be a mount root now,
+    // and it is never created - mkdir below it, one level at a time, fails
+    // when the card went in between (the folder disappears on unmount)
+    const QString root = QDir::cleanPath(RemovableMedia::volumeOf(clean, RemovableMedia::mountRoots()));
+    if (!isMountRoot(root)) {
+        return failWith(cardMissingError());
+    }
+    if (clean == root) {
+        return true;
+    }
+    if (!clean.startsWith(root + QLatin1Char('/'))) {
+        return failWith(QStringLiteral("Not below the card: %1").arg(clean));
+    }
+    const QStringList parts = clean.mid(root.size() + 1).split(QLatin1Char('/'), QString::SkipEmptyParts);
+    QString current = root;
+    for (int i = 0; i < parts.size(); ++i) {
+        const QString &part = parts.at(i);
+        if (part == QLatin1String(".") || part == QLatin1String("..")) {
+            return failWith(QStringLiteral("Not below the card: %1").arg(clean));
+        }
+        const QString next = current + QLatin1Char('/') + part;
+        if (!QFileInfo(next).isDir() && !QDir(current).mkdir(part)) {
+            if (!isMountRoot(root)) {
+                return failWith(cardMissingError());
+            }
+            if (QStorageInfo(root).isReadOnly()) {
+                return failWith(cardReadOnlyError());
+            }
+            return failWith(QStringLiteral("Cannot create the folder %1").arg(next));
+        }
+        current = next;
+    }
+    return true;
+}
+
+bool DownloadManager::onCardByName(const QString &path)
+{
+    return !RemovableMedia::idOf(path, RemovableMedia::mountRoots()).isEmpty();
+}
+
+void DownloadManager::setMoveState(const QSet<qint64> &podcasts, const QSet<QString> &parts)
+{
+    m_movingPodcasts = podcasts;
+    m_moveParts = parts;
+}
+
+QString DownloadManager::withEpisodeNumber(const QString &target, qint64 episodeId)
+{
+    const QFileInfo info(target);
+    const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix();
+    return info.absolutePath() + QLatin1Char('/') + info.completeBaseName()
+            + QStringLiteral(" (%1)").arg(episodeId) + suffix;
+}
+
+bool DownloadManager::targetInUse(const JobPtr &job) const
+{
+    for (QHash<qint64, JobPtr>::const_iterator it = m_active.constBegin(); it != m_active.constEnd(); ++it) {
+        if (it.value() && it.value() != job && (it.value()->file || it.value()->finishing)
+                && it.value()->target.compare(job->target, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool DownloadManager::prepareCardTarget(const JobPtr &job, qint64 fileSize, QString *error)
+{
+    // The card first (scan, no I/O), then size limits - nothing is created
+    // for a download that cannot start (review 380)
+    if (m_cards->pathState(job->target) != RemovableMedia::CardAvailable) {
+        *error = cardMissingError();
+        return false;
+    }
+    const RemovableMedia::Card card = snapshotCard(m_cards, m_cards->idForPath(job->target));
+    if (card.readOnly) {
+        *error = cardReadOnlyError();
+        return false;
+    }
+    job->onCard = true;
+    job->cardId = card.id;
+    job->cardRoot = QDir::cleanPath(RemovableMedia::volumeOf(job->target, RemovableMedia::mountRoots()));
+    const QString fs = card.fileSystem.toLower();
+    if (fs == QLatin1String("vfat") || fs == QLatin1String("msdos")) {
+        job->fatLimit = fatFileLimit();
+        if (fileSize > job->fatLimit) {
+            *error = fatLimitError();
+            return false;
+        }
+    }
+    if (!fitsAt(job->target, fileSize)) {
+        *error = cardNoSpaceError();
+        return false;
+    }
+    if (!makeFolder(QFileInfo(job->target).absolutePath(), error)) {
+        return false;
+    }
+    // (review 380, M1) The same name of another episode (date + title: two
+    // started together) or a file that is not ours: decided here, where it
+    // starts, not when queued (vfat ignores case)
+    const EpisodeRow episode = m_database->episode(job->episodeId);
+    if ((QFile::exists(job->target) && episode.downloadPath != job->target) || targetInUse(job)) {
+        job->target = withEpisodeNumber(job->target, job->episodeId);
+    }
+    job->startedAt = QDateTime::currentMSecsSinceEpoch();
+    qInfo("Downloads: episode %lld to the memory card %s (%s)", job->episodeId,
+          qPrintable(card.id), qPrintable(fs.isEmpty() ? QStringLiteral("?") : fs));
+    return true;
+}
+
+void DownloadManager::logCardTiming(const JobPtr &job, const char *result) const
+{
+    if (!m_timingLog || !job->onCard || job->startedAt <= 0) {
+        return;
+    }
+    qWarning("TIMING card download %s: %lld KB in %lld ms, %d writes, slowest %lld ms, flush %lld ms, close %lld ms, rename %lld ms",
+             result, qint64(job->fileBytes / 1024), qint64(QDateTime::currentMSecsSinceEpoch() - job->startedAt),
+             job->writes, job->slowestWriteMs, job->flushMs, job->closeMs, job->renameMs);
+}
+
 void DownloadManager::start(const Queued &queued)
 {
     JobPtr job(new Job);
@@ -180,15 +1104,24 @@ void DownloadManager::start(const Queued &queued)
         fail(job, QStringLiteral("The episode has no media URL"));
         return;
     }
-    // (289) Backstop for queued downloads and the archive: the storage may have
-    // filled while they waited
-    if (!fitsInStorage(qMax<qint64>(0, episode.fileSize))) {
-        fail(job, noSpaceError());
-        return;
-    }
     job->podcastId = episode.podcastId;
     job->url = QUrl(episode.url);
     job->target = queued.target.isEmpty() ? defaultTarget(queued.episodeId) : queued.target;
+    // (380, SD step 3) A memory card: the known card, there and writable,
+    // folders made safely, FAT32 limit, room on the card - never the phone
+    // instead
+    if (isCardPath(job->target)) {
+        QString error;
+        if (!prepareCardTarget(job, qMax<qint64>(0, episode.fileSize), &error)) {
+            fail(job, error);
+            return;
+        }
+    } else if (!fitsInStorage(qMax<qint64>(0, episode.fileSize))) {
+        // (289) Backstop for queued downloads and the archive: the storage
+        // may have filled while they waited
+        fail(job, noSpaceError());
+        return;
+    }
     const Database::FeedState feed = m_database->feedState(episode.podcastId);
     job->authUser = feed.authUser;
     job->authHost = QUrl(feed.url).host();
@@ -196,17 +1129,35 @@ void DownloadManager::start(const Queued &queued)
     // address of the feed host gets it as before)
     job->authSecure = job->url.scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) == 0;
 
-    if (!QDir().mkpath(QFileInfo(job->target).absolutePath())) {
-        fail(job, QStringLiteral("Cannot create the folder %1").arg(QFileInfo(job->target).absolutePath()));
-        return;
+    if (!job->onCard) {
+        // (review 380) Through makeFolder: a card path without the card class
+        // (CLI) is never created on the phone
+        QString folderError;
+        if (!makeFolder(QFileInfo(job->target).absolutePath(), &folderError)) {
+            fail(job, folderError);
+            return;
+        }
+        // (review 380) Two downloads started together with the same name
+        if (targetInUse(job)) {
+            job->target = withEpisodeNumber(job->target, job->episodeId);
+        }
     }
     job->file = new QFile(job->target + QLatin1String(PartSuffix));
     if (!job->file->open(QIODevice::WriteOnly | QIODevice::Append)) {
         const QString error = job->file->errorString();
+        // (380) Opening the part is the write test of the card (a vfat card
+        // turns read-only after errors: errors=remount-ro)
+        if (job->onCard) {
+            fail(job, !isMountRoot(job->cardRoot) ? cardMissingError()
+                      : (QStorageInfo(job->cardRoot).isReadOnly() ? cardReadOnlyError()
+                         : QStringLiteral("Cannot write %1: %2").arg(job->file->fileName(), error)));
+            return;
+        }
         fail(job, QStringLiteral("Cannot write %1: %2").arg(job->file->fileName(), error));
         return;
     }
     job->resumeFrom = job->file->size();
+    job->fileBytes = job->resumeFrom;
     send(job);
 }
 
@@ -240,7 +1191,13 @@ void DownloadManager::send(const JobPtr &job)
         stall->start();
         if (job->status == 200 || job->status == 206) {
             job->total = total > 0 ? job->resumeFrom + total : 0;
-            emit progress(job->episodeId, job->resumeFrom + received, job->total);
+            // (389) Every network chunk made the lists refresh: at most 4 a
+            // second, the last one always
+            const qint64 now = QDateTime::currentMSecsSinceEpoch();
+            if (now - job->lastProgressMs >= 250 || (total > 0 && received >= total)) {
+                job->lastProgressMs = now;
+                emit progress(job->episodeId, job->resumeFrom + received, job->total);
+            }
         }
     });
     connect(reply, &QNetworkReply::finished, this, [this, job]() { onFinished(job); });
@@ -258,16 +1215,45 @@ void DownloadManager::onReadyRead(const JobPtr &job)
             // The server ignored the Range header: start from the beginning
             job->file->resize(0);
             job->resumeFrom = 0;
+            job->fileBytes = 0;
         } else if (job->status == 206 && job->resumeFrom > 0) {
             emit resumed(job->episodeId, job->resumeFrom);
         }
     }
     const QByteArray data = reply->readAll();
     if ((job->status == 200 || job->status == 206) && job->file) {
-        if (job->file->write(data) != data.size()) {
-            // (289) Almost nothing free: the storage is full, not the network
-            const qint64 free = freeBytes();
-            job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
+        // (380) FAT32: no file above 4 GiB - 1; the feed's size is often 0 or
+        // wrong, so checked before each write
+        if (job->fatLimit > 0 && job->fileBytes + data.size() > job->fatLimit) {
+            job->tooBig = true;
+            reply->abort();
+            return;
+        }
+        QElapsedTimer clock;
+        clock.start();
+        const bool written = job->file->write(data) == data.size();
+        if (written) {
+            job->fileBytes += data.size();
+        }
+        if (job->onCard) {
+            job->writes += 1;
+            job->slowestWriteMs = qMax(job->slowestWriteMs, qint64(clock.elapsed()));
+        }
+        if (!written) {
+            if (job->onCard) {
+                // (380) The card was pulled or turned read-only - not "full"
+                // unless it really is
+                job->cardLost = !isMountRoot(job->cardRoot);
+                job->cardReadOnly = !job->cardLost && QStorageInfo(job->cardRoot).isReadOnly();
+                if (!job->cardLost && !job->cardReadOnly) {
+                    const qint64 free = QStorageInfo(job->cardRoot).bytesAvailable();
+                    job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
+                }
+            } else {
+                // (289) Almost nothing free: the storage is full, not the network
+                const qint64 free = freeBytes();
+                job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
+            }
             reply->abort();
         }
     }
@@ -289,10 +1275,21 @@ void DownloadManager::onFinished(const JobPtr &job)
         fail(job, cancelledError());
         return;
     }
+    if (job->tooBig) {
+        // (380) A part that can never be completed on this card: gone
+        job->cancelled = true;
+        fail(job, fatLimitError());
+        return;
+    }
+    if (job->cardLost || job->cardReadOnly) {
+        // (380) The part stays on the card: the next try continues there
+        fail(job, job->cardLost ? cardMissingError() : cardReadOnlyError());
+        return;
+    }
     if (job->noSpace) {
         // (289) The part would only fill the storage further: gone at once
         job->cancelled = true;
-        fail(job, noSpaceError());
+        fail(job, job->onCard ? cardNoSpaceError() : noSpaceError());
         return;
     }
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -312,6 +1309,7 @@ void DownloadManager::onFinished(const JobPtr &job)
         job->restarted = true;
         job->file->resize(0);
         job->resumeFrom = 0;
+        job->fileBytes = 0;
         send(job);
         return;
     }
@@ -365,18 +1363,112 @@ void DownloadManager::onFeedUpdated(qint64 podcastId)
 void DownloadManager::succeed(const JobPtr &job)
 {
     const QString part = job->file->fileName();
-    closeFile(job);
-    if (QFile::exists(job->target) && !QFile::remove(job->target)) {
-        fail(job, QStringLiteral("Cannot replace %1").arg(job->target));
+    // (review 380) The last bytes may still be in QFile's buffer: a full or
+    // pulled card must not leave a cut file marked as complete
+    QElapsedTimer flushClock;
+    flushClock.start();
+    const bool flushed = job->file->flush();
+    job->flushMs = flushClock.elapsed();
+    if (!flushed) {
+        if (job->onCard) {
+            const bool lost = !isMountRoot(job->cardRoot);
+            const bool readOnly = !lost && QStorageInfo(job->cardRoot).isReadOnly();
+            if (!lost && !readOnly) {
+                job->cancelled = true;      // the part would only fill the card
+            }
+            fail(job, lost ? cardMissingError() : (readOnly ? cardReadOnlyError() : cardNoSpaceError()));
+        } else {
+            const qint64 free = freeBytes();
+            const bool full = free >= 0 && free < 5 * 1024 * 1024;
+            job->cancelled = full;
+            fail(job, full ? noSpaceError() : QStringLiteral("Cannot write %1").arg(part));
+        }
         return;
+    }
+    if (job->onCard && m_verifyShared) {
+        // (389) A worker closes the file and puts it in place; the job stays
+        // active meanwhile (no second download of it, no cancel)
+        const int fd = ::fcntl(job->file->handle(), F_DUPFD_CLOEXEC, 0);   // not inherited by child processes
+        if (fd >= 0) {
+            closeFile(job);         // not the last holder of the file: returns at once
+            job->finishing = true;
+            if (!m_finishPool) {
+                m_finishPool = new QThreadPool;
+                m_finishPool->setMaxThreadCount(2);
+            }
+            m_finishPool->start(new CardFinishJob(m_verifyShared, job->episodeId, fd, part, job->target,
+                                                  m_database->episode(job->episodeId).downloadPath));
+            return;
+        }
+    }
+    closeFile(job);
+    // (review 380, M1) A file of that name on the card that is not this
+    // episode's own (another episode, another app): not replaced
+    if (job->onCard && QFile::exists(job->target)
+            && m_database->episode(job->episodeId).downloadPath != job->target) {
+        job->target = withEpisodeNumber(job->target, job->episodeId);
+    }
+    // (380) An old file of the same name is kept as ".old" until the new one
+    // is in place (a failed rename on a card would have lost both); an
+    // ".old" left by an earlier attempt goes first
+    const QString old = job->target + QStringLiteral(".old");
+    const bool replacing = QFile::exists(job->target);
+    if (replacing) {
+        QFile::remove(old);
+        if (!QFile::rename(job->target, old)) {
+            fail(job, QStringLiteral("Cannot replace %1").arg(job->target));
+            return;
+        }
     }
     if (!QFile::rename(part, job->target)) {
-        fail(job, QStringLiteral("Cannot rename %1").arg(part));
+        if (replacing) {
+            QFile::rename(old, job->target);
+        }
+        fail(job, job->onCard && !isMountRoot(job->cardRoot) ? cardMissingError()
+                                                            : QStringLiteral("Cannot rename %1").arg(part));
         return;
     }
+    if (replacing) {
+        QFile::remove(old);
+    }
+    logCardTiming(job, "done");
     m_database->setDownloaded(job->episodeId, job->target);
     // Out of the active list before the signal (55): the episode page asks
     // isDownloading() while handling it and stayed at "100 %" otherwise
+    const JobPtr keep = job;
+    done(keep);
+    emit downloaded(keep->episodeId, keep->target);
+}
+
+void DownloadManager::onCardFinished(qint64 episodeId, int result, const QString &target, qint64 closeMs,
+                                     qint64 renameMs)
+{
+    const JobPtr job = m_active.value(episodeId);
+    if (!job || !job->finishing) {
+        return;
+    }
+    job->finishing = false;
+    job->closeMs = closeMs;
+    job->renameMs = renameMs;
+    if (result != 0) {
+        fail(job, !isMountRoot(job->cardRoot) ? cardMissingError()
+             : (result == 1 ? QStringLiteral("Cannot replace %1").arg(target)
+                : (result == 3 ? QStringLiteral("The card did not accept the end of %1").arg(target)
+                               : QStringLiteral("Cannot rename the part of %1").arg(target))));
+        return;
+    }
+    job->target = target;
+    // (389, review) Cancelled or unsubscribed while the file was being put in
+    // place: the finished file goes (one unlink, the file is ours)
+    if (job->cancelRequested || !m_database->episode(job->episodeId).id) {
+        QFile::remove(target);
+        job->cancelled = true;
+        fail(job, cancelledError());
+        return;
+    }
+    m_cardSizes.insert(job->episodeId, job->fileBytes);     // (389) no stat of the card to show the size
+    logCardTiming(job, "done");
+    m_database->setDownloaded(job->episodeId, job->target);
     const JobPtr keep = job;
     done(keep);
     emit downloaded(keep->episodeId, keep->target);
@@ -390,6 +1482,8 @@ void DownloadManager::fail(const JobPtr &job, const QString &error)
     if (job->cancelled && job->file) {
         part = job->file->fileName();
     }
+    // (386) A cancel is no failure (the line read "failed" for "Cancel all")
+    logCardTiming(job, error == cancelledError() ? "cancelled" : "failed");
     closeFile(job);
     if (!part.isEmpty()) {
         QFile::remove(part);
@@ -443,7 +1537,9 @@ int DownloadManager::removeStaleParts(const QString &archiveRoot, int days)
     // Music is shared with other apps (their own podcast folders, maybe
     // even the same names): only the half downloads of Sailcast's own
     // files - in the folders of its podcasts, named as its episodes there
-    if (!archiveRoot.isEmpty() && QDir(archiveRoot).exists()) {
+    // (380) Not on a memory card in the GUI thread (a later step does it in
+    // a worker)
+    if (!archiveRoot.isEmpty() && !isCardPath(archiveRoot) && QDir(archiveRoot).exists()) {
         const QList<PodcastRow> podcasts = m_database->podcasts();
         for (int p = 0; p < podcasts.size(); ++p) {
             if (podcasts.at(p).archiveFolder.isEmpty()) {
@@ -474,9 +1570,698 @@ int DownloadManager::removeStaleParts(const QString &archiveRoot, int days)
     return removed;
 }
 
-CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qint64 keepEpisodeId,
-                                       const QHash<qint64, int> &podcastDays, bool all, bool dryRun)
+bool DownloadManager::storageMissing(const QString &path) const
 {
+    if (m_cards) {
+        const RemovableMedia::PathState state = m_cards->pathState(path);
+        if (state != RemovableMedia::NotOnCard) {
+            return state != RemovableMedia::CardAvailable;
+        }
+    }
+    return storageMissingByPath(path);
+}
+
+bool DownloadManager::isCardPath(const QString &path) const
+{
+    return m_cards && !m_cards->idForPath(path).isEmpty();
+}
+
+bool DownloadManager::storageMissingByPath(const QString &path)
+{
+    // Removable volumes: /run/media/<user>/<volume> (4 parts), /media/sdcard/<volume>
+    // (3), /media/<volume> and /mnt/<volume> (2) - gone with the card. A
+    // home folder that is not there (the user name changed) counts, too: all
+    // paths would be wrong at once, nothing is deleted then.
+    const QString clean = QDir::cleanPath(path);
+    const QStringList parts = clean.split(QLatin1Char('/'), QString::SkipEmptyParts);
+    int depth = 0;
+    bool removable = true;
+    if (parts.size() > 3 && parts.at(0) == QLatin1String("run") && parts.at(1) == QLatin1String("media")) {
+        depth = 4;
+    } else if (parts.size() > 2 && parts.at(0) == QLatin1String("media") && parts.at(1) == QLatin1String("sdcard")) {
+        depth = 3;
+    } else if (parts.size() > 1 && (parts.at(0) == QLatin1String("media") || parts.at(0) == QLatin1String("mnt"))) {
+        depth = 2;
+    } else if (parts.size() > 2 && parts.at(0) == QLatin1String("home")) {
+        depth = 2;
+        removable = false;
+    }
+    if (depth == 0) {
+        return false;
+    }
+    QString volume;
+    for (int i = 0; i < depth; ++i) {
+        volume += QLatin1Char('/') + parts.at(i);
+    }
+    if (!QFileInfo::exists(volume)) {
+        return true;
+    }
+    if (!removable) {
+        return false;
+    }
+    // A mount point can stay as an empty folder: it must be the root of a
+    // mounted file system (anything else = not mounted, the safe answer)
+    const QStorageInfo info(volume);
+    return !(info.isValid() && info.isReady() && QDir::cleanPath(info.rootPath()) == QDir::cleanPath(volume));
+}
+
+int DownloadManager::reconcile(qint64 podcastId, bool force)
+{
+    const qint64 key = podcastId > 0 ? podcastId : 0;
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (!force && m_lastReconcile.contains(key) && qAbs(nowMs - m_lastReconcile.value(key)) < 5000) {
+        return 0;
+    }
+    m_lastReconcile.insert(key, nowMs);
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId > 0 ? podcastId : -1, -1, Database::Downloaded);
+    QHash<qint64, int> perPodcast;
+    QHash<qint64, int> totalPer;     // (392) non-card downloads per podcast
+    QList<qint64> cleared;
+    bool cardEntries = false;
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        // (398, 14c d) Not while its downloads are being moved
+        if (m_active.contains(e.id) || m_movingPodcasts.contains(e.podcastId)) {
+            continue;
+        }
+        if (!isCardPath(e.downloadPath)) {
+            totalPer[e.podcastId] += 1;
+        }
+        // (377) A card is not asked here (GUI thread, a card can hang): a
+        // worker looks at those, see verifyCardEntries
+        if (isCardPath(e.downloadPath)) {
+            cardEntries = true;
+            continue;
+        }
+        if (QFileInfo::exists(e.downloadPath) || storageMissing(e.downloadPath)) {
+            continue;
+        }
+        if (m_database->clearDownload(e.id)) {
+            cleared.append(e.id);
+            perPodcast[e.podcastId] += 1;
+        }
+    }
+    if (cardEntries) {
+        verifyCardEntries(force);
+    }
+    for (QHash<qint64, int>::const_iterator it = perPodcast.constBegin(); it != perPodcast.constEnd(); ++it) {
+        qInfo("Downloads: %d files of \"%s\" are not in their folder any more - entries removed",
+              it.value(), qPrintable(m_database->podcast(it.key()).title));
+        // (392) More than a few (and more than half): the user is told, with
+        // the way to "Rescan folder" - a handful moved by hand stays in the log
+        if (it.value() > cardSilentLimit() || it.value() * 2 > totalPer.value(it.key())) {
+            m_vanished[it.key()] += it.value();
+            emit vanishedChanged();
+        }
+    }
+    if (!cleared.isEmpty()) {
+        emit entriesCleared(cleared);
+    }
+    return cleared.size();
+}
+
+void DownloadManager::setRemovableMedia(RemovableMedia *cards)
+{
+    m_cards = cards;
+    if (m_cards) {
+        // (388) Any change of the card list: results of a worker that started
+        // before are not valid any more (the next scan comes with the change)
+        connect(m_cards, &RemovableMedia::changed, this, [this]() {
+            ++m_cardGeneration;
+            // (389) A scan whose result was dropped must not wait for the next
+            // event: a look 3 s after every change (changes in a row make one)
+            if (!m_cardScanTimer) {
+                m_cardScanTimer = new QTimer(this);
+                m_cardScanTimer->setSingleShot(true);
+                m_cardScanTimer->setInterval(5200);   // not before the 5 s the rate limit asks for
+                connect(m_cardScanTimer, &QTimer::timeout, this, [this]() { verifyCardEntries(true); });
+            }
+            m_cardScanTimer->start();
+        });
+        // (388) A card came (or was there at the start): old ".part" leftovers
+        // are looked for once, in the next scan
+        connect(m_cards, &RemovableMedia::firstScanFinished, this, [this]() { m_partsDue = true; });
+        connect(m_cards, &RemovableMedia::cardAppeared, this, [this](const QString &) { m_partsDue = true; });
+    }
+}
+
+QList<CardEntry> DownloadManager::cardEntriesOf(const QList<qint64> &episodeIds, const QStringList *expectedPaths) const
+{
+    // Entries on a card that is there (only those; a worker never gets another)
+    QList<CardEntry> list;
+    const QHash<QString, QString> known = m_cards->knownUuids();
+    for (int i = 0; i < episodeIds.size(); ++i) {
+        const EpisodeRow e = m_database->episode(episodeIds.at(i));
+        if (!e.id || !e.downloaded || m_active.contains(e.id)) {
+            continue;
+        }
+        if (expectedPaths && (i >= expectedPaths->size() || e.downloadPath != expectedPaths->at(i))) {
+            continue;
+        }
+        if (m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable) {
+            continue;
+        }
+        CardEntry entry;
+        entry.id = e.id;
+        entry.podcastId = e.podcastId;
+        entry.path = e.downloadPath;
+        entry.cardId = m_cards->idForPath(e.downloadPath);
+        entry.uuid = known.value(entry.cardId);
+        list.append(entry);
+    }
+    return list;
+}
+
+void DownloadManager::verifyCardEntries(bool force)
+{
+    // Before the first scan every card is unknown, nothing is judged
+    if (!m_cards || !m_cards->firstScanDone() || !m_verifyShared) {
+        return;
+    }
+    if (m_verifying) {
+        m_verifyAgain = true;
+        return;
+    }
+    // (review) Not more than once in 5 s (a mount event, the user), otherwise
+    // once a minute (callers: playing, reconcile)
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (now - m_lastVerify < (force ? 5000 : 60000)) {
+        return;
+    }
+    m_lastVerify = now;
+    QList<CardEntry> list;
+    const QHash<QString, QString> known = m_cards->knownUuids();
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (m_active.contains(e.id) || m_movingPodcasts.contains(e.podcastId)
+                || m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable) {
+            continue;
+        }
+        CardEntry entry;
+        entry.id = e.id;
+        entry.podcastId = e.podcastId;
+        entry.path = e.downloadPath;
+        entry.cardId = m_cards->idForPath(e.downloadPath);
+        entry.uuid = known.value(entry.cardId);
+        list.append(entry);
+    }
+    if (list.isEmpty()) {
+        return;
+    }
+    // Running and waiting jobs own their ".part" file
+    QSet<QString> activeParts;
+    for (QHash<qint64, JobPtr>::const_iterator it = m_active.constBegin(); it != m_active.constEnd(); ++it) {
+        if (it.value()) {
+            activeParts.insert(QFileInfo(it.value()->target + QLatin1String(PartSuffix)).absoluteFilePath());
+        }
+    }
+    for (int i = 0; i < m_queue.size(); ++i) {
+        activeParts.insert(QFileInfo(m_queue.at(i).target + QLatin1String(PartSuffix)).absoluteFilePath());
+    }
+    activeParts += m_moveParts;     // (398)
+    const bool cleanParts = m_partsDue;
+    m_partsDue = false;
+    if (!m_verifyPool) {
+        m_verifyPool = new QThreadPool;
+        m_verifyPool->setMaxThreadCount(1);
+    }
+    m_verifying = true;
+    m_verifyPool->start(new CardVerifyJob(m_verifyShared, list, m_cardGeneration, cleanParts, activeParts));
+}
+
+void DownloadManager::onCardsVerified(int generation, const QList<qint64> &missingIds, const QStringList &missingPaths,
+                                      const QList<qint64> &foundIds, const QList<qint64> &foundSizes,
+                                      const QList<qint64> &gonePodcasts, const QList<qint64> &scannedPodcasts)
+{
+    m_verifying = false;
+    bool noticesChanged = false;
+    int newNotices = 0;                 // (389) for the banner
+    QString newTitle;
+    int newMissing = 0;
+    bool newFolderGone = false;
+    QList<qint64> cleared;
+    QHash<qint64, int> perPodcast;
+    if (generation != m_cardGeneration) {
+        // (388) The card list changed while the worker looked: the next scan decides
+        qInfo("Downloads: card scan result dropped (the card list changed meanwhile)");
+        // The look is made again (not before the 5 s the rate limit asks for)
+        QTimer::singleShot(5200, this, [this]() { verifyCardEntries(true); });
+    } else {
+        bool sizesChanged = false;
+        for (int i = 0; i < foundIds.size() && i < foundSizes.size(); ++i) {
+            if (m_cardSizes.value(foundIds.at(i), -1) != foundSizes.at(i)) {
+                sizesChanged = true;
+            }
+            m_cardSizes.insert(foundIds.at(i), foundSizes.at(i));
+        }
+        if (sizesChanged) {
+            emit cardSizesChanged();    // (389) the lists show the feed's figure until then
+        }
+        // What is missing, per podcast; an entry that changed while the worker
+        // looked (loaded again, moved) is not the one it saw
+        QHash<qint64, QList<qint64> > idsOf;
+        QHash<qint64, QStringList> pathsOf;
+        for (int i = 0; i < missingIds.size() && i < missingPaths.size(); ++i) {
+            if (m_active.contains(missingIds.at(i))) {
+                continue;
+            }
+            const EpisodeRow e = m_database->episode(missingIds.at(i));
+            // (401b) A move renames card files: missing for a moment is not missing
+            if (!e.id || !e.downloaded || e.downloadPath != missingPaths.at(i) || m_movingPodcasts.contains(e.podcastId)) {
+                continue;
+            }
+            idsOf[e.podcastId].append(e.id);
+            pathsOf[e.podcastId].append(e.downloadPath);
+        }
+        const QSet<qint64> gone = QSet<qint64>::fromList(gonePodcasts);
+        const QSet<qint64> scanned = QSet<qint64>::fromList(scannedPodcasts);
+        for (QSet<qint64>::const_iterator it = scanned.constBegin(); it != scanned.constEnd(); ++it) {
+            const qint64 podcastId = *it;
+            const QList<qint64> ids = idsOf.value(podcastId);
+            if (ids.isEmpty()) {
+                if (m_cardNotices.remove(podcastId) > 0) {
+                    noticesChanged = true;
+                    qInfo("Downloads: the missing files of podcast %lld are there again", (long long)podcastId);
+                }
+                continue;
+            }
+            // How many downloads of the podcast are on a card now
+            int total = 0;
+            const QList<EpisodeRow> own = m_database->episodes(podcastId, -1, Database::Downloaded);
+            for (int i = 0; i < own.size(); ++i) {
+                // (388, review) Only those on a card that is there (not on another, absent one)
+                if (m_cards && m_cards->pathState(own.at(i).downloadPath) == RemovableMedia::CardAvailable) {
+                    ++total;
+                }
+            }
+            const bool folderGone = gone.contains(podcastId);
+            const QString title = m_database->podcast(podcastId).title;
+            const bool silent = !folderGone && ids.size() <= cardSilentLimit() && ids.size() * 2 <= total;
+            // (389) What the check saw, for the log (a notice that did not show)
+            qInfo("Downloads: card check of \"%s\": %d missing of %d%s -> %s", qPrintable(title), int(ids.size()), total,
+                  folderGone ? ", folder gone" : "", silent ? "entries removed" : "notice");
+            if (silent) {
+                // A few files taken away outside the app: the entries go
+                for (int i = 0; i < ids.size(); ++i) {
+                    if (m_database->clearDownload(ids.at(i))) {
+                        cleared.append(ids.at(i));
+                        perPodcast[podcastId] += 1;
+                    }
+                }
+                if (m_cardNotices.remove(podcastId) > 0) {
+                    noticesChanged = true;
+                }
+                continue;
+            }
+            CardNotice notice;
+            notice.ids = ids;
+            notice.paths = pathsOf.value(podcastId);
+            notice.total = total;
+            notice.folderGone = folderGone;
+            const CardNotice old = m_cardNotices.value(podcastId);
+            if (!m_cardNotices.contains(podcastId) || old.ids != notice.ids || old.folderGone != notice.folderGone
+                    || old.total != notice.total) {
+                qInfo("Downloads: %d of %d files of \"%s\" are not on their card%s - entries kept, the user is asked",
+                      int(ids.size()), total, qPrintable(title), folderGone ? " (the folder is gone)" : "");
+                noticesChanged = true;
+                // Banner: a new notice or more files missing (not after a rescan
+                // that found some of them)
+                if (!m_cardNotices.contains(podcastId) || notice.ids.size() > old.ids.size()
+                        || (notice.folderGone && !old.folderGone)) {
+                    if (newNotices == 0) {
+                        newTitle = title;
+                        newMissing = int(ids.size());
+                        newFolderGone = folderGone;
+                    }
+                    ++newNotices;
+                }
+            }
+            m_cardNotices.insert(podcastId, notice);
+        }
+    }
+    for (QHash<qint64, int>::const_iterator it = perPodcast.constBegin(); it != perPodcast.constEnd(); ++it) {
+        qInfo("Downloads: %d files of \"%s\" are not on their card any more - entries removed",
+              it.value(), qPrintable(m_database->podcast(it.key()).title));
+    }
+    if (!cleared.isEmpty()) {
+        emit entriesCleared(cleared);
+    }
+    if (noticesChanged) {
+        emit cardNoticesChanged();
+    }
+    if (newNotices > 0) {
+        emit cardNoticeAppeared(newNotices, newTitle, newMissing, newFolderGone);
+    }
+    if (m_verifyAgain) {
+        m_verifyAgain = false;
+        verifyCardEntries(true);
+    }
+}
+
+QVariantList DownloadManager::cardNotices() const
+{
+    QVariantList list;
+    for (QHash<qint64, CardNotice>::const_iterator it = m_cardNotices.constBegin(); it != m_cardNotices.constEnd(); ++it) {
+        // (388, review) Only what is still true: the podcast is there and the
+        // entries are still the ones the notice is about (unsubscribed, deleted
+        // one by one, loaded again meanwhile)
+        const PodcastRow podcast = m_database->podcast(it.key());
+        if (!podcast.id) {
+            continue;
+        }
+        int live = 0;
+        for (int i = 0; i < it.value().ids.size() && i < it.value().paths.size(); ++i) {
+            const EpisodeRow e = m_database->episode(it.value().ids.at(i));
+            if (e.id && e.downloaded && e.downloadPath == it.value().paths.at(i)) {
+                ++live;
+            }
+        }
+        if (live == 0) {
+            continue;
+        }
+        QVariantMap map;
+        map.insert(QStringLiteral("podcastId"), int(it.key()));
+        map.insert(QStringLiteral("title"), podcast.title);
+        map.insert(QStringLiteral("missing"), live);
+        map.insert(QStringLiteral("total"), it.value().total);
+        map.insert(QStringLiteral("folderMissing"), it.value().folderGone);
+        list.append(map);
+    }
+    return list;
+}
+
+bool DownloadManager::cardEntryMissing(qint64 episodeId) const
+{
+    for (QHash<qint64, CardNotice>::const_iterator it = m_cardNotices.constBegin(); it != m_cardNotices.constEnd(); ++it) {
+        if (it.value().ids.contains(episodeId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void DownloadManager::rescanCardEntries(qint64 podcastId, const CardLookFor &lookFor)
+{
+    if (!m_cards || !m_verifyShared || m_rescanning) {
+        return;
+    }
+    QList<qint64> ids;
+    QStringList paths;
+    for (QHash<qint64, CardNotice>::const_iterator it = m_cardNotices.constBegin(); it != m_cardNotices.constEnd(); ++it) {
+        if (podcastId <= 0 || it.key() == podcastId) {
+            ids += it.value().ids;
+            paths += it.value().paths;
+        }
+    }
+    const QList<CardEntry> list = cardEntriesOf(ids, &paths);
+    // (401e) The card for the files of episodes without a download: only one
+    // that is there; its remembered UUID goes to the worker
+    CardLookFor look;
+    QString lookUuid;
+    if (!lookFor.isEmpty()) {
+        const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+        for (int i = 0; i < cards.size(); ++i) {
+            if (cards.at(i).id == lookFor.cardId
+                    && m_cards->pathState(cards.at(i).mountPoint) == RemovableMedia::CardAvailable) {
+                lookUuid = m_cards->knownUuids().value(lookFor.cardId);
+                if (!lookUuid.isEmpty()) {
+                    look = lookFor;
+                }
+                break;
+            }
+        }
+    }
+    if (list.isEmpty() && look.isEmpty()) {
+        // The card is not there (any more): nothing to look at
+        qInfo("Downloads: rescan - no card entries to look at");
+        emit rescanFinished(podcastId, 0, int(ids.size()), 0);
+        return;
+    }
+    if (!m_verifyPool) {
+        m_verifyPool = new QThreadPool;
+        m_verifyPool->setMaxThreadCount(1);
+    }
+    m_rescanning = true;
+    m_rescanPodcast = podcastId;
+    qInfo("Downloads: rescan of %d missing files started", int(list.size()));
+    m_verifyPool->start(new CardRescanJob(m_verifyShared, list, look, lookUuid, m_cardGeneration));
+}
+
+void DownloadManager::onCardsRescanned(int generation, const QList<qint64> &ids, const QStringList &newPaths,
+                                       const QList<qint64> &linkIds, const QStringList &linkPaths)
+{
+    m_rescanning = false;
+    if (generation != m_cardGeneration) {
+        qInfo("Downloads: rescan result dropped (the card list changed meanwhile)");
+        emit rescanFinished(m_rescanPodcast, 0, -1, 0);
+        return;
+    }
+    // A path that another entry uses already is no target. (390) Only id and
+    // path of the downloads (one light query, not all rows: ~750 ms ui block
+    // after each rescan in test 4.334); the entry's own path is no conflict.
+    QElapsedTimer clock;
+    clock.start();
+    QHash<QString, qint64> used = m_database->downloadPathOwners();
+    const qint64 ownersMs = clock.elapsed();
+    int found = 0;
+    for (int i = 0; i < ids.size() && i < newPaths.size(); ++i) {
+        // Still in the notice, with the path the worker was given
+        qint64 podcastId = 0;
+        for (QHash<qint64, CardNotice>::iterator it = m_cardNotices.begin(); it != m_cardNotices.end(); ++it) {
+            if (it.value().ids.contains(ids.at(i))) {
+                podcastId = it.key();
+                break;
+            }
+        }
+        if (!podcastId) {
+            continue;
+        }
+        const qint64 owner = used.value(newPaths.at(i), 0);
+        if (owner && owner != ids.at(i)) {
+            continue;
+        }
+        const EpisodeRow e = m_database->episode(ids.at(i));
+        if (!e.id || !e.downloaded || m_active.contains(e.id)) {
+            continue;
+        }
+        // (388, review) Still the entry the notice is about (not loaded again to another path meanwhile)
+        const CardNotice &listed = m_cardNotices.value(podcastId);
+        const int listedAt = listed.ids.indexOf(e.id);
+        if (listedAt < 0 || listedAt >= listed.paths.size() || listed.paths.at(listedAt) != e.downloadPath) {
+            continue;
+        }
+        // (390, test 4.334) The folder was renamed back: the file is at the
+        // entry's own path again - found, nothing to write
+        if (newPaths.at(i) == e.downloadPath || m_database->setDownloaded(e.id, newPaths.at(i))) {
+            used.insert(newPaths.at(i), e.id);
+            ++found;
+            CardNotice &notice = m_cardNotices[podcastId];
+            const int at = notice.ids.indexOf(e.id);
+            if (at >= 0) {
+                notice.ids.removeAt(at);
+                notice.paths.removeAt(at);
+            }
+            if (notice.ids.isEmpty()) {
+                m_cardNotices.remove(podcastId);
+            }
+        }
+    }
+    // (401e) Files of episodes without a download: the episode must still be
+    // without one (and not loading), the path must not belong to another
+    // (review) A path is also "owned" when the name differs only in case or
+    // Unicode form from the path of an entry (a PC renamed the file or the folder)
+    QSet<QString> usedKeys;
+    for (QHash<QString, qint64>::const_iterator it = used.constBegin(); it != used.constEnd(); ++it) {
+        usedKeys.insert(nameKey(QDir::cleanPath(it.key())));
+    }
+    int linked = 0;
+    for (int i = 0; i < linkIds.size() && i < linkPaths.size(); ++i) {
+        if (used.contains(linkPaths.at(i)) || usedKeys.contains(nameKey(QDir::cleanPath(linkPaths.at(i))))) {
+            continue;
+        }
+        const EpisodeRow e = m_database->episode(linkIds.at(i));
+        if (!e.id || e.downloaded || m_active.contains(e.id)
+                || (m_rescanPodcast > 0 && e.podcastId != m_rescanPodcast)) {
+            continue;
+        }
+        if (m_database->setDownloaded(e.id, linkPaths.at(i))) {
+            used.insert(linkPaths.at(i), e.id);
+            usedKeys.insert(nameKey(QDir::cleanPath(linkPaths.at(i))));
+            ++linked;
+        }
+    }
+    int still = 0;
+    for (QHash<qint64, CardNotice>::const_iterator it = m_cardNotices.constBegin(); it != m_cardNotices.constEnd(); ++it) {
+        // (388, review) Of the podcast that was rescanned (all: <= 0)
+        if (m_rescanPodcast <= 0 || it.key() == m_rescanPodcast) {
+            still += int(it.value().ids.size());
+        }
+    }
+    qInfo("Downloads: rescan linked %d files again, %d files of episodes without a download, %d still missing",
+          found, linked, still);
+    if (m_timingLog) {
+        qWarning("TIMING rescan result: owners %lld ms, all %lld ms", (long long)ownersMs, (long long)clock.elapsed());
+    }
+    emit cardNoticesChanged();
+    emit rescanFinished(m_rescanPodcast, found, still, linked);
+}
+
+QVariantList DownloadManager::vanishedNotices() const
+{
+    QVariantList list;
+    for (QHash<qint64, int>::const_iterator it = m_vanished.constBegin(); it != m_vanished.constEnd(); ++it) {
+        QVariantMap map;
+        map.insert(QStringLiteral("podcastId"), int(it.key()));
+        map.insert(QStringLiteral("title"), m_database->podcast(it.key()).title);
+        map.insert(QStringLiteral("removed"), it.value());
+        list.append(map);
+    }
+    return list;
+}
+
+void DownloadManager::forgetCardNotices(const QSet<qint64> &podcastIds)
+{
+    bool changed = false;
+    for (QSet<qint64>::const_iterator it = podcastIds.constBegin(); it != podcastIds.constEnd(); ++it) {
+        changed = m_cardNotices.remove(*it) > 0 || changed;
+    }
+    if (changed) {
+        emit cardNoticesChanged();
+    }
+}
+
+void DownloadManager::dismissVanished(qint64 podcastId)
+{
+    if (podcastId <= 0) {
+        if (m_vanished.isEmpty()) {
+            return;
+        }
+        m_vanished.clear();
+    } else if (m_vanished.remove(podcastId) == 0) {
+        return;
+    }
+    emit vanishedChanged();
+}
+
+int DownloadManager::removeMissingCardEntries(qint64 podcastId)
+{
+    QList<qint64> cleared;
+    QList<qint64> podcasts;
+    for (QHash<qint64, CardNotice>::const_iterator it = m_cardNotices.constBegin(); it != m_cardNotices.constEnd(); ++it) {
+        if (podcastId <= 0 || it.key() == podcastId) {
+            podcasts.append(it.key());
+        }
+    }
+    for (int p = 0; p < podcasts.size(); ++p) {
+        const CardNotice notice = m_cardNotices.value(podcasts.at(p));
+        int removed = 0;
+        for (int i = 0; i < notice.ids.size() && i < notice.paths.size(); ++i) {
+            const EpisodeRow e = m_database->episode(notice.ids.at(i));
+            // Only the entry the notice is about (not one loaded again since)
+            if (e.id && e.downloaded && e.downloadPath == notice.paths.at(i) && !m_active.contains(e.id)
+                    && m_database->clearDownload(e.id)) {
+                cleared.append(e.id);
+                ++removed;
+            }
+        }
+        qInfo("Downloads: the user removed %d entries of \"%s\" whose files are not on the card",
+              removed, qPrintable(m_database->podcast(podcasts.at(p)).title));
+        m_cardNotices.remove(podcasts.at(p));
+    }
+    if (!cleared.isEmpty()) {
+        emit entriesCleared(cleared);
+    }
+    emit cardNoticesChanged();
+    return int(cleared.size());
+}
+
+void DownloadManager::deleteCardFiles(const QList<qint64> &episodeIds)
+{
+    if (!m_cards || !m_verifyShared || m_cardDeleting) {
+        emit cardFilesDeleted(0, int(episodeIds.size()), 0);
+        return;
+    }
+    const QList<CardEntry> list = cardEntriesOf(episodeIds, nullptr);
+    if (list.isEmpty()) {
+        emit cardFilesDeleted(0, int(episodeIds.size()), 0);
+        return;
+    }
+    if (!m_verifyPool) {
+        m_verifyPool = new QThreadPool;
+        m_verifyPool->setMaxThreadCount(1);
+    }
+    m_cardDeleting = true;
+    qInfo("Downloads: deleting %d played files on the memory card (asked for by the user)", int(list.size()));
+    m_verifyPool->start(new CardDeleteJob(m_verifyShared, list, m_cardGeneration));
+}
+
+QList<CardEntry> DownloadManager::prepareCardRemoval(const QList<qint64> &episodeIds) const
+{
+    if (!m_cards || episodeIds.isEmpty()) {
+        return QList<CardEntry>();
+    }
+    const QList<CardEntry> list = cardEntriesOf(episodeIds, nullptr);
+    if (list.size() < episodeIds.size()) {
+        qInfo("Downloads: unsubscribe - %d of %d card files cannot be removed now (card not ready) and stay",
+              int(episodeIds.size() - list.size()), int(episodeIds.size()));
+    }
+    return list;
+}
+
+void DownloadManager::removeCardFilesInBackground(const QList<CardEntry> &entries)
+{
+    if (entries.isEmpty()) {
+        return;
+    }
+    if (!m_verifyPool) {
+        m_verifyPool = new QThreadPool;
+        m_verifyPool->setMaxThreadCount(1);
+    }
+    m_verifyPool->start(new CardRemoveJob(entries));
+}
+
+void DownloadManager::onCardFilesDeleted(int generation, const QList<qint64> &ids, const QStringList &paths,
+                                         int failed, qint64 bytes)
+{
+    Q_UNUSED(generation)    // the files are gone either way: the entries must follow
+    m_cardDeleting = false;
+    QList<qint64> cleared;
+    for (int i = 0; i < ids.size() && i < paths.size(); ++i) {
+        const EpisodeRow e = m_database->episode(ids.at(i));
+        if (e.id && e.downloaded && e.downloadPath == paths.at(i) && m_database->clearDownload(e.id)) {
+            cleared.append(e.id);
+            m_cardSizes.remove(e.id);
+        }
+    }
+    qInfo("Downloads: %d played files deleted on the memory card (%lld KB), %d not deleted",
+          int(cleared.size()), (long long)(bytes / 1024), failed);
+    if (!cleared.isEmpty()) {
+        emit entriesCleared(cleared);
+    }
+    emit cardFilesDeleted(int(cleared.size()), failed, bytes);
+}
+
+CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qint64 keepEpisodeId,
+                                       const QHash<qint64, int> &podcastDays, bool all, bool dryRun,
+                                       QList<CleanupItem> *items, qint64 onlyEpisode)
+{
+    // (398d) items: only look - one entry per download with what the clean-up
+    // would do (nothing is deleted or cleared, no file is touched: the size
+    // comes from the database); onlyEpisode: just that download
+    if (items) {
+        dryRun = true;
+    }
+    const auto note = [items](const EpisodeRow &row, int reason, qint64 due) {
+        if (items) {
+            CleanupItem item;
+            item.episodeId = row.id;
+            item.reason = reason;
+            item.dueAt = due;
+            item.bytes = qMax<qint64>(0, row.fileSize);
+            items->append(item);
+        }
+    };
     // dryRun (274): only counts what would be deleted - the tile "played, can
     // be deleted" on the Downloads page uses the very same rules
     CleanupResult result;
@@ -490,29 +2275,70 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
     Q_UNUSED(archiveRoot)    // (289) kept = named in the archive, no path test any more
     const qint64 now = Database::now();
 
-    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
-    // (320, code review) Many files missing at once = the storage is not there
-    // (card not mounted, folder moved), not "deleted outside the app": the
-    // downloads stay noted then - the files are back with the card
-    int missing = 0;
-    for (int i = 0; i < downloads.size(); ++i) {
-        if (!QFileInfo::exists(downloads.at(i).downloadPath)) {
-            ++missing;
+    QList<EpisodeRow> downloads;
+    if (onlyEpisode > 0) {
+        const EpisodeRow one = m_database->episode(onlyEpisode);
+        if (one.id && one.downloaded) {
+            downloads.append(one);
         }
+    } else {
+        downloads = m_database->episodes(-1, -1, Database::Downloaded);
     }
-    const bool storageGone = missing >= 5 && missing * 2 > downloads.size();
+    // (374, Thomas 19 Nov) A file that is not there: on a card that is not
+    // mounted the download stays noted (the file is back with the card);
+    // anywhere else it was moved or deleted outside the app - the entry goes
+    // (also for an episode in the playlist, it stays there and streams). Was
+    // "many missing at once = no storage" before (320): a renamed podcast
+    // folder kept all its entries and nothing could be loaded again
+    QList<qint64> clearedIds;
+    QHash<qint64, QString> podcastTitle;
+    for (int i = 0; i < podcasts.size(); ++i) {
+        podcastTitle.insert(podcasts.at(i).id, podcasts.at(i).title);
+    }
     // (320, code review) An episode in the playlist is going to be played: it
     // stays, also when it counts as played (and at start the player's one is not known yet)
     const QSet<qint64> queued = QSet<qint64>::fromList(m_database->queueIds());
     for (int i = 0; i < downloads.size(); ++i) {
         const EpisodeRow &e = downloads.at(i);
-        if (m_active.contains(e.id) || e.id == keepEpisodeId || queued.contains(e.id)) {
+        if (m_active.contains(e.id)) {
             continue;
         }
-        QFileInfo info(e.downloadPath);
-        if (!info.exists()) {
-            if (!dryRun && !storageGone) {
-                m_database->clearDownload(e.id);    // deleted outside the app
+        // (377) A card that is not there keeps its entries; one that is there
+        // is looked at by the worker (verifyCardEntries), never cleared here
+        // (377, review) Files on a card are not touched at all here (GUI thread):
+        // no stat, no delete; the automatic cleanup of the card comes with a
+        // worker later (TODO)
+        // (388, SD step 4) Only when the user asked ("all") and the card is
+        // there: the played ones are counted and listed for deleteCardFiles
+        // (a worker). Never by itself (rule 1), never in the GUI thread (rule 7).
+        const bool onCard = isCardPath(e.downloadPath);
+        if (onCard && (!all || !m_cards || m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable)) {
+            // (391) Said, when asked: played ones that stay because the card is not there
+            if (all && e.played && (!m_cards || m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable)) {
+                ++result.keptCardMissing;
+            }
+            note(e, CleanupItem::Card, 0);
+            continue;
+        }
+        QFileInfo info(onCard ? QString() : e.downloadPath);
+        if (!items && !onCard && !info.exists()) {
+            if (!storageMissing(e.downloadPath)) {
+                if (!dryRun && m_database->clearDownload(e.id)) {
+                    ++result.cleared;
+                    clearedIds.append(e.id);
+                }
+            }
+            continue;
+        }
+        if (e.id == keepEpisodeId || queued.contains(e.id)) {
+            note(e, e.id == keepEpisodeId ? CleanupItem::Playing : CleanupItem::Queued, 0);
+            // (391) Said, when asked
+            if (all && e.played) {
+                if (e.id == keepEpisodeId) {
+                    ++result.keptPlaying;
+                } else {
+                    ++result.keptQueued;
+                }
             }
             continue;
         }
@@ -526,19 +2352,25 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
             if (all && e.played) {
                 ++result.keptNever;
             }
+            note(e, own && podcastDays.value(e.podcastId) < 0 ? CleanupItem::NeverPodcast : CleanupItem::CleanupOff, 0);
             continue;
         }
         const qint64 limit = now - static_cast<qint64>(keepDays) * 86400;
         // (274) Asked for by the user: an episode marked as played without
         // ever being played (no time) counts as played too
-        const bool tooRecent = all ? false : (e.lastPlayed <= 0 || e.lastPlayed > limit);
+        // (398d) items: the time is not asked here (it is given as dueAt below)
+        const bool tooRecent = (all || items) ? false : (e.lastPlayed <= 0 || e.lastPlayed > limit);
         if (!e.played || tooRecent) {
+            if (!e.played) {
+                note(e, CleanupItem::Unplayed, 0);
+            }
             continue;
         }
         if (archivedPodcasts.contains(e.podcastId)) {
             if (all) {
                 ++result.keptArchived;
             }
+            note(e, CleanupItem::ArchivedPodcast, 0);
             continue;
         }
         // (209) In Music: only files kept or archived (named in the
@@ -551,6 +2383,24 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
             if (all) {
                 ++result.keptInMusic;
             }
+            note(e, CleanupItem::Kept, 0);
+            continue;
+        }
+        if (items) {
+            // Played, nothing keeps it: when the clean-up takes it. Marked as
+            // played without ever playing it (no time): never by itself
+            if (e.lastPlayed <= 0) {
+                note(e, CleanupItem::MarkedOnly, 0);
+            } else {
+                note(e, CleanupItem::Delete, e.lastPlayed + static_cast<qint64>(keepDays) * 86400);
+            }
+            continue;
+        }
+        if (onCard) {
+            const qint64 known = m_cardSizes.value(e.id, -1);
+            result.cardIds.append(e.id);
+            ++result.cardFiles;
+            result.cardBytes += known >= 0 ? known : qMax<qint64>(0, e.fileSize);
             continue;
         }
         const qint64 size = info.size();
@@ -563,7 +2413,14 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
             m_database->clearDownload(e.id);
             ++result.files;
             result.bytes += size;
+            // (374) Every automatic deletion is in the log
+            qInfo("Cleanup: deleted \"%s\" - \"%s\" (%lld KB)", qPrintable(podcastTitle.value(e.podcastId)),
+                  qPrintable(e.title), static_cast<long long>(size / 1024));
         }
+    }
+    if (result.cleared > 0) {
+        qInfo("Cleanup: %d download entries without a file removed", result.cleared);
+        emit entriesCleared(clearedIds);
     }
     return result;
 }

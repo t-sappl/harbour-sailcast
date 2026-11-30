@@ -831,8 +831,16 @@ qint64 Database::addPodcast(const QString &url, const QString &title, bool queue
 
 qint64 Database::findSubscribed(const QString &url) const
 {
+    // (385) Only the one column: podcast(id) counts episodes, and the search
+    // and Discover lists ask for every row (0.66 s after a subscription)
     const qint64 id = findPodcast(url);
-    return id >= 0 && !podcast(id).provisional ? id : -1;
+    if (id < 0) {
+        return -1;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT provisional FROM podcasts WHERE id = ?"));
+    q.addBindValue(id);
+    return q.exec() && q.next() && q.value(0).toInt() == 0 ? id : -1;
 }
 
 QList<qint64> Database::staleProvisional(int days, qint64 keepEpisodeId) const
@@ -879,6 +887,46 @@ bool Database::removePodcast(qint64 id, bool queueForSync)
         queueSubscription(QStringLiteral("remove"), url);
     }
     return removed;
+}
+
+int Database::removeEpisodeSlice(qint64 podcastId, int limit)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("DELETE FROM episodes WHERE id IN "
+                             "(SELECT id FROM episodes WHERE podcast_id = ? LIMIT ?)"));
+    q.addBindValue(podcastId);
+    q.addBindValue(qMax(1, limit));
+    if (!q.exec()) {
+        fail(QStringLiteral("removeEpisodeSlice"), q.lastError().text());
+        return -1;
+    }
+    return q.numRowsAffected();
+}
+
+void Database::queuePodcastRemoval(qint64 podcastId)
+{
+    const PodcastRow row = podcast(podcastId);
+    if (row.id && !row.provisional && !row.url.isEmpty()) {
+        queueSubscription(QStringLiteral("remove"), row.url);
+    }
+}
+
+void Database::queuePodcastRemovalUndo(qint64 podcastId)
+{
+    const PodcastRow row = podcast(podcastId);
+    if (row.id && !row.provisional && !row.url.isEmpty()) {
+        queueSubscription(QStringLiteral("add"), row.url);
+    }
+}
+
+void Database::queueRemovePodcast(qint64 podcastId)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("DELETE FROM queue WHERE episode_id IN (SELECT id FROM episodes WHERE podcast_id = ?)"));
+    q.addBindValue(podcastId);
+    if (!q.exec()) {
+        fail(QStringLiteral("queueRemovePodcast"), q.lastError().text());
+    }
 }
 
 QList<QPair<qint64, qint64>> Database::caseDuplicates() const
@@ -1421,7 +1469,7 @@ QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter 
         if (!loaded.isEmpty()) {
             where << loaded;
         }
-        const QList<qint64> hidden = hiddenFromNew();
+        const QList<qint64> hidden = homeHiddenIds();    // (398e) empty while "Show hidden episodes" is on
         if (!hidden.isEmpty()) {
             QStringList ids;
             for (qint64 id : hidden) {
@@ -2627,7 +2675,7 @@ QList<EpisodeRef> Database::homeUnplayedRefs(bool onlyNew) const
     if (!loaded.isEmpty()) {
         sql += QStringLiteral(" AND ") + loaded;
     }
-    const QList<qint64> hidden = hiddenFromNew();
+    const QList<qint64> hidden = homeHiddenIds();    // (398e) empty while "Show hidden episodes" is on
     if (!hidden.isEmpty()) {
         QStringList ids;
         for (qint64 id : hidden) {
@@ -2672,7 +2720,7 @@ int Database::homeCount(bool onlyNew, bool filtered) const
     if (!loaded.isEmpty()) {
         sql += QStringLiteral(" AND ") + loaded;
     }
-    const QList<qint64> hidden = hiddenFromNew();
+    const QList<qint64> hidden = homeHiddenIds();    // (398e) empty while "Show hidden episodes" is on
     if (!hidden.isEmpty()) {
         QStringList ids;
         for (qint64 id : hidden) {
@@ -2761,7 +2809,7 @@ bool Database::clearAllNew(qint64 upToEpisodeId)
         // (322) Episodes that came in while the countdown ran stay "new"
         // (340) Hidden podcasts keep theirs (the page did not show them)
         QString sql = QStringLiteral("UPDATE episodes SET is_new = 0 WHERE is_new = 1 AND id <= ?");
-        const QList<qint64> hidden = hiddenFromNew();
+        const QList<qint64> hidden = homeHiddenIds();    // (398e) empty while "Show hidden episodes" is on
         if (!hidden.isEmpty()) {
             QStringList ids;
             for (qint64 id : hidden) {
@@ -2797,7 +2845,7 @@ bool Database::clearShownNew(qint64 upToEpisodeId, const QString &filter)
     QString sql = QStringLiteral("UPDATE episodes SET is_new = 0 WHERE id IN (SELECT e.id FROM episodes e"
                                  " JOIN podcasts p ON p.id = e.podcast_id WHERE p.provisional = 0"
                                  " AND e.played = 0 AND e.is_new = 1 AND e.id <= ? AND ") + loaded;
-    const QList<qint64> hidden = hiddenFromNew();
+    const QList<qint64> hidden = homeHiddenIds();    // (398e) empty while "Show hidden episodes" is on
     if (!hidden.isEmpty()) {
         QStringList ids;
         for (qint64 id : hidden) {
@@ -3635,6 +3683,30 @@ bool Database::setDownloaded(qint64 episodeId, const QString &path)
     return true;
 }
 
+int Database::subscribedPodcastCount() const
+{
+    QSqlQuery q(handle());
+    if (q.exec(QStringLiteral("SELECT COUNT(*) FROM podcasts WHERE provisional = 0")) && q.next()) {
+        return q.value(0).toInt();
+    }
+    return 0;
+}
+
+QHash<QString, qint64> Database::downloadPathOwners() const
+{
+    QHash<QString, qint64> owners;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (!q.exec(QStringLiteral("SELECT id, download_path FROM episodes WHERE download_state = 2"))) {
+        qWarning("Database: downloadPathOwners failed: %s", qPrintable(q.lastError().text()));
+        return owners;
+    }
+    while (q.next()) {
+        owners.insert(q.value(1).toString(), q.value(0).toLongLong());
+    }
+    return owners;
+}
+
 bool Database::clearDownload(qint64 episodeId)
 {
     QSqlQuery q(handle());
@@ -4008,6 +4080,25 @@ int Database::markAllButNewestPlayed(qint64 podcastId)
     }
     db.commit();
     return count;
+}
+
+int Database::markOlderPlayedLocal(qint64 podcastId, int keepNewest)
+{
+    if (keepNewest < 0) {
+        return 0;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral(
+        "UPDATE episodes SET played = 1 WHERE podcast_id = ? AND played = 0 AND position = 0"
+        " AND position_updated = 0 AND id NOT IN"
+        " (SELECT id FROM episodes WHERE podcast_id = ? ORDER BY published DESC, id DESC LIMIT ?)"));
+    q.addBindValue(podcastId);
+    q.addBindValue(podcastId);
+    q.addBindValue(keepNewest);
+    if (!q.exec()) {
+        return 0;
+    }
+    return q.numRowsAffected();
 }
 
 int Database::markAllPlayedCount(qint64 podcastId, bool keepNewest) const

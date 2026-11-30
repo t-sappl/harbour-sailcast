@@ -25,22 +25,18 @@ Page {
     // dataChanged read all downloads with their file sizes)
     property var stats: ({})
     property bool _activatedOnce: false
-    property bool _statsStale: false
-    // (324, code review) The archived rows are built when the list comes near
-    // them (or "Archived ›" is tapped), not all at once on opening
-    property bool archivedRowsWanted: false
-    function checkArchivedRows() {
-        if (!archivedRowsWanted && list.footerItem
-                && list.contentY + 2 * list.height >= list.footerItem.y) {
-            archivedRowsWanted = true
-        }
+    // (397) Size of the kept and archived part: with a filter of the shown rows
+    readonly property real archivedBytes: {
+        downloaded.count     // renewed when the list changes
+        return searching && searchText.length > 0 ? downloaded.bytesOf(downloaded.archivedEpisodeIds())
+                                                  : (stats.archivedBytes || 0)
     }
-    // (285) Neither "Downloaded" nor "Archived" folds (Thomas: no use, and
-    // folding cost the footer its place); a line below the sorting jumps
-    // to "Archived"
-    // (282) No rows in the list (a ListView hides its footer then):
-    // "Archived" moves up into the header
-    readonly property bool archivedInHeader: downloaded.count === 0
+    property bool _statsStale: false
+    // (397) The kept and archived downloads are real rows at the end of the
+    // list (section "archived"), no longer a footer: the list did not
+    // reliably reach a footer that grew afterwards (jump and scrolling
+    // stopped short, footer patched in 279-324). Neither part folds (285);
+    // a line above the list jumps to "Kept and archived".
 
     // (274) Order of the downloaded episodes ("downloads.sort": 0 last
     // downloaded - the default, 1 newest episode, 2 oldest episode, 3 by
@@ -54,6 +50,7 @@ Page {
              : mode === 2 ? qsTr("oldest episode first")
              : mode === 3 ? qsTr("by podcast")
              : mode === 5 ? qsTr("largest first")
+             : mode === 6 ? qsTr("by storage location")
              : qsTr("last downloaded first")
     }
 
@@ -193,14 +190,29 @@ Page {
              : mode === 2 ? qsTr("Oldest")
              : mode === 3 ? qsTr("By podcast")
              : mode === 5 ? qsTr("Largest")
+             : mode === 6 ? qsTr("By location")
              : qsTr("Last downloaded")
     }
 
     function refresh() {
+        // (374) Files moved or deleted outside the app are no downloads any more
+        core.reconcileDownloads()
         active = core.activeDownloads()
         stats = core.downloadStats()
+        cardNotices = core.cardNotices()
+        vanished = core.vanishedNotices()
+        missingCardCount = core.episodesOnMissingCard()
+        newCardPending = core.cardDecisionPending()
         _statsStale = false
     }
+    // (392) Entries removed because their files are gone (phone, Music folder)
+    property var vanished: []
+    // (392) A different memory card is inserted: card downloads are paused
+    property bool newCardPending: false
+    // (388) Podcasts whose files are no longer on the memory card
+    property var cardNotices: []
+    // (391) Downloads on a memory card that is not there
+    property int missingCardCount: 0
     Component.onCompleted: refresh()
 
     // (282) The order is chosen on its own page
@@ -215,112 +227,54 @@ Page {
         // unless something changed since
         if (_activatedOnce || _statsStale) refresh()
         _activatedOnce = true
-        checkArchivedRows()
     }
 
     Connections {
         target: core
+        onCardNoticesChanged: page.cardNotices = core.cardNotices()
+        onRemovableCardsChanged: {
+            page.missingCardCount = core.episodesOnMissingCard()
+            page.newCardPending = core.cardDecisionPending()
+        }
+        onSettingsChanged: page.newCardPending = core.cardDecisionPending()
+        onVanishedChanged: page.vanished = core.vanishedNotices()
         onDownloadsChanged: {
             page.active = core.activeDownloads()
             if (page.status === PageStatus.Active) page.stats = core.downloadStats()
             else page._statsStale = true
         }
-        onDataChanged: {
-            if (page.status === PageStatus.Active) page.stats = core.downloadStats()
+        onDataSettled: {
+            if (page.status === PageStatus.Active) {
+                page.stats = core.downloadStats()
+                page.missingCardCount = core.episodesOnMissingCard()    // (391, review)
+            }
             else page._statsStale = true
         }
     }
 
+    // (398i) The delegate sees the model's roles first: the role "downloaded"
+    // (true) hides this id there ("Property 'placeCount' of object true is
+    // not a function"). The rows reach the model through the page.
+    readonly property var downloadsModel: downloaded
     EpisodeListModel {
         id: downloaded
-        // (275) Without the archived ones: they have a section of their own
-        filter: EpisodeListModel.DownloadedActive
+        // (397) Active downloads, then the kept and archived ones (role
+        // "archivedRow", section "archived"); activeCount/archivedCount apart.
+        // The selection helpers (allEpisodeIds …) leave the archived ones out.
+        filter: EpisodeListModel.DownloadsPage
         sortMode: page.sortMode
         search: page.searching ? page.searchText : ""
         // (313) Rows gone (deleted elsewhere, filter): marks of rows no longer
         // in the list are dropped, an empty list ends the mode
         onCountChanged: {
             if (!page.selectMode) return
-            if (count === 0) { page.endSelect(); return }
+            if (activeCount === 0) { page.endSelect(); return }
             var all = allEpisodeIds()
             var map = {}
             for (var i = 0; i < all.length; i++) {
                 if (page.selected[all[i]] === true) map[all[i]] = true
             }
             page.applySelection(map)
-        }
-    }
-
-    // (275) Downloads of ended-and-archived podcasts and files kept with
-    // "Save in Music": not touched by "Delete played downloads" and not in
-    // its tile, so they are shown apart, at the very bottom, with the size
-    EpisodeListModel {
-        id: archivedDownloads
-        filter: EpisodeListModel.DownloadedArchived
-        sortMode: page.sortMode
-        search: page.searching ? page.searchText : ""
-    }
-
-    // (282) The archived section, built once: in the footer below the list,
-    // but when the list shows no rows (nothing downloaded outside the
-    // archive, or "Downloaded" folded) in the header - a ListView hides its
-    // footer when it has no rows
-    Component {
-        id: archivedSection
-        Column {
-            width: list.width
-            // (324, code review) Set by the footer loader: the header copy has
-            // rows only while it is shown, the footer copy only when wanted
-            // (both were built before, with all rows)
-            property bool inFooter: false
-            readonly property bool rowsShown: inFooter ? (!page.archivedInHeader && page.archivedRowsWanted)
-                                                       : page.archivedInHeader
-        FoldHeader {
-            id: archivedHeader
-            visible: archivedDownloads.count > 0
-            title: qsTr("Archived")
-            subtitle: qsTr("%1 · %2")
-                    .arg(qsTr("%n episodes", "", archivedDownloads.count))
-                    .arg(TimeFormat.size(page.searching && page.searchText.length > 0 ? archivedDownloads.bytesOf(archivedDownloads.allEpisodeIds()) : (page.stats.archivedBytes || 0), qsTr("%1 MB"), qsTr("%1 GB")))
-            foldable: false
-        }
-        Label {
-            visible: archivedDownloads.count > 0
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            height: implicitHeight + Theme.paddingMedium
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryHighlightColor
-            text: qsTr("Ended podcasts, files saved with \"Save in Music\" and copied archives – also their files that are still on the phone. \"Delete played\" leaves them alone.")
-        }
-        // (287) Way to the settings of the archive (the other download
-        // settings stay in the pulley, as on the other pages)
-        BackgroundItem {
-            id: archiveSettingsLine
-            visible: archivedDownloads.count > 0
-            width: parent.width
-            height: Theme.itemSizeExtraSmall
-            onClicked: pageStack.push(Qt.resolvedUrl("SettingsDownloadsPage.qml"), { toArchive: true })
-            Label {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.horizontalPageMargin
-                anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: archiveSettingsLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
-                text: qsTr("Archive settings") + " ›"
-            }
-        }
-        Repeater {
-            model: rowsShown ? archivedDownloads : null
-            delegate: EpisodeDelegate {
-                width: list.width
-                menuEnabled: false
-                showFileSize: true
-                showDownloadIcon: false
-            }
-        }
-            Item { width: 1; height: Theme.paddingLarge }
         }
     }
 
@@ -331,30 +285,6 @@ Page {
         id: remorse
         onTriggered: page.remorseBusy = false
         onCanceled: page.remorseBusy = false
-    }
-
-    // (279, 285) Header of "Archived" to the top (the end of the list stops
-    // it when the rows do not fill the screen); used by the shortcut line
-    NumberAnimation {
-        id: scrollAnim
-        target: list
-        property: "contentY"
-        duration: 250
-        easing.type: Easing.InOutQuad
-    }
-    Timer {
-        id: scrollTimer
-        interval: 50
-        onTriggered: {
-            if (!list.footerItem) {
-                return
-            }
-            scrollAnim.stop()
-            scrollAnim.from = list.contentY
-            scrollAnim.to = Math.max(list.originY, Math.min(list.footerItem.y,
-                                     list.originY + list.contentHeight - list.height))
-            scrollAnim.start()
-        }
     }
 
     // (313) Selection mode: number and size of the marked files, cancel and
@@ -421,12 +351,7 @@ Page {
         currentIndex: -1
         property bool _keepTop: true
         onMovementStarted: _keepTop = false
-        onContentHeightChanged: {
-            if (_keepTop) positionViewAtBeginning()
-            page.checkArchivedRows()
-        }
-        onContentYChanged: page.checkArchivedRows()
-        onHeightChanged: page.checkArchivedRows()
+        onContentHeightChanged: if (_keepTop) positionViewAtBeginning()
         onOriginYChanged: if (_keepTop) positionViewAtBeginning()
         Component.onCompleted: positionViewAtBeginning()
         anchors.fill: parent
@@ -435,6 +360,18 @@ Page {
         clip: true
         model: downloaded
         cacheBuffer: height
+
+        // (393) Sorted by location: one section per place (card, phone,
+        // Music folder) with number and size; not in the other orders.
+        // (397) The kept and archived rows: section "archived" (the active
+        // rows have none outside "by location")
+        // (398i, Thomas 26 Nov, two screenshots) The headers are no longer a
+        // section.delegate: Qt 5.6 reuses those items for the next section and
+        // does not take over their new height (gap under "Music folder",
+        // "Kept and archived" text lying over the first rows). The first row
+        // of a section carries its header itself (ListView.previousSection).
+        section.property: "section"
+        section.criteria: ViewSection.FullString
 
         PullDownMenu {
             // (313) Selection mode: only the quick selections
@@ -460,11 +397,18 @@ Page {
                 text: qsTr("Download settings")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsDownloadsPage.qml"))
             }
+            // (398h, Thomas 26 Nov) The page was only reachable by the free-space
+            // tile and in the settings; the title is the page's own
+            MenuItem {
+                visible: !page.selectMode
+                text: qsTr("Where are my podcasts?")
+                onClicked: pageStack.push(Qt.resolvedUrl("StoragePage.qml"))
+            }
             // (274) Not a text field in the pulley (the menu closes when the
             // keyboard comes up): the search field in the list header
             MenuItem {
                 visible: (page.stats.count || 0) > 1 && !page.selectMode
-                text: page.searching ? qsTr("Hide filter") : qsTr("Filter")
+                text: page.searching ? qsTr("Hide search") : qsTr("Search downloads")
                 onClicked: page.searching = !page.searching
             }
             // (274) The unplayed episodes of several podcasts at once
@@ -477,7 +421,7 @@ Page {
             // bottom (the usual reason to come here: make room). "Delete
             // played downloads" is the tile now.
             MenuItem {
-                visible: downloaded.count > 1 && !page.selectMode
+                visible: downloaded.activeCount > 1 && !page.selectMode
                 text: qsTr("Delete several …")
                 onClicked: page.startSelect([])
             }
@@ -511,7 +455,7 @@ Page {
                 tiles: {
                     var list = [
                         { value: (page.stats.count || 0) + " · " + TimeFormat.size(page.stats.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
-                          label: qsTr("total incl. archive") },
+                          label: qsTr("total incl. kept") },
                         // (314) Tap deletes them (the red button and the pulley
                         // entry are gone); not in the selection mode
                         { value: (page.stats.played || 0) > 0
@@ -522,7 +466,31 @@ Page {
                           destructive: true }
                     ]
                     if ((page.stats.free !== undefined && page.stats.free >= 0)) {
-                        list.push({ value: TimeFormat.size(page.stats.free, qsTr("%1 MB"), qsTr("%1 GB")), label: qsTr("free on the phone"),
+                        // (398, decided 25 Nov) Labelled lines "Phone 185 GB" /
+                        // "Card 6.9 GB" (from 10 GB whole numbers); without a
+                        // known card one line. Special card states as text in
+                        // line 2 in the warning colour. A tap opens "Where are
+                        // my podcasts?"
+                        var phoneFree = qsTr("Phone %1").arg(TimeFormat.sizeShort(page.stats.free, qsTr("%1 MB"), qsTr("%1 GB")))
+                        var cardState = page.stats.cardState || "none"
+                        var cardLine = ""
+                        if (cardState === "ok") {
+                            cardLine = qsTr("Card %1").arg(TimeFormat.sizeShort(page.stats.cardFree || 0, qsTr("%1 MB"), qsTr("%1 GB")))
+                        } else if (cardState === "readOnly") {
+                            cardLine = qsTr("Card read-only")
+                        } else if (cardState === "notReady") {
+                            cardLine = qsTr("Card not ready")
+                        } else if (cardState === "other") {
+                            cardLine = qsTr("Other card")
+                        } else if (cardState !== "none") {
+                            cardLine = qsTr("Card not inserted")
+                        }
+                        list.push({ value: phoneFree,
+                                    second: cardLine,
+                                    secondWarning: cardLine !== "" && cardState !== "ok",
+                                    label: qsTr("free"),
+                                    tappable: true,
+                                    link: true,     // (398h) the link colour: this tile opens a page
                                     // (289) Below the reserve no download starts
                                     warning: (page.stats.reserve || 0) > 0 && page.stats.free < page.stats.reserve })
                     }
@@ -531,6 +499,11 @@ Page {
                 // (319) Text with the number and size, like in the selection
                 // mode; no second tap while the countdown runs
                 onTileClicked: {
+                    // (393) The free-space tile with the card: where the podcasts are
+                    if (index === 2) {
+                        pageStack.push(Qt.resolvedUrl("StoragePage.qml"))
+                        return
+                    }
                     if (index !== 1 || page.remorseBusy) return
                     page.remorseBusy = true
                     remorse.execute(qsTr("Deleting %n played downloads", "", page.stats.played || 0) + " · "
@@ -538,20 +511,113 @@ Page {
                                     function() { core.cleanupDownloads(0) })
                 }
             }
-            // (217) How much of it is in the Music folder; (314) a little air
-            // above it
-            Item { width: 1; height: Theme.paddingSmall; visible: (page.stats.music || 0) > 0 }
-            Label {
-                visible: (page.stats.music || 0) > 0
+            // (398) The two "Of the 75: …" lines are gone (the storage page says it)
+            Item { width: 1; height: Theme.paddingSmall }
+
+            // (388, SD step 4) The played ones on the memory card are deleted
+            // only on request (never by themselves there), apart from the tile
+            ActionPill {
+                visible: (page.stats.cardPlayed || 0) > 0 && !page.selectMode
+                kind: "destructive"
+                x: Theme.horizontalPageMargin
+                text: qsTr("Delete played on the memory card") + " · " + page.stats.cardPlayed + " · "
+                      + TimeFormat.size(page.stats.cardPlayedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB"))
+                onClicked: {
+                    if (page.remorseBusy) return
+                    page.remorseBusy = true
+                    remorse.execute(qsTr("Deleting %n played downloads on the memory card", "", page.stats.cardPlayed || 0) + " · "
+                                    + TimeFormat.size(page.stats.cardPlayedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
+                                    function() { core.deleteCardPlayed() })
+                }
+            }
+
+            // (391, Thomas 24 Nov) The card with downloads on it is not there: symbol
+            // and words, so played downloads that stay do not look like a fault
+            Row {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryHighlightColor
-                // (256) plainer words
-                text: qsTr("%1 of them (%2) are in Music and Videos").arg(page.stats.music)
-                      .arg(TimeFormat.size(page.stats.musicBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")))
+                spacing: Theme.paddingSmall
+                visible: page.missingCardCount > 0
+                height: visible ? implicitHeight + Theme.paddingMedium : 0
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "image://theme/icon-m-sd-card?" + Theme.highlightColor
+                    width: Theme.iconSizeSmall
+                    height: width
+                    sourceSize.width: width
+                    sourceSize.height: height
+                }
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "image://theme/icon-s-blocked?" + Theme.highlightColor
+                    width: Theme.iconSizeExtraSmall
+                    height: width
+                    sourceSize.width: width
+                    sourceSize.height: height
+                }
+                Label {
+                    width: parent.width - Theme.iconSizeSmall - Theme.iconSizeExtraSmall - 2 * Theme.paddingSmall
+                    anchors.verticalCenter: parent.verticalCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.highlightColor
+                    text: qsTr("Memory card not available · %n episodes on it", "", page.missingCardCount)
+                }
+            }
+
+            // (392) A different memory card: card downloads wait for a decision
+            Column {
+                visible: page.newCardPending
+                width: parent.width
+                spacing: Theme.paddingSmall
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.highlightColor
+                    text: qsTr("Different memory card inserted – card downloads paused")
+                }
+                ActionPill {
+                    x: Theme.horizontalPageMargin
+                    text: qsTr("Decide")
+                    onClicked: appWindow.openNewCardDialog()
+                }
+                Item { width: 1; height: Theme.paddingSmall }
+            }
+
+            // (392) Files gone on the phone or in the Music folder
+            Repeater {
+                model: page.vanished
+                delegate: VanishedNotice {
+                    podcastId: modelData.podcastId
+                    title: modelData.title
+                    removed: modelData.removed
+                    onRescanClicked: core.rescanFolder(podcastId)
+                    onDismissClicked: core.dismissVanished(podcastId)
+                }
+            }
+
+            // (388, SD step 4) Files are no longer on the card although it is there
+            Repeater {
+                model: page.cardNotices
+                delegate: CardMissingNotice {
+                    podcastId: modelData.podcastId
+                    title: modelData.title
+                    missing: modelData.missing
+                    total: modelData.total
+                    folderMissing: modelData.folderMissing
+                    onRescanClicked: core.rescanCardEntries(podcastId)
+                    onRemoveClicked: {
+                        if (page.remorseBusy) return
+                        page.remorseBusy = true
+                        // (review) The list is made again while the countdown runs
+                        // (this delegate is gone then): the id is taken now
+                        var id = podcastId
+                        remorse.execute(qsTr("Removing %n entries", "", missing),
+                                        function() { core.removeMissingCardEntries(id) })
+                    }
+                }
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -651,7 +717,7 @@ Page {
             SearchField {
                 visible: page.searching
                 width: parent.width
-                placeholderText: qsTr("Filter downloads")
+                placeholderText: qsTr("Search downloads")
                 inputMethodHints: Qt.ImhNoPredictiveText
                 focus: page.searching
                 onTextChanged: page.searchText = text
@@ -660,18 +726,28 @@ Page {
                 EnterKey.onClicked: focus = false
             }
 
-            // (285) Shortcut to "Archived" at the end of the page (the header
-            // of the section itself is in view when it sits in this header)
+            // (285) Shortcut to "Kept and archived" at the end of the list
+            // (397) not needed without active rows (the section follows directly)
             BackgroundItem {
                 id: archivedLine
-                visible: archivedDownloads.count > 0 && !page.archivedInHeader
+                visible: downloaded.archivedCount > 0 && downloaded.activeCount > 0
                 width: parent.width
                 height: Theme.itemSizeExtraSmall
                 onClicked: {
                     list._keepTop = false
-                    // (324) Rows first, then the jump (the target depends on them)
-                    page.archivedRowsWanted = true
-                    scrollTimer.restart()
+                    // (397) Real rows: the list positions the first one (with
+                    // its section header) itself
+                    var first = downloaded.firstArchivedIndex()
+                    if (first >= 0) {
+                        list.positionViewAtIndex(first, ListView.Beginning)
+                        // (399b, Thomas 26 Nov, screenshot) The row carries the
+                        // section header (398i): some room above it, else its
+                        // first line is cut at the top edge; (401b, screenshot
+                        // 27 Nov 06:23: head at ~75 px, a bit too high) twice that
+                        if (first > 0) {
+                            list.contentY = list.contentY - 2 * Theme.paddingLarge
+                        }
+                    }
                 }
                 Label {
                     anchors.right: parent.right
@@ -679,9 +755,9 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: archivedLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
-                    text: qsTr("Archived: %1 · %2")
-                          .arg(qsTr("%n episodes", "", archivedDownloads.count))
-                          .arg(TimeFormat.size(page.searching && page.searchText.length > 0 ? archivedDownloads.bytesOf(archivedDownloads.allEpisodeIds()) : (page.stats.archivedBytes || 0), qsTr("%1 MB"), qsTr("%1 GB"))) + " ›"
+                    text: qsTr("Kept and archived: %1 · %2")
+                          .arg(qsTr("%n episodes", "", downloaded.archivedCount))
+                          .arg(TimeFormat.size(page.archivedBytes, qsTr("%1 MB"), qsTr("%1 GB"))) + " ›"
                 }
             }
 
@@ -690,7 +766,7 @@ Page {
             // was a section header and a "Sorted: …" line of its own
             BackgroundItem {
                 id: sortLine
-                visible: downloaded.count > 0 || (page.stats.count || 0) > 1
+                visible: downloaded.activeCount > 0 || (page.stats.count || 0) > 1
                 width: parent.width
                 // (323, blind test) Large font: the sorting no longer fits next
                 // to "Downloaded · 26 · 2.0 GB" (it was cut off) - it goes below
@@ -713,7 +789,7 @@ Page {
                     color: Theme.highlightColor
                     // (333, code review) With a filter the size of the shown rows,
                     // not of all downloads
-                    text: qsTr("Downloaded") + " · " + downloaded.count + " · "
+                    text: qsTr("Downloaded") + " · " + downloaded.activeCount + " · "
                           + TimeFormat.size(page.searching && page.searchText.length > 0
                                             ? downloaded.bytesOf(downloaded.allEpisodeIds())
                                             : Math.max(0, (page.stats.bytes || 0) - (page.stats.archivedBytes || 0)),
@@ -738,51 +814,97 @@ Page {
                     }
                 }
             }
-
-            // (283) Height of the loaded item only: an unloaded Loader kept
-            // its old height as an empty gap
-            Loader {
-                width: parent.width
-                height: item ? item.height : 0
-                visible: item !== null
-                sourceComponent: page.archivedInHeader ? archivedSection : null
-            }
         }
 
         // (259) An opening menu ends "keep the top" (see HomePage)
-        delegate: EpisodeDelegate {
-            showFileSize: true
-            showDownloadIcon: false
-            onMenuOpenChanged: if (menuOpen) list._keepTop = false
-            // (313) Selection mode
-            selectable: true
-            selectMode: page.selectMode
-            selected: page.selectMode && page.selected[model.episodeId] === true
-            onSelectStart: page.startSelect([model.episodeId])
-            onSelectPodcast: page.startSelect(downloaded.episodeIdsOfPodcast(model.podcastId))
-            onSelectToggled: page.toggleSelect(model.episodeId)
-            onSelectRange: page.rangeSelect(model.episodeId)
-        }
-
-        // (275) Archived downloads, below everything. The rows of a footer
-        // are no delegates (a menu would open out of view, see PlaylistPage):
-        // no context menu here, tap opens the episode page with all actions.
-        // (288) Always loaded (it used to be switched on and off with
-        // archivedInHeader, and after the model filled the footer stayed
-        // empty); only hidden while the header shows the section
-        footer: Loader {
+        delegate: Column {
+            id: rowBlock
             width: list.width
-            height: (item && !page.archivedInHeader) ? item.height : 0
-            visible: !page.archivedInHeader
-            sourceComponent: archivedSection
-            onLoaded: {
-                item.inFooter = true
-                page.checkArchivedRows()
+            // (398i) The section of this row and whether it opens a new one
+            readonly property string sec: ListView.section
+            readonly property bool startsSection: sec !== "" && ListView.previousSection !== sec
+            readonly property bool archivedSection: sec === "archived"
+
+            SectionHeader {
+                visible: rowBlock.startsSection && !rowBlock.archivedSection
+                text: {
+                    page.downloadsModel.count     // renewed when the list changes
+                    page.downloadsModel.placeRevision
+                    var name = rowBlock.sec === "card" ? qsTr("Memory card")
+                             : rowBlock.sec === "music" ? qsTr("Music folder") : qsTr("Phone")
+                    return name + " · " + page.downloadsModel.placeCount(rowBlock.sec) + " · "
+                           + TimeFormat.size(page.downloadsModel.placeBytes(rowBlock.sec), qsTr("%1 MB"), qsTr("%1 GB"))
+                }
+            }
+            // (275) Downloads of ended-and-archived podcasts and files kept
+            // with "Save in Music": not touched by "Delete played downloads"
+            // and not in its tile
+            FoldHeader {
+                visible: rowBlock.startsSection && rowBlock.archivedSection
+                title: qsTr("Kept and archived")
+                subtitle: qsTr("%1 · %2")
+                        .arg(qsTr("%n episodes", "", page.downloadsModel.archivedCount))
+                        .arg(TimeFormat.size(page.archivedBytes, qsTr("%1 MB"), qsTr("%1 GB")))
+                foldable: false
+            }
+            Label {
+                visible: rowBlock.startsSection && rowBlock.archivedSection
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: implicitHeight + Theme.paddingMedium
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Ended podcasts, kept episodes and copied archives – also their files that are still on the phone. \"Delete played\" leaves them alone.")
+            }
+            // (287) Way to the settings of the archive
+            BackgroundItem {
+                id: archiveSettingsLine
+                visible: rowBlock.startsSection && rowBlock.archivedSection
+                width: parent.width
+                height: Theme.itemSizeExtraSmall
+                onClicked: pageStack.push(Qt.resolvedUrl("SettingsDownloadsPage.qml"), { toArchive: true })
+                Label {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.horizontalPageMargin
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: archiveSettingsLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
+                    text: qsTr("Archive settings") + " ›"
+                }
+            }
+
+            EpisodeDelegate {
+                width: parent.width
+                showFileSize: true
+                showDownloadIcon: false
+                alwaysStorageIcon: true     // (393)
+                // (398b, Thomas 25 Nov) "By location": the section names the place
+                showStorageMark: page.sortMode !== 6
+                onMenuOpenChanged: if (menuOpen) list._keepTop = false
+                // (397) Kept and archived rows: the normal menu without "Delete
+                // several …" (the selection would not delete them); in the
+                // selection mode dimmed, not markable, no tap, no menu
+                readonly property bool archivedPart: model.archivedRow === true
+                enabled: !(page.selectMode && archivedPart)
+                opacity: enabled ? 1.0 : Theme.opacityLow
+                // (313) Selection mode
+                selectable: !archivedPart
+                selectMode: page.selectMode && !archivedPart
+                selected: page.selectMode && page.selected[model.episodeId] === true
+                onSelectStart: page.startSelect([model.episodeId])
+                onSelectPodcast: page.startSelect(page.downloadsModel.episodeIdsOfPodcast(model.podcastId))
+                onSelectToggled: page.toggleSelect(model.episodeId)
+                onSelectRange: page.rangeSelect(model.episodeId)
             }
         }
 
+        // (397, review) Some air below the last row - a fixed height, nothing
+        // that grows later (the old footer's problem)
+        footer: Item { width: 1; height: Theme.paddingLarge }
+
         ViewPlaceholder {
-            enabled: downloaded.count === 0 && archivedDownloads.count === 0 && page.active.length === 0
+            enabled: downloaded.count === 0 && page.active.length === 0
             text: page.searching && page.searchText.length > 0 ? qsTr("No matches") : qsTr("No downloads")
             hintText: page.searching && page.searchText.length > 0 ? ""
                       : qsTr("Download episodes from their menu or page")

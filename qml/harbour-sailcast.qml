@@ -3,6 +3,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.Share 1.0
 import Nemo.DBus 2.0
+import Nemo.KeepAlive 1.2
 import "TimeFormat.js" as TimeFormat
 import harbour.sailcast 1.0
 import "pages"
@@ -12,6 +13,74 @@ ApplicationWindow {
     id: appWindow
 
     property alias player: playerController
+    // (378) Video trace lines ("VT ...") for measuring: on with the hidden
+    // setting video.debugPark (any value). (399, B4) The parking variants of
+    // the measurement are gone: the output waits in one 1x1 pixel.
+    readonly property bool videoTrace: core.setting("video.debugPark", "") !== ""
+    readonly property real _vtStart: Date.now()
+    function vt(text) {
+        if (videoTrace) {
+            console.warn("VT " + (Date.now() - _vtStart) + " ms " + text)
+        }
+    }
+    property alias videoParking: videoParkingItem
+    // (399) Last values of Settings > Downloads, shown while the page opens
+    property var downloadStatsCache: null
+    property var misplacedCache: null
+    // (401b) The Sailfish folder picker of "Folder on the memory card" is open
+    // (its sub-pages carry none of our names): no player bar over it
+    property bool cardPickerOpen: false
+    // (381, VIDEO-PLAN.md section 12) One video output for the whole app
+    // that moves between the pages' hosts and the parking spot (no reload
+    // when the page changes). (399, B4) The path of 1.3 (one output per
+    // episode page, video.movingOutput = 0) is gone.
+    // Hosts offered by the pages (picture area, full screen): the last one
+    // registered that is still there shows the picture; none = parking spot
+    property var _videoHosts: []
+    function registerVideoHost(item) {
+        if (!item) {
+            return
+        }
+        if (_videoHosts.indexOf(item) < 0) {
+            var hosts = _videoHosts.slice()
+            hosts.push(item)
+            _videoHosts = hosts
+        }
+        _applyVideoHost()
+    }
+    function unregisterVideoHost(item) {
+        var at = _videoHosts.indexOf(item)
+        if (at >= 0) {
+            var hosts = _videoHosts.slice()
+            hosts.splice(at, 1)
+            _videoHosts = hosts
+        }
+        _applyVideoHost()
+    }
+    function _applyVideoHost() {
+        // (review 381) A host that is gone (no parent any more) is dropped
+        var hosts = []
+        for (var i = 0; i < _videoHosts.length; ++i) {
+            if (_videoHosts[i] && _videoHosts[i].parent) {
+                hosts.push(_videoHosts[i])
+            }
+        }
+        if (hosts.length !== _videoHosts.length) {
+            _videoHosts = hosts
+        }
+        moveVideoTo(hosts.length > 0 ? hosts[hosts.length - 1] : null)
+    }
+    // (VIDEO-PLAN 10.1) Atomic move, never through "no parent"
+    function moveVideoTo(item) {
+        var target = item || videoParkingItem
+        if (appVideo.parent === target) {
+            return
+        }
+        appVideo.anchors.fill = undefined
+        appVideo.parent = target
+        appVideo.anchors.fill = target
+        console.warn("Video: host " + (item ? (item.objectName || "page") : "parking spot"))
+    }
     property alias sleepTimer: sleepTimerInstance
 
     // Height of the mini player while it is shown - the lists end above it
@@ -35,13 +104,35 @@ ApplicationWindow {
     PlayerController {
         id: playerController
         onError: appWindow.showMessage(message)
+        // (390, SD step 5) The card of the file playing went away: stopped,
+        // position kept; the message offers to close the episode
+        onCardUnavailable: {
+            // (390, review) No fade-out for nothing; the close applies only to
+            // the episode the message was about
+            sleepTimerInstance.cancel()
+            var cardEpisode = playerController.episodeId
+            messageBanner.show(qsTr("The file is on the memory card, which is not available"),
+                               qsTr("Close episode"), function() {
+                                   if (playerController.episodeId === cardEpisode && playerController._needsLoad) {
+                                       playerController.closeEpisode(true)
+                                   }
+                               })
+        }
+        // (390, PLAYER-CLOSE-DESIGN) Closing: no sleep timer for nothing, the bar folds in
+        onClosing: {
+            sleepTimerInstance.cancel()
+            playerBar.expanded = false
+            playerBar.sleepSelectorOpen = false
+        }
+        // (381) The output it attaches in its loads
+        videoOutputItem: appVideo.output
     }
 
     SleepTimer {
         id: sleepTimerInstance
         mediaPlayer: playerController.mediaPlayer
         fadeOut: true
-        onExpired: playerController.pause()
+        onExpired: playerController.pause("sleep timer")
     }
 
     // Lock screen and headset controls; a Loader so that a missing
@@ -130,9 +221,80 @@ ApplicationWindow {
         messageBanner.show(text)
     }
 
+    // (390b) A page refresh after a data change, timed for debug.timing
+    // (lines only from 20 ms on)
+    readonly property bool _timingOn: core.setting("debug.timing", "0") === "1"
+    function timed(name, work) {
+        if (!_timingOn) {
+            work()
+            return
+        }
+        var start = Date.now()
+        work()
+        var ms = Date.now() - start
+        if (ms >= 20) {
+            console.warn("TIMING page refresh " + name + ": " + ms + " ms")
+        }
+    }
+
+    // (398, TODO 12/14b) The phone stays awake while downloads are moved (a
+    // long copy to a slow card); every end of the job ends it (moveStatus)
+    KeepAlive {
+        enabled: core.moveStatus.running === true
+    }
+    // (398) "Move downloads …": the confirmation for one podcast
+    function askMove(podcastId) {
+        pageStack.push(Qt.resolvedUrl("pages/MoveConfirmDialog.qml"), { podcastId: podcastId })
+    }
+
     Connections {
         target: core
         onMessage: appWindow.showMessage(text)
+        // (398) The end of a move, with the numbers; "Open" shows the
+        // podcast's settings (the place and the button are there)
+        onMoveFinished: {
+            var movedId = podcastId
+            // (401b, Thomas 27 Nov) No "Open" where it would only open the page
+            // shown already (Settings -> Downloads, the podcast's settings)
+            var current = pageStack.currentPage
+            var here = current && (current.objectName === "settingsDownloadsPage"
+                                   || (current.objectName === "podcastSettingsPage" && current.podcastId === movedId))
+            if (movedId > 0 && !here) {
+                messageBanner.show(text, qsTr("Open"), function() {
+                    pageStack.push(Qt.resolvedUrl("pages/PodcastSettingsPage.qml"),
+                                   { podcastId: movedId, showLocation: true })
+                })
+            } else {
+                messageBanner.show(text)
+            }
+        }
+        // (389) Files of a podcast are no longer on the memory card: the
+        // Downloads page asks what to do (rescan or remove the entries)
+        onCardNoticeAppeared: {
+            var text = podcasts > 1
+                ? qsTr("%n podcasts have files that are no longer on the memory card", "", podcasts)
+                : (folderGone
+                   ? qsTr("The folder of %1 on the memory card is gone").arg(title)
+                   : qsTr("%n files of %1 are no longer on the memory card", "", missing).arg(title))
+            messageBanner.show(text, qsTr("Open"), function() { appWindow.openDownloads() })
+        }
+        // (392) A different memory card where the card of the downloads was
+        onNewCardInserted: {
+            messageBanner.show(qsTr("A different memory card was inserted"), qsTr("Open"),
+                               function() { appWindow.openNewCardDialog() })
+        }
+        // (392) A card download asked for while that is undecided
+        onCardDecisionNeeded: {
+            messageBanner.show(qsTr("New memory card – tap to decide"), qsTr("Open"),
+                               function() { appWindow.openNewCardDialog() })
+        }
+        // (385) A new subscription: opens its page from the message
+        onSubscribedMessage: {
+            var id = podcastId
+            messageBanner.show(qsTr("%1 subscribed").arg(title), qsTr("Open"), function() {
+                pageStack.push(Qt.resolvedUrl("pages/EpisodesPage.qml"), { podcastId: id })
+            })
+        }
     }
 
     // --- Countdowns started from context menus (25) ---
@@ -154,7 +316,10 @@ ApplicationWindow {
     }
 
     function remorseDeleteDownload(episodeId) {
-        windowRemorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(episodeId) })
+        // (390) The episode in the player: asked to close it first
+        withPlayerClosed(episodeId, function() {
+            windowRemorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(episodeId) })
+        })
     }
 
     // Sharing an episode (83): link to its web page (AppCore::shareLink) in
@@ -367,8 +532,26 @@ ApplicationWindow {
     // before. Afterwards the podcast's own pages (podcast page, its
     // settings) are popped, then it is unsubscribed.
     function askUnsubscribe(podcastId, title) {
+        // (390, PLAYER-CLOSE-DESIGN §8) Instead of the refusal: the question
+        // to close the episode first; the unsubscribe goes on once the
+        // question has gone (plain values in properties, see below)
         if (core.podcastInPlayer(podcastId)) {
-            showMessage(qsTr("Cannot unsubscribe while an episode of this podcast is loaded in the player"))
+            var question = askClosePlayer()
+            if (!question) {
+                return
+            }
+            question.accepted.connect(function() {
+                // (391) Closing frees the heard episode for "delete right after
+                // listening": held until the unsubscribe is done (or 10 minutes)
+                core.holdCleanup(true)
+                // (390, review) Still an episode of this podcast (the playlist may have moved on)
+                if (core.podcastInPlayer(podcastId)) {
+                    playerController.closeEpisode(true)
+                }
+                appWindow._afterCloseId = podcastId
+                appWindow._afterCloseTitle = title
+                afterCloseTimer.restart()
+            })
             return
         }
         var d = core.deletableDownloads(podcastId)
@@ -380,10 +563,69 @@ ApplicationWindow {
         }
         var page = pageStack.push(Qt.resolvedUrl("pages/UnsubscribeDialog.qml"),
                                   { podcastTitle: title, count: d.count, bytes: d.bytes,
-                                    inPlace: d.inPlace || 0, keepFolder: d.folder || "" })
+                                    inPlace: d.inPlace || 0, keepFolder: d.folder || "", info: d,
+                                    movingDownloads: core.podcastMoving(podcastId) })
         page.chosen.connect(function(choice) {
             appWindow._startUnsubscribe(podcastId, choice === "keep")
         })
+    }
+
+    // (390) The question "close the episode in the player?" before an action
+    // the episode in the player would block (unsubscribe, delete download,
+    // save in Music). Returns the dialog; the caller connects accepted.
+    function askClosePlayer() {
+        return pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"), {
+            heading: qsTr("Episode in the player"),
+            acceptLabel: qsTr("Close"),
+            message: qsTr("The episode in the player will be closed (position saved; the playlist is not changed). Continue?")
+        })
+    }
+    // An action on the episode in the player: asked first, closed, then done
+    function withPlayerClosed(episodeId, action) {
+        if (!(playerController.hasEpisode && playerController.episodeId === episodeId)) {
+            action()
+            return
+        }
+        // (390, review) Kept, or on a missing card: the core refuses anyway
+        // (with its message) - no question, nothing closed for nothing
+        var e = core.episode(episodeId)
+        if (e.kept === true || e.cardMissing === true) {
+            action()
+            return
+        }
+        var question = askClosePlayer()
+        if (!question) {
+            return
+        }
+        question.accepted.connect(function() {
+            // (390, review) Closing frees the episode for "delete right after
+            // listening": held until the action ran (Save in Music must not
+            // find its file deleted)
+            core.holdCleanup(true)
+            if (playerController.episodeId === episodeId) {
+                playerController.closeEpisode(true)
+            }
+            action()
+            core.holdCleanup(false)
+        })
+    }
+    property int _afterCloseId: 0
+    property string _afterCloseTitle: ""
+    Timer {
+        id: afterCloseTimer
+        interval: 100
+        repeat: true
+        onTriggered: {
+            if (pageStack.busy) {
+                return      // the question is still going away
+            }
+            stop()
+            var id = appWindow._afterCloseId
+            appWindow._afterCloseId = 0
+            if (id > 0 && !core.podcastInPlayer(id)) {
+                appWindow.askUnsubscribe(id, appWindow._afterCloseTitle)
+            }
+        }
     }
 
     // Plain values, no function in a property (Qt 5.6, see unsubscribe())
@@ -622,12 +864,13 @@ ApplicationWindow {
     // Timer with interval 0 and an array in a "property var" deferred the
     // call - on Qt 5.6 the unsubscribe never arrived.
     function unsubscribe(podcastId) {
-        var hadLogin = (core.podcast(podcastId).authUser || "").length > 0
         core.unsubscribe(podcastId)
-        // (320) Only when it really went (not with the episode in the player)
-        if (hadLogin && core.podcast(podcastId).podcastId === undefined) {
-            secretStore.remove("feed-" + podcastId)
-        }
+    }
+    // (391) The removal runs in slices (and may be finished at the next start):
+    // the feed password goes when the podcast is really gone
+    Connections {
+        target: core
+        onPodcastRemoved: secretStore.remove("feed-" + podcastId)
     }
     Connections {
         target: core
@@ -661,6 +904,21 @@ ApplicationWindow {
     // (245) Before streaming a video without Wi-Fi ("video.mobile" = ask)
     // (274) audioMegabytes >= 0: the feed has an audio version, the dialog
     // offers "Sound only" (about N MB, 0 = size unknown) - onAudio plays it
+    // (390, SD step 5, rule 2) The file is on a memory card that is not
+    // there, no Wi-Fi: stream it over mobile data? (asked once per episode)
+    // (390b, Thomas 23 Nov: the dialog was too heavy) A message with a
+    // "Stream" action instead: no tap, nothing happens
+    function askCardStream(episodeId, title, megabytes, onAccept) {
+        console.warn("Player: episode " + episodeId + " is on the missing memory card - asked to stream over mobile data")
+        messageBanner.show(title !== "" ? qsTr("\"%1\" is on the memory card, which is not available").arg(title)
+                                        : qsTr("The file is on the memory card, which is not available"),
+                           megabytes > 0 ? qsTr("Stream (%1 MB)").arg(megabytes) : qsTr("Stream"),
+                           function() {
+                               console.warn("Player: streaming episode " + episodeId + " over mobile data accepted")
+                               onAccept()
+                           })
+    }
+
     function askMobileVideo(megabytes, onAccept, audioMegabytes, onAudio) {
         var dialog = pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"))
         dialog.acceptLabel = qsTr("Play")
@@ -894,6 +1152,30 @@ ApplicationWindow {
 
     // (301) Opens the Downloads page: as the ring page after the playlist
     // (when set), else on top of the current page as before
+    // (392) The dialog about a different memory card (once on the stack)
+    function openNewCardDialog() {
+        if (pageStack.currentPage && pageStack.currentPage.objectName === "newCardDialog") {
+            return
+        }
+        pageStack.push(Qt.resolvedUrl("pages/NewCardDialog.qml"))
+    }
+
+    // (398i, Thomas 26 Nov) A link from a sub page (Automatic clean-up): Downloads
+    // opens on top, "back" returns to that page. openDownloads() rebuilds the
+    // ring stack (the pages below are gone), which is right for the pulley
+    // and the banners but not here. Downloads already below: back to it.
+    function openDownloadsOnTop() {
+        if (pageStack.busy) {
+            return
+        }
+        var below = pageStack.find(function(pg) { return pg.objectName === "downloadsPage" })
+        if (below) {
+            pageStack.pop(below)
+            return
+        }
+        pageStack.push(Qt.resolvedUrl("pages/DownloadsPage.qml"))
+    }
+
     function openDownloads() {
         if (!downloadsInRing()) {
             pageStack.push(Qt.resolvedUrl("pages/DownloadsPage.qml"))
@@ -962,7 +1244,12 @@ ApplicationWindow {
 
     Connections {
         target: pageStack
-        onCurrentPageChanged: appWindow.ringPageActivated(pageStack.currentPage)
+        onCurrentPageChanged: {
+            appWindow.ringPageActivated(pageStack.currentPage)
+            // (391) For the "ui blocked" line (only with debug.timing)
+            var cp = pageStack.currentPage
+            core.noteUi("page " + (cp ? (cp.objectName !== "" ? cp.objectName : ("" + cp).split("_")[0]) : "none"))
+        }
         onBusyChanged: {
             if (!pageStack.busy) {
                 appWindow.ringPageActivated(pageStack.currentPage)
@@ -1060,8 +1347,13 @@ ApplicationWindow {
     Connections {
         target: Qt.application
         onStateChanged: {
+            core.noteUi("app state " + Qt.application.state)    // (391) for the "ui blocked" line
             if (Qt.application.state !== Qt.ApplicationActive) {
                 playerController.save("app in the background")
+            } else {
+                // (377) A card inserted or taken out while the app was away:
+                // scan again (background), entries are looked at after it
+                core.checkRemovableCards()
             }
         }
     }
@@ -1175,6 +1467,57 @@ ApplicationWindow {
         height: page ? page.height : parent.height
         rotation: page ? page.rotation : 0
         z: 100
+
+        // (391) Unsubscribing runs in slices: the app stays alive, but nothing
+        // else may start while the episodes go (a second or two for big podcasts)
+        Rectangle {
+            id: removingOverlay
+            anchors.fill: parent
+            z: 90
+            visible: core.removing
+            color: Theme.rgba(Theme.overlayBackgroundColor, 0.85)
+            MouseArea {
+                anchors.fill: parent    // swallows every touch
+            }
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                spacing: Theme.paddingLarge
+                BusyIndicator {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: BusyIndicatorSize.Large
+                    running: removingOverlay.visible
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: Theme.highlightColor
+                    text: qsTr("Removing %1 …").arg(core.removingTitle)
+                }
+            }
+        }
+
+        // (381) Where the app's video output waits while no page shows it:
+        // 1x1 pixel in the corner under the PlayerBar, clipped (measured in
+        // 379, VIDEO-PLAN section 7; the other variants went in 399)
+        Item {
+            id: videoParkingItem
+            z: 50
+            clip: true
+            width: 1
+            height: 1
+            x: 0
+            y: uiLayer.height - height
+            onChildrenChanged: appWindow.vt("park children " + children.length)
+
+            // (381) The app's one video output; starts here, moves to the
+            // hosts of the pages (moveVideoTo)
+            MovingVideo {
+                id: appVideo
+                anchors.fill: parent
+            }
+        }
 
         PlayerBar {
             id: playerBar

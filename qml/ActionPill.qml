@@ -15,6 +15,8 @@ BackgroundItem {
 
     property string text: ""
     property string kind: "secondary"
+    // (398f) A quieter pill for hints (thin outline, secondary text, lower)
+    property bool subtle: false
 
     readonly property color _accent: kind === "destructive" ? "#ff6a60" : Theme.highlightColor
     // In a Flow the page has already inset the Flow; in a Column the pill
@@ -32,13 +34,13 @@ BackgroundItem {
     Rectangle {
         anchors.centerIn: parent
         width: parent.width
-        height: Theme.itemSizeExtraSmall * 0.8
+        height: Theme.itemSizeExtraSmall * (pill.subtle ? 0.7 : 0.8)
         radius: height / 2
         color: pill.kind === "primary"
                ? Theme.rgba(Theme.highlightBackgroundColor, pill.highlighted ? 0.6 : 0.4)
                : (pill.highlighted ? Theme.rgba(pill._accent, 0.15) : "transparent")
-        border.width: pill.kind === "primary" ? 0 : 2
-        border.color: Theme.rgba(pill._accent, pill.highlighted ? 0.9 : 0.55)
+        border.width: pill.kind === "primary" ? 0 : (pill.subtle ? 1 : 2)
+        border.color: Theme.rgba(pill._accent, pill.highlighted ? 0.9 : (pill.subtle ? 0.35 : 0.55))
     }
     Label {
         id: label
@@ -46,7 +48,7 @@ BackgroundItem {
         width: Math.min(implicitWidth, pill.width - 2 * Theme.paddingLarge)
         truncationMode: TruncationMode.Fade
         font.pixelSize: Theme.fontSizeExtraSmall
-        color: pill.kind === "destructive" ? pill._accent : Theme.primaryColor
+        color: pill.kind === "destructive" ? pill._accent : (pill.subtle ? Theme.secondaryColor : Theme.primaryColor)
         text: pill.text
     }
 }

@@ -143,7 +143,13 @@ ListItem {
             }
         }
         Label {
+            id: countsLabel
             width: parent.width
+            // (383) Measures the parts to break the line between them
+            FontMetrics {
+                id: countsMetrics
+                font: countsLabel.font
+            }
             text: {
                 // (362, Thomas 19 Nov) "unplayed" = not finished; how many of
                 // them are started is said with it
@@ -173,8 +179,29 @@ ListItem {
                 } else if (row.manualUpdate) {
                     parts.push(("⏸ " + qsTr("manual update")).replace(/ /g, "\u00a0"))
                 }
-                // The dot stays at the end of a line, not at the start
-                return parts.join("\u00a0· ")
+                // (383, Thomas 19 Nov "226 episodes ·") The lines are broken
+                // here, between two parts: the dot only stands between parts
+                // on the same line, never at the end or start of a line
+                // (review 383) the font is read here, so the line is measured
+                // again once it is set; no normal space anywhere, the line
+                // breaks only where it is broken here
+                var unused = countsLabel.font.pixelSize
+                var lines = []
+                var line = ""
+                for (var j = 0; j < parts.length; j++) {
+                    var joined = line === "" ? parts[j] : line + "\u00a0·\u00a0" + parts[j]
+                    if (line !== "" && countsMetrics.advanceWidth(joined) > countsLabel.width) {
+                        lines.push(line)
+                        line = parts[j]
+                    } else {
+                        line = joined
+                    }
+                }
+                lines.push(line)
+                // (review 383) A third line goes on the second, which then
+                // fades out with "…" (elide works within a line)
+                return lines.length > 2 ? lines[0] + "\n" + lines.slice(1).join("\u00a0·\u00a0")
+                                        : lines.join("\n")
             }
             // Two lines at most (71): the statistics were cut off
             wrapMode: Text.Wrap

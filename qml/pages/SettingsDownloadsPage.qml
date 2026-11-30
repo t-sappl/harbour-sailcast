@@ -17,39 +17,281 @@ Page {
     property int revision: 0
     Connections {
         target: core
-        onSettingsChanged: page.revision++
-        onDataChanged: page.revision++
+        onSettingsChanged: {
+            page.revision++
+            page._misplacedChanged("settings")
+        }
+        onDataSettled: {
+            page.revision++
+            page._statsChanged("data")
+            page._misplacedChanged("data")
+        }
     }
-    readonly property bool globalInMusic: revision >= 0 && core.setting("downloads.inMusic", "0") === "1"
+    // (395) How many downloads lie where: "2 on the phone · 67 in the Music folder · 8 on the card"
+    // (399, Log 26 Nov 20:47/20:55: downloadStats and misplacedDownloads ran
+    // twice when the page opened, ~0.2 s apart, ~0.95 s blocked) No
+    // bindings any more: on opening the last values are shown (cache in
+    // appWindow; none on the first open), counted once at the end of the
+    // push animation; changes
+    // while the page is not active are counted once when it is active again
+    property var stats: ({})
+    property bool _statsDirty: false
+    function _refreshStats(why) {
+        appWindow.timed("settingsDownloads stats (" + why + ")", function() { page.stats = core.downloadStats() })
+        appWindow.downloadStatsCache = stats
+        _statsDirty = false
+    }
+    function _statsChanged(why) {
+        if (status === PageStatus.Active) {
+            _refreshStats(why)
+        } else {
+            _statsDirty = true
+        }
+    }
+    readonly property string placesText: {
+        var music = page.stats.music || 0
+        var card = page.stats.onCard || 0
+        var phone = Math.max(0, (page.stats.count || 0) - music - card)
+        var parts = []
+        if (phone > 0) {
+            parts.push(qsTr("%n on the phone", "", phone))
+        }
+        // (397) The count includes the Videos folder: named only when some lie there
+        if (music > 0) {
+            parts.push((page.stats.videos || 0) > 0 ? qsTr("%n in the Music and Videos folders", "", music)
+                                                    : qsTr("%n in the Music folder", "", music))
+        }
+        if (card > 0) {
+            parts.push(qsTr("%n on the card", "", card))
+        }
+        return parts.join(" · ")
+    }
+    // (392) The download location: "phone", "music" or "card" (podcast 0 = global)
+    readonly property string globalLocation: revision >= 0 ? core.locationOf(0) : "phone"
+    readonly property bool globalInMusic: globalLocation === "music"
+    // (392) The memory card of the downloads (state, name, entries)
+    readonly property var cardChoice: revision >= 0 && cardRevision >= 0 ? core.cardChoice() : ({})
     readonly property int globalCleanup: revision >= 0 ? parseInt(core.setting("cleanup.days", "7")) : 7
     readonly property var musicChoice: revision >= 0 ? core.podcastChoice("inMusic", "1", globalInMusic) : ({})
     readonly property var keepChoice: revision >= 0 ? core.podcastChoice("cleanupDays", "-1", globalCleanup < 0) : ({})
 
     // (217) Downloads left in the old place after the location changed
-    readonly property var misplaced: revision >= 0 ? core.misplacedDownloads(0) : []
+    property var misplaced: []
+    property bool _misplacedDirty: false
+    function _refreshMisplaced(why) {
+        appWindow.timed("settingsDownloads misplaced (" + why + ")", function() { page.misplaced = core.misplacedDownloads(0) })
+        appWindow.misplacedCache = misplaced
+        _misplacedDirty = false
+    }
+    function _misplacedChanged(why) {
+        if (status === PageStatus.Active) {
+            _refreshMisplaced(why)
+        } else {
+            _misplacedDirty = true
+        }
+    }
+    Component.onCompleted: {
+        if (appWindow.downloadStatsCache) {
+            stats = appWindow.downloadStatsCache
+            _statsDirty = true
+        } else {
+            _statsDirty = true      // (399, review) first open: counted at Active
+        }
+        if (appWindow.misplacedCache) {
+            misplaced = appWindow.misplacedCache
+            _misplacedDirty = true
+        } else {
+            _misplacedDirty = true
+        }
+    }
     readonly property var misplacedTotal: {
         var count = 0
         var bytes = 0
         for (var i = 0; i < misplaced.length; i++) {
-            count += misplaced[i].count
-            bytes += misplaced[i].bytes
+            // (398, review) Only what can start now
+            if ((misplaced[i].blocked || "") === "") {
+                count += misplaced[i].count
+                bytes += misplaced[i].bytes
+            }
         }
         return { count: count, bytes: bytes }
+    }
+    // (398) The running move: progress and "Stop" instead of the pill
+    property var move: core.moveStatus
+    Connections {
+        target: core
+        onMoveStatusChanged: {
+            var was = page.move.running === true
+            page.move = core.moveStatus
+            if (was && page.move.running !== true) {
+                page.revision++
+                page.cardRevision++     // (401b) the card rows once more after the move
+                page._misplacedChanged("move end")
+            }
+        }
     }
     // Set when the list of 212 was saved: offered once back on this page
     property bool pendingMove: false
 
+    function setLocation(value) {
+        if (value === globalLocation) {
+            return
+        }
+        core.setDownloadLocation(value)
+        // (217) Offer to move the existing downloads (398: also to and from the card)
+        offerMove()
+    }
+
+    // (392) The state of the chosen card in one line
+    function cardStateText(c) {
+        var name = c.name || qsTr("memory card")
+        // (review) Not a download location (any more): only the card's state
+        if (c.location !== true && c.state !== "other") {
+            if (c.state === "ok") {
+                return qsTr("%1: %2 free").arg(name).arg(TimeFormat.size(c.bytesFree || 0, qsTr("%1 MB"), qsTr("%1 GB")))
+            }
+            return c.state === "readOnly" ? qsTr("%1 is read-only").arg(name) : qsTr("%1 is not inserted").arg(name)
+        }
+        if (c.state === "other") {
+            return qsTr("Different memory card inserted – your downloads are on the previous card (%1 → %2)")
+                   .arg(name).arg(c.newName || "")
+        }
+        if (c.state === "missing" || c.state === "none") {
+            return qsTr("Downloads go to %1 – not inserted").arg(name)
+        }
+        if (c.state === "notReady") {
+            return qsTr("Downloads go to %1 – the card does not answer").arg(name)
+        }
+        if (c.state === "readOnly") {
+            return qsTr("Downloads go to %1 – read-only").arg(name)
+        }
+        return qsTr("Downloads go to %1 (%2 free)").arg(name)
+               .arg(TimeFormat.size(c.bytesFree || 0, qsTr("%1 MB"), qsTr("%1 GB")))
+    }
+
     function offerMove() {
-        if (core.misplacedDownloads(0).length > 0) {
-            pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"))
+        // (399, review) page.misplaced is fresh here (settings signal or Active)
+        var list = page.misplaced
+        for (var i = 0; i < list.length; i++) {
+            if ((list[i].blocked || "") === "") {
+                pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
+                return
+            }
         }
     }
 
     onStatusChanged: {
+        if (status === PageStatus.Active) {
+            // (399) Counted once, after the animation (see stats)
+            if (_statsDirty) {
+                _refreshStats("active")
+            }
+            if (_misplacedDirty) {
+                _refreshMisplaced("active")
+            }
+            // (376) A card mounted while the watcher could not see it
+            core.checkRemovableCards()
+        }
         if (status === PageStatus.Active && pendingMove) {
             pendingMove = false
             offerMove()
         }
+    }
+
+    // (376, 1.6 part 2 step 1) Memory cards: shown to test the card before
+    // downloads can go there. The list is the last background scan.
+    property int cardRevision: 0
+    // (400) The folder on the card and why it cannot be changed now
+    readonly property string cardFolderName: revision >= 0 ? core.cardFolder() : ""
+    // (401b, test 4.354 (c): the row was gone after a move until the page was
+    // opened again) Shown from the settings only, never from the card's state
+    readonly property bool cardFolderShown: (revision + cardRevision) >= 0 ? core.cardFolderShown() : false
+    readonly property string cardFolderBlocked: (revision + cardRevision + (move.running === true ? 1 : 0)) >= 0
+                                                ? core.cardFolderBlocked() : ""
+    readonly property var cards: cardRevision >= 0 ? core.removableCards() : []
+    // (401g, Thomas 29 Nov) Downloads on a card that is neither inserted nor
+    // the card downloads go to (broke, formatted, replaced): only removable here
+    readonly property int formerCardCount: (revision + cardRevision) >= 0 ? core.formerCardEntries() : 0
+    RemorsePopup { id: formerRemorse }
+    // card id -> "running" or a result code of core.cardWriteTested (a copy
+    // is assigned: a var object does not notify changes inside)
+    property var writeResults: ({})
+    function setWriteResult(cardId, value) {
+        var copy = {}
+        for (var key in writeResults) {
+            copy[key] = writeResults[key]
+        }
+        copy[cardId] = value
+        writeResults = copy
+    }
+    Connections {
+        target: core
+        onRemovableCardsChanged: {
+            // Results of cards that are gone are dropped; a running test stays
+            var kept = {}
+            var list = core.removableCards()
+            for (var i = 0; i < list.length; i++) {
+                if (page.writeResults[list[i].id] !== undefined && list[i].mounted) {
+                    kept[list[i].id] = page.writeResults[list[i].id]
+                }
+            }
+            page.writeResults = kept
+            page.cardRevision++
+            // (399, review) "blocked" of the move plans depends on the card
+            page._misplacedChanged("cards")
+        }
+        onCardWriteTested: page.setWriteResult(cardId, result)
+    }
+
+    function cardTitle(card) {
+        return card.kind === "usb" ? qsTr("USB drive %1").arg(card.name) : qsTr("Memory card %1").arg(card.name)
+    }
+
+    function cardDetails(card) {
+        if (!card.mounted) {
+            return qsTr("Found, but Sailcast cannot open it. Close Sailcast and start it again.")
+        }
+        var parts = []
+        if (card.fileSystem) {
+            parts.push(card.fileSystem)
+        }
+        if (!card.ready) {
+            parts.push(qsTr("not ready"))
+        } else if (card.bytesTotal > 0) {
+            parts.push(qsTr("%1 of %2 free")
+                       .arg(TimeFormat.size(card.bytesFree, qsTr("%1 MB"), qsTr("%1 GB")))
+                       .arg(TimeFormat.size(card.bytesTotal, qsTr("%1 MB"), qsTr("%1 GB"))))
+        }
+        if (card.readOnly) {
+            parts.push(qsTr("read-only"))
+        }
+        return parts.join(" · ")
+    }
+
+    function writeResultText(cardId) {
+        var result = writeResults[cardId]
+        if (result === undefined) {
+            return ""
+        }
+        if (result === "running") {
+            return qsTr("Testing …")
+        }
+        if (result === "ok") {
+            return qsTr("Writing works.")
+        }
+        if (result === "readOnly") {
+            return qsTr("Writing failed: the card is read-only. It may have been switched to read-only after an error – check it on a computer.")
+        }
+        if (result === "noSpace") {
+            return qsTr("Writing failed: the card is full.")
+        }
+        if (result === "missing") {
+            return qsTr("Writing failed: the card is not there any more.")
+        }
+        if (result === "notRemoved") {
+            return qsTr("Writing works, but the test file .sailcast-write-test could not be removed.")
+        }
+        return qsTr("Writing failed.")
     }
 
     function choiceText(choice) {
@@ -75,6 +317,16 @@ Page {
         interval: 60
         running: page.toArchive
         onTriggered: settingsFlick.contentY = Math.max(0, Math.min(archiveHeader.y - Theme.paddingLarge,
+                                                       settingsFlick.contentHeight - settingsFlick.height))
+    }
+
+    // (401d) Opened from the podcast settings ("Folder on the memory card"):
+    // scrolled to that row
+    property bool toCardFolder: false
+    Timer {
+        interval: 60
+        running: page.toCardFolder
+        onTriggered: settingsFlick.contentY = Math.max(0, Math.min(cardFolderRow.y - Theme.paddingLarge,
                                                        settingsFlick.contentHeight - settingsFlick.height))
     }
 
@@ -180,11 +432,11 @@ Page {
             // with the global "Never" all are kept anyway
             ValueButton {
                 visible: page.globalCleanup >= 0
-                label: qsTr("Never delete for")
+                label: qsTr("Never delete played episodes")
                 value: page.choiceText(page.keepChoice)
                 onClicked: pageStack.push(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
-                    title: qsTr("Never delete downloads"),
-                    hint: qsTr("On: played downloads of the podcast are kept – also with \"Delete played\" on the downloads page. Off: as set above."),
+                    title: qsTr("Never delete played episodes"),
+                    hint: qsTr("On: the podcast's played episodes are never deleted – also not by \"Delete played\" on the downloads page. Off: as set above."),
                     settingName: "cleanupDays", onValue: "-1", offValue: "",
                     globalOn: false,
                     // (213) Sorted by download location: Music first
@@ -201,7 +453,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Archived podcasts and the archive folder are never cleaned up. A deleted download stays in the playlist and streams.")
+                text: qsTr("Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.")
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -216,26 +468,74 @@ Page {
 
 
             SectionHeader { text: qsTr("Storage") }
+            // (392) Where the downloads lie. (395) With the numbers as its value
+            // like the rows below; "What Sailcast deletes by itself" is a link
+            // on that page now
+            // (398b, Thomas 25 Nov) A row of its own: the numbers as a small
+            // description under the name (as a ValueButton value they were as
+            // large as the name and faded out at the end)
+            BackgroundItem {
+                id: placesRow
+                width: parent.width
+                height: Math.max(Theme.itemSizeSmall, placesColumn.height + 2 * Theme.paddingMedium)
+                onClicked: pageStack.push(Qt.resolvedUrl("StoragePage.qml"))
+                Column {
+                    id: placesColumn
+                    x: Theme.horizontalPageMargin
+                    width: placesRow.width - 2 * Theme.horizontalPageMargin - Theme.iconSizeSmall
+                    anchors.verticalCenter: parent.verticalCenter
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: placesRow.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        text: qsTr("Where are my podcasts?")
+                    }
+                    Label {
+                        visible: text !== ""
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: placesRow.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                        text: page.placesText
+                    }
+                }
+                PageArrow {}
+            }
 
             // (209) All new downloads in Music (else per episode / podcast:
-            // "Save in Music"); cleaned up as in the app's folder
-            TextSwitch {
-                text: qsTr("Downloads in the Music folder")
-                description: qsTr("New downloads go to Music/Podcasts/<podcast> (videos: Videos/Podcasts), visible to other apps. Also in each podcast's settings.")
-                checked: core.setting("downloads.inMusic", "0") === "1"
-                automaticCheck: false
-                onClicked: {
-                    checked = !checked
-                    core.setSetting("downloads.inMusic", checked ? "1" : "0")
-                    // (217) Offer to move the existing downloads
-                    page.offerMove()
+            // "Keep in Music folder"); (392) a location: phone, Music folder
+            // or memory card, also in each podcast's settings
+            ComboBox {
+                id: locationBox
+                label: qsTr("Download location")
+                description: page.globalLocation === "card"
+                             ? qsTr("New downloads go to %1/<podcast> on the memory card. Also in each podcast's settings.").arg(page.cardFolderName)
+                             : page.globalLocation === "music"
+                               ? qsTr("New downloads go to Music/Podcasts/<podcast> (videos: Videos/Podcasts), visible to other apps. Also in each podcast's settings.")
+                               : qsTr("New downloads stay in Sailcast's own folder on the phone, hidden from other apps. Also in each podcast's settings.")
+                currentIndex: page.globalLocation === "music" ? 1 : (page.globalLocation === "card" ? 2 : 0)
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("Phone (hidden)")
+                        onClicked: page.setLocation("phone")
+                    }
+                    MenuItem {
+                        text: qsTr("Music folder")
+                        onClicked: page.setLocation("music")
+                    }
+                    MenuItem {
+                        // Only with a memory card inserted or chosen before
+                        visible: page.cards.length > 0 || page.cardChoice.used === true || page.globalLocation === "card"
+                        text: qsTr("Memory card")
+                        onClicked: page.setLocation("card")
+                    }
                 }
             }
 
             // (212) Choose the podcasts at once instead of in each podcast's
             // settings
             ValueButton {
-                label: page.globalInMusic ? qsTr("Exceptions: not in Music") : qsTr("Exceptions: in Music")
+                label: page.globalInMusic ? qsTr("Exceptions: not in the Music folder") : qsTr("Exceptions: in the Music folder")
                 value: page.musicExceptionsText(page.musicChoice)
                 onClicked: {
                     var dialog = pageStack.push(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
@@ -252,13 +552,185 @@ Page {
             // (217) Downloads still in the old place (also after a change in
             // a podcast's settings, or when the move was declined)
             // (327, Gemini) An action: a pill, not a row that looks like a value
-            Item { visible: page.misplaced.length > 0; width: 1; height: Theme.paddingSmall }
+            Item { visible: page.misplaced.length > 0 || page.move.running === true; width: 1; height: Theme.paddingSmall }
+            // (398) While a move runs: where it is, and "Stop"
+            Label {
+                visible: page.move.running === true
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: qsTr("Moving %1 of %2 …").arg(Math.min((page.move.done || 0) + 1, page.move.total || 0))
+                                               .arg(page.move.total || 0)
+                      + ((page.move.cardFolder || "") !== "" ? " → " + page.move.cardFolder : "")   // (401b)
+                      + ((page.move.podcastCount || 0) > 1
+                         ? " · " + qsTr("podcast %1 of %2").arg(page.move.podcastIndex || 1).arg(page.move.podcastCount)
+                         : "")
+            }
             ActionPill {
-                visible: page.misplaced.length > 0
+                visible: page.move.running === true
+                x: Theme.horizontalPageMargin
+                text: qsTr("Stop")
+                onClicked: core.stopMove()
+            }
+            ActionPill {
+                visible: page.misplacedTotal.count > 0 && page.move.running !== true
                 x: Theme.horizontalPageMargin
                 text: qsTr("Move %n downloads (%1) …", "", page.misplacedTotal.count)
                       .arg(TimeFormat.size(page.misplacedTotal.bytes, qsTr("%1 MB"), qsTr("%1 GB")))
-                onClicked: pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
+            }
+
+            // (375) For other players: a playlist (.m3u8) and folder.jpg in
+            // each podcast folder outside the app's own folder
+            // (401e) at the end of "Storage", set apart from the location rows
+            Item { width: 1; height: Theme.paddingLarge }
+            TextSwitch {
+                text: qsTr("Playlist and cover for other players")
+                description: qsTr("In visible podcast folders (Music folder, memory card, archive folder): <podcast>.m3u8 and folder.jpg. Files of your own are never changed. Also in each podcast's settings.")
+                checked: core.setting("folders.playlist", "1") === "1"
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setSetting("folders.playlist", checked ? "1" : "0")
+                    core.refreshFolderExtras(0)
+                }
+            }
+
+            // (376) Memory cards found: a test before downloads can go there
+            SectionHeader {
+                visible: page.cards.length > 0 || page.cardChoice.used === true || page.cardFolderShown
+                         || page.formerCardCount > 0
+                text: qsTr("Memory card")
+            }
+            // (400, Thomas 27 Nov) The folder on the memory card, one for all
+            // podcasts (the location stays per podcast); (401e) with the card
+            // below, not between the location and the exceptions
+            ValueButton {
+                id: cardFolderRow
+                visible: page.cardFolderShown
+                label: qsTr("Folder on the memory card")
+                value: page.cardFolderName
+                description: page.cardFolderBlocked === "" ? ""
+                           : page.cardFolderBlocked === "busyMove" ? qsTr("Not while downloads are being moved")
+                           : page.cardFolderBlocked === "busyDownloads" ? qsTr("Not while downloads are running")
+                           : page.cardFolderBlocked === "cardOther" ? qsTr("A different memory card is inserted")
+                           : page.cardFolderBlocked === "cardReadOnly" ? qsTr("The memory card is read-only")
+                           : page.cardFolderBlocked === "cardNotReady" ? qsTr("The memory card does not answer")
+                           : qsTr("Can be changed while the memory card is inserted")
+                onClicked: {
+                    var dialog = pageStack.push(Qt.resolvedUrl("CardFolderDialog.qml"))
+                    // Downloads in the old folder: the usual move dialog
+                    dialog.accepted.connect(function() { page.pendingMove = true })
+                }
+                PageArrow {}
+            }
+
+            // (392) The card the downloads go to (a fixed choice since 392);
+            // (401e) only when something is wrong - the card row below shows
+            // the free space
+            Label {
+                visible: page.cardChoice.used === true && page.cardChoice.state !== "ok"
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.errorColor
+                text: page.cardStateText(page.cardChoice)
+            }
+            ActionPill {
+                visible: page.cardChoice.state === "other"
+                x: Theme.horizontalPageMargin
+                text: qsTr("Decide about this card …")
+                onClicked: appWindow.openNewCardDialog()
+            }
+            Repeater {
+                model: page.cards
+                Column {
+                    width: column.width
+                    spacing: Theme.paddingSmall
+
+                    Item { width: 1; height: Theme.paddingSmall }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2 * Theme.horizontalPageMargin
+                        truncationMode: TruncationMode.Fade
+                        text: page.cardTitle(modelData)
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2 * Theme.horizontalPageMargin
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryColor
+                        // The folder only with the log on (device tests)
+                        text: page.cardDetails(modelData) + (core.logEnabled ? "\n" + modelData.mountPoint : "")
+                    }
+                    Label {
+                        visible: text.length > 0
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2 * Theme.horizontalPageMargin
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: page.writeResults[modelData.id] === "ok"
+                               || page.writeResults[modelData.id] === "running"
+                               ? Theme.secondaryHighlightColor : Theme.errorColor
+                        text: page.writeResultText(modelData.id)
+                    }
+                    ActionPill {
+                        visible: modelData.mounted
+                        x: Theme.horizontalPageMargin
+                        enabled: page.writeResults[modelData.id] !== "running"
+                        text: qsTr("Test writing")
+                        onClicked: {
+                            page.setWriteResult(modelData.id, "running")
+                            core.testCardWrite(modelData.id)
+                        }
+                    }
+                }
+            }
+
+            // (401e) The hint under the "Test writing" buttons
+            Label {
+                visible: page.cards.length > 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("\"Test writing\" writes a small file to the card and deletes it right away.")
+            }
+
+            // (401g, Thomas 29 Nov, found in the card-change test) Entries of a
+            // card that is not there and no longer used: "Delete download" keeps
+            // them ("Memory card not available"), so only this removes them
+            Item { visible: page.formerCardCount > 0; width: 1; height: Theme.paddingMedium }
+            Label {
+                visible: page.formerCardCount > 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: qsTr("%n downloads are on a memory card that is not inserted and no longer used", "", page.formerCardCount)
+            }
+            ActionPill {
+                visible: page.formerCardCount > 0
+                x: Theme.horizontalPageMargin
+                kind: "destructive"
+                text: qsTr("Remove entries")
+                onClicked: formerRemorse.execute(qsTr("Removing %n entries", "", page.formerCardCount),
+                                                function() { core.removeFormerCardEntries() }, 5000)
+            }
+            Label {
+                visible: page.formerCardCount > 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Only the entries are removed, never files. The episodes can be downloaded again.")
             }
 
             // ---------------------------------------------------------

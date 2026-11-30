@@ -2,6 +2,7 @@
 #ifndef EPISODELISTMODEL_H
 #define EPISODELISTMODEL_H
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -38,6 +39,8 @@ class EpisodeListModel : public RowListModel<EpisodeRow>
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
     // (274) Downloads page: 0 last downloaded, 1 newest, 2 oldest, 3 by podcast
     Q_PROPERTY(int sortMode READ sortMode WRITE setSortMode NOTIFY sortModeChanged)
+    // (393) Counts up after each reload (section headers by location read it)
+    Q_PROPERTY(int placeRevision READ placeRevision NOTIFY placeRevisionChanged)
     // (293) New episodes list: group by podcast (sections = podcast title)
     Q_PROPERTY(bool groupByPodcast READ groupByPodcast WRITE setGroupByPodcast NOTIFY groupByPodcastChanged)
     Q_PROPERTY(QString downloadFilter READ downloadFilter WRITE setDownloadFilter NOTIFY downloadFilterChanged)
@@ -51,6 +54,10 @@ class EpisodeListModel : public RowListModel<EpisodeRow>
     Q_PROPERTY(bool sections READ sections WRITE setSections NOTIFY sectionsChanged)
     // (158) With a limit: there are more episodes than shown
     Q_PROPERTY(bool hasMore READ hasMore NOTIFY countChanged)
+    // (397) Filter DownloadsPage: the active downloads first, then the kept and
+    // archived ones (section "archived"); their numbers apart
+    Q_PROPERTY(int activeCount READ activeCount NOTIFY countChanged)
+    Q_PROPERTY(int archivedCount READ archivedCount NOTIFY countChanged)
 
 public:
     // (188) Recent: the episodes heard to the end or skipped in the player,
@@ -58,7 +65,10 @@ public:
     // (302) HomeNew: the "New" view of the page New episodes (flag set, not
     // played); Home stays the view "All unplayed"
     enum Filter { All, Unplayed, InProgress, Downloaded, NewEpisodes, Queue, Home, Single, Recent,
-                  DownloadedActive, DownloadedArchived, HomeNew };
+                  DownloadedActive, DownloadedArchived, HomeNew,
+                  // (397) The Downloads page: active downloads, then the kept and
+                  // archived ones as real rows of the same list (no footer)
+                  DownloadsPage };
     Q_ENUM(Filter)
 
     enum Roles {
@@ -92,12 +102,17 @@ public:
         VideoRole,           // (245) a video episode or one with a video version
         VideoFileRole,       // (245) the episode's own file is a video
         FileBytesRole,       // (303) size of the downloaded file on disk, 0 = none
+        CardMissingRole,     // (391) the file lies on a memory card that is not there
         PodcastCoverRole,    // (306) the podcast's cover (group header)
         GroupCountRole,      // (306) episodes of this podcast in the view (header)
         GroupMoreRole,       // (306) last row of a shortened group: episodes not shown
         GroupExpandedRole,   // (306) last row of an unfolded group
         GroupCollapsedRole,  // (307) the group is folded: the row only carries its header
-        LeftFilterRole       // (345) New episodes: downloaded under "only not downloaded" (or the reverse) - kept until the page is left
+        StorageRole,         // (393) "card", "music" or "phone" (the downloaded file's place), else empty
+        StorageMixedRole,    // (393) the episode's podcast has downloads in more than one place
+        LeftFilterRole,      // (345) New episodes: downloaded under "only not downloaded" (or the reverse) - kept until the page is left
+        InHiddenPodcastRole, // (398e) New episodes with "Show hidden episodes": the row is from a hidden podcast
+        ArchivedRowRole      // (397) filter DownloadsPage: the row is in the kept and archived part
     };
 
     explicit EpisodeListModel(QObject *parent = nullptr);
@@ -115,6 +130,7 @@ public:
     void setOldestFirst(bool oldestFirst);
     QString search() const { return m_search; }
     int sortMode() const { return m_sortMode; }
+    int placeRevision() const { return m_placeRevision; }
     bool groupByPodcast() const { return m_groupByPodcast; }
     QString downloadFilter() const { return m_downloadFilter; }
     void setDownloadFilter(const QString &filter);
@@ -131,6 +147,14 @@ public:
     int excludeEpisodeId() const { return m_excludeEpisodeId; }
     void setExcludeEpisodeId(int id);
     int count() const { return m_rows.size(); }
+    int activeCount() const { return m_activeCount; }
+    int archivedCount() const { return m_archivedIds.size(); }
+    // (397) Row of the first kept/archived episode, -1 = none
+    Q_INVOKABLE int firstArchivedIndex() const { return m_archivedIds.isEmpty() ? -1 : activeCount(); }
+    Q_INVOKABLE QVariantList archivedEpisodeIds() const;
+    // (393) Sort mode 6 (by location): number and bytes of the shown rows per place
+    Q_INVOKABLE int placeCount(const QString &place) const { return m_placeCount.value(place); }
+    Q_INVOKABLE double placeBytes(const QString &place) const { return double(m_placeBytes.value(place)); }
 
     Q_INVOKABLE void reload();
     // (302) Lets go of the kept rows (chip changed, page left, list emptied)
@@ -145,6 +169,7 @@ public:
     Q_INVOKABLE bool anyGroupOpen() const;
     Q_INVOKABLE int episodeIdAt(int row) const;
     // (313) Selection mode (Downloads): helpers on episode ids
+    // (397) They leave the kept and archived rows out (not selectable)
     Q_INVOKABLE int rowOfEpisode(int episodeId) const;
     Q_INVOKABLE QVariantList allEpisodeIds() const;
     Q_INVOKABLE QVariantList episodeIdsBetween(int idA, int idB) const;
@@ -164,6 +189,7 @@ signals:
     void oldestFirstChanged();
     void searchChanged();
     void sortModeChanged();
+    void placeRevisionChanged();
     void groupByPodcastChanged();
     void downloadFilterChanged();
     void sectionsChanged();
@@ -183,6 +209,7 @@ private:
     QHash<qint64, int> m_groupTotal;   // (306) episodes per podcast in the view
     QHash<qint64, int> m_groupShown;   // (306) of them in the list
     QSet<qint64> collapsedPodcasts() const;
+    QSet<qint64> m_hiddenShown;        // (398e) hidden podcasts shown at the last reload
     QSet<qint64> m_folded;             // (307) folded groups of the last reload
     void storeCollapsed(const QSet<qint64> &ids);
     void refreshEpisode(int episodeId);
@@ -195,11 +222,23 @@ private:
     bool m_oldestFirst = false;
     QString m_search;
     int m_sortMode = 0;
+    // (393) By location: per place the rows shown (set on reload)
+    int m_placeRevision = 0;
+    // (393) The place of each row, worked out once per reload (no query per call)
+    mutable QHash<qint64, QString> m_places;
+    QString placeOf(const EpisodeRow &e) const;
+    QHash<QString, int> m_placeCount;
+    QHash<QString, qint64> m_placeBytes;
+    // (393) Per podcast the places its downloads lie in, read once per reload
+    mutable QHash<qint64, int> m_placeMasks;
+    mutable bool m_placeMasksLoaded = false;
     bool m_groupByPodcast = false;
     QString m_downloadFilter;   // (335) only to reload; the database reads the setting
     int m_episodeId = -1;
     int m_excludeEpisodeId = -1;
     bool m_reloadPending = false;
+    qint64 m_lastReloadMs = 0;           // (385) cost of the last reload
+    QElapsedTimer m_lastReloadEnd;
     bool m_keepVanished = false;
     // (303) Sizes of the downloaded files (read from disk once per reload)
     mutable QHash<qint64, qint64> m_bytes;
@@ -207,6 +246,10 @@ private:
     QSet<qint64> m_kept;        // (302) ids of the rows kept in the list
     bool m_skipKeepOnce = false; // the next reload does not keep what dropped out
     bool m_sections = false;
+    // (397) Filter DownloadsPage: ids of the kept and archived rows (the last ones)
+    QSet<qint64> m_archivedIds;
+    int m_activeCount = 0;
+    bool isArchivedRow(const EpisodeRow &e) const { return m_archivedIds.contains(e.id); }
     bool m_bySeason = false;    // sections by season (else by time)
     bool m_hasMore = false;
     int m_appliedSectionMode = -1;  // sections shown last time (0 none, 1 time, 2 season)

@@ -85,6 +85,7 @@ Rectangle {
                 // (338) A page says it itself: choice, sort and settings-like
                 // pages and dialogs (new pages set it instead of this list)
                 && (page.hidesPlayerBar === true
+                    || appWindow.cardPickerOpen === true      // (401b) folder picker and its sub-pages
                 // The episode page has its own player controls - for other
                 // episodes the bar would only be in the way there (18)
                     || page.objectName === "episodePage"
@@ -108,6 +109,9 @@ Rectangle {
                     // (246) its last line was covered by the bar
                     || page.objectName === "moveDownloadsDialog"
                     || page.objectName === "markAllPlayedDialog"
+                    // (398g, Thomas 25 Nov) The Downloads filter: with the keyboard
+                    // open the bar sat on it and covered the third result line
+                    || (page.objectName === "downloadsPage" && !appWindow.landscapeLayout && Qt.inputMethod.visible)
                     // Sailfish file picker (import)
                     || page.selectedContentProperties !== undefined)
     }
@@ -263,7 +267,7 @@ Rectangle {
         onBookmarksChanged: playerBar.refreshBookmarks()
         onQueueChanged: playerBar.refreshUpNext()
         // (253) "Recently heard" changes with dataChanged (noteHeard)
-        onDataChanged: if (playerBar.expanded) playerBar.refreshPrevious()
+        onDataSettled: if (playerBar.expanded) playerBar.refreshPrevious()
     }
     Component.onCompleted: {
         refreshBookmarks()

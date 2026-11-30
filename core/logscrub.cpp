@@ -149,6 +149,59 @@ bool isLogWord(const QString &name)
     return words.contains(name) || plainWord;
 }
 
+// (383) The same title with HTML entities decoded once ("Q&amp;A" in the
+// database from a feed that encoded twice, "Q&A" in a line) - one pass with
+// a table, never decoded again, nothing is written back
+QString decodedOnce(const QString &text)
+{
+    static const QRegularExpression entity(QStringLiteral("&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|amp|lt|gt|quot|apos|nbsp);"));
+    QString out;
+    int last = 0;
+    QRegularExpressionMatchIterator it = entity.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        out += text.midRef(last, m.capturedStart() - last);
+        const QString code = m.captured(1);
+        QString replacement;
+        if (code.startsWith(QLatin1Char('#'))) {
+            bool ok = false;
+            const uint value = code.startsWith(QLatin1String("#x")) ? code.mid(2).toUInt(&ok, 16) : code.mid(1).toUInt(&ok, 10);
+            if (ok && value > 0 && value < 0x110000 && (value < 0xD800 || value > 0xDFFF)) {
+                replacement = QString::fromUcs4(&value, 1);
+            } else {
+                replacement = m.captured(0);
+            }
+        } else if (code == QLatin1String("amp")) {
+            replacement = QStringLiteral("&");
+        } else if (code == QLatin1String("lt")) {
+            replacement = QStringLiteral("<");
+        } else if (code == QLatin1String("gt")) {
+            replacement = QStringLiteral(">");
+        } else if (code == QLatin1String("quot")) {
+            replacement = QStringLiteral("\"");
+        } else if (code == QLatin1String("apos")) {
+            replacement = QStringLiteral("'");
+        } else {
+            replacement = QStringLiteral(" ");
+        }
+        out += replacement;
+        last = m.capturedEnd();
+    }
+    out += text.midRef(last);
+    return out;
+}
+
+// (383) ...and encoded, for a line that carries the raw feed text
+QString encodedOnce(const QString &text)
+{
+    QString out = text;
+    out.replace(QLatin1Char('&'), QStringLiteral("&amp;"));
+    out.replace(QLatin1Char('<'), QStringLiteral("&lt;"));
+    out.replace(QLatin1Char('>'), QStringLiteral("&gt;"));
+    out.replace(QLatin1Char('"'), QStringLiteral("&quot;"));
+    return out;
+}
+
 } // namespace
 
 QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringList *used)
@@ -169,6 +222,20 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
             Name copy = n;
             copy.text = t;
             sorted << copy;
+            // (383) a title with entities: the other spelling as well
+            // (review 383) only when there is something to decode/encode
+            // (24 000 titles, most without)
+            if (!n.address && (t.contains(QLatin1Char('&')) || t.contains(QLatin1Char('<'))
+                               || t.contains(QLatin1Char('>')) || t.contains(QLatin1Char('"')))) {
+                const QString decoded = t.contains(QLatin1Char('&')) ? decodedOnce(t).trimmed() : t;
+                const QString encoded = encodedOnce(t);
+                for (const QString &variant : {decoded, encoded}) {
+                    if (variant != t && variant.length() >= 3 && hasLetter(variant) && !isLogWord(variant)) {
+                        copy.text = variant;
+                        sorted << copy;
+                    }
+                }
+            }
         }
     }
     std::stable_sort(sorted.begin(), sorted.end(), [](const Name &a, const Name &b) {
@@ -178,12 +245,17 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
         return a.text.length() > b.text.length();
     });
     Grams grams(text);
+    // (383) Addresses and host names in any case ("FREAKSHOW.FM" in a title
+    // or a line; the database keeps the feed's spelling, hosts lower-case)
+    // (review 383) case folding, as indexOf(CaseInsensitive) compares
+    Grams lowerGrams(text.toCaseFolded());
     QHash<QString, QString> tokenFor;   // same replacement, same placeholder
     for (const Name &n : sorted) {
-        if (!grams.mayContain(n.text)) {
+        const Qt::CaseSensitivity cs = n.address ? Qt::CaseInsensitive : Qt::CaseSensitive;
+        if (n.address ? !lowerGrams.mayContain(n.text.toCaseFolded()) : !grams.mayContain(n.text)) {
             continue;
         }
-        int from = text.indexOf(n.text);
+        int from = text.indexOf(n.text, 0, cs);
         while (from >= 0) {
             const int end = from + n.text.length();
             // (review 371) a host name ("sorf.at") not inside another one
@@ -191,8 +263,8 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
             const bool hostBoundary = !n.address || n.text.contains(QStringLiteral("://")) || from == 0
                     || !(text.at(from - 1).isLetterOrNumber() || text.at(from - 1) == QLatin1Char('-'));
             const bool whole = (n.address && hostBoundary)
-                    || !n.address && (((from == 0 || !isWordChar(text.at(from - 1)) || !isWordChar(n.text.at(0)))
-                        && (end >= text.length() || !isWordChar(text.at(end)) || !isWordChar(n.text.at(n.text.length() - 1)))));
+                    || (!n.address && (((from == 0 || !isWordChar(text.at(from - 1)) || !isWordChar(n.text.at(0)))
+                        && (end >= text.length() || !isWordChar(text.at(end)) || !isWordChar(n.text.at(n.text.length() - 1))))));
             if (whole) {
                 QString &token = tokenFor[n.replacement];
                 if (token.isEmpty()) {
@@ -210,9 +282,9 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
                 }
                 const QString piece = stop > end ? token + QStringLiteral("/…") : token;
                 text.replace(from, stop - from, piece);
-                from = text.indexOf(n.text, from + piece.length());
+                from = text.indexOf(n.text, from + piece.length(), cs);
             } else {
-                from = text.indexOf(n.text, end);
+                from = text.indexOf(n.text, end, cs);
             }
         }
     }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 172" width="172" height="172">
   <!-- Sailcast app icon (41, more plastic): headphones with the podcast
-       signal between the ear cups, in Sailwave's drop shape. Lit from the
+       signal between the ear cups, in Sailwave's drop shape (bottom left corner r=2.8 at 172 px = ~1.4 px at 86, as the Jolla template; was r=10, 22 Nov). Lit from the
        top left: background with a soft light spot and a darker rim, the
        symbol with gradients, highlights and a drop shadow. PNGs in icons/
        are rendered from this file. -->
@@ -36,7 +36,7 @@
       <feDropShadow dx="0" dy="3.2" stdDeviation="3" flood-color="#12061f" flood-opacity="0.55"/>
     </filter>
     <clipPath id="shape">
-      <path d="M 86 0.6 A 85.4 85.4 0 0 1 171.4 86 A 85.4 85.4 0 0 1 86 171.4 L 10.6 171.4 A 10 10 0 0 1 0.6 161.4 L 0.6 86 A 85.4 85.4 0 0 1 86 0.6 Z"/>
+      <path d="M 86 0.6 A 85.4 85.4 0 0 1 171.4 86 A 85.4 85.4 0 0 1 86 171.4 L 3.4 171.4 A 2.8 2.8 0 0 1 0.6 168.6 L 0.6 86 A 85.4 85.4 0 0 1 86 0.6 Z"/>
     </clipPath>
   </defs>
   <g clip-path="url(#shape)">

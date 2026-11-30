@@ -58,6 +58,14 @@ public:
     // Returns the podcast id, -1 on error.
     qint64 subscribe(const QString &url);
 
+    // (391) A podcast that is being removed (in slices): no new update starts for
+    // it, a running one writes nothing
+    void setBlocked(qint64 podcastId, bool blocked);
+    bool isBlocked(qint64 podcastId) const { return m_blocked.contains(podcastId); }
+
+    // (383) debug.timing: how long writing a feed and the slots after it take
+    void setTimingLog(bool on) { m_timingLog = on; }
+
 signals:
     void podcastUpdated(qint64 podcastId, int newEpisodes);
     // The server answered 304: the feed has not changed since the last
@@ -81,6 +89,7 @@ private slots:
     void pump();
 
 private:
+    bool m_timingLog = false;
     struct Job
     {
         int id = 0;
@@ -115,6 +124,7 @@ private:
     QThreadPool m_parsers;
     QList<qint64> m_queue;
     QSet<qint64> m_forceFull;
+    QSet<qint64> m_blocked;    // (391)
     QHash<int, JobPtr> m_active;
     QHash<qint64, QString> m_passwords;
     int m_maxParallel = 4;

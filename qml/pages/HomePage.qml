@@ -10,6 +10,18 @@ import "../"
 // Part of the ring navigation (swipe left: podcasts, playlist).
 Page {
     id: page
+    // (390b) A data change while the page was not shown: refreshed when it
+    // becomes active again
+    property bool _dataStale: false
+    Connections {
+        target: page
+        onStatusChanged: {
+            if (page.status === PageStatus.Active && page._dataStale) {
+                page._dataStale = false
+                appWindow.timed("HomePage (back)", function() { page.countNew() })
+            }
+        }
+    }
     objectName: "homePage"
     property bool ringMember: false
 
@@ -76,7 +88,14 @@ Page {
     }
     Connections {
         target: core
-        onDataChanged: page.countNew()
+        onDataSettled: {
+            // (390b) Only while the page is shown; else once when it comes back
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            appWindow.timed("HomePage countNew", function() { page.countNew() })
+        }
         // (337, review) Episode changes come with every saved position while
         // playing: only the chip number then, the filter line on data changes
         onEpisodeChanged: page.newTotal = core.homeNewCount()
@@ -295,7 +314,9 @@ Page {
                     color: hiddenLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                     text: (page.hiddenPodcasts > 0 ? qsTr("%n podcasts hidden", "", page.hiddenPodcasts)
                                                    : qsTr("All podcasts shown"))
-                          + (page.hiddenEpisodes > 0
+                          // (398e) "Show hidden episodes" is on: say it here
+                          + (page.hiddenPodcasts > 0 && core.showHiddenEpisodes ? " · " + qsTr("shown below")
+                          : page.hiddenEpisodes > 0
                              ? " · " + (page.viewNew ? qsTr("%n new episodes in them", "", page.hiddenEpisodes)
                                                      : qsTr("%n unplayed episodes in them", "", page.hiddenEpisodes))
                              : "")
@@ -342,6 +363,15 @@ Page {
                 text: page.anyOpen ? qsTr("Fold all") : qsTr("Unfold all")
                 onClicked: episodes.setAllGroupsCollapsed(page.anyOpen)
             }
+            // (398e, Thomas 26 Nov) The episodes of the hidden podcasts, for now
+            // (memory only, off at every start); the line "n podcasts hidden"
+            // says "shown below" while it is on
+            MenuItem {
+                visible: page.hiddenPodcasts > 0 && (core.showHiddenEpisodes || page.hiddenEpisodes > 0)
+                text: core.showHiddenEpisodes ? qsTr("Hide hidden episodes")
+                                              : qsTr("Show hidden episodes (%1)").arg(page.hiddenEpisodes)
+                onClicked: core.showHiddenEpisodes = !core.showHiddenEpisodes
+            }
             MenuItem {
                 visible: page.viewNew && page.newTotal > 0
                 // (335) With the download filter only what is shown
@@ -355,6 +385,11 @@ Page {
                         var filter = page.downloadFilter
                         removeAllRemorse.execute(qsTr("Clearing %n shown episodes", "", total),
                                                  function() { episodes.clearKept(); core.removeShownFromNew(upTo, filter) })
+                    } else if (core.showHiddenEpisodes && page.hiddenEpisodes > 0) {
+                        // (398e) The hidden ones are on the page, so they are cleared too
+                        removeAllRemorse.execute(qsTr("Clearing %n new episodes (%1 from hidden podcasts)", "", total)
+                                                 .arg(page.hiddenEpisodes),
+                                                 function() { episodes.clearKept(); core.removeAllFromNew(upTo) })
                     } else {
                         removeAllRemorse.execute(qsTr("Clearing %n new episodes", "", total),
                                                  function() { episodes.clearKept(); core.removeAllFromNew(upTo) })

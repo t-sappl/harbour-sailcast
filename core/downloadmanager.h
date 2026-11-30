@@ -3,17 +3,20 @@
 #define DOWNLOADMANAGER_H
 
 #include <QHash>
+#include <QSet>
 #include <QList>
 #include <QObject>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QVariantList>
 
 class Database;
 class FeedUpdater;
 class QFile;
 class QNetworkAccessManager;
+class QTimer;
 class QNetworkReply;
 
 struct CleanupResult
@@ -26,6 +29,46 @@ struct CleanupResult
     int keptNever = 0;
     int keptArchived = 0;
     int keptInMusic = 0;
+    // (391, 4.336) More reasons, also only when asked for: the memory card is not
+    // there (its files are never touched, 377), the episode is in the
+    // playlist, the episode is in the player
+    int keptCardMissing = 0;
+    int keptQueued = 0;
+    int keptPlaying = 0;
+    // (374) Entries whose file was gone (moved or deleted outside the app)
+    // and were removed from the list of downloads
+    int cleared = 0;
+    // (388, SD step 4) Played downloads on a memory card that is there: never
+    // deleted here (GUI thread, and never by itself); counted and listed for
+    // the manual "delete played" of the card (deleteCardFiles, a worker).
+    // Only filled when the user asked ("all").
+    int cardFiles = 0;
+    qint64 cardBytes = 0;
+    QList<qint64> cardIds;
+};
+
+// (398d, Thomas 26 Nov) What the automatic clean-up does with one download -
+// filled by cleanup() when the caller asks (items), from the very same
+// decisions, nothing is touched then: the page "Automatic clean-up" and the
+// line on the episode page show it
+struct CleanupItem
+{
+    enum Reason {
+        Delete = 1,         // deleted by the clean-up, at dueAt (now or later)
+        MarkedOnly,         // marked as played without playing: only "Delete played" takes it
+        Unplayed,           // not played yet
+        Kept,               // kept (named in the archive, Music/Videos)
+        ArchivedPodcast,    // the podcast is archived
+        NeverPodcast,       // the podcast is set to "never"
+        CleanupOff,         // the clean-up is off (global)
+        Queued,             // in the playlist
+        Playing,            // in the player
+        Card                // on a memory card: never deleted by itself
+    };
+    qint64 episodeId = 0;
+    int reason = 0;
+    qint64 dueAt = 0;       // Delete: when (seconds since 1970)
+    qint64 bytes = 0;
 };
 
 // Downloads episode files.
@@ -39,6 +82,38 @@ struct CleanupResult
 // - Expired links: on 401/403/404/410 the feed is updated once and the
 //   download retried with the episode's new URL (signed links, e.g. Patreon).
 // - 60 seconds without data abort a download (it can be resumed).
+class RemovableMedia;
+class QThreadPool;
+
+// (388) A download on a memory card, as a worker gets it (a copy: the worker
+// never touches the database)
+struct CardEntry
+{
+    qint64 id = 0;
+    qint64 podcastId = 0;
+    QString path;
+    QString cardId;
+    QString uuid;       // remembered, empty = none yet
+};
+
+// (401e) An episode without a download that "Rescan" looks for on the card: the
+// file names the download would give it, in the order they are tried
+struct CardCandidate
+{
+    qint64 id = 0;
+    QStringList names;
+};
+
+// (401e) What the rescan of a podcast looks for besides the entries without a
+// file: files that were put into the podcast folder of the card by hand
+struct CardLookFor
+{
+    QString cardId;             // the card the downloads go to
+    QString folderName;         // the podcast's folder below the card folder
+    QList<CardCandidate> candidates;
+    bool isEmpty() const { return candidates.isEmpty() || cardId.isEmpty() || folderName.isEmpty(); }
+};
+
 class DownloadManager : public QObject
 {
     Q_OBJECT
@@ -72,6 +147,38 @@ public:
     qint64 freeBytes() const;
     // True when `bytes` (0 = unknown size) fit and the reserve stays
     bool fitsInStorage(qint64 bytes) const;
+    // (380, SD step 3) The same for the place a file goes to: a path on a
+    // memory card asks that card (0 when it is not there as the known card),
+    // every other path the download folder as before
+    qint64 freeBytesAt(const QString &path) const;
+    bool fitsAt(const QString &path, qint64 bytes) const;
+    // (380) Reserve kept free: 500 MB on the phone (system, database),
+    // 100 MB on a memory card
+    qint64 reserveFor(const QString &path) const;
+    // (380) Creates a folder for a file. On a memory card only when the card
+    // is there as the known one and writable, and never the card's own
+    // folder: the folders below it are made one at a time (mkdir, not
+    // mkpath), so a card that went in between makes it fail instead of
+    // creating /run/media/<user>/<volume> on the phone. error: one of the
+    // card errors below or a text for the log
+    bool makeFolder(const QString &folder, QString *error = nullptr) const;
+    // (380) Errors of downloads to a memory card (AppCore shows its own texts)
+    static QString cardMissingError() { return QStringLiteral("Memory card not available"); }
+    static QString cardReadOnlyError() { return QStringLiteral("Memory card is read-only"); }
+    static QString cardNoSpaceError() { return QStringLiteral("No space left on the memory card"); }
+    static QString fatLimitError() { return QStringLiteral("File too big for FAT32 (4 GB)"); }
+    // (380) Largest file on a FAT32 card: 4 GiB - 1 byte
+    static qint64 fatFileLimit() { return 4294967295LL; }
+    // (398) Podcasts whose downloads are being moved and the ".part" files of
+    // that job: no reconcile, card scan or rescan touches them meanwhile
+    void setMoveState(const QSet<qint64> &podcasts, const QSet<QString> &parts);
+    bool isMoving(qint64 podcastId) const { return m_movingPodcasts.contains(podcastId); }
+    // (398) A file moved to a card: its size, so no list asks the card
+    void noteCardSize(qint64 episodeId, qint64 bytes) { m_cardSizes.insert(episodeId, bytes); }
+    // "<name> (<id>).<suffix>" (a file of that name is not the episode's own)
+    static QString withEpisodeNumber(const QString &target, qint64 episodeId);
+    // (380) "TIMING" log lines for downloads to a card (setting debug.timing)
+    void setTimingLog(bool on) { m_timingLog = on; }
     // Running downloads first, then the waiting ones (in their order)
     QList<qint64> pendingIds() const;
     bool isActive(qint64 episodeId) const { return m_active.contains(episodeId); }
@@ -90,11 +197,100 @@ public:
     // (245) A second root whose kept files (archive name) stay, as in the
     // archive root: ~/Videos/Podcasts for video files
     void setVideoRoot(const QString &root) { m_videoRoot = root; }
+    // (374) True when the file lies on storage that is not there: a removable
+    // volume that is not mounted (SD card out: /run/media/<user>/<volume>,
+    // /media/sdcard/<volume>, /media/<volume>, /mnt/<volume> - the folder is
+    // gone or an empty mount point of the parent file system), or a home
+    // folder that does not exist (/home/<user>). Such a download stays noted -
+    // the file is back with the card. Anywhere else a missing file was moved
+    // or deleted outside the app.
+    // (377, step 2) With the memory card class (setRemovableMedia): a path on
+    // a card is missing unless the card is there, judged from the last scan
+    // (nothing is read from the card); every other path as before.
+    bool storageMissing(const QString &path) const;
+    // The old rules by path alone (no card class: the CLI)
+    static bool storageMissingByPath(const QString &path);
+    // (377) The card class; without it all paths are judged by their name
+    void setRemovableMedia(RemovableMedia *cards);
+    // (377) The path lies on a memory card or USB drive (below /run/media/<user>
+    // or /media/sdcard): never touched in the GUI thread, never removed there
+    bool isCardPath(const QString &path) const;
+    // (377) Looks, in a worker, which downloads on a card that is there have no
+    // file any more, and removes those entries - after asking the card again
+    // (usableNow) before and after; never for a card that is read-only, out,
+    // unknown or has another UUID. Rate-limited by the callers.
+    // (388) `force`: a mount event or the user asked (at most every 5 s);
+    // otherwise (playing, reconcile) at most once a minute: one directory
+    // listing per podcast folder is cheap, but thousands of files on a slow
+    // card are not worth a look at every play
+    void verifyCardEntries(bool force = false);
+    // (388, SD step 4) Podcasts whose files on the card are not (all) there
+    // and that were not cleared silently (see cardSilentLimit): list of maps
+    // podcastId, title, missing, total, folderMissing. The entries stay until
+    // the user chooses "Rescan" or "Remove entries".
+    QVariantList cardNotices() const;
+    int cardNoticeCount() const { return m_cardNotices.size(); }
+    // (392) Entries of phone / Music folder downloads that were removed
+    // because their files are gone, when it was more than a few (see
+    // cardSilentLimit) - a notice with "Rescan folder" (podcastId, title,
+    // removed). Kept in memory until dismissed or a rescan of the podcast.
+    QVariantList vanishedNotices() const;
+    void dismissVanished(qint64 podcastId);
+    // (392) The card notices of these podcasts go (their entries were removed)
+    void forgetCardNotices(const QSet<qint64> &podcastIds);
+    // The most files of a podcast that are cleared without asking (and at
+    // most half of its downloads on the card)
+    static int cardSilentLimit() { return 5; }
+    // Looks again for the missing files of the podcast (<= 0: all) in the
+    // podcast folders of the card (worker): by file name only, case and
+    // Unicode form ignored (a PC renamed it); unique matches are linked
+    // again. (401e) With lookFor also the files of the candidates (episodes
+    // without a download) in the podcast folder: linked when exactly one file
+    // has the name and it is not empty. rescanFinished() follows.
+    void rescanCardEntries(qint64 podcastId, const CardLookFor &lookFor = CardLookFor());
+    // Removes the entries (not files) the notice lists; returns how many
+    int removeMissingCardEntries(qint64 podcastId);
+    // Size of a file on the card as the worker saw it last (-1 = not seen
+    // yet): the Downloads page never asks the card
+    qint64 cardFileSize(qint64 episodeId) const { return m_cardSizes.value(episodeId, -1); }
+    // (390, review) The entry is in a card notice: its file was not found on the card
+    bool cardEntryMissing(qint64 episodeId) const;
+    // Deletes these files on the card in a worker and removes the empty
+    // podcast folders below <card>/Podcasts (never anything else); the
+    // entries go after the worker is done. cardFilesDeleted() follows.
+    void deleteCardFiles(const QList<qint64> &episodeIds);
+    // (389) The files of a podcast that is unsubscribed: removed by a worker
+    // (the GUI thread does not touch a card). Call before the episodes go.
+    // prepareCardRemoval reads the entries (before the episodes go),
+    // removeCardFilesInBackground starts the worker (after they went).
+    QList<CardEntry> prepareCardRemoval(const QList<qint64> &episodeIds) const;
+    void removeCardFilesInBackground(const QList<CardEntry> &entries);
+    // (374) Removes the entries of downloads whose file is gone (not those on
+    // a missing volume, not running downloads) - of one podcast, or of all
+    // (podcastId <= 0). Returns how many; writes one log line per podcast and
+    // sends entriesCleared() with the episodes. Without `force` a podcast is
+    // looked at once in 5 seconds at most (callers in bindings).
+    int reconcile(qint64 podcastId = 0, bool force = false);
     CleanupResult cleanup(int days, const QString &archiveRoot, qint64 keepEpisodeId = 0,
                           const QHash<qint64, int> &podcastDays = QHash<qint64, int>(),
-                          bool all = false, bool dryRun = false);
+                          bool all = false, bool dryRun = false,
+                          QList<CleanupItem> *items = nullptr, qint64 onlyEpisode = 0);
 
 signals:
+    // (374) Entries removed because their files are gone (reconcile, cleanup)
+    void entriesCleared(const QList<qint64> &episodeIds);
+    // (388) The list of podcasts with missing card files changed
+    void cardNoticesChanged();
+    void vanishedChanged();         // (392) the list of vanishedNotices() changed
+    void cardSizesChanged();        // (389) the scan saw other sizes than the lists show
+    // (389) A notice is new or has more missing files than before: how many
+    // podcasts, and the first one (the text names it when it is the only one)
+    void cardNoticeAppeared(int podcasts, const QString &title, int missing, bool folderGone);
+    // (388) "Rescan" is done: files linked again, files still missing;
+    // (401e) and the files of episodes without a download that were linked
+    void rescanFinished(qint64 podcastId, int found, int stillMissing, int linked);
+    // (388) "Delete played" on the card is done
+    void cardFilesDeleted(int deleted, int failed, qint64 bytes);
     void progress(qint64 episodeId, qint64 received, qint64 total);
     // An interrupted download continues at `offset` bytes (server sent 206)
     void resumed(qint64 episodeId, qint64 offset);
@@ -104,9 +300,52 @@ signals:
 
 private slots:
     void pump();
+    // The worker of verifyCardEntries is done: the entries to remove
+    void onCardsVerified(int generation, const QList<qint64> &missingIds, const QStringList &missingPaths,
+                         const QList<qint64> &foundIds, const QList<qint64> &foundSizes,
+                         const QList<qint64> &gonePodcasts, const QList<qint64> &scannedPodcasts);
+    void onCardsRescanned(int generation, const QList<qint64> &ids, const QStringList &newPaths,
+                          const QList<qint64> &linkIds, const QStringList &linkPaths);
+    void onCardFilesDeleted(int generation, const QList<qint64> &ids, const QStringList &paths,
+                            int failed, qint64 bytes);
+    // (389) A worker closed the file of a card download and put it in place
+    void onCardFinished(qint64 episodeId, int result, const QString &target, qint64 closeMs, qint64 renameMs);
 
 private:
     QString m_videoRoot;
+    QHash<qint64, qint64> m_lastReconcile;    // (374) podcast id (0 = all) -> msecs
+    RemovableMedia *m_cards = nullptr;        // (377)
+    bool m_timingLog = false;                 // (380)
+    struct VerifyShared;
+    friend class CardVerifyJob;
+    friend class CardRescanJob;
+    friend class CardDeleteJob;
+    friend class CardFinishJob;
+    friend class CardRemoveJob;
+    QSharedPointer<VerifyShared> m_verifyShared;
+    QThreadPool *m_verifyPool = nullptr;
+    QTimer *m_cardScanTimer = nullptr;        // (389) a look 3 s after every change of the card list
+    QThreadPool *m_finishPool = nullptr;      // (389) closing finished card downloads
+    qint64 m_lastVerify = 0;
+    bool m_verifying = false;
+    bool m_verifyAgain = false;
+    // (388, SD step 4) Cards: a result of a worker that started before the
+    // card list changed (pulled, other card, mounted again) is thrown away
+    int m_cardGeneration = 0;
+    bool m_partsDue = false;        // a card came: look for old ".part" leftovers once
+    bool m_rescanning = false;
+    qint64 m_rescanPodcast = 0;     // the podcast of the running rescan (<= 0: all)
+    bool m_cardDeleting = false;
+    struct CardNotice
+    {
+        QList<qint64> ids;
+        QStringList paths;
+        int total = 0;
+        bool folderGone = false;
+    };
+    QHash<qint64, CardNotice> m_cardNotices;     // podcast id -> what is missing
+    QHash<qint64, int> m_vanished;               // (392) podcast id -> entries removed (files gone)
+    QHash<qint64, qint64> m_cardSizes;           // episode id -> bytes, from the worker
     struct Job
     {
         qint64 episodeId = 0;
@@ -122,6 +361,26 @@ private:
         bool waitingForFeed = false;
         bool cancelled = false;
         bool noSpace = false;       // (289) writing failed because the storage is full
+        // (380) A download to a memory card
+        bool onCard = false;
+        QString cardId;
+        QString cardRoot;           // mount folder of the card
+        qint64 fatLimit = 0;        // > 0: FAT32 card, no file above this size
+        bool tooBig = false;        // stopped at the FAT32 limit
+        bool cardLost = false;      // writing failed, the card is gone
+        bool cardReadOnly = false;  // writing failed, the card turned read-only
+        qint64 fileBytes = 0;       // (review 380) bytes in the .part (no size() call per chunk)
+        qint64 startedAt = 0;       // (380, timing) msecs since epoch
+        qint64 slowestWriteMs = 0;
+        // (389) A finished card download: close() of the file can take
+        // seconds on a card (vfat "flush"), so a worker does it
+        bool finishing = false;
+        bool cancelRequested = false;   // cancel() came while finishing: the finished file goes
+        qint64 flushMs = 0;
+        qint64 closeMs = 0;
+        qint64 renameMs = 0;
+        qint64 lastProgressMs = 0;  // (389) progress signals at most 4 per second
+        int writes = 0;
         qint64 resumeFrom = 0;
         qint64 total = 0;
         int status = 0;
@@ -136,6 +395,9 @@ private:
         QString target;
     };
 
+    // (388) Entries (episode ids; with `expectedPaths` only those still at that
+    // path) that lie on a card that is there, for a worker
+    QList<CardEntry> cardEntriesOf(const QList<qint64> &episodeIds, const QStringList *expectedPaths) const;
     void start(const Queued &queued);
     void send(const JobPtr &job);
     void onReadyRead(const JobPtr &job);
@@ -145,6 +407,17 @@ private:
     void fail(const JobPtr &job, const QString &error);
     void closeFile(const JobPtr &job);
     void done(const JobPtr &job);
+    // (380) The checks of start() for a target on a memory card
+    bool prepareCardTarget(const JobPtr &job, qint64 fileSize, QString *error);
+    void logCardTiming(const JobPtr &job, const char *result) const;
+    // (review 380) The path is on a memory card by its name alone (also
+    // without the card class: the CLI)
+    static bool onCardByName(const QString &path);
+    // (review 380) Another running download writes to this file
+    bool targetInUse(const JobPtr &job) const;
+
+    QSet<qint64> m_movingPodcasts;     // (398)
+    QSet<QString> m_moveParts;         // (398)
 
     Database *m_database;
     FeedUpdater *m_updater;

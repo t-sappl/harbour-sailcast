@@ -53,7 +53,7 @@ Page {
     // the page shows the new state without leaving it
     Connections {
         target: core
-        onDataChanged: if (status === PageStatus.Active) refresh()
+        onDataSettled: if (status === PageStatus.Active) refresh()
     }
     function choosePeriod(days) {
         period = days

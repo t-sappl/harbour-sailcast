@@ -3,7 +3,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Small tiles with a value and a caption (162/163, as AntennaPod's podcast
-// statistics): tiles = [{value, label}], three per row (five in landscape)
+// statistics): tiles = [{value, label, second, secondIcon, link}], three per row (five in landscape)
 // (192) A Flow: the tiles of a last, incomplete row share its width - no
 // gap (five tiles: three and two)
 Flow {
@@ -72,6 +72,33 @@ Flow {
                     // (289) A tile with "warning: true" (little space left) in the warning colour
                     color: modelData.warning === true ? Theme.errorColor : Theme.highlightColor
                 }
+                // (394) An optional second line with a small symbol in front
+                // ("second" = text, "secondIcon" = theme icon name, e.g. the
+                // memory card's free space under the phone's)
+                Row {
+                    visible: modelData.second !== undefined && modelData.second !== ""
+                    width: parent.width
+                    spacing: Theme.paddingSmall
+                    Image {
+                        id: secondImage
+                        visible: modelData.secondIcon !== undefined && modelData.secondIcon !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: visible ? "image://theme/" + modelData.secondIcon + "?"
+                                          + (modelData.secondWarning === true ? Theme.errorColor : Theme.highlightColor) : ""
+                        width: Theme.iconSizeSmall
+                        height: width
+                        sourceSize.width: width
+                        sourceSize.height: height
+                    }
+                    Label {
+                        width: parent.width - (secondImage.visible ? secondImage.width + parent.spacing : 0)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.second !== undefined ? modelData.second : ""
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: modelData.secondWarning === true ? Theme.errorColor : Theme.secondaryHighlightColor
+                    }
+                }
                 Item {
                     width: parent.width
                     height: captionLabel.height
@@ -119,7 +146,8 @@ Flow {
                         text: modelData.label + (modelData.tappable === true && modelData.destructive !== true ? " ›" : "")
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeTiny
-                        color: Theme.secondaryHighlightColor
+                        // (398h) "link: true" - a tile that opens a page shows it in the link colour
+                        color: modelData.link === true ? Theme.highlightColor : Theme.secondaryHighlightColor
                         FontMetrics { id: fontMetrics; font: captionLabel.font }
                     }
                 }

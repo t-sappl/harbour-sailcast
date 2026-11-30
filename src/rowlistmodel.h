@@ -29,6 +29,12 @@ public:
 
 protected:
     // Returns true if the number of rows changed
+    // (386) A model that can tell that a row did not change returns true here:
+    // applyRows() then does not report it to the views (every reload told all
+    // rows, so all delegates of the Podcasts page evaluated their bindings
+    // again: ~0.5 s). The default reports every row, as before.
+    virtual bool rowUnchanged(const Row &, const Row &) const { return false; }
+
     bool applyRows(const QList<Row> &fresh)
     {
         const int oldCount = m_rows.size();
@@ -61,9 +67,15 @@ protected:
         }
 
         // 2. Walk the new list: keep, move up or insert
+        // Rows that stay and changed (or are moved): reported at the end; the
+        // positions stay valid, later steps only touch positions behind them
+        QList<int> changed;
         for (int i = 0; i < fresh.size(); ++i) {
             const qint64 id = fresh.at(i).id;
             if (i < m_rows.size() && m_rows.at(i).id == id) {
+                if (!rowUnchanged(m_rows.at(i), fresh.at(i))) {
+                    changed.append(i);
+                }
                 m_rows[i] = fresh.at(i);
                 continue;
             }
@@ -78,6 +90,9 @@ protected:
                 beginMoveRows(QModelIndex(), from, from, QModelIndex(), i);
                 m_rows.move(from, i);
                 endMoveRows();
+                if (!rowUnchanged(m_rows.at(i), fresh.at(i))) {
+                    changed.append(i);
+                }
                 m_rows[i] = fresh.at(i);
             } else {
                 beginInsertRows(QModelIndex(), i, i);
@@ -95,8 +110,17 @@ protected:
             endRemoveRows();
         }
 
-        if (!m_rows.isEmpty()) {
-            emit dataChanged(index(0), index(m_rows.size() - 1));
+        // Runs of changed rows, one signal each (the trailing rows that were
+        // cut off are gone: positions beyond the end are left out)
+        for (int k = 0; k < changed.size();) {
+            int last = k;
+            while (last + 1 < changed.size() && changed.at(last + 1) == changed.at(last) + 1) {
+                ++last;
+            }
+            if (changed.at(k) < m_rows.size()) {
+                emit dataChanged(index(changed.at(k)), index(qMin(changed.at(last), int(m_rows.size()) - 1)));
+            }
+            k = last + 1;
         }
         return oldCount != m_rows.size();
     }

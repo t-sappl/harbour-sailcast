@@ -86,7 +86,7 @@ Page {
             page.hiddenUrls = page.hiddenUrls.concat([url])
             hideTimer.restart()
         }
-        onDataChanged: page.subscriptionVersion += 1
+        onDataSettled: page.subscriptionVersion += 1
     }
 
     // "Kein Interesse": removed once the context menu has closed

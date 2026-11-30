@@ -2,6 +2,7 @@
 #include "feedupdater.h"
 
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QMetaObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -93,8 +94,22 @@ void FeedUpdater::updateAll()
     }
 }
 
+void FeedUpdater::setBlocked(qint64 podcastId, bool blocked)
+{
+    if (blocked) {
+        m_blocked.insert(podcastId);
+        m_forceFull.remove(podcastId);
+        // Waiting in the queue: leave it (startJob counts it as done)
+    } else {
+        m_blocked.remove(podcastId);
+    }
+}
+
 void FeedUpdater::updatePodcast(qint64 podcastId, bool forceFull)
 {
+    if (m_blocked.contains(podcastId)) {    // (391) being removed
+        return;
+    }
     if (forceFull) {
         m_forceFull.insert(podcastId);
     }
@@ -132,6 +147,14 @@ void FeedUpdater::pump()
 
 void FeedUpdater::startJob(qint64 podcastId)
 {
+    if (m_blocked.contains(podcastId)) {    // (391) queued before the removal began
+        JobPtr skipped(new Job);
+        skipped->id = m_nextJobId++;
+        skipped->podcastId = podcastId;
+        m_active.insert(skipped->id, skipped);
+        finishJob(skipped);
+        return;
+    }
     const Database::FeedState state = m_database->feedState(podcastId);
     JobPtr job(new Job);
     job->id = m_nextJobId++;
@@ -200,6 +223,10 @@ void FeedUpdater::onReplyFinished(int jobId, QNetworkReply *reply)
     if (!job) {
         return;
     }
+    if (m_blocked.contains(job->podcastId)) {    // (391, review) being removed: no write, no failure report
+        finishJob(job);
+        return;
+    }
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
     if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
@@ -243,7 +270,11 @@ void FeedUpdater::onReplyFinished(int jobId, QNetworkReply *reply)
                 const int delayMs = job->attempts == 1 ? 2000 : 5000;
                 QTimer::singleShot(delayMs, this, [this, job]() {
                     if (m_active.contains(job->id)) {
-                        sendRequest(job);
+                        if (m_blocked.contains(job->podcastId)) {    // (391, review)
+                            finishJob(job);
+                        } else {
+                            sendRequest(job);
+                        }
                     }
                 });
                 return;
@@ -272,6 +303,10 @@ void FeedUpdater::onParsed(int jobId)
 {
     const JobPtr job = m_active.value(jobId);
     if (!job) {
+        return;
+    }
+    if (m_blocked.contains(job->podcastId)) {    // (391) removed meanwhile: write nothing
+        finishJob(job);
         return;
     }
     if (job->parsed.isEmpty()) {
@@ -318,12 +353,23 @@ void FeedUpdater::onParsed(int jobId)
         }
     }
 
+    QElapsedTimer clock;
+    clock.start();
     const int newEpisodes = m_database->applyFeed(job->podcastId, job->parsed, etag, lastModified);
+    const qint64 writeMs = clock.restart();
     if (newEpisodes < 0) {
         failJob(job, m_database->lastError());
         return;
     }
     emit podcastUpdated(job->podcastId, newEpisodes);
+    // (383) In the GUI thread both: one line when it is felt (or brought
+    // new episodes), so 50 quiet feeds do not fill the log
+    const qint64 slotMs = clock.elapsed();
+    if (m_timingLog && (newEpisodes > 0 || writeMs + slotMs >= 100)) {
+        qWarning("TIMING feed of podcast %lld: %d episodes written (%d new) %lld ms, slots after it %lld ms",
+                 (long long)job->podcastId, job->parsed.episodes.size(), newEpisodes,
+                 (long long)writeMs, (long long)slotMs);
+    }
     if (!job->parseError.isEmpty()) {
         // Partial result (applyFeed cleared last_error, so set it afterwards)
         const QString warning = QStringLiteral("%1 - only %2 episodes read")
@@ -347,7 +393,8 @@ void FeedUpdater::finishJob(const JobPtr &job)
     ++m_done;
     emit progress(m_done, m_total);
     pump();
-    if (m_active.isEmpty() && m_queue.isEmpty()) {
+    // (391, review) pump() may have finished blocked jobs and already emitted: only once
+    if (m_active.isEmpty() && m_queue.isEmpty() && m_total > 0) {
         m_done = 0;
         m_total = 0;
         emit finished();

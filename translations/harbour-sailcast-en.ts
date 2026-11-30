@@ -183,6 +183,10 @@
         <source>Search and Discover: Podcast Index (podcastindex.org) and fyyd (fyyd.de); new podcasts from Hörsuppe&apos;s list &quot;Nullnummern&quot; on fyyd and Podnews&apos; &quot;New Podcasts&quot;. Behavior and formats of gPodder (Thomas Perl and contributors, ISC license) served as reference. Lock screen controls: Amber.Mpris.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>French translation: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>AddPodcastDialog</name>
@@ -219,6 +223,54 @@
     </message>
     <message>
         <source>Show in New episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Older episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The older ones are marked as listened on this phone only; nothing is sent to gpodder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep all unplayed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep only the newest episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep only the newest 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep only the newest 5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without the memory card nothing of this podcast is downloaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -353,6 +405,41 @@
 <context>
     <name>AppCore</name>
     <message numerus="yes">
+        <source>Rescan: %n files linked to episodes</source>
+        <translation>
+            <numerusform>Rescan: %n file linked to an episode</numerusform>
+            <numerusform>Rescan: %n files linked to episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files found again</source>
+        <translation>
+            <numerusform>%n file found again</numerusform>
+            <numerusform>%n files found again</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n still missing</source>
+        <translation>
+            <numerusform>%n still missing</numerusform>
+            <numerusform>%n still missing</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads deleted</source>
+        <translation>
+            <numerusform>%n download deleted</numerusform>
+            <numerusform>%n downloads deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n could not be deleted</source>
+        <translation>
+            <numerusform>%n could not be deleted</numerusform>
+            <numerusform>%n could not be deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n new episodes</source>
         <translation>
             <numerusform>%n new episode</numerusform>
@@ -402,6 +489,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n files stay on the memory card (card not available)</source>
+        <translation>
+            <numerusform>%n file stays on the memory card (card not available)</numerusform>
+            <numerusform>%n files stay on the memory card (card not available)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>In %n collections with %1</source>
         <translation>
             <numerusform>In %n collection with %1</numerusform>
@@ -413,6 +507,13 @@
         <translation>
             <numerusform>%n episode marked as played</numerusform>
             <numerusform>%n episodes marked as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads started</source>
+        <translation>
+            <numerusform>%n download started</numerusform>
+            <numerusform>%n downloads started</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -430,13 +531,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n downloads started</source>
-        <translation>
-            <numerusform>%n download started</numerusform>
-            <numerusform>%n downloads started</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%n episodes marked as unplayed</source>
         <translation>
             <numerusform>%n episode marked as unplayed</numerusform>
@@ -451,6 +545,55 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>Nothing moved (%n playing)</source>
+        <translation>
+            <numerusform>Nothing moved (%n playing)</numerusform>
+            <numerusform>Nothing moved (%n playing)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved, %n failed (original kept)</source>
+        <translation>
+            <numerusform>%1 moved, %n failed (original kept)</numerusform>
+            <numerusform>%1 moved, %n failed (original kept)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved; %n old copies could not be removed</source>
+        <translation>
+            <numerusform>%1 moved; %n old copy could not be removed</numerusform>
+            <numerusform>%1 moved; %n old copies could not be removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved, %n skipped (playing)</source>
+        <translation>
+            <numerusform>%1 moved, %n skipped (playing)</numerusform>
+            <numerusform>%1 moved, %n skipped (playing)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to %1 on the memory card</source>
+        <translation>
+            <numerusform>Moved %n download to %1 on the memory card</numerusform>
+            <numerusform>Moved %n downloads to %1 on the memory card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to the Music folder</source>
+        <translation>
+            <numerusform>Moved %n download to the Music folder</numerusform>
+            <numerusform>Moved %n downloads to the Music folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to the phone</source>
+        <translation>
+            <numerusform>Moved %n download to the phone</numerusform>
+            <numerusform>Moved %n downloads to the phone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n downloads moved</source>
         <translation>
             <numerusform>%n download moved</numerusform>
@@ -458,24 +601,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n could not be moved</source>
+        <source>%n episodes kept in %1</source>
         <translation>
-            <numerusform>%n could not be moved</numerusform>
-            <numerusform>%n could not be moved</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n episodes saved in %1</source>
-        <translation>
-            <numerusform>%n episode saved in %1</numerusform>
-            <numerusform>%n episodes saved in %1</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n downloads deleted</source>
-        <translation>
-            <numerusform>%n download deleted</numerusform>
-            <numerusform>%n downloads deleted</numerusform>
+            <numerusform>%n episode kept in %1</numerusform>
+            <numerusform>%n episodes kept in %1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -490,6 +619,13 @@
         <translation>
             <numerusform>%n played download deleted</numerusform>
             <numerusform>%n played downloads deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n played downloads deleted · %1 MB</source>
+        <translation>
+            <numerusform>%n played download deleted · %1 MB</numerusform>
+            <numerusform>%n played downloads deleted · %1 MB</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -518,6 +654,27 @@
         <translation>
             <numerusform>Archive imported: %n episode, %1 files</numerusform>
             <numerusform>Archive imported: %n episodes, %1 files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entries removed</source>
+        <translation>
+            <numerusform>%n entry removed</numerusform>
+            <numerusform>%n entries removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads no longer kept</source>
+        <translation>
+            <numerusform>%n download no longer kept</numerusform>
+            <numerusform>%n downloads no longer kept</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Rescan: %n files found, %1 missing ones removed from Downloads</source>
+        <translation>
+            <numerusform>Rescan: %n file found, %1 missing ones removed from Downloads</numerusform>
+            <numerusform>Rescan: %n files found, %1 missing ones removed from Downloads</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -633,6 +790,38 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The memory card changed meanwhile – try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan: nothing changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No file found again – the entries stay until you remove them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – download stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – download stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No space left on the memory card – download stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is too big for this memory card (FAT32 allows 4 GB per file)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No space left – download stopped (%1 MB free)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -701,11 +890,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cannot unsubscribe: %1</source>
+        <source>Unsubscribed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unsubscribed: %1</source>
+        <source>Cannot unsubscribe: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -769,6 +958,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not enough space on the memory card: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the memory card: %1 MB free (%2 MB stay free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not enough space: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -777,7 +974,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not while downloads are being moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A file of this episode is already in the Music folder – loading to the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download cancelled – the episode stays in the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -789,15 +994,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Memory card not available – the download stays</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The file could not be deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Already saved in %1</source>
+        <source>Already kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Saved in %1</source>
+        <source>Kept – never deleted automatically. Undo in the episode menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -805,7 +1014,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Memory card not available – the episode was not saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot save the episode: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -813,7 +1030,51 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All downloads are already in Music</source>
+        <source>No memory card found – download not started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Several memory cards are inserted – download not started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New memory card – card downloads are paused</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – download not started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – download not started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Card removed: %1 moved, %2 not moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 moved, %2 not moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped: %1 moved, %2 not moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 moved, %2 not moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is in the player and was not moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All downloads are already kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -829,7 +1090,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>saved in Music or Videos</source>
+        <source>kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in the playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>playing now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -837,7 +1110,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Memory card almost full – automatic downloads stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>An archive is already running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – archive not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -850,6 +1131,22 @@
     </message>
     <message>
         <source>Import failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No played downloads on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This download stays kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No longer kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads now go to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1141,6 +1438,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Wait until the podcast is removed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A Nextcloud backup is already running</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1230,6 +1531,168 @@
     </message>
 </context>
 <context>
+    <name>AutoDeleteInfoPage</name>
+    <message numerus="yes">
+        <source>%n at the next clean-up</source>
+        <translation>
+            <numerusform>%n at the next clean-up</numerusform>
+            <numerusform>%n at the next clean-up</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n within a day</source>
+        <translation>
+            <numerusform>%n within a day</numerusform>
+            <numerusform>%n within a day</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n within a week</source>
+        <translation>
+            <numerusform>%n within a week</numerusform>
+            <numerusform>%n within a week</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n later</source>
+        <translation>
+            <numerusform>%n later</numerusform>
+            <numerusform>%n later</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right now (%n downloads)</source>
+        <translation>
+            <numerusform>Right now (%n download)</numerusform>
+            <numerusform>Right now (%n downloads)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>kept or archived</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>protected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>player, playlist, memory card, podcasts set to never delete, clean-up off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not played yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>played, no listening time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only &quot;Delete played downloads&quot; removes them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>played – deleted by clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast only deletes its own downloads, and only by age – never because storage is full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played downloads are not cleaned up automatically (setting: never).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>after the time set under &quot;Delete played downloads&quot; (a podcast can have its own time, or &quot;Never delete played episodes&quot;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts removed elsewhere</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>their downloads go when you removed the podcast on another device (synchronization).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Previewed podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>downloads of podcasts you only previewed, 30 days after you last looked at them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Never deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>also archive copies, and podcasts you archived.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Player and playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the episode in the player and the episodes in your playlist.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>files there are only deleted by you (&quot;Delete played downloads&quot;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No listening time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>episodes marked as played without a recorded time of listening (for example from another device).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How to protect episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In an episode&apos;s menu choose &quot;Keep …&quot;, or set &quot;Never delete played episodes&quot; in a podcast&apos;s settings. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Entries whose file is gone are removed from the list – no file is deleted. Card out, or Sailcast cannot be sure? Nothing is deleted and no entry is removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>BookmarkNoteDialog</name>
     <message>
         <source>Bookmark at %1</source>
@@ -1307,6 +1770,141 @@
     </message>
     <message>
         <source>Set one with the bookmark button on the episode page</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CardFolderDialog</name>
+    <message>
+        <source>The folder could not be changed – try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A folder is needed – not the card itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At most four folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Empty folder name between two &quot;/&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;.&quot; and &quot;..&quot; are not folder names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A name must not start with &quot;.&quot; (the folder would be hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not allowed on memory cards: \ : * ? &quot; &lt; &gt; |</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A name must not start or end with a space or end with &quot;.&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name is too long</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only upper/lower case differs – on memory cards this is the same folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a system folder of the card – choose another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is (or contains) the archive or videos folder – choose another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card does not answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder picker is not available – please type the path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please choose a folder on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder, e.g. Podcasts or Audio/Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads on the memory card go here, one folder per podcast. Missing folders are created. Other files in it are never touched. Downloads already on the card can be moved afterwards. &quot;Rescan folder&quot; only looks in this folder. The archive folder is a setting of its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CardFolderPicker</name>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CardMissingNotice</name>
+    <message numerus="yes">
+        <source>The folder on the memory card is gone, %n files are missing</source>
+        <translation>
+            <numerusform>The folder on the memory card is gone, %n file is missing</numerusform>
+            <numerusform>The folder on the memory card is gone, %n files are missing</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 files are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n of %1 files is no longer on the memory card</numerusform>
+            <numerusform>%n of %1 files are no longer on the memory card</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rescan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove entries</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1399,7 +1997,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>subscribed</source>
+        <source>subscribed · open</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1600,13 +2198,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes</source>
-        <translation>
-            <numerusform>%n episode</numerusform>
-            <numerusform>%n episodes</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -1618,6 +2209,34 @@
         <translation>
             <numerusform>Deleting %n played download</numerusform>
             <numerusform>Deleting %n played downloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n played downloads on the memory card</source>
+        <translation>
+            <numerusform>Deleting %n played download on the memory card</numerusform>
+            <numerusform>Deleting %n played downloads on the memory card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Memory card not available · %n episodes on it</source>
+        <translation>
+            <numerusform>Memory card not available · %n episode on it</numerusform>
+            <numerusform>Memory card not available · %n episodes on it</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>Removing %n entry</numerusform>
+            <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
         </translation>
     </message>
     <message>
@@ -1634,6 +2253,10 @@
     </message>
     <message>
         <source>largest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>by storage location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1669,23 +2292,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>By location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Last downloaded</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Archived</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Ended podcasts, files saved with &quot;Save in Music&quot; and copied archives – also their files that are still on the phone. &quot;Delete played&quot; leaves them alone.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Archive settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1713,11 +2324,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Hide filter</source>
+        <source>Where are my podcasts?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Filter</source>
+        <source>Hide search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1741,7 +2356,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>total incl. archive</source>
+        <source>total incl. kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1753,11 +2368,43 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>free on the phone</source>
+        <source>Phone %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 of them (%2) are in Music and Videos</source>
+        <source>Card %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Card read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Card not ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Card not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete played on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – card downloads paused</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1773,15 +2420,39 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Filter downloads</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Archived: %1 · %2</source>
+        <source>Kept and archived: %1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept and archived</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ended podcasts, kept episodes and copied archives – also their files that are still on the phone. &quot;Delete played&quot; leaves them alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Archive settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1816,6 +2487,10 @@
     </message>
     <message>
         <source>not subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>hidden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1863,15 +2538,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>on memory card – not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>downloading %1 %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>waiting for download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Tap &quot;› N chapters&quot; to unfold the chapters in the list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1925,6 +2612,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Cancel download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Set aside</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1966,10 +2657,6 @@
     </message>
     <message>
         <source>Download</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2047,11 +2734,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save in Videos</source>
+        <source>Keep on memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save in Music</source>
+        <source>Keep in Videos folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep in Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop keeping …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2068,6 +2763,10 @@
     </message>
     <message>
         <source>Subscribe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Now playing: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2120,6 +2819,82 @@
     </message>
     <message>
         <source>%1 left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Path copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (not inserted)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (read-only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept – never deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast archived – never deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleted at the first start after %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleted at the next clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marked as played – never deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not played yet – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast set to never delete played episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clean-up is off – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In your playlist – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the player – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card – not deleted automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2250,6 +3025,13 @@
 <context>
     <name>EpisodesPage</name>
     <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n unplayed</source>
         <translation>
             <numerusform>%n unplayed</numerusform>
@@ -2264,13 +3046,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes</source>
-        <translation>
-            <numerusform>%n episode</numerusform>
-            <numerusform>%n episodes</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>All %n episodes are unplayed</source>
         <translation>
             <numerusform>All %n episode is unplayed</numerusform>
@@ -2282,6 +3057,13 @@
         <translation>
             <numerusform>%n download</numerusform>
             <numerusform>%n downloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes unavailable</source>
+        <translation>
+            <numerusform>%n episode unavailable</numerusform>
+            <numerusform>%n episodes unavailable</numerusform>
         </translation>
     </message>
     <message>
@@ -2301,7 +3083,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No unplayed episodes – pull down to show all episodes</source>
+        <source>No unplayed episodes – tap “Showing: only unplayed” above to show all episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2450,6 +3232,30 @@
     </message>
     <message>
         <source>Newest episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card (for new downloads)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder (for new downloads)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2890,6 +3696,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>Clearing %n new episodes (%1 from hidden podcasts)</source>
+        <translation>
+            <numerusform>Clearing %n new episode (%1 from hidden podcasts)</numerusform>
+            <numerusform>Clearing %n new episodes (%1 from hidden podcasts)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Clearing %n new episodes</source>
         <translation>
             <numerusform>Clearing %n new episode</numerusform>
@@ -2970,6 +3783,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>shown below</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2991,6 +3808,14 @@
     </message>
     <message>
         <source>Unfold all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide hidden episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show hidden episodes (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3500,6 +4325,134 @@
     </message>
 </context>
 <context>
+    <name>KeepConfirmDialog</name>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads?</source>
+        <translation>
+            <numerusform>Stop keeping %n download?</numerusform>
+            <numerusform>Stop keeping %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Keep %n downloads?</source>
+        <translation>
+            <numerusform>Keep %n download?</numerusform>
+            <numerusform>Keep %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads on the phone go to the Music folder, visible to other apps; the others stay where they are.</source>
+        <translation>
+            <numerusform>%n download on the phone goes to the Music folder, visible to other apps; the others stay where they are.</numerusform>
+            <numerusform>%n downloads on the phone go to the Music folder, visible to other apps; the others stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are played and may be deleted at the next clean-up.</source>
+        <translation>
+            <numerusform>%n of them is played and may be deleted at the next clean-up.</numerusform>
+            <numerusform>%n of them are played and may be deleted at the next clean-up.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them may come from a podcast archive.</source>
+        <translation>
+            <numerusform>%n of them may come from a podcast archive.</numerusform>
+            <numerusform>%n of them may come from a podcast archive.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them come from a podcast archive.</source>
+        <translation>
+            <numerusform>%n of them comes from a podcast archive.</numerusform>
+            <numerusform>%n of them come from a podcast archive.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are played, so the clean-up can delete those right away; the others after you have listened to them.</source>
+        <translation>
+            <numerusform>%n of them is played, so the clean-up can delete that one right away; the others after you have listened to them.</numerusform>
+            <numerusform>%n of them are played, so the clean-up can delete those right away; the others after you have listened to them.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop keeping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Afterwards it is a normal download again: it can be moved, and the clean-up can delete it after listening.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Afterwards they are normal downloads again: they can be moved, and the clean-up can delete them after listening.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept downloads are never deleted automatically – neither by “Delete played downloads” nor by the clean-up – and Sailcast does not move or delete them until you stop keeping them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file stays where it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files stay where they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file goes from the phone to the Videos folder, visible to other apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file goes from the phone to the Music folder, visible to other apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They go from the phone to the Music folder, visible to other apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos go to the Videos folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is played and may be deleted at the next clean-up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file may come from a podcast archive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file comes from a podcast archive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is played, so the clean-up can delete it right away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast may delete it automatically after you have listened to it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast may delete them automatically after you have listened to them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They are played, so the clean-up can delete them right away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A backup that mirrors this folder (for example rclone sync) then loses the file as well.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>KeywordDialog</name>
     <message>
         <source>Never</source>
@@ -3937,22 +4890,153 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?</source>
+        <source>No Wi-Fi connection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No Wi-Fi connection</source>
+        <source>Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MoveConfirmDialog</name>
+    <message numerus="yes">
+        <source>Move %n downloads?</source>
+        <translation>
+            <numerusform>Move %n download?</numerusform>
+            <numerusform>Move %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are over 4 GB and stay where they are.</source>
+        <translation>
+            <numerusform>%n file is over 4 GB and stays where it is.</numerusform>
+            <numerusform>%n files are over 4 GB and stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n playing or downloading stays where it is.</numerusform>
+            <numerusform>%n playing or downloading stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Earlier folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(%1 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each file is copied and checked before the old copy is removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files are moved within the memory card, nothing is copied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playing or downloading episodes are skipped. You can leave this page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the card: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the phone: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos are not moved.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MoveDownloadsDialog</name>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n playing or downloading stays where it is.</numerusform>
+            <numerusform>%n playing or downloading stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A download of this podcast is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Different memory card inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To the memory card: %1 (%2 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To the phone: %1 (%2 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>1 download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3988,7 +5072,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The folder on the memory card changed. These downloads are still in an earlier folder – move them to %1 now? New downloads go there anyway.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The download location changed. These downloads are still in the old place – move them now? New downloads go to the new place anyway.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 selected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4004,11 +5096,206 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Episodes kept with &quot;Save in Music&quot;, archived podcasts and the episode playing stay where they are.</source>
+        <source>Each file is copied and checked before the old copy is removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files are moved within the memory card, nothing is copied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept episodes, archived podcasts and the episode playing stay where they are.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All downloads are in place</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MoveSection</name>
+    <message numerus="yes">
+        <source>%n downloads are in an earlier folder (%1)</source>
+        <translation>
+            <numerusform>%n download is in an earlier folder (%1)</numerusform>
+            <numerusform>%n downloads are in an earlier folder (%1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not on the memory card (%2)</source>
+        <translation>
+            <numerusform>%1 of %n download is not on the memory card (%2)</numerusform>
+            <numerusform>%1 of %n downloads are not on the memory card (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not in the Music folder (%2)</source>
+        <translation>
+            <numerusform>%1 of %n download is not in the Music folder (%2)</numerusform>
+            <numerusform>%1 of %n downloads are not in the Music folder (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not on the phone (%2)</source>
+        <translation>
+            <numerusform>%1 of %n download is not on the phone (%2)</numerusform>
+            <numerusform>%1 of %n downloads are not on the phone (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to %1</source>
+        <translation>
+            <numerusform>Move %n download to %1</numerusform>
+            <numerusform>Move %n downloads to %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the memory card</source>
+        <translation>
+            <numerusform>Move %n download to the memory card</numerusform>
+            <numerusform>Move %n downloads to the memory card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the Music folder</source>
+        <translation>
+            <numerusform>Move %n download to the Music folder</numerusform>
+            <numerusform>Move %n downloads to the Music folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the phone</source>
+        <translation>
+            <numerusform>Move %n download to the phone</numerusform>
+            <numerusform>Move %n downloads to the phone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the missing card skipped.</source>
+        <translation>
+            <numerusform>%n on the missing card skipped.</numerusform>
+            <numerusform>%n on the missing card skipped.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are over 4 GB and stay where they are.</source>
+        <translation>
+            <numerusform>%n file is over 4 GB and stays where it is.</numerusform>
+            <numerusform>%n files are over 4 GB and stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n playing or downloading stays where it is.</numerusform>
+            <numerusform>%n playing or downloading stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept downloads stay where they are.</source>
+        <translation>
+            <numerusform>%n kept download stays where it is.</numerusform>
+            <numerusform>%n kept downloads stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A download of this podcast is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Different memory card inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos are not moved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>podcast %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NewCardDialog</name>
+    <message numerus="yes">
+        <source>New downloads go here. The %n old entries are not on this card and show as missing – remove them with the button below.</source>
+        <translation>
+            <numerusform>New downloads go here. The %n old entry is not on this card and shows as missing – remove it with the button below.</numerusform>
+            <numerusform>New downloads go here. The %n old entries are not on this card and show as missing – remove them with the button below.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>New downloads go here. The %n entries of &quot;%1&quot; stay and wait for it.</source>
+        <translation>
+            <numerusform>New downloads go here. The %n entry of &quot;%1&quot; stays and waits for it.</numerusform>
+            <numerusform>New downloads go here. The %n entries of &quot;%1&quot; stay and wait for it.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Clears %n download entries and uses this card from now on. Files on the old card are not deleted.</source>
+        <translation>
+            <numerusform>Clears %n download entry and uses this card from now on. Files on the old card are not deleted.</numerusform>
+            <numerusform>Clears %n download entries and uses this card from now on. Files on the old card are not deleted.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Different memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your downloads are on &quot;%1&quot;. This card is &quot;%2&quot; (%3). Downloads to the memory card are paused until you decide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The card of your downloads is inserted again – nothing to decide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use this card from now on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove old card from Sailcast</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4148,12 +5435,31 @@
 </context>
 <context>
     <name>PlayerController</name>
+    <message numerus="yes">
+        <source>%n playlist episodes on the memory card left out – they stay in the playlist</source>
+        <translation>
+            <numerusform>%n playlist episode on the memory card left out – it stays in the playlist</numerusform>
+            <numerusform>%n playlist episodes on the memory card left out – they stay in the playlist</numerusform>
+        </translation>
+    </message>
     <message>
         <source>The next episode did not start – tap play to continue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This position cannot be reached yet – continuing at %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is on the memory card, which is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – streaming</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4173,7 +5479,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The next episode is on the memory card, which is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No playlist episode can be played now – the memory card is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot play: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No network connection</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4517,17 +5835,17 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>Move %n downloads to Music</source>
+        <source>%n in %1</source>
         <translation>
-            <numerusform>Move %n download to Music</numerusform>
-            <numerusform>Move %n downloads to Music</numerusform>
+            <numerusform>%n in %1</numerusform>
+            <numerusform>%n in %1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Move %n downloads to the phone</source>
+        <source>Removing %n entries</source>
         <translation>
-            <numerusform>Move %n download to the phone</numerusform>
-            <numerusform>Move %n downloads to the phone</numerusform>
+            <numerusform>Removing %n entry</numerusform>
+            <numerusform>Removing %n entries</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4543,6 +5861,25 @@
             <numerusform>Deleting %n download</numerusform>
             <numerusform>Deleting %n downloads</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads …</source>
+        <translation>
+            <numerusform>Stop keeping %n download …</numerusform>
+            <numerusform>Stop keeping %n downloads …</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Never</source>
@@ -4753,35 +6090,31 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>For new downloads, visible to other apps. Without the card nothing is downloaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; below to &quot;Never&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>As set globally (Music folder)</source>
+        <source>Folder on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>As set globally (phone)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Phone (hidden)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Music folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete played downloads</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Never: downloads of this podcast are kept – also with &quot;Delete played&quot; on the downloads page</source>
+        <source>Shared by all podcasts. Change in Settings → Downloads.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Download episodes …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the phone: %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4793,7 +6126,79 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save downloads in Music</source>
+        <source>In the Music folder: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – downloads of this podcast wait for it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – nothing can be downloaded to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder path copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>earlier folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to copy the folder path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some episodes are in an earlier folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast, also in earlier folders.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playlist and cover</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For other players: &lt;podcast&gt;.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clean up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete played downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep downloads …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5245,6 +6650,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>subscribed · open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Search not available – enter a feed address</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5399,6 +6808,34 @@ New folder: pull down</source>
 <context>
     <name>SettingsDownloadsPage</name>
     <message numerus="yes">
+        <source>%n on the phone</source>
+        <translation>
+            <numerusform>%n on the phone</numerusform>
+            <numerusform>%n on the phone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music and Videos folders</source>
+        <translation>
+            <numerusform>%n in the Music and Videos folders</numerusform>
+            <numerusform>%n in the Music and Videos folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music folder</source>
+        <translation>
+            <numerusform>%n in the Music folder</numerusform>
+            <numerusform>%n in the Music folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the card</source>
+        <translation>
+            <numerusform>%n on the card</numerusform>
+            <numerusform>%n on the card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n podcasts</source>
         <translation>
             <numerusform>%n podcast</numerusform>
@@ -5418,6 +6855,116 @@ New folder: pull down</source>
             <numerusform>Move %n download (%1) …</numerusform>
             <numerusform>Move %n downloads (%1) …</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads are on a memory card that is not inserted and no longer used</source>
+        <translation>
+            <numerusform>%n download is on a memory card that is not inserted and no longer used</numerusform>
+            <numerusform>%n downloads are on a memory card that is not inserted and no longer used</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>Removing %n entry</numerusform>
+            <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – the card does not answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 (%2 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>USB drive %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Found, but Sailcast cannot open it. Close Sailcast and start it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Testing …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is read-only. It may have been switched to read-only after an error – check it on a computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is not there any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing works, but the test file .sailcast-write-test could not be removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing failed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -5500,15 +7047,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Never delete for</source>
+        <source>Never delete played episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Never delete downloads</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>On: played downloads of the podcast are kept – also with &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
+        <source>On: the podcast&apos;s played episodes are never deleted – also not by &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5520,7 +7063,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Archived podcasts and the archive folder are never cleaned up. A deleted download stays in the playlist and streams.</source>
+        <source>Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5532,15 +7075,43 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Where are my podcasts?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads go to %1/&lt;podcast&gt; on the memory card. Also in each podcast&apos;s settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>New downloads go to Music/Podcasts/&lt;podcast&gt; (videos: Videos/Podcasts), visible to other apps. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exceptions: not in Music</source>
+        <source>New downloads stay in Sailcast&apos;s own folder on the phone, hidden from other apps. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exceptions: in Music</source>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exceptions: not in the Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exceptions: in the Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5548,11 +7119,71 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 MB</source>
+        <source>Moving %1 of %2 …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 GB</source>
+        <source>podcast %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playlist and cover for other players</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In visible podcast folders (Music folder, memory card, archive folder): &lt;podcast&gt;.m3u8 and folder.jpg. Files of your own are never changed. Also in each podcast&apos;s settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card does not answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can be changed while the memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Test writing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Test writing&quot; writes a small file to the card and deletes it right away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove entries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the entries are removed, never files. The episodes can be downloaded again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5911,6 +7542,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Play the next episode of this podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close the player when nothing is left to play</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;End of episode&quot; of the sleep timer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6294,6 +7933,14 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Storage location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card, phone and Music folder, one after the other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sort downloads</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6461,6 +8108,37 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Sort the episodes you moved by hand like the others again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SortStoragePage</name>
+    <message>
+        <source>By size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcasts with the most downloaded data first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A–Z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast by podcast in alphabetical order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone, Music folder, memory card and podcasts in several places, one after the other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sort podcasts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6669,17 +8347,62 @@ New folder: pull down</source>
     </message>
 </context>
 <context>
-    <name>UnsubscribeDialog</name>
+    <name>StoragePage</name>
     <message numerus="yes">
-        <source>%n downloaded episodes (%1) will be deleted.</source>
+        <source>%n episodes</source>
         <translation>
-            <numerusform>%n downloaded episode (%1) will be deleted.</numerusform>
-            <numerusform>%n downloaded episodes (%1) will be deleted.</numerusform>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Unsubscribe?</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%n kept</source>
+        <translation>
+            <numerusform>%n kept</numerusform>
+            <numerusform>%n kept</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the phone</source>
+        <translation>
+            <numerusform>%n on the phone</numerusform>
+            <numerusform>%n on the phone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music folder</source>
+        <translation>
+            <numerusform>%n in the Music folder</numerusform>
+            <numerusform>%n in the Music folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the card</source>
+        <translation>
+            <numerusform>%n on the card</numerusform>
+            <numerusform>%n on the card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in an earlier folder</source>
+        <translation>
+            <numerusform>%n in an earlier folder</numerusform>
+            <numerusform>%n in an earlier folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in earlier folders</source>
+        <translation>
+            <numerusform>%n in an earlier folder</numerusform>
+            <numerusform>%n in earlier folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 downloads are kept</source>
+        <translation>
+            <numerusform>%n of %1 download is kept</numerusform>
+            <numerusform>%n of %1 downloads are kept</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -6690,7 +8413,160 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloads saved in Music stay after unsubscribing and can be imported again later.</source>
+        <source>Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>moving %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A–Z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Several places</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Where are my podcasts?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not inserted. Its downloads wait for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is read-only: nothing can be downloaded to it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The episode in the player is a file on the memory card. Close it before you take the card out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sizes on the memory card partly estimated (not measured yet).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Free space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move downloads …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>UnsubscribeDialog</name>
+    <message numerus="yes">
+        <source>%n downloaded episodes (%1) will be deleted.</source>
+        <translation>
+            <numerusform>%n downloaded episode (%1) will be deleted.</numerusform>
+            <numerusform>%n downloaded episodes (%1) will be deleted.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The memory card is not inserted. Its %n files stay on the card; Sailcast only removes them from its list.</source>
+        <translation>
+            <numerusform>The memory card is not inserted. Its %n file stays on the card; Sailcast only removes it from its list.</numerusform>
+            <numerusform>The memory card is not inserted. Its %n files stay on the card; Sailcast only removes them from its list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unsubscribe?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the phone: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the Music folder: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the Videos folder: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files on the memory card are deleted in the background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept episodes stay and can be imported again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving its downloads will stop.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6698,11 +8574,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save downloads in Music and unsubscribe</source>
+        <source>Keep downloads and unsubscribe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card files stay on the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files are already in %1 and stay there. Memory card files stay on the card.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The files are already in %1 and stay there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone files move to %1. Memory card files stay on the card.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6711,13 +8599,73 @@ New folder: pull down</source>
     </message>
 </context>
 <context>
+    <name>VanishedNotice</name>
+    <message numerus="yes">
+        <source>%n files are no longer in the folder and were removed from Downloads.</source>
+        <translation>
+            <numerusform>%n file is no longer in the folder and was removed from Downloads.</numerusform>
+            <numerusform>%n files are no longer in the folder and were removed from Downloads.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>harbour-sailcast</name>
+    <message numerus="yes">
+        <source>%n podcasts have files that are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n podcast has files that are no longer on the memory card</numerusform>
+            <numerusform>%n podcasts have files that are no longer on the memory card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files of %1 are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n file of %1 is no longer on the memory card</numerusform>
+            <numerusform>%n files of %1 are no longer on the memory card</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>Sleep timer: %n min</source>
         <translation>
             <numerusform>Sleep timer: %n min</numerusform>
             <numerusform>Sleep timer: %n min</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The file is on the memory card, which is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder of %1 on the memory card is gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card was inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New memory card – tap to decide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 subscribed</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Deleting download</source>
@@ -6748,11 +8696,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
+        <source>Unsubscribing %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unsubscribing %1</source>
+        <source>Episode in the player</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The episode in the player will be closed (position saved; the playlist is not changed). Continue?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6820,6 +8780,18 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is on the memory card, which is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream (%1 MB)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6849,6 +8821,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Player bar: tap for the episode page, ⏭ for the next episode, ˄ expands it: seeking, sleep timer, chapters, up next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removing %1 …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

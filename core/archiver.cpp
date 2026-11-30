@@ -23,6 +23,7 @@
 #include "downloadmanager.h"
 #include "feedupdater.h"
 #include "filenames.h"
+#include "folderextras.h"
 #include "netutil.h"
 #include "syncengine.h"
 
@@ -31,6 +32,37 @@
 // same name, same size - lies in the app's own download folder (review
 // 348: never a "Save in Music" copy or an imported backup) and is not the
 // very same file reached by another path (inode)
+// (399b, review 2 "Downloads 13") The app's own copy of an episode whose
+// entry now points to the copy in the archive folder: removed, else nobody
+// sees it again (an orphan of up to 100 MB). Only a file in Sailcast's own
+// download folder, never the same file, never when the archive copy is
+// smaller (it may be cut off: then keepAppCopy keeps the entry on the app's
+// copy). Before 399b only a copy of the same name and size went.
+static bool insideDownloads(const QString &path, const QString &downloadDirectory)
+{
+    const QString base = QFileInfo(downloadDirectory).canonicalFilePath();
+    const QString canonical = QFileInfo(path).canonicalFilePath();
+    return !base.isEmpty() && !canonical.isEmpty() && canonical.startsWith(base + QLatin1Char('/'));
+}
+
+static bool keepAppCopy(const QString &previous, const QString &target, const QString &downloadDirectory)
+{
+    if (previous.isEmpty() || previous == target || downloadDirectory.isEmpty()) {
+        return false;
+    }
+    const QFileInfo oldInfo(previous);
+    const QFileInfo newInfo(target);
+    if (!oldInfo.isFile() || !newInfo.isFile() || !insideDownloads(previous, downloadDirectory)) {
+        return false;
+    }
+    if (newInfo.size() < oldInfo.size()) {
+        qInfo("Archive: the archive copy of %s is smaller than the app's copy (%lld < %lld bytes) - the app's copy stays the download",
+              qPrintable(newInfo.fileName()), (long long)newInfo.size(), (long long)oldInfo.size());
+        return true;
+    }
+    return false;
+}
+
 static void removeDuplicate(const QString &previous, const QString &target, const QString &downloadDirectory)
 {
     if (previous.isEmpty() || previous == target || downloadDirectory.isEmpty()) {
@@ -38,24 +70,21 @@ static void removeDuplicate(const QString &previous, const QString &target, cons
     }
     const QFileInfo oldInfo(previous);
     const QFileInfo newInfo(target);
-    if (!oldInfo.exists() || !newInfo.exists() || oldInfo.fileName() != newInfo.fileName()
-            || oldInfo.size() != newInfo.size()) {
-        return;
-    }
-    const QString base = QFileInfo(downloadDirectory).canonicalFilePath();
-    const QString oldPath = oldInfo.canonicalFilePath();
-    if (base.isEmpty() || !oldPath.startsWith(base + QLatin1Char('/'))) {
+    if (!oldInfo.isFile() || !newInfo.isFile() || newInfo.size() < oldInfo.size()
+            || !insideDownloads(previous, downloadDirectory)) {
         return;
     }
     struct stat a;
     struct stat b;
-    if (::stat(QFile::encodeName(oldPath).constData(), &a) != 0
+    if (::stat(QFile::encodeName(oldInfo.canonicalFilePath()).constData(), &a) != 0
             || ::stat(QFile::encodeName(newInfo.canonicalFilePath()).constData(), &b) != 0
             || (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) {
         return;
     }
     if (QFile::remove(previous)) {
-        qInfo() << "Archive: removed the duplicate" << previous;
+        qInfo() << "Archive: removed the app's copy" << oldInfo.fileName();
+    } else {
+        qWarning() << "Archive: the app's copy could not be removed" << oldInfo.fileName();
     }
 }
 
@@ -141,6 +170,15 @@ QString Archiver::chooseFolderName(const PodcastRow &podcast) const
     return folderName;
 }
 
+QString Archiver::folderNameFor(const PodcastRow &podcast) const
+{
+    if (!podcast.archiveFolder.isEmpty()) {
+        return podcast.archiveFolder;
+    }
+    const QString stored = m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcast.id));
+    return stored.isEmpty() ? chooseFolderName(podcast) : stored;
+}
+
 QString Archiver::ensureFolderName(const PodcastRow &podcast)
 {
     QString folderName = podcast.archiveFolder;
@@ -172,6 +210,22 @@ QString Archiver::musicFolderName(const PodcastRow &podcast)
     return folderName;
 }
 
+bool Archiver::makeFolder(const QString &folder, QString *error) const
+{
+    // (380) Through the download manager: on a memory card only when it is
+    // there; without one (CLI import) as before
+    if (m_downloads) {
+        return m_downloads->makeFolder(folder, error);
+    }
+    if (QDir().mkpath(folder)) {
+        return true;
+    }
+    if (error) {
+        *error = QStringLiteral("Cannot create the folder %1").arg(folder);
+    }
+    return false;
+}
+
 QString Archiver::rootFor(const EpisodeRow &e) const
 {
     return !m_videoRoot.isEmpty() && e.mimeType.startsWith(QLatin1String("video/")) ? m_videoRoot : m_root;
@@ -192,6 +246,19 @@ QString Archiver::musicTarget(qint64 episodeId)
     return QFile::exists(target) ? QString() : target;
 }
 
+QString Archiver::musicPath(qint64 episodeId)
+{
+    if (m_root.isEmpty()) {
+        return QString();
+    }
+    const EpisodeRow e = m_database->episode(episodeId);
+    const PodcastRow podcast = m_database->podcast(e.podcastId);
+    if (!e.id || !podcast.id) {
+        return QString();
+    }
+    return QDir(rootFor(e)).absoluteFilePath(musicFolderName(podcast)) + QLatin1Char('/') + FileNames::forEpisode(e);
+}
+
 bool Archiver::relocate(qint64 episodeId, const QString &target)
 {
     const EpisodeRow e = m_database->episode(episodeId);
@@ -200,7 +267,8 @@ bool Archiver::relocate(qint64 episodeId, const QString &target)
         return false;
     }
     const QFileInfo info(target);
-    if (!QDir().mkpath(info.absolutePath()) || !moveFile(e.downloadPath, target)) {
+    // (380) On a memory card only when it is there (DownloadManager::makeFolder)
+    if (!makeFolder(info.absolutePath()) || !moveFile(e.downloadPath, target)) {
         return false;
     }
     m_database->setDownloaded(e.id, info.absoluteFilePath());
@@ -229,8 +297,9 @@ QString Archiver::keepEpisode(qint64 episodeId, QString *error)
         return failWith(QStringLiteral("Podcast not found"));
     }
     const QString folder = QDir(rootFor(e)).absoluteFilePath(ensureFolderName(podcast));
-    if (!QDir().mkpath(folder)) {
-        return failWith(QStringLiteral("Cannot create the folder %1").arg(folder));
+    QString folderError;
+    if (!makeFolder(folder, &folderError)) {    // (380)
+        return failWith(folderError);
     }
     QString name = e.archiveFile;
     if (name.isEmpty()) {
@@ -299,8 +368,9 @@ void Archiver::archive(qint64 podcastId)
     m_result = ArchiveResult();
     m_pending.clear();
     m_result.folder = QDir(m_root).absoluteFilePath(folderName);
-    if (!QDir().mkpath(m_result.folder)) {
-        const QString error = QStringLiteral("Cannot create the folder %1").arg(m_result.folder);
+    QString folderError;
+    if (!makeFolder(m_result.folder, &folderError)) {     // (380)
+        const QString error = folderError;
         m_podcastId = 0;
         emit failed(error);
         return;
@@ -363,14 +433,42 @@ void Archiver::saveCover()
             } else if (type.contains(QLatin1String("webp"))) {
                 suffix = QStringLiteral("webp");
             }
+            // (375) Only Sailcast's own archive cover is replaced (SHA-256
+            // recorded when it was written); a cover of the user - also one
+            // from before 375, when nothing was recorded - stays
+            const QString recordKey = QStringLiteral("archiveCover:") + QDir::cleanPath(m_result.folder);
+            const QString record = m_database->setting(recordKey);
             const QString old = findCover(m_result.folder);
-            if (!old.isEmpty()) {
-                QFile::remove(m_result.folder + QLatin1Char('/') + old);
+            const QString oldPath = m_result.folder + QLatin1Char('/') + old;
+            const QByteArray oldSha = old.isEmpty() ? QByteArray() : FolderExtras::fileSha256Hex(oldPath);
+            const bool oldOwn = !old.isEmpty() && !record.isEmpty() && !oldSha.isEmpty()
+                    && record == QString::fromLatin1(oldSha);
+            const QStringList others = FolderExtras::coverFiles(m_result.folder);
+            bool foreign = !old.isEmpty() && !oldOwn;
+            for (int i = 0; i < others.size() && !foreign; ++i) {
+                if (others.at(i) != old && !(others.at(i) == QLatin1String("folder.jpg")
+                                             && FolderExtras::isOwnCover(m_database, m_result.folder))) {
+                    foreign = true;
+                }
             }
-            QSaveFile file(m_result.folder + QStringLiteral("/cover.") + suffix);
-            if (file.open(QIODevice::WriteOnly)) {
-                file.write(data);
-                m_result.coverSaved = file.commit();
+            if (!foreign) {
+                // Written first, the old own one removed only afterwards (a
+                // failed write leaves the folder with its cover)
+                const QString newName = QStringLiteral("cover.") + suffix;
+                if (m_database->setSetting(recordKey, QString::fromLatin1(FolderExtras::sha256Hex(data)))) {
+                    QSaveFile file(m_result.folder + QLatin1Char('/') + newName);
+                    if (file.open(QIODevice::WriteOnly)) {
+                        file.write(data);
+                        m_result.coverSaved = file.commit();
+                    }
+                    if (!m_result.coverSaved) {
+                        m_database->setSetting(recordKey, record);
+                    } else if (oldOwn && old != newName) {
+                        QFile::remove(oldPath);
+                    }
+                }
+            } else {
+                qInfo("Archive: the folder has a cover of its own - kept");
             }
         }
         archiveEpisodes();
@@ -422,6 +520,10 @@ void Archiver::archiveEpisodes()
         if (info.exists() && info.size() > 0 && !QFile::exists(target + QStringLiteral(".part"))) {
             if (!e.downloaded || e.downloadPath != target) {
                 const QString previous = e.downloaded ? e.downloadPath : QString();
+                if (keepAppCopy(previous, target, m_downloadDirectory)) {
+                    ++m_result.present;
+                    continue;
+                }
                 m_database->setDownloaded(e.id, target);
                 // (348, review "Downloads 13") The app's copy is the same
                 // file: gone, instead of an orphan nobody sees
@@ -430,7 +532,7 @@ void Archiver::archiveEpisodes()
             ++m_result.present;
         } else if (e.downloaded && e.downloadPath != target && QFile::exists(e.downloadPath)
                    // (333, code review) the Videos folder of the podcast may not exist yet
-                   && QDir().mkpath(info.absolutePath())
+                   && makeFolder(info.absolutePath())     // (380)
                    && moveFile(e.downloadPath, target)) {
             m_database->setDownloaded(e.id, target);
             ++m_result.moved;
@@ -493,7 +595,10 @@ bool Archiver::writeMetadata(qint64 podcastId, QString *error)
 {
     const PodcastRow podcast = m_database->podcast(podcastId);
     const QString folder = folderFor(podcastId);
-    if (folder.isEmpty()) {
+    // (378) Also when the folder is not there (card or drive out): the same
+    // message, so the app logs it once and writes it again later; checked
+    // before the episodes are read (a large archive on the UI thread)
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) {
         if (error) {
             *error = QStringLiteral("The podcast has no archive folder");
         }
@@ -714,10 +819,16 @@ ArchiveImportResult Archiver::importFolder(const QString &folder)
             const EpisodeRow before = m_database->episode(episodeId);
             const QString target = fileDir + QLatin1Char('/') + fileName;
             m_database->setArchiveFile(episodeId, fileName);
-            m_database->setDownloaded(episodeId, target);
-            // (348, review "Downloads 13") not the episode playing (file in use)
-            if (before.downloaded && episodeId != m_currentEpisode) {
-                removeDuplicate(before.downloadPath, target, m_downloadDirectory);
+            // (399b) The episode playing keeps its file (in use); a smaller
+            // archive copy does not replace the app's copy
+            const bool keepOld = before.downloaded && QFile::exists(before.downloadPath)
+                    && (episodeId == m_currentEpisode || keepAppCopy(before.downloadPath, target, m_downloadDirectory));
+            if (!keepOld) {
+                m_database->setDownloaded(episodeId, target);
+                // (348, review "Downloads 13")
+                if (before.downloaded) {
+                    removeDuplicate(before.downloadPath, target, m_downloadDirectory);
+                }
             }
             ++result.filesFound;
         }
@@ -762,14 +873,16 @@ ArchiveImportResult Archiver::importFolder(const QString &folder)
 
 // --- Playback sources -------------------------------------------------------
 
-QList<PlaybackSource> Archiver::playbackSources(Database *database, qint64 episodeId)
+QList<PlaybackSource> Archiver::playbackSources(Database *database, qint64 episodeId,
+                                               const std::function<int(const EpisodeRow &)> &localFile)
 {
     QList<PlaybackSource> sources;
     const EpisodeRow e = database->episode(episodeId);
     if (!e.id) {
         return sources;
     }
-    if (e.downloaded && QFile::exists(e.downloadPath)) {
+    const int fileState = (e.downloaded && localFile) ? localFile(e) : -1;
+    if (e.downloaded && (fileState == 1 || (fileState < 0 && QFile::exists(e.downloadPath)))) {
         PlaybackSource local;
         local.kind = PlaybackSource::LocalFile;
         local.url = QUrl::fromLocalFile(e.downloadPath);

@@ -93,7 +93,7 @@ ListItem {
                     parts.push(qsTr("%n episodes", "", row.entry.episodes))
                 }
                 if (row.subscribed) {
-                    parts.push(qsTr("subscribed"))
+                    parts.push(qsTr("subscribed · open"))
                 }
                 return parts.join(" · ")
             }

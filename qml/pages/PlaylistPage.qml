@@ -27,6 +27,18 @@ import "../TimeFormat.js" as TimeFormat
 // Part of the ring navigation.
 Page {
     id: page
+    // (390b) A data change while the page was not shown: refreshed when it
+    // becomes active again
+    property bool _dataStale: false
+    Connections {
+        target: page
+        onStatusChanged: {
+            if (page.status === PageStatus.Active && page._dataStale) {
+                page._dataStale = false
+                appWindow.timed("PlaylistPage (back)", function() { page.refreshContinueTotal(); page.queueStats = core.queueStats(page.playingId) })
+            }
+        }
+    }
     objectName: "playlistPage"
     property bool ringMember: false
 
@@ -67,7 +79,14 @@ Page {
 
     Connections {
         target: core
-        onDataChanged: page.refreshContinueTotal()
+        onDataSettled: {
+            // (390b) Only while the page is shown; else once when it comes back
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            appWindow.timed("PlaylistPage continueTotal", function() { page.refreshContinueTotal() })
+        }
     }
 
     // (188) "Recently heard": heard to the end or skipped in the player,
@@ -95,7 +114,13 @@ Page {
     Connections {
         target: core
         onQueueChanged: page.queueStats = core.queueStats(page.playingId)
-        onDataChanged: page.queueStats = core.queueStats(page.playingId)
+        onDataSettled: {
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            appWindow.timed("PlaylistPage queueStats", function() { page.queueStats = core.queueStats(page.playingId) })
+        }
     }
     property int livePosition: appWindow.player.position
     Timer {
@@ -352,11 +377,29 @@ Page {
             Repeater {
                 model: nowPlaying
                 delegate: EpisodeDelegate {
+                    id: nowRow
                     width: list.width
                     inPlaylist: model.queued
                     playlistContext: model.queued
-                    // A menu here would grow the list header (see above)
-                    menuEnabled: false
+                    // (391, Thomas 20 Nov) The menu is back here. It grows the list
+                    // header (Qt 5.6 grows it upwards: the row jumped away, that was
+                    // why there was none): while the list is at the top it stays
+                    // there (the same rule that keeps the top when the header
+                    // grows, `_keepTop`); scrolled down, the menu opens as in
+                    // the footer rows. Hidden switch playlist.nowPlayingMenu = 0
+                    // takes it away again without a new build.
+                    menuEnabled: core.setting("playlist.nowPlayingMenu", "1") !== "0"
+                    onMenuOpenChanged: {
+                        if (!menuOpen) {
+                            return
+                        }
+                        if (list.contentY - list.originY < Theme.itemSizeLarge) {
+                            list._keepTop = true
+                            list.positionViewAtBeginning()
+                        } else {
+                            page.revealRow(nowRow)
+                        }
+                    }
                 }
             }
 

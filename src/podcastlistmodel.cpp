@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include "appcore.h"
@@ -25,8 +26,24 @@ void PodcastListModel::scheduleReload()
 {
     if (!m_reloadPending) {
         m_reloadPending = true;
-        QTimer::singleShot(0, this, &PodcastListModel::reload);
+        QTimer::singleShot(AppCore::reloadDelay(m_lastReloadMs, m_lastReloadEnd), this, &PodcastListModel::reload);
     }
+}
+
+bool PodcastListModel::rowUnchanged(const PodcastRow &a, const PodcastRow &b) const
+{
+    // Every field of PodcastRow: a field missing here would keep an old value on screen
+    return a.id == b.id && a.url == b.url && a.title == b.title && a.feedTitle == b.feedTitle
+            && a.customTitle == b.customTitle && a.language == b.language && a.categories == b.categories
+            && a.provisional == b.provisional && a.newestPublished == b.newestPublished && a.added == b.added
+            && a.link == b.link && a.description == b.description && a.author == b.author
+            && a.coverUrl == b.coverUrl && a.authUser == b.authUser && a.lastUpdate == b.lastUpdate
+            && a.lastError == b.lastError && a.episodeCount == b.episodeCount
+            && a.unplayedCount == b.unplayedCount && a.startedCount == b.startedCount
+            && a.newCount == b.newCount && a.archived == b.archived && a.manualUpdate == b.manualUpdate
+            && a.folderId == b.folderId && a.freshEpisodes == b.freshEpisodes && a.funding == b.funding
+            && a.archiveFolder == b.archiveFolder && a.downloadedCount == b.downloadedCount
+            && a.listenedSeconds == b.listenedSeconds;
 }
 
 void PodcastListModel::reload()
@@ -36,7 +53,11 @@ void PodcastListModel::reload()
     if (!core) {
         return;
     }
-    QList<PodcastRow> rows = core->database()->podcasts();
+    QElapsedTimer reloadClock;
+    reloadClock.start();
+    QSet<qint64> sharedVideoIds;
+    QList<PodcastRow> rows = core->podcastRowsShared(&sharedVideoIds);   // (385) one query for all lists
+    const qint64 queryMs = reloadClock.elapsed();
     if (m_folderId >= 0) {
         QList<PodcastRow> filtered;
         for (int i = 0; i < rows.size(); ++i) {
@@ -77,7 +98,9 @@ void PodcastListModel::reload()
             return m_firstIds.contains(row.id);
         });
     }
-    m_videoIds = core->database()->videoPodcasts();
+    // The video mark is not part of the row: a change is reported for its role
+    const bool videoChanged = m_videoIds != sharedVideoIds;
+    m_videoIds = sharedVideoIds;
     int fresh = 0;
     int failed = 0;
     for (int i = 0; i < rows.size(); ++i) {
@@ -93,6 +116,9 @@ void PodcastListModel::reload()
     if (applyRows(rows)) {
         emit countChanged();
     }
+    if (videoChanged && !m_rows.isEmpty()) {
+        emit dataChanged(index(0, 0), index(m_rows.size() - 1, 0), QVector<int>() << VideoRole);
+    }
     if (fresh != m_freshCount) {
         m_freshCount = fresh;
         emit freshCountChanged();
@@ -100,6 +126,13 @@ void PodcastListModel::reload()
     if (failed != m_failedCount) {
         m_failedCount = failed;
         emit failedCountChanged();
+    }
+    m_lastReloadMs = reloadClock.elapsed();
+    m_lastReloadEnd.start();
+    core->noteReload("PodcastList", m_lastReloadMs, int(m_rows.size()));
+    if (core->timingOn() && m_lastReloadMs >= 50) {
+        qWarning("TIMING podcast list reload: folder %d, %d rows, query %lld ms, rest %lld ms",
+                 m_folderId, int(m_rows.size()), (long long)queryMs, (long long)(m_lastReloadMs - queryMs));
     }
 }
 
@@ -214,7 +247,7 @@ void FolderListModel::scheduleReload()
 {
     if (!m_reloadPending) {
         m_reloadPending = true;
-        QTimer::singleShot(0, this, &FolderListModel::reload);
+        QTimer::singleShot(AppCore::reloadDelay(m_lastReloadMs, m_lastReloadEnd), this, &FolderListModel::reload);
     }
 }
 
@@ -233,11 +266,16 @@ void FolderListModel::reload()
     if (folders == 0 || other.podcastCount > 0) {
         rows.append(other);
     }
+    QElapsedTimer reloadClock;
+    reloadClock.start();
     const bool changed = applyRows(rows) || folders != m_folderCount;
     m_folderCount = folders;
     if (changed) {
         emit countChanged();
     }
+    m_lastReloadMs = reloadClock.elapsed();
+    m_lastReloadEnd.start();
+    core->noteReload("FolderList", m_lastReloadMs, int(m_rows.size()));
 }
 
 QVariant FolderListModel::data(const QModelIndex &index, int role) const

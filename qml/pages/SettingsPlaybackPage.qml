@@ -188,6 +188,19 @@ Page {
                 }
             }
 
+            // (390, forum wish, PLAYER-CLOSE-DESIGN §8) At the end, when nothing
+            // follows, the player bar goes away (as after a fresh start)
+            TextSwitch {
+                text: qsTr("Close the player when nothing is left to play")
+                description: qsTr("After the last episode the player bar goes away; starting any episode brings it back. Also at \"End of episode\" of the sleep timer.")
+                checked: core.setting("player.autoClose", "1") === "1"
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setSetting("player.autoClose", checked ? "1" : "0")
+                }
+            }
+
             SectionHeader { text: qsTr("Finer points") }
 
             // (252) Almost finished counts as played

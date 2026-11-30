@@ -70,6 +70,16 @@ function size(bytes, megabytePattern, gigabytePattern) {
     return megabytePattern.arg(Math.max(1, Math.round(mb)))
 }
 
+// (398) Free space in the Downloads tile: from 10 GB without decimals
+// ("185 GB", "6.9 GB")
+function sizeShort(bytes, megabytePattern, gigabytePattern) {
+    var gb = (bytes || 0) / (1024 * 1024 * 1024)
+    if (gb >= 10) {
+        return gigabytePattern.arg(Number(Math.floor(gb)).toLocaleString(Qt.locale(), "f", 0))
+    }
+    return size(bytes, megabytePattern, gigabytePattern)
+}
+
 // (256) Time stamps in show notes ("12:34", "1:02:03") as links
 // "sailcast-seek:<seconds>" - outside links, not after "Uhr"/"h"/"am"/"pm",
 // not past the length (lengthSeconds; 0 = unknown). From the episode page

@@ -435,6 +435,16 @@ Page {
                 color: Theme.secondaryHighlightColor
                 text: qsTr("Search and Discover: Podcast Index (podcastindex.org) and fyyd (fyyd.de); new podcasts from Hörsuppe's list \"Nullnummern\" on fyyd and Podnews' \"New Podcasts\". Behavior and formats of gPodder (Thomas Perl and contributors, ISC license) served as reference. Lock screen controls: Amber.Mpris.")
             }
+
+            // (401, Thomas 27 Nov) Credit for the French translation (PR #1)
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("French translation: %1").arg("Gwilherm Baudic")
+            }
         }
 
         VerticalScrollDecorator {}

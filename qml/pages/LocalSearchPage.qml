@@ -87,7 +87,7 @@ Page {
         onQueueChanged: page.statusRevision++
         onEpisodeChanged: page.statusRevision++
         onDownloadsChanged: page.statusRevision++
-        onDataChanged: { page.statusRevision++; refreshTimer.restart() }
+        onDataSettled: { page.statusRevision++; refreshTimer.restart() }
         onBookmarksChanged: refreshTimer.restart()
     }
 

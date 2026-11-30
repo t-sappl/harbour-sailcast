@@ -14,6 +14,18 @@ import "../TimeFormat.js" as TimeFormat
 // tapping play starts that episode.
 Page {
     id: page
+    // (390b) A data change while the page was not shown: refreshed when it
+    // becomes active again
+    property bool _dataStale: false
+    Connections {
+        target: page
+        onStatusChanged: {
+            if (page.status === PageStatus.Active && page._dataStale) {
+                page._dataStale = false
+                appWindow.timed("EpisodePage (back)", function() { page.episode = core.episode(page.episodeId) })
+            }
+        }
+    }
     objectName: "episodePage"
     property int episodeId: -1
     // Opened from the playlist page: playing starts the playlist context
@@ -97,48 +109,9 @@ Page {
     readonly property bool showVideoArea: isCurrent && (player.hasVideo || episode.hasVideoAlternate === true)
     // (245) The picture really shown (not "sound only")
     readonly property bool pictureShown: showVideo && !player.pictureOff
-    // (245) The app counts as away only after 1 s: unlocking the screen
-    // makes it inactive for a moment - the output was taken away and a new
-    // one got no picture
-    property bool appAway: false
-    // (247) The page counts as left only 1.5 s after it went inactive: going
-    // on to another page and back, or through it, made two reloads (two
-    // jumps); the output goes once, or not at all
-    property bool pageAway: false
-    // (257) The page has been active once (end of the push animation)
-    property bool _arrived: false
-    Timer {
-        id: pageAwayTimer
-        interval: 1500
-        onTriggered: page.pageAway = page.status === PageStatus.Inactive
-    }
-    onStatusChanged: {
-        if (status === PageStatus.Active) {
-            _arrived = true
-        }
-        if (status === PageStatus.Inactive) {
-            pageAwayTimer.restart()
-        } else {
-            pageAwayTimer.stop()
-            pageAway = false
-        }
-    }
-    Timer {
-        id: awayTimer
-        interval: 1000
-        onTriggered: page.appAway = Qt.application.state !== Qt.ApplicationActive
-    }
-    Connections {
-        target: Qt.application
-        onStateChanged: {
-            if (Qt.application.state === Qt.ApplicationActive) {
-                awayTimer.stop()
-                page.appAway = false
-            } else {
-                awayTimer.restart()
-            }
-        }
-    }
+    onStatusChanged: appWindow.vt("episode page status " + status + ", stack busy " + pageStack.busy)
+    // (399, B4) appAway/pageAway/_arrived of the 1.3 path are gone: the
+    // moving output needs no delays (4.326)
     // (245) Switch video <-> sound only: a video version in the feed ->
     // the podcast's version (audio file instead of the video stream, saves
     // data); else only the picture off for this episode
@@ -161,7 +134,36 @@ Page {
     property bool videoFull: false
     property bool videoControls: true
     onPictureShownChanged: if (!pictureShown) videoFull = false
-    onVideoFullChanged: videoControls = true
+    onVideoFullChanged: {
+        videoControls = true
+        _updateVideoHosts()
+    }
+    // (381, VIDEO-PLAN.md section 12) The page offers hosts to the app's one
+    // video output while it is on screen (from the start of the push
+    // animation until the end of the pop or of the page put on top) and the
+    // picture is shown; the last host offered wins (two pages of the same
+    // episode: the one on top). No host = the output waits in the parking
+    // spot and plays on - nothing is loaded again.
+    readonly property bool videoHostWanted: pictureShown
+                                            && status !== PageStatus.Inactive
+    onVideoHostWantedChanged: _updateVideoHosts()
+    function _updateVideoHosts() {
+        if (videoHostWanted) {
+            appWindow.registerVideoHost(videoHost)
+        } else {
+            appWindow.unregisterVideoHost(videoHost)
+        }
+        if (videoHostWanted && videoFull) {
+            appWindow.registerVideoHost(videoFullHost)
+        } else {
+            appWindow.unregisterVideoHost(videoFullHost)
+        }
+    }
+    // Never leaves the output inside a page that goes (VIDEO-PLAN 10.2)
+    Component.onDestruction: {
+        appWindow.unregisterVideoHost(videoFullHost)
+        appWindow.unregisterVideoHost(videoHost)
+    }
     allowedOrientations: videoFull ? (Orientation.Landscape | Orientation.LandscapeInverted) : Orientation.All
     backNavigation: !videoFull
     showNavigationIndicator: !videoFull
@@ -277,12 +279,24 @@ Page {
             }
         }
         onQueueChanged: page.queued = core.isQueued(page.episodeId)
+        // (393) The place line: a card put in or taken out
+        onRemovableCardsChanged: {
+            if (page.status === PageStatus.Active) page.episode = core.episode(page.episodeId)
+            else page._dataStale = true
+        }
         onBookmarksChanged: {
             if (page.episodeId > 0 && (episodeId === 0 || episodeId === page.episodeId)) {
                 page.bookmarkList = core.bookmarks(page.episodeId)
             }
         }
-        onDataChanged: page.episode = core.episode(page.episodeId)
+        onDataSettled: {
+            // (390b) Only while the page is shown; else once when it comes back
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            appWindow.timed("EpisodePage episode", function() { page.episode = core.episode(page.episodeId) })
+        }
     }
 
     // Landscape (54): two columns - the player on the left, bookmarks,
@@ -309,7 +323,7 @@ Page {
             MenuItem {
                 visible: page.downloading
                 text: qsTr("Cancel download")
-                onClicked: core.cancelDownload(page.episodeId)
+                onClicked: core.userCancelDownload(page.episodeId)
             }
             // Started episodes offer both: finish them or start over (22)
             MenuItem {
@@ -355,8 +369,39 @@ Page {
             MenuItem {
                 visible: page.episode.downloaded === true && page.episode.kept !== true
                 // (245) Video files go to Videos
-                text: ("" + (page.episode.mimeType || "")).indexOf("video/") === 0 ? qsTr("Save in Videos") : qsTr("Save in Music")
-                onClicked: core.keepEpisode(page.episodeId)
+                // (392) On the memory card: marked, the file stays on the card
+                text: page.episode.onCard === true ? qsTr("Keep on memory card")
+                      : ("" + (page.episode.mimeType || "")).indexOf("video/") === 0 ? qsTr("Keep in Videos folder")
+                      : qsTr("Keep in Music folder")
+                onClicked: {
+                    // (398b, Thomas 25 Nov) First what keeping means.
+                    // (398c, Thomas 26 Nov) Only when the file moves (phone →
+                    // Music/Videos); a file that stays (Music folder, memory
+                    // card) is just marked, the banner says what it means
+                    var keepId = page.episodeId
+                    if (!core.keepMovesFile(keepId)) {
+                        core.keepEpisode(keepId)
+                        return
+                    }
+                    var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"),
+                                                { podcastId: page.episode.podcastId || 0, episodeId: keepId })
+                    dialog.accepted.connect(function() {
+                        // (390) The episode in the player: asked to close it first
+                        appWindow.withPlayerClosed(keepId, function() { core.keepEpisode(keepId) })
+                    })
+                }
+            }
+            // (398b, Thomas 25 Nov) The way back; the file stays where it is.
+            // (398c) For every kept download; an archive copy is warned about
+            MenuItem {
+                visible: page.episode.kept === true && core.canStopKeeping(page.episode.episodeId || page.episodeId)
+                text: qsTr("Stop keeping …")
+                onClicked: {
+                    var stopId = page.episodeId
+                    var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"),
+                                                { podcastId: page.episode.podcastId || 0, episodeId: stopId, stop: true })
+                    dialog.accepted.connect(function() { core.stopKeeping(stopId) })
+                }
             }
             MenuItem {
                 visible: (page.episode.link || "").length > 0
@@ -409,6 +454,28 @@ Page {
                 }
             }
 
+            // (385, Thomas 22 Nov) Another episode is playing: the page of this
+            // one showed nothing of it (the picture stays with the playing
+            // one). A line under the header says which, a tap opens its page.
+            Item {
+                visible: player.hasEpisode && !page.isCurrent && player.playing
+                width: parent.width
+                height: playingElsewhereLabel.height + Theme.paddingSmall
+                BackgroundItem {
+                    anchors.fill: parent
+                    onClicked: pageStack.replace(Qt.resolvedUrl("EpisodePage.qml"), { episodeId: player.episodeId })
+                }
+                Label {
+                    id: playingElsewhereLabel
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    text: qsTr("Now playing: %1").arg(player.title) + " ›"
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.highlightColor
+                }
+            }
+
             // (241) Video episode playing: the picture instead of the
             // image, 16:9 over the width; a tap = full screen on this page
             // (242: the same VideoView moves into videoLayer - a second
@@ -421,22 +488,28 @@ Page {
                 height: Math.round(width * 9 / 16)
                 onClicked: if (page.pictureShown) page.videoFull = true
 
+                // (381) Where the app's moving output is shown on this page
+                Item {
+                    id: videoHost
+                    parent: videoArea
+                    objectName: "picture area"
+                    anchors.fill: parent
+                    Component.onDestruction: appWindow.unregisterVideoHost(videoHost)
+                }
+
                 VideoView {
                     id: videoView
+                    // (381) Only the episode image over the app's moving
+                    // output (paused, sound only, before the picture); no
+                    // output of its own (399, B4: the 1.3 path is gone)
                     parent: page.videoFull ? videoLayer : videoArea
                     anchors.fill: parent
-                    // (243) Only while the page is on screen: an output that
-                    // is not drawn stalled the player (242); the player
-                    // loads again on each change (PlayerController)
-                    // (245) not while "sound only"; short inactive phases
-                    // (unlocking) keep it (appAway)
-                    // (247) and leaving the page only after 1.5 s (pageAway)
-                    // (257) only once the page has come in (not during the
-                    // push animation: creating the output meant a reload)
-                    wanted: page.pictureShown && page._arrived && !page.pageAway && !page.appAway
+                    z: 1
                     // (245) The episode image while it does not play, with
                     // "sound only" or before the picture comes
-                    posterVisible: !page.pictureShown || !page.player.playing
+                    // (382, 4.326/12) and until the jump to the stored
+                    // position has landed (not the first frame of the beginning)
+                    posterVisible: !page.pictureShown || !page.player.playing || page.player.holdPicture
                     episodeImageUrl: page.episode.episodeImageUrl || ""
                     coverUrl: page.episode.coverUrl || ""
                     fallbackText: page.episode.podcastTitle || ""
@@ -521,6 +594,17 @@ Page {
                 // The podcast is in the page header (96)
                 showBadge: false
 
+                // (395) A tap shows the picture large (not for video episodes: their
+                // area is the video; no picture: nothing to show)
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: (page.episode.episodeImageUrl || page.episode.coverUrl || "") !== ""
+                    onClicked: if (!pageStack.busy) pageStack.push(Qt.resolvedUrl("CoverViewerPage.qml"), {
+                        source: page.episode.episodeImageUrl || page.episode.coverUrl || "",
+                        fallbackText: page.episode.podcastTitle || ""
+                    })
+                }
+
                 SleepBadge {
                     visible: page.isCurrent && running
                     anchors {
@@ -602,6 +686,111 @@ Page {
                 }
             }
 
+            // (393) Where the downloaded file lies: Memory card / Phone / Music
+            // folder with the size; a tap copies the path. The card: with its name
+            // when more than one is known, "(not inserted)" or "(read-only)" in
+            // words and symbol. The phone has no symbol (as in the lists).
+            BackgroundItem {
+                id: placeItem
+                readonly property string place: page.episode.place || ""
+                readonly property bool missing: page.episode.cardMissing === true
+                readonly property bool readOnly: page.episode.placeReadOnly === true
+                visible: page.episode.downloaded === true && place !== ""
+                width: parent.width
+                height: Math.max(Theme.itemSizeExtraSmall, placeRow.height + 2 * Theme.paddingSmall)
+                onClicked: {
+                    Clipboard.text = page.episode.placePath || ""
+                    appWindow.showMessage(qsTr("Path copied"))
+                }
+                Row {
+                    id: placeRow
+                    x: Theme.horizontalPageMargin
+                    width: placeItem.width - 2 * Theme.horizontalPageMargin
+                    anchors.verticalCenter: placeItem.verticalCenter
+                    spacing: Theme.paddingSmall
+                    Image {
+                        id: placeIcon
+                        visible: placeItem.place === "card" || placeItem.place === "music"
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: "image://theme/" + (placeItem.place === "music" ? "icon-m-music" : "icon-s-sd-card") + "?"
+                                + (placeItem.missing ? Theme.errorColor : Theme.secondaryHighlightColor)
+                        width: Theme.iconSizeExtraSmall
+                        height: width
+                        sourceSize.width: width
+                        sourceSize.height: height
+                    }
+                    Image {
+                        id: placeIcon2
+                        visible: placeItem.place === "card" && (placeItem.missing || placeItem.readOnly)
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: "image://theme/" + (placeItem.missing ? "icon-s-blocked" : "icon-s-secure") + "?"
+                                + (placeItem.missing ? Theme.errorColor : Theme.secondaryHighlightColor)
+                        width: Theme.iconSizeExtraSmall
+                        height: width
+                        sourceSize.width: width
+                        sourceSize.height: height
+                    }
+                    Label {
+                        width: parent.width - (placeIcon.visible ? placeIcon.width + parent.spacing : 0)
+                               - (placeIcon2.visible ? placeIcon2.width + parent.spacing : 0)
+                        anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: placeItem.missing ? Theme.errorColor : Theme.secondaryHighlightColor
+                        text: {
+                            var base = placeItem.place === "card" ? qsTr("Memory card")
+                                     : placeItem.place === "music" ? qsTr("Music folder") : qsTr("Phone")
+                            if (placeItem.place === "card" && (page.episode.placeCardName || "") !== "") {
+                                base += " · " + page.episode.placeCardName
+                            }
+                            if (placeItem.missing) {
+                                return qsTr("%1 (not inserted)").arg(base)
+                            }
+                            if (placeItem.readOnly) {
+                                base = qsTr("%1 (read-only)").arg(base)
+                            }
+                            if ((page.episode.placeBytes || 0) > 0) {
+                                base += " · " + TimeFormat.size(page.episode.placeBytes, qsTr("%1 MB"), qsTr("%1 GB"))
+                            }
+                            return base
+                        }
+                    }
+                }
+            }
+
+            // (398d, Thomas 26 Nov) What clean-up will do with this download -
+            // from the same rules as the clean-up itself (core.deletionInfo)
+            Label {
+                id: deletionLabel
+                readonly property var info: page.episode.downloaded === true
+                                            ? core.deletionInfo(page.episodeId) : ({})
+                readonly property string kind: info.kind || ""
+                visible: kind !== ""
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: {
+                    switch (kind) {
+                    case "kept": return qsTr("Kept – never deleted automatically")
+                    case "archived": return qsTr("Podcast archived – never deleted automatically")
+                    case "delete":
+                        return (info.dueAt || 0) * 1000 > Date.now()
+                               ? qsTr("Deleted at the first start after %1").arg(Qt.formatDate(new Date(info.dueAt * 1000), Qt.DefaultLocaleShortDate))
+                               : qsTr("Deleted at the next clean-up")
+                    case "marked": return qsTr("Marked as played – never deleted automatically")
+                    case "unplayed": return qsTr("Not played yet – not deleted automatically")
+                    case "never": return qsTr("Podcast set to never delete played episodes")
+                    case "off": return qsTr("Clean-up is off – not deleted automatically")
+                    case "queued": return qsTr("In your playlist – not deleted automatically")
+                    case "playing": return qsTr("In the player – not deleted automatically")
+                    case "card": return qsTr("On the memory card – not deleted automatically")
+                    }
+                    return ""
+                }
+            }
+
             // Position: only the knob can be dragged (see SeekBar.qml)
             // A bit narrower than the page, centered
             SeekBar {
@@ -652,11 +841,14 @@ Page {
                     onClicked: {
                         if (downloadBubble.takeHeld()) return
                         if (page.downloading) {
-                            core.cancelDownload(page.episodeId)
+                            core.userCancelDownload(page.episodeId)
                         } else if (page.episode.downloaded) {
                             // (320, code review) The page follows the player: the id is fixed now
                             var deleteId = page.episodeId
-                            remorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(deleteId) })
+                            // (390) The episode in the player: asked to close it first
+                            appWindow.withPlayerClosed(deleteId, function() {
+                                remorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(deleteId) })
+                            })
                         } else {
                             appWindow.requestDownload(page.episodeId)
                         }
@@ -1120,6 +1312,14 @@ Page {
         z: 200
         visible: page.videoFull
         color: "black"
+
+        // (381) Full screen host of the app's moving output
+        Item {
+            id: videoFullHost
+            objectName: "full screen"
+            anchors.fill: parent
+            Component.onDestruction: appWindow.unregisterVideoHost(videoFullHost)
+        }
     }
 
     Item {

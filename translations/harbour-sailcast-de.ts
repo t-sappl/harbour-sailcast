@@ -183,6 +183,10 @@
         <source>Search and Discover: Podcast Index (podcastindex.org) and fyyd (fyyd.de); new podcasts from Hörsuppe&apos;s list &quot;Nullnummern&quot; on fyyd and Podnews&apos; &quot;New Podcasts&quot;. Behavior and formats of gPodder (Thomas Perl and contributors, ISC license) served as reference. Lock screen controls: Amber.Mpris.</source>
         <translation>Suche und Entdecken: Podcast Index (podcastindex.org) und fyyd (fyyd.de); neue Podcasts aus Hörsuppes Liste „Nullnummern“ auf fyyd und Podnews&apos; „New Podcasts“. Verhalten und Formate von gPodder (Thomas Perl und Mitwirkende, ISC-Lizenz) dienten als Vorbild. Steuerung am Sperrbildschirm: Amber.Mpris.</translation>
     </message>
+    <message>
+        <source>French translation: %1</source>
+        <translation>Französische Übersetzung: %1</translation>
+    </message>
 </context>
 <context>
     <name>AddPodcastDialog</name>
@@ -220,6 +224,54 @@
     <message>
         <source>Show in New episodes</source>
         <translation>In Neue Folgen zeigen</translation>
+    </message>
+    <message>
+        <source>Older episodes</source>
+        <translation>Ältere Folgen</translation>
+    </message>
+    <message>
+        <source>The older ones are marked as listened on this phone only; nothing is sent to gpodder.</source>
+        <translation>Die älteren werden nur auf diesem Telefon als gehört markiert; es wird nichts an gpodder gesendet.</translation>
+    </message>
+    <message>
+        <source>Keep all unplayed</source>
+        <translation>Alle ungehört lassen</translation>
+    </message>
+    <message>
+        <source>Keep only the newest episode</source>
+        <translation>Nur die neueste Folge behalten</translation>
+    </message>
+    <message>
+        <source>Keep only the newest 3</source>
+        <translation>Nur die neuesten 3 behalten</translation>
+    </message>
+    <message>
+        <source>Keep only the newest 5</source>
+        <translation>Nur die neuesten 5 behalten</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation>Telefon (versteckt)</translation>
+    </message>
+    <message>
+        <source>Download location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message>
+        <source>Without the memory card nothing of this podcast is downloaded.</source>
+        <translation>Ohne Speicherkarte wird von diesem Podcast nichts heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation>Wie allgemein eingestellt (%1)</translation>
     </message>
     <message>
         <source>Already subscribed</source>
@@ -409,6 +461,73 @@
         <translation>Sync fehlgeschlagen: %1</translation>
     </message>
     <message>
+        <source>The memory card changed meanwhile – try again</source>
+        <translation>Die Speicherkarte hat sich inzwischen geändert – bitte noch einmal versuchen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Rescan: %n files linked to episodes</source>
+        <translation>
+            <numerusform>Neu eingelesen: %n Datei mit einer Folge verknüpft</numerusform>
+            <numerusform>Neu eingelesen: %n Dateien mit Folgen verknüpft</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files found again</source>
+        <translation>
+            <numerusform>%n Datei wieder gefunden</numerusform>
+            <numerusform>%n Dateien wieder gefunden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n still missing</source>
+        <translation>
+            <numerusform>%n fehlt noch</numerusform>
+            <numerusform>%n fehlen noch</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rescan: nothing changed</source>
+        <translation>Neu eingelesen: nichts geändert</translation>
+    </message>
+    <message>
+        <source>No file found again – the entries stay until you remove them</source>
+        <translation>Keine Datei wiedergefunden – die Einträge bleiben, bis du sie entfernst</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads deleted</source>
+        <translation>
+            <numerusform>%n Download gelöscht</numerusform>
+            <numerusform>%n Downloads gelöscht</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n could not be deleted</source>
+        <translation>
+            <numerusform>%n konnte nicht gelöscht werden</numerusform>
+            <numerusform>%n konnten nicht gelöscht werden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Memory card not available – download stopped</source>
+        <translation>Speicherkarte nicht verfügbar – Download abgebrochen</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – download stopped</source>
+        <translation>Die Speicherkarte ist schreibgeschützt – Download abgebrochen</translation>
+    </message>
+    <message>
+        <source>No space left on the memory card – download stopped</source>
+        <translation>Kein Platz mehr auf der Speicherkarte – Download abgebrochen</translation>
+    </message>
+    <message>
+        <source>The file is too big for this memory card (FAT32 allows 4 GB per file)</source>
+        <translation>Die Datei ist zu groß für diese Speicherkarte (FAT32 erlaubt 4 GB pro Datei)</translation>
+    </message>
+    <message>
         <source>No space left – download stopped (%1 MB free)</source>
         <translation>Kein Speicherplatz mehr – Download gestoppt (%1 MB frei)</translation>
     </message>
@@ -525,13 +644,20 @@
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
         <translation>Abo beenden nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
     </message>
-    <message>
-        <source>Cannot unsubscribe: %1</source>
-        <translation>Abo kann nicht beendet werden: %1</translation>
+    <message numerus="yes">
+        <source>%n files stay on the memory card (card not available)</source>
+        <translation>
+            <numerusform>%n Datei bleibt auf der Speicherkarte (Karte nicht verfügbar)</numerusform>
+            <numerusform>%n Dateien bleiben auf der Speicherkarte (Karte nicht verfügbar)</numerusform>
+        </translation>
     </message>
     <message>
         <source>Unsubscribed: %1</source>
         <translation>Abo beendet: %1</translation>
+    </message>
+    <message>
+        <source>Cannot unsubscribe: %1</source>
+        <translation>Abo kann nicht beendet werden: %1</translation>
     </message>
     <message>
         <source>Similar to %1</source>
@@ -608,6 +734,14 @@
         </translation>
     </message>
     <message>
+        <source>Not enough space on the memory card: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
+        <translation>Zu wenig Platz auf der Speicherkarte: etwa %1 MB nötig, %2 MB frei (%3 MB bleiben frei)</translation>
+    </message>
+    <message>
+        <source>Not enough space on the memory card: %1 MB free (%2 MB stay free)</source>
+        <translation>Zu wenig Platz auf der Speicherkarte: %1 MB frei (%2 MB bleiben frei)</translation>
+    </message>
+    <message>
         <source>Not enough space: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
         <translation>Nicht genug Platz: etwa %1 MB nötig, %2 MB frei (%3 MB bleiben frei)</translation>
     </message>
@@ -616,8 +750,19 @@
         <translation>Nicht genug Platz: %1 MB frei (%2 MB bleiben frei)</translation>
     </message>
     <message>
+        <source>Not while downloads are being moved</source>
+        <translation>Nicht, während Downloads verschoben werden</translation>
+    </message>
+    <message>
         <source>A file of this episode is already in the Music folder – loading to the phone</source>
         <translation>Eine Datei dieser Folge liegt schon im Musik-Ordner – es wird auf das Telefon geladen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads started</source>
+        <translation>
+            <numerusform>%n Download gestartet</numerusform>
+            <numerusform>%n Downloads gestartet</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n interrupted downloads continue</source>
@@ -627,12 +772,20 @@
         </translation>
     </message>
     <message>
+        <source>Download cancelled – the episode stays in the playlist</source>
+        <translation>Download abgebrochen – die Folge bleibt in der Playlist</translation>
+    </message>
+    <message>
         <source>The file is part of the archive and stays</source>
         <translation>Die Datei gehört zum Archiv und bleibt erhalten</translation>
     </message>
     <message>
         <source>Not while this episode is loaded in the player</source>
         <translation>Nicht, solange diese Folge im Player geladen ist</translation>
+    </message>
+    <message>
+        <source>Memory card not available – the download stays</source>
+        <translation>Speicherkarte nicht verfügbar – der Download bleibt</translation>
     </message>
     <message>
         <source>The file could not be deleted</source>
@@ -646,27 +799,28 @@
         </translation>
     </message>
     <message>
-        <source>Already saved in %1</source>
-        <translation>Bereits gespeichert in %1</translation>
+        <source>Already kept in %1</source>
+        <translation>Bereits behalten in %1</translation>
     </message>
     <message>
-        <source>Saved in %1</source>
-        <translation>Gespeichert in %1</translation>
+        <source>Kept – never deleted automatically. Undo in the episode menu.</source>
+        <translation>Behalten – wird nie automatisch gelöscht. Rückgängig im Folgenmenü.</translation>
     </message>
     <message>
         <source>Not while this episode is loaded in the player – save it afterwards</source>
         <translation>Nicht, solange diese Folge im Player geladen ist – danach speichern</translation>
     </message>
     <message>
+        <source>Memory card not available – the episode was not saved</source>
+        <translation>Speicherkarte nicht verfügbar – Folge wurde nicht gespeichert</translation>
+    </message>
+    <message>
         <source>Cannot save the episode: %1</source>
         <translation>Folge kann nicht gespeichert werden: %1</translation>
     </message>
-    <message numerus="yes">
-        <source>%n downloads started</source>
-        <translation>
-            <numerusform>%n Download gestartet</numerusform>
-            <numerusform>%n Downloads gestartet</numerusform>
-        </translation>
+    <message>
+        <source>Kept in %1</source>
+        <translation>Behalten in %1</translation>
     </message>
     <message numerus="yes">
         <source>%n episodes marked as unplayed</source>
@@ -686,6 +840,95 @@
         <source>All unplayed episodes are in the playlist already</source>
         <translation>Alle ungehörten Folgen sind schon in der Playlist</translation>
     </message>
+    <message>
+        <source>No memory card found – download not started</source>
+        <translation>Keine Speicherkarte gefunden – Download nicht gestartet</translation>
+    </message>
+    <message>
+        <source>Several memory cards are inserted – download not started</source>
+        <translation>Mehrere Speicherkarten eingesteckt – Download nicht gestartet</translation>
+    </message>
+    <message>
+        <source>New memory card – card downloads are paused</source>
+        <translation>Neue Speicherkarte – Downloads auf die Karte sind pausiert</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – download not started</source>
+        <translation>Die Speicherkarte ist schreibgeschützt – Download nicht gestartet</translation>
+    </message>
+    <message>
+        <source>Memory card not available – download not started</source>
+        <translation>Speicherkarte nicht verfügbar – Download nicht gestartet</translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation>Ein anderes Verschieben läuft</translation>
+    </message>
+    <message>
+        <source>Card removed: %1 moved, %2 not moved</source>
+        <translation>Karte entfernt: %1 verschoben, %2 nicht verschoben</translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 moved, %2 not moved</source>
+        <translation>Zu wenig Platz: %1 verschoben, %2 nicht verschoben</translation>
+    </message>
+    <message>
+        <source>Stopped: %1 moved, %2 not moved</source>
+        <translation>Gestoppt: %1 verschoben, %2 nicht verschoben</translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing moved (%n playing)</source>
+        <translation>
+            <numerusform>Nichts verschoben (%n wird abgespielt)</numerusform>
+            <numerusform>Nichts verschoben (%n werden abgespielt)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved, %n failed (original kept)</source>
+        <translation>
+            <numerusform>%1 verschoben, %n fehlgeschlagen (Original behalten)</numerusform>
+            <numerusform>%1 verschoben, %n fehlgeschlagen (Originale behalten)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved; %n old copies could not be removed</source>
+        <translation>
+            <numerusform>%1 verschoben; %n alte Kopie konnte nicht entfernt werden</numerusform>
+            <numerusform>%1 verschoben; %n alte Kopien konnten nicht entfernt werden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 moved, %2 not moved</source>
+        <translation>%1 verschoben, %2 nicht verschoben</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 moved, %n skipped (playing)</source>
+        <translation>
+            <numerusform>%1 verschoben, %n übersprungen (wird abgespielt)</numerusform>
+            <numerusform>%1 verschoben, %n übersprungen (werden abgespielt)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to %1 on the memory card</source>
+        <translation>
+            <numerusform>%n Download nach %1 auf der Speicherkarte verschoben</numerusform>
+            <numerusform>%n Downloads nach %1 auf der Speicherkarte verschoben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to the Music folder</source>
+        <translation>
+            <numerusform>%n Download in den Musik-Ordner verschoben</numerusform>
+            <numerusform>%n Downloads in den Musik-Ordner verschoben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n downloads to the phone</source>
+        <translation>
+            <numerusform>%n Download aufs Telefon verschoben</numerusform>
+            <numerusform>%n Downloads aufs Telefon verschoben</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%n downloads moved</source>
         <translation>
@@ -693,23 +936,20 @@
             <numerusform>%n Downloads verschoben</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>%n could not be moved</source>
-        <translation>
-            <numerusform>%n ließ sich nicht verschieben</numerusform>
-            <numerusform>%n ließen sich nicht verschieben</numerusform>
-        </translation>
+    <message>
+        <source>&quot;%1&quot; is in the player and was not moved</source>
+        <translation>„%1“ ist im Player und wurde nicht verschoben</translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes saved in %1</source>
+        <source>%n episodes kept in %1</source>
         <translation>
-            <numerusform>%n Folge gespeichert in %1</numerusform>
-            <numerusform>%n Folgen gespeichert in %1</numerusform>
+            <numerusform>%n Folge behalten in %1</numerusform>
+            <numerusform>%n Folgen behalten in %1</numerusform>
         </translation>
     </message>
     <message>
-        <source>All downloads are already in Music</source>
-        <translation>Alle Downloads sind bereits in Musik</translation>
+        <source>All downloads are already kept</source>
+        <translation>Alle Downloads sind bereits behalten</translation>
     </message>
     <message>
         <source>No unplayed downloads outside the playlist</source>
@@ -724,15 +964,20 @@
         <translation>archivierter Podcast</translation>
     </message>
     <message>
-        <source>saved in Music or Videos</source>
-        <translation>in Musik oder Videos gespeichert</translation>
+        <source>kept</source>
+        <translation>behalten</translation>
     </message>
-    <message numerus="yes">
-        <source>%n downloads deleted</source>
-        <translation>
-            <numerusform>%n Download gelöscht</numerusform>
-            <numerusform>%n Downloads gelöscht</numerusform>
-        </translation>
+    <message>
+        <source>memory card not available</source>
+        <translation>Speicherkarte nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>in the playlist</source>
+        <translation>in der Playlist</translation>
+    </message>
+    <message>
+        <source>playing now</source>
+        <translation>läuft gerade</translation>
     </message>
     <message numerus="yes">
         <source>%n kept</source>
@@ -748,13 +993,28 @@
             <numerusform>%n gehörte Downloads gelöscht</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n played downloads deleted · %1 MB</source>
+        <translation>
+            <numerusform>%n gehörter Download gelöscht · %1 MB</numerusform>
+            <numerusform>%n gehörte Downloads gelöscht · %1 MB</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Storage almost full – automatic downloads stopped</source>
         <translation>Speicher fast voll – automatische Downloads gestoppt</translation>
     </message>
     <message>
+        <source>Memory card almost full – automatic downloads stopped</source>
+        <translation>Speicherkarte fast voll – automatische Downloads gestoppt</translation>
+    </message>
+    <message>
         <source>An archive is already running</source>
         <translation>Es wird bereits ein Podcast archiviert</translation>
+    </message>
+    <message>
+        <source>Memory card not available – archive not started</source>
+        <translation>Speicherkarte nicht verfügbar – Archivieren nicht gestartet</translation>
     </message>
     <message>
         <source>Cannot create the archive folder %1</source>
@@ -794,6 +1054,43 @@
         <translation>
             <numerusform>Archiv übernommen: %n Folge, %1 Dateien</numerusform>
             <numerusform>Archiv übernommen: %n Folgen, %1 Dateien</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entries removed</source>
+        <translation>
+            <numerusform>%n Eintrag entfernt</numerusform>
+            <numerusform>%n Einträge entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No played downloads on the memory card</source>
+        <translation>Keine gehörten Downloads auf der Speicherkarte</translation>
+    </message>
+    <message>
+        <source>This download stays kept</source>
+        <translation>Dieser Download bleibt behalten</translation>
+    </message>
+    <message>
+        <source>No longer kept</source>
+        <translation>Nicht mehr behalten</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads no longer kept</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Downloads now go to %1</source>
+        <translation>Downloads gehen jetzt auf %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Rescan: %n files found, %1 missing ones removed from Downloads</source>
+        <translation>
+            <numerusform>Neu eingelesen: %n Datei gefunden, %1 fehlende aus den Downloads entfernt</numerusform>
+            <numerusform>Neu eingelesen: %n Dateien gefunden, %1 fehlende aus den Downloads entfernt</numerusform>
         </translation>
     </message>
     <message>
@@ -1141,6 +1438,10 @@
         </translation>
     </message>
     <message>
+        <source>Wait until the podcast is removed</source>
+        <translation>Warte, bis der Podcast entfernt ist</translation>
+    </message>
+    <message>
         <source>A Nextcloud backup is already running</source>
         <translation>Eine Nextcloud-Sicherung läuft bereits</translation>
     </message>
@@ -1230,6 +1531,168 @@
     </message>
 </context>
 <context>
+    <name>AutoDeleteInfoPage</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n at the next clean-up</source>
+        <translation>
+            <numerusform>%n beim nächsten Aufräumen</numerusform>
+            <numerusform>%n beim nächsten Aufräumen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n within a day</source>
+        <translation>
+            <numerusform>%n innerhalb eines Tages</numerusform>
+            <numerusform>%n innerhalb eines Tages</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n within a week</source>
+        <translation>
+            <numerusform>%n innerhalb einer Woche</numerusform>
+            <numerusform>%n innerhalb einer Woche</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n later</source>
+        <translation>
+            <numerusform>%n später</numerusform>
+            <numerusform>%n später</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>kept or archived</source>
+        <translation>behalten oder archiviert</translation>
+    </message>
+    <message>
+        <source>protected</source>
+        <translation>geschützt</translation>
+    </message>
+    <message>
+        <source>player, playlist, memory card, podcasts set to never delete, clean-up off</source>
+        <translation>Player, Playlist, Speicherkarte, Podcasts mit „nie löschen“, Aufräumen aus</translation>
+    </message>
+    <message>
+        <source>not played yet</source>
+        <translation>noch nicht gehört</translation>
+    </message>
+    <message>
+        <source>played, no listening time</source>
+        <translation>gehört, ohne Hörzeit</translation>
+    </message>
+    <message>
+        <source>Only &quot;Delete played downloads&quot; removes them.</source>
+        <translation>Nur „Gehörte Downloads löschen“ entfernt sie.</translation>
+    </message>
+    <message>
+        <source>played – deleted by clean-up</source>
+        <translation>gehört – wird beim Aufräumen gelöscht</translation>
+    </message>
+    <message>
+        <source>Automatic clean-up</source>
+        <translation>Automatisches Aufräumen</translation>
+    </message>
+    <message>
+        <source>Sailcast only deletes its own downloads, and only by age – never because storage is full.</source>
+        <translation>Sailcast löscht nur eigene Downloads und nur nach Alter – nie, weil der Speicher voll ist.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Right now (%n downloads)</source>
+        <translation>
+            <numerusform>Jetzt (%n Download)</numerusform>
+            <numerusform>Jetzt (%n Downloads)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Played downloads are not cleaned up automatically (setting: never).</source>
+        <translation>Gehörte Downloads werden nicht automatisch aufgeräumt (Einstellung: nie).</translation>
+    </message>
+    <message>
+        <source>Deleted automatically</source>
+        <translation>Automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>Played episodes</source>
+        <translation>Gehörte Folgen</translation>
+    </message>
+    <message>
+        <source>after the time set under &quot;Delete played downloads&quot; (a podcast can have its own time, or &quot;Never delete played episodes&quot;).</source>
+        <translation>nach der Zeit unter „Gehörte Downloads löschen“ (ein Podcast kann eine eigene Zeit haben oder „Gehörte Folgen nie löschen“).</translation>
+    </message>
+    <message>
+        <source>Podcasts removed elsewhere</source>
+        <translation>Anderswo entfernte Podcasts</translation>
+    </message>
+    <message>
+        <source>their downloads go when you removed the podcast on another device (synchronization).</source>
+        <translation>ihre Downloads verschwinden, wenn du den Podcast auf einem anderen Gerät entfernt hast (Synchronisierung).</translation>
+    </message>
+    <message>
+        <source>Previewed podcasts</source>
+        <translation>Nur angesehene Podcasts</translation>
+    </message>
+    <message>
+        <source>downloads of podcasts you only previewed, 30 days after you last looked at them.</source>
+        <translation>Downloads von Podcasts, die du nur angesehen hast, 30 Tage nach dem letzten Ansehen.</translation>
+    </message>
+    <message>
+        <source>Never deleted</source>
+        <translation>Nie gelöscht</translation>
+    </message>
+    <message>
+        <source>Kept episodes</source>
+        <translation>Behaltene Folgen</translation>
+    </message>
+    <message>
+        <source>also archive copies, and podcasts you archived.</source>
+        <translation>auch Archiv-Kopien und archivierte Podcasts.</translation>
+    </message>
+    <message>
+        <source>Player and playlist</source>
+        <translation>Player und Playlist</translation>
+    </message>
+    <message>
+        <source>the episode in the player and the episodes in your playlist.</source>
+        <translation>die Folge im Player und die Folgen in deiner Playlist.</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>files there are only deleted by you (&quot;Delete played downloads&quot;).</source>
+        <translation>Dateien dort löschst nur du („Gehörte Downloads löschen“).</translation>
+    </message>
+    <message>
+        <source>No listening time</source>
+        <translation>Ohne Hörzeit</translation>
+    </message>
+    <message>
+        <source>episodes marked as played without a recorded time of listening (for example from another device).</source>
+        <translation>als gehört markierte Folgen ohne gespeicherte Hörzeit (zum Beispiel von einem anderen Gerät).</translation>
+    </message>
+    <message>
+        <source>How to protect episodes</source>
+        <translation>So schützt du Folgen</translation>
+    </message>
+    <message>
+        <source>In an episode&apos;s menu choose &quot;Keep …&quot;, or set &quot;Never delete played episodes&quot; in a podcast&apos;s settings. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
+        <translation>Wähle im Menü einer Folge „Behalten …“ oder stelle in den Podcast-Einstellungen „Gehörte Folgen nie löschen“ ein. „Nicht mehr behalten …“ macht es rückgängig: Die Datei bleibt, wo sie ist, und die normalen Regeln gelten wieder.</translation>
+    </message>
+    <message>
+        <source>Entries whose file is gone are removed from the list – no file is deleted. Card out, or Sailcast cannot be sure? Nothing is deleted and no entry is removed.</source>
+        <translation>Einträge, deren Datei fehlt, werden aus der Liste entfernt – es wird keine Datei gelöscht. Karte draußen oder Sailcast ist nicht sicher? Dann wird nichts gelöscht und kein Eintrag entfernt.</translation>
+    </message>
+</context>
+<context>
     <name>BookmarkNoteDialog</name>
     <message>
         <source>Bookmark at %1</source>
@@ -1308,6 +1771,141 @@
     <message>
         <source>Set one with the bookmark button on the episode page</source>
         <translation>Mit dem Lesezeichen-Knopf auf der Episodenseite eines setzen</translation>
+    </message>
+</context>
+<context>
+    <name>CardFolderDialog</name>
+    <message>
+        <source>The folder could not be changed – try again</source>
+        <translation>Der Ordner konnte nicht geändert werden – bitte nochmals versuchen</translation>
+    </message>
+    <message>
+        <source>A folder is needed – not the card itself</source>
+        <translation>Ein Ordner ist nötig – nicht die Karte selbst</translation>
+    </message>
+    <message>
+        <source>At most four folders</source>
+        <translation>Höchstens vier Ordner</translation>
+    </message>
+    <message>
+        <source>Empty folder name between two &quot;/&quot;</source>
+        <translation>Leerer Ordnername zwischen zwei „/“</translation>
+    </message>
+    <message>
+        <source>&quot;.&quot; and &quot;..&quot; are not folder names</source>
+        <translation>„.“ und „..“ sind keine Ordnernamen</translation>
+    </message>
+    <message>
+        <source>A name must not start with &quot;.&quot; (the folder would be hidden)</source>
+        <translation>Ein Name darf nicht mit „.“ beginnen (der Ordner wäre versteckt)</translation>
+    </message>
+    <message>
+        <source>Not allowed on memory cards: \ : * ? &quot; &lt; &gt; |</source>
+        <translation>Auf Speicherkarten nicht erlaubt: \ : * ? &quot; &lt; &gt; |</translation>
+    </message>
+    <message>
+        <source>A name must not start or end with a space or end with &quot;.&quot;</source>
+        <translation>Ein Name darf nicht mit einem Leerzeichen beginnen oder enden und nicht mit „.“ enden</translation>
+    </message>
+    <message>
+        <source>The name is too long</source>
+        <translation>Der Name ist zu lang</translation>
+    </message>
+    <message>
+        <source>Only upper/lower case differs – on memory cards this is the same folder</source>
+        <translation>Nur Groß-/Kleinschreibung anders – auf Speicherkarten ist das derselbe Ordner</translation>
+    </message>
+    <message>
+        <source>This is a system folder of the card – choose another one</source>
+        <translation>Das ist ein Systemordner der Karte – bitte einen anderen wählen</translation>
+    </message>
+    <message>
+        <source>This is (or contains) the archive or videos folder – choose another one</source>
+        <translation>Das ist (oder enthält) den Archiv- oder Videoordner – bitte einen anderen wählen</translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
+        <translation>Nicht, während Downloads verschoben werden</translation>
+    </message>
+    <message>
+        <source>Not while downloads are running</source>
+        <translation>Nicht während Downloads laufen</translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation>Eine andere Speicherkarte steckt</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation>Die Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>The memory card does not answer</source>
+        <translation>Die Speicherkarte antwortet nicht</translation>
+    </message>
+    <message>
+        <source>The memory card is not inserted</source>
+        <translation>Die Speicherkarte steckt nicht</translation>
+    </message>
+    <message>
+        <source>The folder picker is not available – please type the path</source>
+        <translation>Die Ordnerauswahl ist nicht verfügbar – bitte den Pfad eintippen</translation>
+    </message>
+    <message>
+        <source>Please choose a folder on the memory card</source>
+        <translation>Bitte einen Ordner auf der Speicherkarte wählen</translation>
+    </message>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation>Ordner auf der Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Folder, e.g. Podcasts or Audio/Podcasts</source>
+        <translation>Ordner, z. B. Podcasts oder Audio/Podcasts</translation>
+    </message>
+    <message>
+        <source>Choose folder …</source>
+        <translation>Ordner wählen …</translation>
+    </message>
+    <message>
+        <source>New downloads on the memory card go here, one folder per podcast. Missing folders are created. Other files in it are never touched. Downloads already on the card can be moved afterwards. &quot;Rescan folder&quot; only looks in this folder. The archive folder is a setting of its own.</source>
+        <translation>Neue Downloads auf der Speicherkarte landen hier, ein Ordner je Podcast. Fehlende Ordner werden angelegt. Andere Dateien darin werden nie angefasst. Downloads, die schon auf der Karte liegen, lassen sich danach verschieben. „Ordner neu einlesen“ sucht nur in diesem Ordner. Der Archivordner ist eine eigene Einstellung.</translation>
+    </message>
+</context>
+<context>
+    <name>CardFolderPicker</name>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation>Ordner auf der Speicherkarte</translation>
+    </message>
+</context>
+<context>
+    <name>CardMissingNotice</name>
+    <message numerus="yes">
+        <source>The folder on the memory card is gone, %n files are missing</source>
+        <translation>
+            <numerusform>Der Ordner auf der Speicherkarte ist weg, %n Datei fehlt</numerusform>
+            <numerusform>Der Ordner auf der Speicherkarte ist weg, %n Dateien fehlen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 files are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n von %1 Dateien ist nicht mehr auf der Speicherkarte</numerusform>
+            <numerusform>%n von %1 Dateien sind nicht mehr auf der Speicherkarte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rescan</source>
+        <translation>Neu einlesen</translation>
+    </message>
+    <message>
+        <source>Remove entries</source>
+        <translation>Einträge entfernen</translation>
     </message>
 </context>
 <context>
@@ -1399,8 +1997,8 @@
         </translation>
     </message>
     <message>
-        <source>subscribed</source>
-        <translation>abonniert</translation>
+        <source>subscribed · open</source>
+        <translation>abonniert · öffnen</translation>
     </message>
 </context>
 <context>
@@ -1602,6 +2200,10 @@
         <translation>größte zuerst</translation>
     </message>
     <message>
+        <source>by storage location</source>
+        <translation>nach Speicherort</translation>
+    </message>
+    <message>
         <source>last downloaded first</source>
         <translation>zuletzt geladen zuerst</translation>
     </message>
@@ -1648,31 +2250,12 @@
         <translation>Größte</translation>
     </message>
     <message>
+        <source>By location</source>
+        <translation>Nach Ort</translation>
+    </message>
+    <message>
         <source>Last downloaded</source>
         <translation>Zuletzt geladen</translation>
-    </message>
-    <message>
-        <source>Archived</source>
-        <translation>Archiviert</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n episodes</source>
-        <translation>
-            <numerusform>%n Folge</numerusform>
-            <numerusform>%n Folgen</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Ended podcasts, files saved with &quot;Save in Music&quot; and copied archives – also their files that are still on the phone. &quot;Delete played&quot; leaves them alone.</source>
-        <translation>Beendete Podcasts, mit „In Musik speichern“ gesicherte Dateien und kopierte Archive – auch deren Dateien, die noch auf dem Telefon liegen. „Gehörte löschen“ lässt sie in Ruhe.</translation>
-    </message>
-    <message>
-        <source>Archive settings</source>
-        <translation>Archiv-Einstellungen</translation>
     </message>
     <message numerus="yes">
         <source>%n selected</source>
@@ -1706,12 +2289,16 @@
         <translation>Download-Einstellungen</translation>
     </message>
     <message>
-        <source>Hide filter</source>
-        <translation>Filter ausblenden</translation>
+        <source>Where are my podcasts?</source>
+        <translation>Wo liegen meine Podcasts?</translation>
     </message>
     <message>
-        <source>Filter</source>
-        <translation>Filtern</translation>
+        <source>Hide search</source>
+        <translation>Suche ausblenden</translation>
+    </message>
+    <message>
+        <source>Search downloads</source>
+        <translation>Downloads durchsuchen</translation>
     </message>
     <message>
         <source>Download unplayed …</source>
@@ -1734,8 +2321,8 @@
         <translation>Downloads</translation>
     </message>
     <message>
-        <source>total incl. archive</source>
-        <translation>gesamt inkl. Archiv</translation>
+        <source>total incl. kept</source>
+        <translation>gesamt inkl. behaltene</translation>
     </message>
     <message>
         <source>Delete played</source>
@@ -1746,8 +2333,32 @@
         <translation>bereits gehört</translation>
     </message>
     <message>
-        <source>free on the phone</source>
-        <translation>frei am Telefon</translation>
+        <source>Phone %1</source>
+        <translation>Telefon %1</translation>
+    </message>
+    <message>
+        <source>Card %1</source>
+        <translation>Karte %1</translation>
+    </message>
+    <message>
+        <source>Card read-only</source>
+        <translation>Karte schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Card not ready</source>
+        <translation>Karte nicht bereit</translation>
+    </message>
+    <message>
+        <source>Other card</source>
+        <translation>Andere Karte</translation>
+    </message>
+    <message>
+        <source>Card not inserted</source>
+        <translation>Karte nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>free</source>
+        <translation>frei</translation>
     </message>
     <message numerus="yes">
         <source>Deleting %n played downloads</source>
@@ -1757,8 +2368,37 @@
         </translation>
     </message>
     <message>
-        <source>%1 of them (%2) are in Music and Videos</source>
-        <translation>Davon %1 (%2) in Musik und Videos</translation>
+        <source>Delete played on the memory card</source>
+        <translation>Gehörte auf der Speicherkarte löschen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n played downloads on the memory card</source>
+        <translation>
+            <numerusform>%n gehörter Download auf der Speicherkarte wird gelöscht</numerusform>
+            <numerusform>%n gehörte Downloads auf der Speicherkarte werden gelöscht</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Memory card not available · %n episodes on it</source>
+        <translation>
+            <numerusform>Speicherkarte nicht verfügbar · %n Folge darauf</numerusform>
+            <numerusform>Speicherkarte nicht verfügbar · %n Folgen darauf</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – card downloads paused</source>
+        <translation>Andere Speicherkarte eingesteckt – Downloads auf die Karte pausiert</translation>
+    </message>
+    <message>
+        <source>Decide</source>
+        <translation>Entscheiden</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>%n Eintrag wird entfernt</numerusform>
+            <numerusform>%n Einträge werden entfernt</numerusform>
+        </translation>
     </message>
     <message>
         <source>Running</source>
@@ -1773,16 +2413,47 @@
         <translation>wartet</translation>
     </message>
     <message>
-        <source>Filter downloads</source>
-        <translation>Downloads filtern</translation>
+        <source>Kept and archived: %1 · %2</source>
+        <translation>Behalten und archiviert: %1 · %2</translation>
     </message>
-    <message>
-        <source>Archived: %1 · %2</source>
-        <translation>Archiviert: %1 · %2</translation>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
     </message>
     <message>
         <source>Downloaded</source>
         <translation>Heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message>
+        <source>Kept and archived</source>
+        <translation>Behalten und archiviert</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Ended podcasts, kept episodes and copied archives – also their files that are still on the phone. &quot;Delete played&quot; leaves them alone.</source>
+        <translation>Beendete Podcasts, behaltene Folgen und kopierte Archive – auch ihre Dateien, die noch auf dem Telefon sind. „Gehörte löschen“ lässt sie in Ruhe.</translation>
+    </message>
+    <message>
+        <source>Archive settings</source>
+        <translation>Archiv-Einstellungen</translation>
     </message>
     <message>
         <source>No matches</source>
@@ -1810,6 +2481,10 @@
     <message>
         <source>not subscribed</source>
         <translation>nicht abonniert</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>versteckt</translation>
     </message>
     <message>
         <source>today</source>
@@ -1856,6 +2531,22 @@
         <translation>%1 Min.</translation>
     </message>
     <message>
+        <source>on memory card – not available</source>
+        <translation>auf der Speicherkarte – nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>downloading %1 %</source>
+        <translation>lädt %1 %</translation>
+    </message>
+    <message>
+        <source>waiting for download</source>
+        <translation>wartet auf Download</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Download abbrechen</translation>
+    </message>
+    <message>
         <source>Tap &quot;› N chapters&quot; to unfold the chapters in the list</source>
         <translation>„› N Kapitel“ antippen, um die Kapitel in der Liste aufzuklappen</translation>
     </message>
@@ -1869,10 +2560,6 @@
     <message>
         <source>Undo</source>
         <translation>Rückgängig</translation>
-    </message>
-    <message>
-        <source>Cancel download</source>
-        <translation>Download abbrechen</translation>
     </message>
     <message>
         <source>Remove from playlist</source>
@@ -1925,6 +2612,10 @@
         <translation>Diese Folge gibt es nicht mehr</translation>
     </message>
     <message>
+        <source>Cancel download</source>
+        <translation>Download abbrechen</translation>
+    </message>
+    <message>
         <source>Set aside</source>
         <translation>Weglegen</translation>
     </message>
@@ -1967,10 +2658,6 @@
     <message>
         <source>Download</source>
         <translation>Herunterladen</translation>
-    </message>
-    <message>
-        <source>Cancel download</source>
-        <translation>Download abbrechen</translation>
     </message>
     <message>
         <source>Delete download</source>
@@ -2040,12 +2727,20 @@
         <translation>Teilen …</translation>
     </message>
     <message>
-        <source>Save in Videos</source>
-        <translation>In Videos speichern</translation>
+        <source>Keep on memory card</source>
+        <translation>Auf der Speicherkarte behalten</translation>
     </message>
     <message>
-        <source>Save in Music</source>
-        <translation>In Musik speichern</translation>
+        <source>Keep in Videos folder</source>
+        <translation>Im Video-Ordner behalten</translation>
+    </message>
+    <message>
+        <source>Keep in Music folder</source>
+        <translation>Im Musik-Ordner behalten</translation>
+    </message>
+    <message>
+        <source>Stop keeping …</source>
+        <translation>Nicht mehr behalten …</translation>
     </message>
     <message>
         <source>Open in browser</source>
@@ -2062,6 +2757,10 @@
     <message>
         <source>Subscribe</source>
         <translation>Abonnieren</translation>
+    </message>
+    <message>
+        <source>Now playing: %1</source>
+        <translation>Läuft gerade: %1</translation>
     </message>
     <message>
         <source>The video is still loaded – this saves no data</source>
@@ -2114,6 +2813,82 @@
     <message>
         <source>%1 left</source>
         <translation>noch %1</translation>
+    </message>
+    <message>
+        <source>Path copied</source>
+        <translation>Pfad kopiert</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message>
+        <source>%1 (not inserted)</source>
+        <translation>%1 (nicht eingesteckt)</translation>
+    </message>
+    <message>
+        <source>%1 (read-only)</source>
+        <translation>%1 (schreibgeschützt)</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Kept – never deleted automatically</source>
+        <translation>Behalten – wird nie automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>Podcast archived – never deleted automatically</source>
+        <translation>Podcast archiviert – wird nie automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>Deleted at the first start after %1</source>
+        <translation>Wird beim ersten Start nach dem %1 gelöscht</translation>
+    </message>
+    <message>
+        <source>Deleted at the next clean-up</source>
+        <translation>Wird beim nächsten Aufräumen gelöscht</translation>
+    </message>
+    <message>
+        <source>Marked as played – never deleted automatically</source>
+        <translation>Als gehört markiert – wird nie automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>Not played yet – not deleted automatically</source>
+        <translation>Noch nicht gehört – wird nicht automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>Podcast set to never delete played episodes</source>
+        <translation>Podcast: gehörte Folgen werden nie gelöscht</translation>
+    </message>
+    <message>
+        <source>Clean-up is off – not deleted automatically</source>
+        <translation>Aufräumen ist aus – wird nicht automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>In your playlist – not deleted automatically</source>
+        <translation>In deiner Playlist – wird nicht automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>In the player – not deleted automatically</source>
+        <translation>Im Player – wird nicht automatisch gelöscht</translation>
+    </message>
+    <message>
+        <source>On the memory card – not deleted automatically</source>
+        <translation>Auf der Speicherkarte – wird nicht automatisch gelöscht</translation>
     </message>
     <message>
         <source>Speed</source>
@@ -2266,8 +3041,8 @@
         <translation>Ältere Folgen anzeigen (%1)</translation>
     </message>
     <message>
-        <source>No unplayed episodes – pull down to show all episodes</source>
-        <translation>Keine ungehörten Folgen – nach unten ziehen, um alle zu zeigen</translation>
+        <source>No unplayed episodes – tap “Showing: only unplayed” above to show all episodes</source>
+        <translation>Keine ungehörten Folgen – oben auf „Angezeigt: nur ungehörte“ tippen, um alle zu zeigen</translation>
     </message>
     <message>
         <source>The feed could not be loaded (see above) – pull down → Update to try again</source>
@@ -2322,6 +3097,13 @@
         <translation>Video-Podcast</translation>
     </message>
     <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n unplayed</source>
         <translation>
             <numerusform>%n ungehört</numerusform>
@@ -2333,13 +3115,6 @@
         <translation>
             <numerusform>(%n angefangen)</numerusform>
             <numerusform>(%n angefangen)</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n episodes</source>
-        <translation>
-            <numerusform>%n Folge</numerusform>
-            <numerusform>%n Folgen</numerusform>
         </translation>
     </message>
     <message>
@@ -2453,6 +3228,30 @@
         <translation>Neueste Folge</translation>
     </message>
     <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message>
+        <source>Memory card (for new downloads)</source>
+        <translation>Speicherkarte (für neue Downloads)</translation>
+    </message>
+    <message>
+        <source>Music folder (for new downloads)</source>
+        <translation>Musik-Ordner (für neue Downloads)</translation>
+    </message>
+    <message>
+        <source>Download location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message>
         <source>Feed address</source>
         <translation>Feed-Adresse</translation>
     </message>
@@ -2463,6 +3262,13 @@
     <message>
         <source>Support</source>
         <translation>Unterstützen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes unavailable</source>
+        <translation>
+            <numerusform>%n Folge nicht verfügbar</numerusform>
+            <numerusform>%n Folgen nicht verfügbar</numerusform>
+        </translation>
     </message>
     <message>
         <source>Add unplayed to the playlist</source>
@@ -2913,6 +3719,10 @@
         <source>All podcasts shown</source>
         <translation>Alle Podcasts gezeigt</translation>
     </message>
+    <message>
+        <source>shown below</source>
+        <translation>unten eingeblendet</translation>
+    </message>
     <message numerus="yes">
         <source>%n new episodes in them</source>
         <translation>
@@ -2951,6 +3761,14 @@
         <source>Unfold all</source>
         <translation>Alle aufklappen</translation>
     </message>
+    <message>
+        <source>Hide hidden episodes</source>
+        <translation>Versteckte Folgen ausblenden</translation>
+    </message>
+    <message>
+        <source>Show hidden episodes (%1)</source>
+        <translation>Versteckte Folgen einblenden (%1)</translation>
+    </message>
     <message numerus="yes">
         <source>Clear %n shown</source>
         <translation>
@@ -2967,6 +3785,13 @@
         <translation>
             <numerusform>%n gezeigte Folge wird entfernt</numerusform>
             <numerusform>%n gezeigte Folgen werden entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Clearing %n new episodes (%1 from hidden podcasts)</source>
+        <translation>
+            <numerusform>Lösche %n neue Folge (%1 aus versteckten Podcasts)</numerusform>
+            <numerusform>Lösche %n neue Folgen (%1 aus versteckten Podcasts)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3500,6 +4325,134 @@
     </message>
 </context>
 <context>
+    <name>KeepConfirmDialog</name>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads?</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten?</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Keep %n downloads?</source>
+        <translation>
+            <numerusform>%n Download behalten?</numerusform>
+            <numerusform>%n Downloads behalten?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop keeping</source>
+        <translation>Nicht mehr behalten</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Afterwards it is a normal download again: it can be moved, and the clean-up can delete it after listening.</source>
+        <translation>Danach ist er wieder ein normaler Download: Er lässt sich verschieben, und das Aufräumen kann ihn nach dem Hören löschen.</translation>
+    </message>
+    <message>
+        <source>Afterwards they are normal downloads again: they can be moved, and the clean-up can delete them after listening.</source>
+        <translation>Danach sind sie wieder normale Downloads: Sie lassen sich verschieben, und das Aufräumen kann sie nach dem Hören löschen.</translation>
+    </message>
+    <message>
+        <source>Kept downloads are never deleted automatically – neither by “Delete played downloads” nor by the clean-up – and Sailcast does not move or delete them until you stop keeping them.</source>
+        <translation>Behaltene Downloads werden nie automatisch gelöscht – weder durch „Gehörte Downloads löschen“ noch durch das Aufräumen –, und Sailcast verschiebt oder löscht sie nicht, bis du sie nicht mehr behältst.</translation>
+    </message>
+    <message>
+        <source>The file stays where it is.</source>
+        <translation>Die Datei bleibt, wo sie ist.</translation>
+    </message>
+    <message>
+        <source>The files stay where they are.</source>
+        <translation>Die Dateien bleiben, wo sie sind.</translation>
+    </message>
+    <message>
+        <source>The file goes from the phone to the Videos folder, visible to other apps.</source>
+        <translation>Die Datei kommt vom Telefon in den Video-Ordner, für andere Apps sichtbar.</translation>
+    </message>
+    <message>
+        <source>The file goes from the phone to the Music folder, visible to other apps.</source>
+        <translation>Die Datei kommt vom Telefon in den Musik-Ordner, für andere Apps sichtbar.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads on the phone go to the Music folder, visible to other apps; the others stay where they are.</source>
+        <translation>
+            <numerusform>%n Download auf dem Telefon kommt in den Musik-Ordner, für andere Apps sichtbar; die anderen bleiben, wo sie sind.</numerusform>
+            <numerusform>%n Downloads auf dem Telefon kommen in den Musik-Ordner, für andere Apps sichtbar; die anderen bleiben, wo sie sind.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go from the phone to the Music folder, visible to other apps.</source>
+        <translation>Sie kommen vom Telefon in den Musik-Ordner, für andere Apps sichtbar.</translation>
+    </message>
+    <message>
+        <source>Videos go to the Videos folder.</source>
+        <translation>Videos kommen in den Video-Ordner.</translation>
+    </message>
+    <message>
+        <source>It is played and may be deleted at the next clean-up.</source>
+        <translation>Er ist gehört und kann beim nächsten Aufräumen gelöscht werden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are played and may be deleted at the next clean-up.</source>
+        <translation>
+            <numerusform>%n davon ist gehört und kann beim nächsten Aufräumen gelöscht werden.</numerusform>
+            <numerusform>%n davon sind gehört und können beim nächsten Aufräumen gelöscht werden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This file may come from a podcast archive.</source>
+        <translation>Diese Datei stammt vielleicht aus einem Podcast-Archiv.</translation>
+    </message>
+    <message>
+        <source>This file comes from a podcast archive.</source>
+        <translation>Diese Datei stammt aus einem Podcast-Archiv.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them may come from a podcast archive.</source>
+        <translation>
+            <numerusform>%n davon stammt vielleicht aus einem Podcast-Archiv.</numerusform>
+            <numerusform>%n davon stammen vielleicht aus einem Podcast-Archiv.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them come from a podcast archive.</source>
+        <translation>
+            <numerusform>%n davon stammt aus einem Podcast-Archiv.</numerusform>
+            <numerusform>%n davon stammen aus einem Podcast-Archiv.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>It is played, so the clean-up can delete it right away.</source>
+        <translation>Die Folge ist gehört – das Aufräumen kann die Datei sofort löschen.</translation>
+    </message>
+    <message>
+        <source>Sailcast may delete it automatically after you have listened to it.</source>
+        <translation>Sailcast darf die Datei automatisch löschen, nachdem du die Folge gehört hast.</translation>
+    </message>
+    <message>
+        <source>Sailcast may delete them automatically after you have listened to them.</source>
+        <translation>Sailcast darf die Dateien automatisch löschen, nachdem du die Folgen gehört hast.</translation>
+    </message>
+    <message>
+        <source>They are played, so the clean-up can delete them right away.</source>
+        <translation>Die Folgen sind gehört – das Aufräumen kann die Dateien sofort löschen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are played, so the clean-up can delete those right away; the others after you have listened to them.</source>
+        <translation>
+            <numerusform>%n davon ist gehört – das Aufräumen kann diese Datei sofort löschen, die anderen nach dem Hören.</numerusform>
+            <numerusform>%n davon sind gehört – das Aufräumen kann diese Dateien sofort löschen, die anderen nach dem Hören.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A backup that mirrors this folder (for example rclone sync) then loses the file as well.</source>
+        <translation>Ein Backup, das diesen Ordner abgleicht (zum Beispiel rclone sync), verliert die Datei dann ebenfalls.</translation>
+    </message>
+</context>
+<context>
     <name>KeywordDialog</name>
     <message>
         <source>Never</source>
@@ -3937,16 +4890,139 @@
         <translation>Herunterladen</translation>
     </message>
     <message>
+        <source>No Wi-Fi connection</source>
+        <translation>Keine WLAN-Verbindung</translation>
+    </message>
+    <message>
         <source>Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?</source>
         <translation>Downloads sind auf WLAN beschränkt. Diese Folge trotzdem über die Mobilverbindung laden?</translation>
     </message>
+</context>
+<context>
+    <name>MoveConfirmDialog</name>
     <message>
-        <source>No Wi-Fi connection</source>
-        <translation>Keine WLAN-Verbindung</translation>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message>
+        <source>Earlier folder</source>
+        <translation>Früherer Ordner</translation>
+    </message>
+    <message>
+        <source>(%1 free)</source>
+        <translation>(%1 frei)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads?</source>
+        <translation>
+            <numerusform>%n Download verschieben?</numerusform>
+            <numerusform>%n Downloads verschieben?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation>Verschieben</translation>
+    </message>
+    <message>
+        <source>Each file is copied and checked before the old copy is removed.</source>
+        <translation>Jede Datei wird kopiert und geprüft, bevor die alte Kopie entfernt wird.</translation>
+    </message>
+    <message>
+        <source>The files are moved within the memory card, nothing is copied.</source>
+        <translation>Die Dateien werden innerhalb der Speicherkarte verschoben, nichts wird kopiert.</translation>
+    </message>
+    <message>
+        <source>Playing or downloading episodes are skipped. You can leave this page.</source>
+        <translation>Laufende Wiedergaben und Downloads werden übersprungen. Du kannst diese Seite verlassen.</translation>
+    </message>
+    <message>
+        <source>Not enough space on the card: %1 needed, %2 free</source>
+        <translation>Zu wenig Platz auf der Karte: %1 nötig, %2 frei</translation>
+    </message>
+    <message>
+        <source>Not enough space on the phone: %1 needed, %2 free</source>
+        <translation>Zu wenig Platz auf dem Telefon: %1 nötig, %2 frei</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are over 4 GB and stay where they are.</source>
+        <translation>
+            <numerusform>%n Datei ist über 4 GB groß und bleibt an ihrem Ort.</numerusform>
+            <numerusform>%n Dateien sind über 4 GB groß und bleiben an ihrem Ort.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation>„%1“ ist im Player geladen und kann gerade nicht verschoben werden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n laufende Wiedergabe oder Download bleibt an ihrem Ort.</numerusform>
+            <numerusform>%n laufende Wiedergaben oder Downloads bleiben an ihrem Ort.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Videos are not moved.</source>
+        <translation>Videos werden nicht verschoben.</translation>
     </message>
 </context>
 <context>
     <name>MoveDownloadsDialog</name>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation>„%1“ ist im Player geladen und kann gerade nicht verschoben werden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n laufende Wiedergabe oder Download bleibt an ihrem Ort.</numerusform>
+            <numerusform>%n laufende Wiedergaben oder Downloads bleiben an ihrem Ort.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation>Ein anderes Verschieben läuft</translation>
+    </message>
+    <message>
+        <source>A download of this podcast is running</source>
+        <translation>Ein Download dieses Podcasts läuft</translation>
+    </message>
+    <message>
+        <source>Memory card not inserted</source>
+        <translation>Speicherkarte nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation>Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Different memory card inserted</source>
+        <translation>Andere Speicherkarte eingesteckt</translation>
+    </message>
+    <message>
+        <source>To the memory card: %1 (%2 free)</source>
+        <translation>Auf die Speicherkarte: %1 (%2 frei)</translation>
+    </message>
+    <message>
+        <source>To the phone: %1 (%2 free)</source>
+        <translation>Aufs Telefon: %1 (%2 frei)</translation>
+    </message>
     <message>
         <source>1 download</source>
         <translation>1 Download</translation>
@@ -3954,6 +5030,14 @@
     <message>
         <source>%1 downloads</source>
         <translation>%1 Downloads</translation>
+    </message>
+    <message>
+        <source>memory card (%1)</source>
+        <translation>Speicherkarte (%1)</translation>
+    </message>
+    <message>
+        <source>memory card</source>
+        <translation>Speicherkarte</translation>
     </message>
     <message>
         <source>phone</source>
@@ -3988,8 +5072,16 @@
         <translation>Verschieben</translation>
     </message>
     <message>
+        <source>The folder on the memory card changed. These downloads are still in an earlier folder – move them to %1 now? New downloads go there anyway.</source>
+        <translation>Der Ordner auf der Speicherkarte hat sich geändert. Diese Downloads liegen noch in einem früheren Ordner – jetzt nach %1 verschieben? Neue Downloads kommen ohnehin dorthin.</translation>
+    </message>
+    <message>
         <source>The download location changed. These downloads are still in the old place – move them now? New downloads go to the new place anyway.</source>
         <translation>Der Speicherort hat sich geändert. Diese Downloads liegen noch am alten Ort – jetzt verschieben? Neue Downloads landen ohnehin am neuen Ort.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 selected</source>
+        <translation>%1 von %2 ausgewählt</translation>
     </message>
     <message>
         <source>All</source>
@@ -4004,12 +5096,207 @@
         <translation>Ausgewählt: %1</translation>
     </message>
     <message>
-        <source>Episodes kept with &quot;Save in Music&quot;, archived podcasts and the episode playing stay where they are.</source>
-        <translation>Mit „In Musik speichern“ behaltene Folgen, archivierte Podcasts und die laufende Folge bleiben, wo sie sind.</translation>
+        <source>Each file is copied and checked before the old copy is removed.</source>
+        <translation>Jede Datei wird kopiert und geprüft, bevor die alte Kopie entfernt wird.</translation>
+    </message>
+    <message>
+        <source>The files are moved within the memory card, nothing is copied.</source>
+        <translation>Die Dateien werden innerhalb der Speicherkarte verschoben, nichts wird kopiert.</translation>
+    </message>
+    <message>
+        <source>Kept episodes, archived podcasts and the episode playing stay where they are.</source>
+        <translation>Behaltene Folgen, archivierte Podcasts und die laufende Folge bleiben, wo sie sind.</translation>
     </message>
     <message>
         <source>All downloads are in place</source>
         <translation>Alle Downloads am richtigen Ort</translation>
+    </message>
+</context>
+<context>
+    <name>MoveSection</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation>Ein anderes Verschieben läuft</translation>
+    </message>
+    <message>
+        <source>A download of this podcast is running</source>
+        <translation>Ein Download dieses Podcasts läuft</translation>
+    </message>
+    <message>
+        <source>Memory card not inserted</source>
+        <translation>Speicherkarte nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation>Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Different memory card inserted</source>
+        <translation>Andere Speicherkarte eingesteckt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads are in an earlier folder (%1)</source>
+        <translation>
+            <numerusform>%n Download liegt in einem früheren Ordner (%1)</numerusform>
+            <numerusform>%n Downloads liegen in einem früheren Ordner (%1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not on the memory card (%2)</source>
+        <translation>
+            <numerusform>%1 von %n Download liegt nicht auf der Speicherkarte (%2)</numerusform>
+            <numerusform>%1 von %n Downloads liegen nicht auf der Speicherkarte (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not in the Music folder (%2)</source>
+        <translation>
+            <numerusform>%1 von %n Download liegt nicht im Musik-Ordner (%2)</numerusform>
+            <numerusform>%1 von %n Downloads liegen nicht im Musik-Ordner (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n downloads are not on the phone (%2)</source>
+        <translation>
+            <numerusform>%1 von %n Download liegt nicht auf dem Telefon (%2)</numerusform>
+            <numerusform>%1 von %n Downloads liegen nicht auf dem Telefon (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to %1</source>
+        <translation>
+            <numerusform>%n Download nach %1 verschieben</numerusform>
+            <numerusform>%n Downloads nach %1 verschieben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the memory card</source>
+        <translation>
+            <numerusform>%n Download auf die Speicherkarte verschieben</numerusform>
+            <numerusform>%n Downloads auf die Speicherkarte verschieben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the Music folder</source>
+        <translation>
+            <numerusform>%n Download in den Musik-Ordner verschieben</numerusform>
+            <numerusform>%n Downloads in den Musik-Ordner verschieben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n downloads to the phone</source>
+        <translation>
+            <numerusform>%n Download aufs Telefon verschieben</numerusform>
+            <numerusform>%n Downloads aufs Telefon verschieben</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Videos are not moved.</source>
+        <translation>Videos werden nicht verschoben.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the missing card skipped.</source>
+        <translation>
+            <numerusform>%n auf der fehlenden Karte übersprungen.</numerusform>
+            <numerusform>%n auf der fehlenden Karte übersprungen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are over 4 GB and stay where they are.</source>
+        <translation>
+            <numerusform>%n Datei ist über 4 GB groß und bleibt an ihrem Ort.</numerusform>
+            <numerusform>%n Dateien sind über 4 GB groß und bleiben an ihrem Ort.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and cannot be moved right now.</source>
+        <translation>„%1“ ist im Player geladen und kann gerade nicht verschoben werden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playing or downloading stay where they are.</source>
+        <translation>
+            <numerusform>%n laufende Wiedergabe oder Download bleibt an ihrem Ort.</numerusform>
+            <numerusform>%n laufende Wiedergaben oder Downloads bleiben an ihrem Ort.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept downloads stay where they are.</source>
+        <translation>
+            <numerusform>%n behaltener Download bleibt, wo er ist.</numerusform>
+            <numerusform>%n behaltene Downloads bleiben, wo sie sind.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moving %1 of %2 …</source>
+        <translation>Verschiebe %1 von %2 …</translation>
+    </message>
+    <message>
+        <source>podcast %1 of %2</source>
+        <translation>Podcast %1 von %2</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+</context>
+<context>
+    <name>NewCardDialog</name>
+    <message>
+        <source>Different memory card</source>
+        <translation>Andere Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Your downloads are on &quot;%1&quot;. This card is &quot;%2&quot; (%3). Downloads to the memory card are paused until you decide.</source>
+        <translation>Deine Downloads liegen auf „%1“. Diese Karte heißt „%2“ (%3). Downloads auf die Speicherkarte sind pausiert, bis du entschieden hast.</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>The card of your downloads is inserted again – nothing to decide.</source>
+        <translation>Die Karte deiner Downloads ist wieder eingesteckt – nichts zu entscheiden.</translation>
+    </message>
+    <message>
+        <source>Use this card from now on</source>
+        <translation>Diese Karte ab jetzt verwenden</translation>
+    </message>
+    <message numerus="yes">
+        <source>New downloads go here. The %n old entries are not on this card and show as missing – remove them with the button below.</source>
+        <translation>
+            <numerusform>Neue Downloads kommen hierher. Der %n alte Eintrag ist nicht auf dieser Karte und wird als fehlend gezeigt – entferne ihn mit dem Knopf unten.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. Die %n alten Einträge sind nicht auf dieser Karte und werden als fehlend gezeigt – entferne sie mit dem Knopf unten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>New downloads go here. The %n entries of &quot;%1&quot; stay and wait for it.</source>
+        <translation>
+            <numerusform>Neue Downloads kommen hierher. Der %n Eintrag von „%1“ bleibt und wartet auf sie.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. Die %n Einträge von „%1“ bleiben und warten auf sie.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove old card from Sailcast</source>
+        <translation>Alte Karte aus Sailcast entfernen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Clears %n download entries and uses this card from now on. Files on the old card are not deleted.</source>
+        <translation>
+            <numerusform>Entfernt %n Download-Eintrag und verwendet diese Karte ab jetzt. Dateien auf der alten Karte werden nicht gelöscht.</numerusform>
+            <numerusform>Entfernt %n Download-Einträge und verwendet diese Karte ab jetzt. Dateien auf der alten Karte werden nicht gelöscht.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -4157,6 +5444,18 @@
         <translation>Diese Stelle ist noch nicht erreichbar – weiter bei %1</translation>
     </message>
     <message>
+        <source>Not while downloads are being moved</source>
+        <translation>Nicht, während Downloads verschoben werden</translation>
+    </message>
+    <message>
+        <source>The file is on the memory card, which is not available</source>
+        <translation>Die Datei liegt auf der Speicherkarte, die nicht verfügbar ist</translation>
+    </message>
+    <message>
+        <source>Memory card not available – streaming</source>
+        <translation>Speicherkarte nicht verfügbar – wird gestreamt</translation>
+    </message>
+    <message>
         <source>No source to play this episode</source>
         <translation>Keine Quelle zum Abspielen dieser Folge</translation>
     </message>
@@ -4173,8 +5472,27 @@
         <translation>Übersprungene Folgen gelten als gehört – „Zuletzt beendet“ auf der Playlist-Seite holt sie zurück, an derselben Stelle</translation>
     </message>
     <message>
+        <source>The next episode is on the memory card, which is not available</source>
+        <translation>Die nächste Folge liegt auf der Speicherkarte, die nicht verfügbar ist</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n playlist episodes on the memory card left out – they stay in the playlist</source>
+        <translation>
+            <numerusform>%n Playlist-Folge auf der Speicherkarte ausgelassen – sie bleibt in der Playlist</numerusform>
+            <numerusform>%n Playlist-Folgen auf der Speicherkarte ausgelassen – sie bleiben in der Playlist</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No playlist episode can be played now – the memory card is not available</source>
+        <translation>Gerade ist keine Playlist-Folge abspielbar – die Speicherkarte ist nicht verfügbar</translation>
+    </message>
+    <message>
         <source>Cannot play: %1</source>
         <translation>Abspielen nicht möglich: %1</translation>
+    </message>
+    <message>
+        <source>No network connection</source>
+        <translation>Keine Netzwerkverbindung</translation>
     </message>
 </context>
 <context>
@@ -4510,6 +5828,18 @@
 <context>
     <name>PodcastSettingsPage</name>
     <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation>Telefon (versteckt)</translation>
+    </message>
+    <message>
         <source>Never</source>
         <translation>Nie</translation>
     </message>
@@ -4725,57 +6055,32 @@
         <translation>Speicherort</translation>
     </message>
     <message>
+        <source>For new downloads, visible to other apps. Without the card nothing is downloaded.</source>
+        <translation>Für neue Downloads, für andere Apps sichtbar. Ohne die Karte wird nichts heruntergeladen.</translation>
+    </message>
+    <message>
         <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; below to &quot;Never&quot;.</source>
         <translation>Für neue Downloads. Music/Podcasts/&lt;Podcast&gt; (Videofolgen: Videos/Podcasts/&lt;Podcast&gt;) ist für andere Apps sichtbar, auch für den Musikplayer. Damit die Folgen dort bleiben, unten „Gehörte Downloads löschen“ auf „Nie“ stellen.</translation>
     </message>
     <message>
-        <source>As set globally (Music folder)</source>
-        <translation>Wie allgemein eingestellt (Musik-Ordner)</translation>
+        <source>Folder on the memory card</source>
+        <translation>Ordner auf der Speicherkarte</translation>
     </message>
     <message>
-        <source>As set globally (phone)</source>
-        <translation>Wie allgemein eingestellt (Telefon)</translation>
-    </message>
-    <message>
-        <source>Phone (hidden)</source>
-        <translation>Telefon (versteckt)</translation>
-    </message>
-    <message>
-        <source>Music folder</source>
-        <translation>Musik-Ordner</translation>
-    </message>
-    <message numerus="yes">
-        <source>Move %n downloads to Music</source>
-        <translation>
-            <numerusform>%n Download nach Musik verschieben</numerusform>
-            <numerusform>%n Downloads nach Musik verschieben</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Move %n downloads to the phone</source>
-        <translation>
-            <numerusform>%n Download aufs Telefon verschieben</numerusform>
-            <numerusform>%n Downloads aufs Telefon verschieben</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Delete played downloads</source>
-        <translation>Gehörte Downloads löschen</translation>
-    </message>
-    <message>
-        <source>Never: downloads of this podcast are kept – also with &quot;Delete played&quot; on the downloads page</source>
-        <translation>Nie: Downloads dieses Podcasts bleiben – auch bei „Gehörte löschen“ auf der Downloads-Seite</translation>
+        <source>Shared by all podcasts. Change in Settings → Downloads.</source>
+        <translation>Gilt für alle Podcasts. Ändern unter Einstellungen → Downloads.</translation>
     </message>
     <message>
         <source>Download episodes …</source>
         <translation>Folgen herunterladen …</translation>
     </message>
-    <message numerus="yes">
-        <source>Delete %n downloads (%1)</source>
-        <translation>
-            <numerusform>%n Download löschen (%1)</numerusform>
-            <numerusform>%n Downloads löschen (%1)</numerusform>
-        </translation>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>On the phone: %1 (%2)</source>
+        <translation>Auf dem Telefon: %1 (%2)</translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -4785,6 +6090,99 @@
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
+    <message>
+        <source>In the Music folder: %1 (%2)</source>
+        <translation>Im Musik-Ordner: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>On the memory card: %1 (%2)</source>
+        <translation>Auf der Speicherkarte: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>card not available</source>
+        <translation>Karte nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>Memory card not available – downloads of this podcast wait for it</source>
+        <translation>Speicherkarte nicht verfügbar – Downloads dieses Podcasts warten auf sie</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – nothing can be downloaded to it</source>
+        <translation>Die Speicherkarte ist schreibgeschützt – es kann nichts auf sie heruntergeladen werden</translation>
+    </message>
+    <message>
+        <source>Folder path copied</source>
+        <translation>Ordnerpfad kopiert</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in %1</source>
+        <translation>
+            <numerusform>%n in %1</numerusform>
+            <numerusform>%n in %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>earlier folder</source>
+        <translation>früherer Ordner</translation>
+    </message>
+    <message>
+        <source>Tap to copy the folder path</source>
+        <translation>Antippen kopiert den Ordnerpfad</translation>
+    </message>
+    <message>
+        <source>Some episodes are in an earlier folder.</source>
+        <translation>Einige Folgen liegen in einem früheren Ordner.</translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation>Ordner neu einlesen</translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast, also in earlier folders.</source>
+        <translation>Findet Dateien, die außerhalb von Sailcast hinzugefügt oder entfernt wurden, auch in früheren Ordnern.</translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast.</source>
+        <translation>Findet Dateien, die außerhalb von Sailcast hinzugefügt oder entfernt wurden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>%n Eintrag wird entfernt</numerusform>
+            <numerusform>%n Einträge werden entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Playlist and cover</source>
+        <translation>Wiedergabeliste und Cover</translation>
+    </message>
+    <message>
+        <source>For other players: &lt;podcast&gt;.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.</source>
+        <translation>Für andere Player: &lt;Podcast&gt;.m3u8 und folder.jpg im Podcast-Ordner. Eigene Dateien werden nie verändert.</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Ein</translation>
+    </message>
+    <message>
+        <source>Clean up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>Delete played downloads</source>
+        <translation>Gehörte Downloads löschen</translation>
+    </message>
+    <message>
+        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page</source>
+        <translation>Mit „Nie“ werden gehörte Downloads dieses Podcasts nicht gelöscht, auch nicht mit „Gehörte löschen“ auf der Downloads-Seite</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n downloads (%1)</source>
+        <translation>
+            <numerusform>%n Download löschen (%1)</numerusform>
+            <numerusform>%n Downloads löschen (%1)</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>Deleting %n downloads</source>
         <translation>
@@ -4793,8 +6191,15 @@
         </translation>
     </message>
     <message>
-        <source>Save downloads in Music</source>
-        <translation>Downloads in Musik speichern</translation>
+        <source>Keep downloads …</source>
+        <translation>Downloads behalten …</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads …</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten …</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten …</numerusform>
+        </translation>
     </message>
     <message>
         <source>Archive</source>
@@ -5247,6 +6652,10 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Eine vorher kopierte Adresse (z. B. aus dem Browser) wird gleich hier angeboten.</translation>
     </message>
     <message>
+        <source>subscribed · open</source>
+        <translation>abonniert · öffnen</translation>
+    </message>
+    <message>
         <source>Search not available – enter a feed address</source>
         <translation>Suche nicht verfügbar – Feed-Adresse eingeben</translation>
     </message>
@@ -5400,6 +6809,130 @@ Neuer Ordner: nach unten ziehen</translation>
 </context>
 <context>
     <name>SettingsDownloadsPage</name>
+    <message numerus="yes">
+        <source>%n on the phone</source>
+        <translation>
+            <numerusform>%n auf dem Telefon</numerusform>
+            <numerusform>%n auf dem Telefon</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music and Videos folders</source>
+        <translation>
+            <numerusform>%n in den Ordnern Musik und Videos</numerusform>
+            <numerusform>%n in den Ordnern Musik und Videos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music folder</source>
+        <translation>
+            <numerusform>%n im Musik-Ordner</numerusform>
+            <numerusform>%n im Musik-Ordner</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the card</source>
+        <translation>
+            <numerusform>%n auf der Karte</numerusform>
+            <numerusform>%n auf der Karte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>%1: %2 free</source>
+        <translation>%1: %2 frei</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 is read-only</source>
+        <translation>%1 ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>%1 is not inserted</source>
+        <translation>%1 ist nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
+        <translation>Andere Speicherkarte eingesteckt – deine Downloads liegen auf der bisherigen Karte (%1 → %2)</translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – not inserted</source>
+        <translation>Downloads gehen auf %1 – nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – the card does not answer</source>
+        <translation>Downloads gehen auf %1 – die Karte antwortet nicht</translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 – read-only</source>
+        <translation>Downloads gehen auf %1 – schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Downloads go to %1 (%2 free)</source>
+        <translation>Downloads gehen auf %1 (%2 frei)</translation>
+    </message>
+    <message>
+        <source>USB drive %1</source>
+        <translation>USB-Speicher %1</translation>
+    </message>
+    <message>
+        <source>Memory card %1</source>
+        <translation>Speicherkarte %1</translation>
+    </message>
+    <message>
+        <source>Found, but Sailcast cannot open it. Close Sailcast and start it again.</source>
+        <translation>Gefunden, aber Sailcast kann sie nicht öffnen. Sailcast schließen und neu starten.</translation>
+    </message>
+    <message>
+        <source>not ready</source>
+        <translation>nicht bereit</translation>
+    </message>
+    <message>
+        <source>%1 of %2 free</source>
+        <translation>%1 von %2 frei</translation>
+    </message>
+    <message>
+        <source>read-only</source>
+        <translation>schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Testing …</source>
+        <translation>Wird getestet …</translation>
+    </message>
+    <message>
+        <source>Writing works.</source>
+        <translation>Schreiben funktioniert.</translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is read-only. It may have been switched to read-only after an error – check it on a computer.</source>
+        <translation>Schreiben fehlgeschlagen: Die Karte ist schreibgeschützt. Nach einem Fehler schaltet das System sie eventuell auf „nur lesen“ – am Computer prüfen.</translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is full.</source>
+        <translation>Schreiben fehlgeschlagen: Die Karte ist voll.</translation>
+    </message>
+    <message>
+        <source>Writing failed: the card is not there any more.</source>
+        <translation>Schreiben fehlgeschlagen: Die Karte ist nicht mehr da.</translation>
+    </message>
+    <message>
+        <source>Writing works, but the test file .sailcast-write-test could not be removed.</source>
+        <translation>Schreiben funktioniert, aber die Testdatei .sailcast-write-test ließ sich nicht löschen.</translation>
+    </message>
+    <message>
+        <source>Writing failed.</source>
+        <translation>Schreiben fehlgeschlagen.</translation>
+    </message>
     <message>
         <source>%1 of %2</source>
         <translation>%1 von %2</translation>
@@ -5495,16 +7028,12 @@ Neuer Ordner: nach unten ziehen</translation>
         </translation>
     </message>
     <message>
-        <source>Never delete for</source>
-        <translation>Nie löschen bei</translation>
+        <source>Never delete played episodes</source>
+        <translation>Gehörte Folgen nie löschen</translation>
     </message>
     <message>
-        <source>Never delete downloads</source>
-        <translation>Downloads nie löschen</translation>
-    </message>
-    <message>
-        <source>On: played downloads of the podcast are kept – also with &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
-        <translation>Ein: Gehörte Downloads des Podcasts bleiben – auch bei „Gehörte löschen“ auf der Downloads-Seite. Aus: wie oben eingestellt.</translation>
+        <source>On: the podcast&apos;s played episodes are never deleted – also not by &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
+        <translation>Ein: Gehörte Folgen des Podcasts werden nie gelöscht – auch nicht bei „Gehörte löschen“ auf der Downloads-Seite. Aus: wie oben eingestellt.</translation>
     </message>
     <message>
         <source>Downloads in the Music folder</source>
@@ -5515,8 +7044,8 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Downloads auf dem Telefon</translation>
     </message>
     <message>
-        <source>Archived podcasts and the archive folder are never cleaned up. A deleted download stays in the playlist and streams.</source>
-        <translation>Archivierte Podcasts und der Archivordner werden nie aufgeräumt. Ein gelöschter Download bleibt in der Playlist und wird gestreamt.</translation>
+        <source>Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
+        <translation>Archivierte Podcasts und der Archivordner werden nie aufgeräumt. Wenn du einen Download selbst löschst, bleibt die Folge in der Playlist und wird gestreamt.</translation>
     </message>
     <message>
         <source>Clean up now</source>
@@ -5527,20 +7056,60 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Speicher</translation>
     </message>
     <message>
+        <source>Where are my podcasts?</source>
+        <translation>Wo liegen meine Podcasts?</translation>
+    </message>
+    <message>
+        <source>Download location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message>
+        <source>New downloads go to %1/&lt;podcast&gt; on the memory card. Also in each podcast&apos;s settings.</source>
+        <translation>Neue Downloads landen in %1/&lt;Podcast&gt; auf der Speicherkarte. Auch in den Einstellungen jedes Podcasts.</translation>
+    </message>
+    <message>
         <source>New downloads go to Music/Podcasts/&lt;podcast&gt; (videos: Videos/Podcasts), visible to other apps. Also in each podcast&apos;s settings.</source>
         <translation>Neue Downloads kommen nach Music/Podcasts/&lt;Podcast&gt; (Videos: Videos/Podcasts), sichtbar für andere Apps. Auch in den Einstellungen jedes Podcasts.</translation>
     </message>
     <message>
-        <source>Exceptions: not in Music</source>
+        <source>New downloads stay in Sailcast&apos;s own folder on the phone, hidden from other apps. Also in each podcast&apos;s settings.</source>
+        <translation>Neue Downloads bleiben in Sailcasts eigenem Ordner auf dem Telefon, für andere Apps verborgen. Auch in den Einstellungen jedes Podcasts.</translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation>Telefon (versteckt)</translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Exceptions: not in the Music folder</source>
         <translation>Ausnahmen: nicht im Musik-Ordner</translation>
     </message>
     <message>
-        <source>Exceptions: in Music</source>
+        <source>Exceptions: in the Music folder</source>
         <translation>Ausnahmen: im Musik-Ordner</translation>
     </message>
     <message>
         <source>On: new downloads of the podcast go to Music/Podcasts/&lt;podcast&gt;. Existing downloads can be moved afterwards.</source>
         <translation>Ein: Neue Downloads des Podcasts landen in Music/Podcasts/&lt;Podcast&gt;. Vorhandene Downloads lassen sich danach verschieben.</translation>
+    </message>
+    <message>
+        <source>Moving %1 of %2 …</source>
+        <translation>Verschiebe %1 von %2 …</translation>
+    </message>
+    <message>
+        <source>podcast %1 of %2</source>
+        <translation>Podcast %1 von %2</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
     </message>
     <message numerus="yes">
         <source>Move %n downloads (%1) …</source>
@@ -5550,12 +7119,74 @@ Neuer Ordner: nach unten ziehen</translation>
         </translation>
     </message>
     <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
+        <source>Playlist and cover for other players</source>
+        <translation>Wiedergabeliste und Cover für andere Player</translation>
     </message>
     <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
+        <source>In visible podcast folders (Music folder, memory card, archive folder): &lt;podcast&gt;.m3u8 and folder.jpg. Files of your own are never changed. Also in each podcast&apos;s settings.</source>
+        <translation>In sichtbaren Podcast-Ordnern (Musik-Ordner, Speicherkarte, Archivordner): &lt;podcast&gt;.m3u8 und folder.jpg. Eigene Dateien werden nie verändert. Auch in den Einstellungen jedes Podcasts.</translation>
+    </message>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation>Ordner auf der Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
+        <translation>Nicht, während Downloads verschoben werden</translation>
+    </message>
+    <message>
+        <source>Not while downloads are running</source>
+        <translation>Nicht während Downloads laufen</translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation>Eine andere Speicherkarte steckt</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation>Die Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>The memory card does not answer</source>
+        <translation>Die Speicherkarte antwortet nicht</translation>
+    </message>
+    <message>
+        <source>Can be changed while the memory card is inserted</source>
+        <translation>Änderbar, wenn die Speicherkarte steckt</translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation>Über diese Karte entscheiden …</translation>
+    </message>
+    <message>
+        <source>Test writing</source>
+        <translation>Schreiben testen</translation>
+    </message>
+    <message>
+        <source>&quot;Test writing&quot; writes a small file to the card and deletes it right away.</source>
+        <translation>„Schreiben testen“ schreibt eine kleine Datei auf die Karte und löscht sie sofort wieder.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads are on a memory card that is not inserted and no longer used</source>
+        <translation>
+            <numerusform>%n Download liegt auf einer Speicherkarte, die nicht eingesteckt ist und nicht mehr verwendet wird</numerusform>
+            <numerusform>%n Downloads liegen auf einer Speicherkarte, die nicht eingesteckt ist und nicht mehr verwendet wird</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove entries</source>
+        <translation>Einträge entfernen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>%n Eintrag wird entfernt</numerusform>
+            <numerusform>%n Einträge werden entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Only the entries are removed, never files. The episodes can be downloaded again.</source>
+        <translation>Nur die Einträge werden entfernt, nie Dateien. Die Folgen lassen sich wieder herunterladen.</translation>
     </message>
     <message>
         <source>Archive</source>
@@ -5907,6 +7538,14 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Play the next episode of this podcast</source>
         <translation>Nächste Folge dieses Podcasts abspielen</translation>
+    </message>
+    <message>
+        <source>Close the player when nothing is left to play</source>
+        <translation>Player schließen, wenn nichts mehr zu spielen ist</translation>
+    </message>
+    <message>
+        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;End of episode&quot; of the sleep timer.</source>
+        <translation>Nach der letzten Folge verschwindet die Player-Leiste; jede gestartete Folge bringt sie zurück. Auch bei „Ende der Folge“ des Einschlaf-Timers.</translation>
     </message>
     <message>
         <source>Finer points</source>
@@ -6296,6 +7935,14 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Die größten Dateien zuerst, um Platz zu schaffen</translation>
     </message>
     <message>
+        <source>Storage location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message>
+        <source>Memory card, phone and Music folder, one after the other</source>
+        <translation>Speicherkarte, Telefon und Musik-Ordner, nacheinander</translation>
+    </message>
+    <message>
         <source>Sort downloads</source>
         <translation>Downloads sortieren</translation>
     </message>
@@ -6464,6 +8111,37 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Sort the episodes you moved by hand like the others again</source>
         <translation>Von dir verschobene Folgen wieder wie die anderen sortieren</translation>
+    </message>
+</context>
+<context>
+    <name>SortStoragePage</name>
+    <message>
+        <source>By size</source>
+        <translation>Nach Größe</translation>
+    </message>
+    <message>
+        <source>The podcasts with the most downloaded data first</source>
+        <translation>Die Podcasts mit den meisten Daten zuerst</translation>
+    </message>
+    <message>
+        <source>A–Z</source>
+        <translation>A–Z</translation>
+    </message>
+    <message>
+        <source>Podcast by podcast in alphabetical order</source>
+        <translation>Podcast für Podcast in alphabetischer Reihenfolge</translation>
+    </message>
+    <message>
+        <source>By location</source>
+        <translation>Nach Ort</translation>
+    </message>
+    <message>
+        <source>Phone, Music folder, memory card and podcasts in several places, one after the other</source>
+        <translation>Telefon, Musik-Ordner, Speicherkarte und Podcasts an mehreren Orten, nacheinander</translation>
+    </message>
+    <message>
+        <source>Sort podcasts</source>
+        <translation>Podcasts sortieren</translation>
     </message>
 </context>
 <context>
@@ -6671,7 +8349,182 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
 </context>
 <context>
+    <name>StoragePage</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept</source>
+        <translation>
+            <numerusform>%n behalten</numerusform>
+            <numerusform>%n behalten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the phone</source>
+        <translation>
+            <numerusform>%n auf dem Telefon</numerusform>
+            <numerusform>%n auf dem Telefon</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Music folder</source>
+        <translation>
+            <numerusform>%n im Musik-Ordner</numerusform>
+            <numerusform>%n im Musik-Ordner</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on the card</source>
+        <translation>
+            <numerusform>%n auf der Karte</numerusform>
+            <numerusform>%n auf der Karte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in an earlier folder</source>
+        <translation>
+            <numerusform>%n in einem früheren Ordner</numerusform>
+            <numerusform>%n in einem früheren Ordner</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>moving %1 of %2</source>
+        <translation>verschiebe %1 von %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>A–Z</source>
+        <translation>A–Z</translation>
+    </message>
+    <message>
+        <source>By location</source>
+        <translation>Nach Ort</translation>
+    </message>
+    <message>
+        <source>By size</source>
+        <translation>Nach Größe</translation>
+    </message>
+    <message>
+        <source>Several places</source>
+        <translation>Mehrere Orte</translation>
+    </message>
+    <message>
+        <source>Where are my podcasts?</source>
+        <translation>Wo liegen meine Podcasts?</translation>
+    </message>
+    <message>
+        <source>Folder: %1</source>
+        <translation>Ordner: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in earlier folders</source>
+        <translation>
+            <numerusform>%n in einem früheren Ordner</numerusform>
+            <numerusform>%n in früheren Ordnern</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
+        <translation>Andere Speicherkarte eingesteckt – deine Downloads liegen auf der bisherigen Karte (%1 → %2)</translation>
+    </message>
+    <message>
+        <source>%1 is not inserted. Its downloads wait for it.</source>
+        <translation>%1 ist nicht eingesteckt. Ihre Downloads warten auf sie.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>%1 is read-only: nothing can be downloaded to it.</source>
+        <translation>%1 ist schreibgeschützt: Es kann nichts auf sie heruntergeladen werden.</translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation>Über diese Karte entscheiden …</translation>
+    </message>
+    <message>
+        <source>The episode in the player is a file on the memory card. Close it before you take the card out.</source>
+        <translation>Die Folge im Player ist eine Datei auf der Speicherkarte. Schließe sie, bevor du die Karte herausnimmst.</translation>
+    </message>
+    <message>
+        <source>Close episode</source>
+        <translation>Folge schließen</translation>
+    </message>
+    <message>
+        <source>Sizes on the memory card partly estimated (not measured yet).</source>
+        <translation>Größen auf der Speicherkarte teils geschätzt (noch nicht gemessen).</translation>
+    </message>
+    <message>
+        <source>Free space</source>
+        <translation>Freier Platz</translation>
+    </message>
+    <message>
+        <source>Automatic clean-up</source>
+        <translation>Automatisches Aufräumen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 downloads are kept</source>
+        <translation>
+            <numerusform>%n von %1 Downloads wird behalten</numerusform>
+            <numerusform>%n von %1 Downloads werden behalten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation>Podcasts</translation>
+    </message>
+    <message>
+        <source>Location settings</source>
+        <translation>Einstellungen zum Speicherort</translation>
+    </message>
+    <message>
+        <source>Move downloads …</source>
+        <translation>Downloads verschieben …</translation>
+    </message>
+    <message>
+        <source>No downloads</source>
+        <translation>Keine Downloads</translation>
+    </message>
+</context>
+<context>
     <name>UnsubscribeDialog</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
     <message>
         <source>Unsubscribe?</source>
         <translation>Abo beenden?</translation>
@@ -6684,28 +8537,63 @@ Neuer Ordner: nach unten ziehen</translation>
         </translation>
     </message>
     <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
+        <source>On the phone: %1 (%2)</source>
+        <translation>Auf dem Telefon: %1 (%2)</translation>
     </message>
     <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
+        <source>In the Music folder: %1 (%2)</source>
+        <translation>Im Musik-Ordner: %1 (%2)</translation>
     </message>
     <message>
-        <source>Downloads saved in Music stay after unsubscribing and can be imported again later.</source>
-        <translation>In Musik gespeicherte Downloads bleiben nach dem Ende des Abos erhalten und lassen sich später wieder importieren.</translation>
+        <source>In the Videos folder: %1 (%2)</source>
+        <translation>Im Video-Ordner: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>On the memory card: %1 (%2)</source>
+        <translation>Auf der Speicherkarte: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Files on the memory card are deleted in the background.</source>
+        <translation>Dateien auf der Speicherkarte werden im Hintergrund gelöscht.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The memory card is not inserted. Its %n files stay on the card; Sailcast only removes them from its list.</source>
+        <translation>
+            <numerusform>Die Speicherkarte ist nicht eingesteckt. Ihre %n Datei bleibt auf der Karte, Sailcast entfernt sie nur aus seiner Liste.</numerusform>
+            <numerusform>Die Speicherkarte ist nicht eingesteckt. Ihre %n Dateien bleiben auf der Karte, Sailcast entfernt sie nur aus seiner Liste.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Kept episodes stay and can be imported again later.</source>
+        <translation>Behaltene Folgen bleiben erhalten und können später wieder importiert werden.</translation>
+    </message>
+    <message>
+        <source>Moving its downloads will stop.</source>
+        <translation>Das Verschieben der Downloads wird gestoppt.</translation>
     </message>
     <message>
         <source>Delete downloads and unsubscribe</source>
         <translation>Downloads löschen und Abo beenden</translation>
     </message>
     <message>
-        <source>Save downloads in Music and unsubscribe</source>
-        <translation>Downloads in Musik speichern und Abo beenden</translation>
+        <source>Keep downloads and unsubscribe</source>
+        <translation>Downloads behalten und Abo beenden</translation>
+    </message>
+    <message>
+        <source>Memory card files stay on the card.</source>
+        <translation>Dateien auf der Speicherkarte bleiben auf der Karte.</translation>
+    </message>
+    <message>
+        <source>The files are already in %1 and stay there. Memory card files stay on the card.</source>
+        <translation>Die Dateien liegen schon in %1 und bleiben dort. Dateien auf der Speicherkarte bleiben auf der Karte.</translation>
     </message>
     <message>
         <source>The files are already in %1 and stay there.</source>
         <translation>Die Dateien liegen schon in %1 und bleiben dort.</translation>
+    </message>
+    <message>
+        <source>Phone files move to %1. Memory card files stay on the card.</source>
+        <translation>Dateien vom Telefon werden nach %1 verschoben. Dateien auf der Speicherkarte bleiben auf der Karte.</translation>
     </message>
     <message>
         <source>The files are moved to %1.</source>
@@ -6713,7 +8601,67 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
 </context>
 <context>
+    <name>VanishedNotice</name>
+    <message numerus="yes">
+        <source>%n files are no longer in the folder and were removed from Downloads.</source>
+        <translation>
+            <numerusform>%n Datei ist nicht mehr im Ordner und wurde aus den Downloads entfernt.</numerusform>
+            <numerusform>%n Dateien sind nicht mehr im Ordner und wurden aus den Downloads entfernt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation>Ordner neu einlesen</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+</context>
+<context>
     <name>harbour-sailcast</name>
+    <message>
+        <source>The file is on the memory card, which is not available</source>
+        <translation>Die Datei liegt auf der Speicherkarte, die nicht verfügbar ist</translation>
+    </message>
+    <message>
+        <source>Close episode</source>
+        <translation>Folge schließen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts have files that are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n Podcast hat Dateien, die nicht mehr auf der Speicherkarte sind</numerusform>
+            <numerusform>%n Podcasts haben Dateien, die nicht mehr auf der Speicherkarte sind</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The folder of %1 on the memory card is gone</source>
+        <translation>Der Ordner von %1 auf der Speicherkarte ist weg</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files of %1 are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n Datei von %1 ist nicht mehr auf der Speicherkarte</numerusform>
+            <numerusform>%n Dateien von %1 sind nicht mehr auf der Speicherkarte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A different memory card was inserted</source>
+        <translation>Eine andere Speicherkarte wurde eingesteckt</translation>
+    </message>
+    <message>
+        <source>New memory card – tap to decide</source>
+        <translation>Neue Speicherkarte – tippen zum Entscheiden</translation>
+    </message>
+    <message>
+        <source>%1 subscribed</source>
+        <translation>%1 abonniert</translation>
+    </message>
     <message>
         <source>Deleting download</source>
         <translation>Download wird gelöscht</translation>
@@ -6750,12 +8698,24 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Im geteilten Inhalt ist nichts zum Hinzufügen</translation>
     </message>
     <message>
-        <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
-        <translation>Abo beenden nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
-    </message>
-    <message>
         <source>Unsubscribing %1</source>
         <translation>Abo von %1 wird beendet</translation>
+    </message>
+    <message>
+        <source>Episode in the player</source>
+        <translation>Folge im Player</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>The episode in the player will be closed (position saved; the playlist is not changed). Continue?</source>
+        <translation>Die Folge im Player wird geschlossen (Position gespeichert; die Playlist bleibt unverändert). Weiter?</translation>
+    </message>
+    <message>
+        <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
+        <translation>Abo beenden nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
     </message>
     <message>
         <source>Marking all of %1 as played</source>
@@ -6822,6 +8782,18 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Dieses Video über die Mobilverbindung herunterladen?</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is on the memory card, which is not available</source>
+        <translation>„%1“ liegt auf der Speicherkarte, die nicht verfügbar ist</translation>
+    </message>
+    <message>
+        <source>Stream (%1 MB)</source>
+        <translation>Streamen (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Streamen</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Abspielen</translation>
     </message>
@@ -6852,6 +8824,10 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Player bar: tap for the episode page, ⏭ for the next episode, ˄ expands it: seeking, sleep timer, chapters, up next</source>
         <translation>Player-Leiste: tippen = Episodenseite, ⏭ = nächste Folge, ˄ klappt auf: Spulen, Sleep-Timer, Kapitel, Als Nächstes</translation>
+    </message>
+    <message>
+        <source>Removing %1 …</source>
+        <translation>%1 wird entfernt …</translation>
     </message>
 </context>
 </TS>

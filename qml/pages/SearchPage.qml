@@ -345,6 +345,10 @@ Page {
             }
         }
         if (status === PageStatus.Active) {
+            // (385) Subscriptions changed while another page was on top
+            if (_subscriptionsStale) {
+                refreshSubscribed()
+            }
             // (234) Back from the languages / more options pages with changes
             if (onboarding && core.interestsRevision !== seenRevision) {
                 _changedInSession = true
@@ -782,7 +786,22 @@ Page {
             }
         }
         // A podcast subscribed from here: mark it in the list
-        onDataChanged: {
+        onDataSettled: {
+            // (385) Not while the page is behind another one: it is brought
+            // up to date when it becomes active again (every change of the
+            // data asked the database once per row)
+            if (page.status !== PageStatus.Active) {
+                page._subscriptionsStale = true
+                return
+            }
+            page.refreshSubscribed()
+        }
+    }
+
+    property bool _subscriptionsStale: false
+    function refreshSubscribed() {
+        _subscriptionsStale = false
+        {
             page.subscriptionVersion += 1
             var list = page.results
             var changed = false
@@ -1337,7 +1356,7 @@ Page {
                                     parts.push(rowItem.entry.language)
                                 }
                                 if (rowItem.entry.subscribed) {
-                                    parts.push(qsTr("subscribed"))
+                                    parts.push(qsTr("subscribed · open"))
                                 }
                                 return parts.join(" · ")
                             }

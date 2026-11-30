@@ -1,5 +1,63 @@
 # Änderungen
 
+## 1.6 (2026-11-29)
+
+Sailcast kann Podcasts jetzt auf der Speicherkarte ablegen – und sagt dir, wo jede Datei liegt. Dazu Dateien für andere Player und Skripte, ein neu gebauter Videoplayer und viele kleinere Fehlerbehebungen. Danke an alle, die im Forum etwas gemeldet haben!
+
+### Neu
+
+- **Speicherkarte als Downloadort:** pro Podcast (oder für alle) wählen, ob Downloads auf das Telefon, in den Musik-Ordner oder auf die Speicherkarte gehen (`<Karte>/Podcasts/<Podcast>`, für andere Player sichtbar). Sailcast erkennt, welche Karte es ist: eine andere Karte wird nie ungefragt benutzt, und auf der Karte wird nie automatisch etwas gelöscht, wenn sie fehlt oder Sailcast nicht sicher ist
+- **„Wo sind meine Podcasts?“:** eine Seite mit der Speicherkarte (Name, freier Platz) und der Anzahl der Folgen auf der Karte, auf dem Telefon und im Musik-Ordner, je Podcast; erreichbar von der Downloads-Seite und den Einstellungen
+- **Eine andere Speicherkarte:** Steckst du eine andere Karte ein, fragt Sailcast, was mit den alten Einträgen geschehen soll; Downloads auf die Karte pausieren, bis du entschieden hast
+- **Einträge einer Karte, die es nicht mehr gibt:** Downloads auf einer Speicherkarte, die nicht mehr eingesteckt ist oder verwendet wird (defekt, formatiert), lassen sich unter Einstellungen → Downloads entfernen; Dateien bleiben unberührt
+- **Abspielen ohne Karte:** Ohne Karte wird gestreamt (bei mobilen Daten fragt es zuerst); die Playlist überspringt, was nicht abspielbar ist, und der Player sagt, warum
+- **Downloads verschieben:** verschiebt Downloads zwischen Telefon, Musik-Ordner und Speicherkarte – für einen Podcast oder mehrere – mit Fortschritt, Abbrechen und Zusammenfassung. Dateien werden kopiert und geprüft, bevor die alten entfernt werden; die laufende Folge und aktive Downloads werden übersprungen; Videos werden noch nicht auf die Karte oder von ihr verschoben. Danach werden die Playlists und Cover der verschobenen Podcasts in kleinen Schritten geschrieben, der Bildschirm bleibt bedienbar; bleibt eine Folge, weil sie im Player ist, nennen Dialog und Banner sie beim Titel
+- **Eigener Ordner auf der Speicherkarte:** wähle den Ordner für Downloads auf der Karte (zum Beispiel `Audio/Podcasts`, bis zu vier Ebenen), per Eingabe oder mit der Ordnerauswahl; Downloads, die schon auf der Karte liegen, lassen sich dorthin verschieben – innerhalb der Karte werden sie nur umbenannt, das dauert Sekunden statt Minuten; die Zeile steht auch in den Einstellungen jedes Karten-Podcasts und sagt dort, dass eine Änderung für alle Podcasts gilt, „Wo sind meine Podcasts?“ zeigt den Ordner und was in früheren Ordnern geblieben ist, „Ordner neu einlesen“ sucht dort mit
+- **Französisch:** Sailcast spricht Französisch – danke an Gwilherm Baudic (gbaudic) für die Übersetzung
+- **Speicherort beim Abonnieren:** Der Abo-Dialog fragt, wohin die Downloads des neuen Podcasts gehen (wie global eingestellt, Telefon, Musik-Ordner oder Speicherkarte)
+- **Nicht mehr behalten:** Jeder behaltene Download kann wieder ein normaler Download werden (Folgenmenü, oder alle eines Podcasts in seinen Einstellungen). Bei einer Datei aus einem Podcast-Archiv warnt der Dialog, dass das Aufräumen sie danach löschen kann – und dass ein Backup, das den Ordner abgleicht (etwa rclone sync), sie dann ebenfalls verliert. Archivkopien und selbst Behaltenes unterscheidet Sailcast einmal im Hintergrund beim Update von einer älteren Version. „Behalten“ fragt nur noch, wenn die Datei in den Musik- oder Video-Ordner verschoben wird (oder für einen ganzen Podcast), sonst genügt ein kurzer Hinweis. „Nie löschen bei“ heißt jetzt „Gehörte Folgen nie löschen“
+- **Dateien für andere Player und Skripte:** Jeder Podcast-Ordner in Musik (und auf der Karte) bekommt eine Playlist (`<Podcast>.m3u8`) und ein Titelbild (`folder.jpg`); eine eigene Datei wird nie verändert
+- **Ordner neu einlesen:** Hast du Dateien mit einem Dateimanager, einem Skript oder einem anderen Player hinzugefügt oder entfernt, gleicht ein Tipp die Liste mit dem Ordner ab (Telefon, Musik-Ordner und Karte). Er findet auch Dateien, die du von Hand hineinkopiert hast und die so heißen, wie Sailcast sie benennt (`<Datum> <Titel>.mp3`), sogar vor dem ersten Download
+- **Podcast-Einstellungen in drei Abschnitten:** Downloads, Dateien und Aufräumen. „Dateien“ zeigt, wo der Podcast liegt, und seine Ordner (Tippen kopiert den Pfad); die Podcast-Seite zeigt den Download-Ort unter „Über diesen Podcast“
+- **Automatisches Aufräumen:** eine Seite, die zeigt, was gerade mit deinen Downloads los ist (behalten, geschützt, noch nicht gehört, gehört und wann das Aufräumen sie löscht), und genau auflistet, was automatisch gelöscht wird – und was nie. Die Episodenseite sagt, wann diese Folge gelöscht wird oder warum nicht
+- **Versteckte Folgen einblenden:** ein Eintrag im Pulldown-Menü von New episodes zeigt vorübergehend die Folgen der versteckten Podcasts („unten eingeblendet“ in der Zeile, ein leises „versteckt“ an den Folgen; beim nächsten Start wieder aus)
+- **Namen der Playlists:** die Playlist eines Podcast-Ordners hat kein `#`, `'`, `%` und `&` mehr im Namen (der Indexer hat manche Listen übersehen); eine alte Liste von Sailcast wird ersetzt
+- **Shownotes mit doppeltem HTML:** manche Feeds kodieren ihre Shownotes doppelt, dadurch erschienen `<p>` oder `<strong>` als sichtbarer Text. Diese Tags (nur bekannte Namen) werden wieder zu Formatierung; ein „<“ im Fließtext bleibt unverändert. Außerdem: Der Filter der Downloads blendet die Player-Leiste aus, solange die Tastatur offen ist, und lange Podcast-Titel auf der Speicherseite brauchen zwei Zeilen.
+- **Sortierung bei „Wo sind meine Podcasts?“:** Die Reihenfolge (nach Größe, A–Z, nach Ort) steht wie bei den Downloads als Zeile über der Liste; „Nach Ort“ gruppiert die Podcasts unter Telefon, Musik-Ordner, Speicherkarte und mehrere Orte. Die Suche in den Downloads heißt überall „Suche“; in der Statistikzeile eines Podcasts steht die Folgenzahl zuerst
+- **Wo ein Download liegt:** Folgenseite, Downloads-Seite und Listen zeigen, wo eine Datei liegt (Telefon, Musik-Ordner, Karte)
+- **Abonnieren:** Wähle, wie viele ältere Folgen als ungehört bleiben (alle oder nur die neuesten 1, 3 oder 5); der Rest zählt nur auf diesem Telefon als gehört. Nach dem Abonnieren sagt ein Banner Bescheid, mit „Öffnen“
+- **Download mit einem Tipp abbrechen:** Der Download steht in einer eigenen blauen Zeile mit ✕; „Download abbrechen“ steht oben im Folgenmenü
+- **Der Player schließt sich selbst:** Endet die letzte Folge und es folgt nichts, verschwindet die Player-Leiste (Schalter in den Einstellungen; „Ende der Folge“ beim Einschlaf-Timer schließt ebenfalls)
+- **Videoplayer neu gebaut:** ein Bild, das dir zwischen Folgenseite und Player-Leiste folgt
+
+### Geändert
+
+- **Abbestellen:** Ein Podcast mit vielen Downloads wird in Schritten entfernt, mit einer kurzen Seite „Wird entfernt …“, statt die App einzufrieren; der Dialog sagt, wo die Dateien liegen (Telefon, Musik-Ordner, Karte) und was auf der Karte bleibt
+- **Namen:** „In Musik speichern“ heißt jetzt **„Im Musik-Ordner behalten“** – behaltene Folgen löscht Sailcast nie
+- „Namen ersetzen“ (Protokoll und Teilen) erkennt auch Host-Namen in Großbuchstaben und Texte mit `&amp;`
+- **Die Speicherkarte in den Listen** steht als „SD · 65 MB“ vor der Größe („SD ✕“ ohne Karte) statt als Symbol; der Musik-Ordner hat kein Zeichen
+- Die Podcast-Einstellungen sagen, warum nichts verschoben werden kann (behaltene Downloads, die Folge im Player)
+- Ein Download steht als Text in einer eigenen Zeile statt als zweiter Ring; der „·“ am Zeilenende in der Podcast-Liste ist weg
+
+### Behoben
+
+- **Außerhalb der App verschobene oder gelöschte Downloads** (ein Ordner umbenannt, Dateien mit dem Dateimanager entfernt) gelten nicht mehr als geladen, streamen nicht mehr und zeigen nicht mehr „0 MB“; Playlist-Folgen werden nicht übersprungen, und die App merkt es sofort beim Abspielen oder bei ➕
+- **Jede automatische Löschung ist sichtbar:** im Protokoll mit Podcast und Titel und nach „Gehörte löschen“ mit einer kurzen Meldung (Anzahl und Größe)
+- Die Podcast-Einstellungen zeigen den echten Ordner (Tippen kopiert den Pfad)
+- **Downloads-Seite:** die behaltenen und archivierten Folgen am Ende der Liste sind wieder erreichbar – „Behalten und archiviert ›“ springt hin, Scrollen kommt dort an; sie haben das normale Folgenmenü
+- **„Alle herunterladen“ bei einem langen Podcast ließ das Telefon einfrieren** („reagiert nicht“) – die Arbeit läuft jetzt in kleinen Schritten, und „Alle Downloads abbrechen“ ist schnell
+- **Die Podcast-Seite ruckelte nach dem Abonnieren** (acht Listen luden jedes Mal dieselben Daten neu)
+- Ein Download auf der Speicherkarte friert beim Abschluss nicht mehr den ganzen Bildschirm ein (er wartete auf die Karte; jetzt macht das ein Worker)
+- Die Ecke des App-Symbols
+- **Das Abbestellen eines sehr großen Podcasts ließ den Bildschirm fast eine Sekunde einfrieren** – es läuft jetzt in kleinen Schritten mit einer kurzen Anzeige „… wird entfernt“
+- **„Gehörte löschen“ sagt, warum etwas geblieben ist** (Speicherkarte nicht verfügbar, in der Playlist, läuft gerade); Folgen auf einer fehlenden Speicherkarte sagen es in ihrer Zeile und auf der Downloads-Seite
+- **Ohne Netz meldet der Player „Keine Netzwerkverbindung“** statt eines technischen Fehlers und versucht es nicht vergeblich erneut
+- Der Wechsel zur nächsten Folge und das Ende eines Downloads halten den Bildschirm nicht mehr an
+
+### Bekannte Probleme
+
+- Wechselst du das Wiedergabetempo, während ein Video läuft, springt das Bild kurz vor und zurück
+
 ## 1.5 (2026-11-20)
 
 Ab jetzt meldet Sailcast neue Versionen selbst – so kommen Fehlerbehebungen schnell bei dir an, auch wenn OpenRepos gerade nicht erreichbar ist. Dazu einige Wünsche aus dem Forum und Fehlerbehebungen am Player. Danke für all die Rückmeldungen!

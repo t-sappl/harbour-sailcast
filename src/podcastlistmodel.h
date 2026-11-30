@@ -2,6 +2,7 @@
 #ifndef PODCASTLISTMODEL_H
 #define PODCASTLISTMODEL_H
 
+#include <QElapsedTimer>
 #include <QList>
 #include <QSet>
 #include <QVariantList>
@@ -58,6 +59,9 @@ public:
 
     explicit PodcastListModel(QObject *parent = nullptr);
 
+    // (386) Rows that did not change are not reported to the views
+    bool rowUnchanged(const PodcastRow &a, const PodcastRow &b) const override;
+
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
     int count() const { return m_rows.size(); }
@@ -103,6 +107,8 @@ signals:
 private:
     void scheduleReload();
     bool m_reloadPending = false;
+    qint64 m_lastReloadMs = 0;           // (385) cost of the last reload
+    QElapsedTimer m_lastReloadEnd;
     int m_folderId = -1;
     int m_firstFolderId = -1;
     QSet<qint64> m_firstIds;
@@ -147,6 +153,8 @@ signals:
 private:
     void scheduleReload();
     bool m_reloadPending = false;
+    qint64 m_lastReloadMs = 0;           // (385) cost of the last reload
+    QElapsedTimer m_lastReloadEnd;
     int m_folderCount = 0;
 };
 

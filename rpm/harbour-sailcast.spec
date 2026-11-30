@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.5
+Version:    1.6
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -39,6 +39,26 @@ BuildRequires:  qt5-qttools-linguist
 %description
 Sailcast is a podcast player for Sailfish OS with a native C++ core and
 gpodder.net-compatible synchronization of subscriptions and playback state.
+%if "%{?vendor}" == "chum"
+PackageName: Sailcast
+PackagerName: Thomas Sappl
+DeveloperName: Thomas Sappl
+Type: desktop-application
+Categories:
+ - Audio
+ - Music
+Icon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
+Screenshots:
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/new-episodes.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/episode-page.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/player-bar.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/discover.png
+Url:
+ Homepage: https://github.com/t-sappl/harbour-sailcast
+ Bugtracker: https://github.com/t-sappl/harbour-sailcast/issues
+Custom:
+ Repo: https://github.com/t-sappl/harbour-sailcast
+%endif
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -63,6 +83,19 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sun Nov 29 2026 Thomas Sappl <sailcast@proton.me> - 1.6-1
+- Memory card as a download location (per podcast or for all, own
+  folder on the card, a different card is never used without asking,
+  entries of a card that is gone can be removed);
+  "Where are my podcasts?"; move downloads between phone, Music
+  folder and card; "Rescan folder" (also files copied in by hand);
+  playlists and covers for other players; page for the automatic
+  clean-up; "Stop keeping"; subscribe options; French; rebuilt video
+  player.
+  Fixes: files moved or deleted outside the app, freezes with
+  "Download all", when unsubscribing and when a download finishes on
+  the card, a clear message without a network.
+
 * Fri Nov 20 2026 Thomas Sappl <sailcast@proton.me> - 1.5-1
 - Sailcast checks once a day for a new version on GitHub and offers
   it on the About page (not in the Jolla Store build); version

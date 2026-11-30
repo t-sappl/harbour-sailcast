@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <functional>
 
 class Database;
 class DownloadManager;
@@ -98,7 +99,10 @@ public:
 
     // Sources to try when playing: local file, original URL, cloud archive
     // (setting "archive.url" + "<podcast folder>/<file>")
-    static QList<PlaybackSource> playbackSources(Database *database, qint64 episodeId);
+    // (390) localFile: 1 = use the downloaded file, 0 = not available now
+    // (memory card missing), -1 = look whether it exists (default)
+    static QList<PlaybackSource> playbackSources(Database *database, qint64 episodeId,
+                                                 const std::function<int(const EpisodeRow &)> &localFile = nullptr);
 
     // (209) Where a download goes with "Downloads in Music": the podcast's
     // archive folder, the name archiving would give it; empty if no root or
@@ -107,6 +111,16 @@ public:
     // (217) Moves a downloaded file to `target` (folder created, rename or
     // copy + delete) and stores the new path; false if that fails
     bool relocate(qint64 episodeId, const QString &target);
+    // (398) Where the episode's file would lie in its Music (or Videos)
+    // folder - also when a file of that name is there (the mover adds the
+    // episode number then); empty without an archive folder
+    QString musicPath(qint64 episodeId);
+    // The folder name of a podcast for downloads outside the app's folder
+    // (Music, (380) memory card): the archive folder, else one chosen once
+    // and kept in "podcast.<id>.musicFolder"
+    QString musicFolderName(const PodcastRow &podcast);
+    // (401e) The same name, but never saved (a look at what a first download would use)
+    QString folderNameFor(const PodcastRow &podcast) const;
 
 signals:
     void progress(const QString &step);
@@ -119,10 +133,10 @@ private:
     qint64 m_currentEpisode = 0;
     // (245) The root for an episode's file: Videos for video files
     QString rootFor(const EpisodeRow &e) const;
+    bool makeFolder(const QString &folder, QString *error = nullptr) const;   // (380)
     void saveCover();
     QString ensureFolderName(const PodcastRow &podcast);
     QString chooseFolderName(const PodcastRow &podcast) const;
-    QString musicFolderName(const PodcastRow &podcast);
     void archiveEpisodes();
     void finish();
     QString folderFor(qint64 podcastId) const;

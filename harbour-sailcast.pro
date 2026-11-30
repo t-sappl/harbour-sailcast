@@ -3,7 +3,8 @@ TARGET = harbour-sailcast
 
 CONFIG += sailfishapp sailfishapp_i18n
 TRANSLATIONS += translations/harbour-sailcast-de.ts \
-    translations/harbour-sailcast-en.ts
+    translations/harbour-sailcast-en.ts \
+    translations/harbour-sailcast-fr.ts
 
 QT += network sql multimedia dbus
 
@@ -45,7 +46,7 @@ HEADERS += \
     src/secretstore.h
 
 # (347) The changelog, shown by version on the About page
-changelog.files = CHANGELOG.md CHANGELOG.de.md
+changelog.files = CHANGELOG.md CHANGELOG.de.md CHANGELOG.fr.md
 changelog.path = /usr/share/$${TARGET}
 INSTALLS += changelog
 
@@ -61,13 +62,15 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/DiscoverRow.qml \
     qml/NewEpisodeRow.qml \
     qml/StatTiles.qml \
+    qml/pages/CoverViewerPage.qml \
     qml/Chip.qml \
     qml/EpisodeArt.qml \
     qml/EpisodeDelegate.qml \
     qml/EpisodeMenu.qml \
-    qml/ProgressRing.qml \
     qml/SortArrows.qml \
     qml/MessageBanner.qml \
+    qml/MoveSection.qml \
+    qml/NameValueRow.qml \
     qml/MprisIntegration.qml \
     qml/MprisOthers.qml \
     qml/PlayerBar.qml \
@@ -77,9 +80,12 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/PlayerController.qml \
     qml/SeekBar.qml \
     qml/VideoView.qml \
+    qml/MovingVideo.qml \
     qml/VideoIcon.qml \
     qml/pages/MarkAllPlayedDialog.qml \
     qml/ActionPill.qml \
+    qml/CardMissingNotice.qml \
+    qml/VanishedNotice.qml \
     qml/FoldHeader.qml \
     qml/PageArrow.qml \
     qml/DownloadsMenuItem.qml \
@@ -121,6 +127,7 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/DownloadUnplayedDialog.qml \
     qml/pages/SortPlaylistPage.qml \
     qml/pages/SortDownloadsPage.qml \
+    qml/pages/SortStoragePage.qml \
     qml/pages/MarkPlayedDialog.qml \
     qml/pages/CategoriesPage.qml \
     qml/pages/CategoryPage.qml \
@@ -150,9 +157,14 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/FolderPodcastsPage.qml \
     qml/pages/PodcastChoiceDialog.qml \
     qml/pages/ShareChoicePage.qml \
+    qml/pages/MoveConfirmDialog.qml \
+    qml/pages/KeepConfirmDialog.qml \
     qml/pages/MoveDownloadsDialog.qml \
     qml/pages/FolderDeleteDialog.qml \
     qml/pages/UnsubscribeDialog.qml \
+    qml/pages/StoragePage.qml \
+    qml/pages/AutoDeleteInfoPage.qml \
+    qml/pages/NewCardDialog.qml \
     qml/pages/GpodderDeviceDialog.qml \
     qml/pages/BookmarksPage.qml \
     qml/pages/StatisticsPage.qml \

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "appcore.h"
+#include "cardfolder.h"
 #include "applog.h"
 
 #include <algorithm>
@@ -18,8 +19,15 @@
 
 #include <QDate>
 #include <QDateTime>
+#include <QBuffer>
 #include <QElapsedTimer>
+#include <QImage>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QPainter>
 #include <QPair>
+#include <QPointer>
+#include <QRunnable>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -40,9 +48,17 @@
 #endif
 
 #include "archiver.h"
+#include "folderextras.h"
+#include "removablemedia.h"
 #include "chaptersloader.h"
 #include "database.h"
 #include "downloadmanager.h"
+#include "downloadmover.h"
+#include "sqltext.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <sys/stat.h>
 #include "feedprobe.h"
 #include "feedupdater.h"
 #include "foryou.h"
@@ -67,6 +83,23 @@ namespace {
 
 AppCore *s_instance = nullptr;
 
+// (382, 4.325 (d)) The messages about the memory card also in the log, in
+// English (the screen shows the translated text); a burst of equal ones
+// (all downloads of a podcast) is one line, as on the screen
+QString s_cardReason;
+void noteCard(const QString &english)
+{
+    static QString last;
+    static QElapsedTimer since;
+    s_cardReason = english;
+    if (english == last && since.isValid() && since.elapsed() < 10000) {
+        return;
+    }
+    last = english;
+    since.start();
+    qInfo("Memory card: %s", qPrintable(english));
+}
+
 // Automatic downloads: at most this many new episodes per podcast and update
 const int AutoDownloadLimit = 3;
 // episodes.json of an archived podcast is written this long after the last
@@ -81,6 +114,52 @@ bool isInside(const QString &path, const QString &folder)
     return QFileInfo(path).absoluteFilePath().startsWith(QDir(folder).absolutePath() + QLatin1Char('/'));
 }
 
+// (375) folder.jpg for other players: the feed's cover at most 800 px,
+// baseline JPEG at quality 85 (car stereos and DLNA servers choke on
+// 3000 px or progressive files; no webp). Runs in a worker thread.
+QByteArray scaleFolderCover(const QByteArray &data)
+{
+    QBuffer buffer;
+    buffer.setData(data);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader reader(&buffer);
+    const int MaxSide = 800;
+    const QSize size = reader.size();
+    // (review 375) Qt 5.6 has no limit for decoding: a giant PNG is refused
+    if (size.isValid() && qint64(size.width()) * size.height() > 40000000) {
+        return QByteArray();
+    }
+    if (size.isValid() && (size.width() > MaxSide || size.height() > MaxSide)) {
+        reader.setScaledSize(size.scaled(MaxSide, MaxSide, Qt::KeepAspectRatio));
+    }
+    QImage image = reader.read();
+    if (image.isNull()) {
+        return QByteArray();
+    }
+    if (image.width() > MaxSide || image.height() > MaxSide) {
+        image = image.scaled(MaxSide, MaxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+    // Always RGB (grayscale/indexed JPEGs trouble some car stereos);
+    // transparent PNGs on white, not on black
+    {
+        QImage flat(image.size(), QImage::Format_RGB32);
+        flat.fill(Qt::white);
+        QPainter painter(&flat);
+        painter.drawImage(0, 0, image);
+        painter.end();
+        image = flat;
+    }
+    QByteArray out;
+    QBuffer target(&out);
+    target.open(QIODevice::WriteOnly);
+    QImageWriter writer(&target, "jpeg");
+    writer.setQuality(85);
+    if (!writer.write(image)) {
+        return QByteArray();
+    }
+    return out;
+}
+
 QString today()
 {
     return QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
@@ -91,6 +170,21 @@ QString today()
 QString cleanDescription(const QString &html)
 {
     QString text = html;
+    // (398g, "Klassik fuer Taktlose") Feeds that encode the HTML twice show
+    // "&lt;p&gt;" as visible text. Only tags with a known name are turned
+    // back; "a &lt; b" stays text.
+    static const QRegularExpression escapedTag(
+        QStringLiteral("&lt;(/?)(p|br|strong|b|em|i|u|a|ul|ol|li|div|span|h[1-6]|blockquote)((?:\\s[^<>]{0,300}?)?)(/?)&gt;"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (text.contains(escapedTag)) {
+        text.replace(escapedTag, QStringLiteral("<\\1\\2\\3\\4>"));
+        // inside a restored tag (a href="...") the quotes may be encoded too
+        static const QRegularExpression quotedAttr(QStringLiteral("(<a\\s[^<>]*?)&quot;([^<>]*?)&quot;([^<>]*>)"),
+                                                   QRegularExpression::CaseInsensitiveOption);
+        for (int i = 0; i < 4 && text.contains(quotedAttr); ++i) {
+            text.replace(quotedAttr, QStringLiteral("\\1\"\\2\"\\3"));
+        }
+    }
     text.remove(QRegularExpression(QStringLiteral("<(script|style)[^>]*>.*?</\\1>"),
                                    QRegularExpression::CaseInsensitiveOption
                                    | QRegularExpression::DotMatchesEverythingOption));
@@ -100,11 +194,25 @@ QString cleanDescription(const QString &html)
 
 } // namespace
 
+// (392) The card shown to the user: its volume name, else the folder name
+static QString cardDisplayName(const RemovableMedia::Card &card)
+{
+    if (!card.label.isEmpty()) {
+        return card.label;
+    }
+    return card.id.startsWith(QLatin1String("card:")) ? card.id.mid(5) : card.id;
+}
+
+
 AppCore::AppCore(QObject *parent)
     : QObject(parent)
     , m_database(new Database)
 {
     s_instance = this;
+    // (385) The shared answer of the podcast lists ends with every change (this
+    // connection is made before any model's: it runs first)
+    connect(this, &AppCore::dataChanged, this, [this]() { m_podcastCacheValid = false; });
+    connect(this, &AppCore::settingsChanged, this, [this]() { m_podcastCacheValid = false; });
     openDatabase();
     // Left over from builds before 16 (see FeedUpdater)
     m_database->clearConnectionErrors();
@@ -119,6 +227,71 @@ AppCore::AppCore(QObject *parent)
     m_archiver->setVideoRoot(videoRoot());
     m_archiver->setDownloadDirectory(m_downloads->downloadDirectory());
     m_downloads->setVideoRoot(videoRoot());
+    // (375) Playlist and cover for other players in external folders
+    m_folderExtras = new FolderExtras(m_database, this);
+    m_folderExtras->setDownloadDirectory(m_downloads->downloadDirectory());
+    m_folderExtras->setVideoRoot(videoRoot());
+    m_folderExtras->setCoverScaler(&scaleFolderCover);
+    // (376) Memory cards: watched from the start, values in the log
+    m_cards = new RemovableMedia(this);
+    connect(m_cards, &RemovableMedia::changed, this, &AppCore::removableCardsChanged);
+    connect(m_cards, &RemovableMedia::writeTested, this, &AppCore::cardWriteTested);
+    // (377, step 2) Downloads on a card are judged from the scan: the
+    // card class tells where a path lies, the manager looks at the files in
+    // a worker, only when the card is there and as remembered
+    {
+        QHash<QString, QString> known;
+        const QStringList lines = m_database->setting(QStringLiteral("cards.known")).split(QLatin1Char('\n'));
+        for (int i = 0; i < lines.size(); ++i) {
+            const QStringList parts = lines.at(i).split(QLatin1Char('\t'));
+            if (parts.size() == 2 && !parts.at(0).isEmpty() && !parts.at(1).isEmpty()) {
+                known.insert(parts.at(0), parts.at(1));
+            }
+        }
+        m_cards->setKnownUuids(known);
+    }
+    m_downloads->setRemovableMedia(m_cards);
+    connect(m_cards, &RemovableMedia::firstScanFinished, this, &AppCore::onCardsReady);
+    connect(m_cards, &RemovableMedia::cardAppeared, this, [this](const QString &) {
+        onCardsReady();
+        // (388, SD step 4) Mount, verify and the tracker need a moment
+        QTimer::singleShot(5000, this, &AppCore::cardCatchUp);
+    });
+    // (398) "Move downloads": one job at a time in a worker, every file
+    // checked here before the database changes
+    m_mover = new DownloadMover(this);
+    m_mover->setDecider([this](const MoveItem &item, QString *target, bool check) {
+        return decideMove(item, target, check);
+    });
+    // (401b) A checked card rename ended without a commit
+    connect(m_mover, &DownloadMover::holdReleased, this, [this](qint64 episodeId) {
+        if (m_moveHeld == episodeId) {
+            m_moveHeld = 0;
+        }
+    });
+    m_mover->setTimingLog(m_database->setting(QStringLiteral("debug.timing")) == QLatin1String("1"));
+    connect(m_mover, &DownloadMover::progressChanged, this, &AppCore::moveStatusChanged);
+    connect(m_mover, &DownloadMover::finished, this, &AppCore::onMoveFinished);
+    // A card of the job is not there as the known one any more: the job
+    // stops (the worker sees it too, before every file)
+    connect(m_cards, &RemovableMedia::changed, this, [this]() {
+        if (!m_mover->isRunning()) {
+            return;
+        }
+        const QStringList used = m_mover->cards();
+        const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+        for (int i = 0; i < used.size(); ++i) {
+            bool there = false;
+            for (int k = 0; k < cards.size(); ++k) {
+                there = there || (cards.at(k).id == used.at(i) && cards.at(k).mounted && cards.at(k).ready);
+            }
+            if (!there) {
+                qInfo("Move: a memory card of the move went away - stopping");
+                m_mover->stop(MoveSummary::CardRemoved);
+            }
+        }
+    });
+    m_cards->startWatching();
     m_chapters = new ChaptersLoader(m_database, this);
     m_probe = new FeedProbe(this);
     connect(m_probe, &FeedProbe::finished, this, &AppCore::onFeedChecked);
@@ -471,6 +644,35 @@ AppCore::AppCore(QObject *parent)
     m_metadataTimer->setSingleShot(true);
     m_metadataTimer->setInterval(MetadataDelayMs);
     connect(m_metadataTimer, &QTimer::timeout, this, &AppCore::writeArchiveMetadata);
+    // (401c) The playlists and covers after a move, one podcast per pass
+    m_moveTailTimer = new QTimer(this);
+    m_moveTailTimer->setSingleShot(true);
+    m_moveTailTimer->setInterval(30);
+    connect(m_moveTailTimer, &QTimer::timeout, this, &AppCore::onMoveTail);
+    // (390b, test 4.335) The pages' own counts (start page, playlist,
+    // downloads, ...) ran inside every dataChanged: ~650 ms per signal, 3-5 s
+    // at the change to the next episode (several signals). They listen to
+    // dataSettled: once, at most 150 ms after the first change of a burst.
+    m_settleTimer = new QTimer(this);
+    m_settleTimer->setSingleShot(true);
+    m_settleTimer->setInterval(150);
+    connect(this, &AppCore::dataChanged, this, [this]() {
+        ++m_settleMerged;
+        if (!m_settleTimer->isActive()) {
+            m_settleTimer->start();
+        }
+    });
+    connect(m_settleTimer, &QTimer::timeout, this, [this]() {
+        const int merged = m_settleMerged;
+        m_settleMerged = 0;
+        QElapsedTimer clock;
+        clock.start();
+        emit dataSettled();
+        if (m_timing) {
+            qWarning("TIMING data settled: %d changes merged, page handlers %lld ms",
+                     merged, (long long)clock.elapsed());
+        }
+    });
 
     // --- Feed updates ---
     connect(m_updater, &FeedUpdater::progress, this, [this](int done, int total) {
@@ -484,9 +686,16 @@ AppCore::AppCore(QObject *parent)
     // (248) Subscriptions differing only in the case of the address: merged
     // once after the start
     QTimer::singleShot(3000, this, &AppCore::mergeCaseDuplicates);
+    m_timingUpdateClock.start();
+    startTiming();
     // (289) After the connection list is complete (5 s): interrupted downloads go on
     QTimer::singleShot(6000, this, &AppCore::resumeDownloads);
     connect(m_updater, &FeedUpdater::podcastUpdated, this, [this](qint64 id, int newEpisodes) {
+        // (383) A point in time, not a duration (the line was read as one)
+        if (m_timing && newEpisodes > 0) {    // (review 383) not for 50 quiet feeds
+            qWarning("TIMING podcastUpdated, %d new episodes, at %.1f s after the start", newEpisodes,
+                     m_timingUpdateClock.elapsed() / 1000.0);
+        }
         emit podcastRefreshed(int(id), true);
         // Loaded for "Anhören ohne Abo" (147): not counted as new episodes
         if (m_previews.contains(id)) {
@@ -498,6 +707,10 @@ AppCore::AppCore(QObject *parent)
         }
         if (m_database->podcast(id).provisional) {
             return;
+        }
+        if (m_subscribedNow.remove(int(id))) {
+            qInfo("Subscription of podcast %lld: first update done (%d episodes)", (long long)id, newEpisodes);
+            emit subscribedMessage(int(id), m_database->podcast(id).title);
         }
         m_updateRegular = true;
         // (289) The first update of a subscription brings the whole back
@@ -512,9 +725,31 @@ AppCore::AppCore(QObject *parent)
         if (newEpisodes > 0) {
             // (289) Heard elsewhere: the states waiting for these episodes are
             // applied first, so such an episode is not loaded or added
+            QElapsedTimer steps;
+            steps.start();
             m_database->applyPendingActions();
+            const qint64 pendingMs = steps.restart();
+            // (385) The choice at subscribing: the older episodes count as
+            // listened before anything is loaded or added to the playlist
+            const QString keepKey = QStringLiteral("podcast.%1.keepNewest").arg(id);
+            const QString keepValue = m_database->setting(keepKey);
+            if (!keepValue.isEmpty() && newEpisodes >= m_database->podcast(id).episodeCount) {
+                const int marked = m_database->markOlderPlayedLocal(id, keepValue.toInt());
+                m_database->setSetting(keepKey, QString());
+                qInfo("Subscription of podcast %lld: %d older episodes marked as listened (newest %d stay)",
+                      (long long)id, marked, keepValue.toInt());
+                emit dataChanged();
+            } else if (!keepValue.isEmpty()) {
+                qInfo("Subscription of podcast %lld: choice (newest %s) kept for the update with all episodes",
+                      (long long)id, qPrintable(keepValue));
+            }
             autoDownload(id, newEpisodes);
+            const qint64 autoMs = steps.restart();
             autoAddToPlaylist(id, newEpisodes);
+            if (m_timing) {
+                qWarning("TIMING podcastUpdated %lld: sync states %lld ms, auto-download %lld ms, auto-add %lld ms",
+                         (long long)id, (long long)pendingMs, (long long)autoMs, (long long)steps.elapsed());
+            }
             // "New since you last looked" marker on the podcast (50)
             m_database->setSetting(QStringLiteral("podcast.%1.newAt").arg(id),
                                    QString::number(QDateTime::currentMSecsSinceEpoch() / 1000));
@@ -522,6 +757,7 @@ AppCore::AppCore(QObject *parent)
     });
     connect(m_updater, &FeedUpdater::podcastFailed, this, [this](qint64 id, const QString &error) {
         emit podcastRefreshed(int(id), false);
+        m_subscribedNow.remove(int(id));    // (385, review)
         if (m_previews.contains(id)) {
             m_previews.remove(id);
             // Nothing stored yet: no trace left (320, code review: unless it
@@ -549,6 +785,10 @@ AppCore::AppCore(QObject *parent)
         }
     });
     connect(m_updater, &FeedUpdater::finished, this, [this]() {
+        if (m_timing) {
+            qWarning("TIMING feed update finished, all jobs, at %.1f s after the start",
+                     m_timingUpdateClock.elapsed() / 1000.0);
+        }
         m_database->applyPendingActions();
         // (309) Playlist episodes added without Wi-Fi: loaded now
         downloadPlaylistCatchUp();
@@ -589,12 +829,26 @@ AppCore::AppCore(QObject *parent)
         }
         const QList<EpisodeRow> downloads = m_database->episodes(id, -1, Database::Downloaded);
         QSet<QString> folders;
+        const QString podcastTitle = m_database->podcast(id).title;
         for (int i = 0; i < downloads.size(); ++i) {
             if (!isKept(downloads.at(i)) && downloads.at(i).id != m_currentEpisode) {
+                // (388, SD step 4) Never an automatic deletion on a memory
+                // card (rule 7: no file access to a card in the GUI thread;
+                // rule 1: nothing is deleted by itself there). The file
+                // stays on the card, only the entry goes with the podcast.
+                if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+                    qInfo("Sync: podcast removed on another device - \"%s\" - \"%s\" stays on the memory card",
+                          qPrintable(podcastTitle), qPrintable(downloads.at(i).title));
+                    continue;
+                }
                 QFile::remove(downloads.at(i).downloadPath);
                 folders.insert(QFileInfo(downloads.at(i).downloadPath).absolutePath());
+                // (374) Every automatic deletion is in the log
+                qInfo("Sync: podcast removed on another device - deleted \"%s\" - \"%s\"",
+                      qPrintable(podcastTitle), qPrintable(downloads.at(i).title));
             }
         }
+        m_folderExtras->update(id);    // (375) the playlist without the deleted files
         removeEmptyFolders(folders);
     });
     connect(m_sync, &SyncEngine::podcastRemoved, this, [this](qint64 id, const QString &title) {
@@ -602,6 +856,9 @@ AppCore::AppCore(QObject *parent)
         m_downloads->setPassword(id, QString());
         m_database->removeSettings(QStringLiteral("podcast.%1.").arg(id));
         m_metadataDirty.remove(id);
+        m_noFolderLogged.remove(id);
+        m_autoWaitingCard.remove(id);       // (388, review)
+        emit cardNoticesChanged();          // (388, review)
         emit podcastForgotten(int(id));     // (320) the page layer forgets the password
         emit bookmarksChanged(0);
         reloadQueue();
@@ -633,32 +890,125 @@ AppCore::AppCore(QObject *parent)
     });
 
     // --- Downloads ---
+    // (374) Entries removed because their files are gone: the lists and the
+    // player refresh (queued: also sent from calls made by bindings)
+    connect(m_downloads, &DownloadManager::cardNoticesChanged, this, &AppCore::cardNoticesChanged);
+    connect(m_downloads, &DownloadManager::cardNoticeAppeared, this, &AppCore::cardNoticeAppeared);
+    connect(m_downloads, &DownloadManager::vanishedChanged, this, &AppCore::vanishedChanged);
+    connect(m_downloads, &DownloadManager::cardSizesChanged, this, &AppCore::dataChanged);
+    connect(m_downloads, &DownloadManager::rescanFinished, this,
+            [this](qint64 podcastId, int found, int stillMissing, int linked) {
+        const int phoneChanged = m_rescanPhoneChanged;      // its own message came before
+        m_rescanPhoneChanged = 0;
+        if (linked > 0) {
+            // (401e) Files put into the folder by hand: the playlist and the cover follow
+            markFoldersChanged(int(podcastId));
+        }
+        if (stillMissing < 0) {
+            emitMessage(tr("The memory card changed meanwhile – try again"));
+        } else if (linked > 0) {
+            QString text = tr("Rescan: %n files linked to episodes", "", linked);
+            if (found > 0) {
+                text += QStringLiteral(" · ") + tr("%n files found again", "", found);
+            }
+            if (stillMissing > 0) {
+                text += QStringLiteral(" · ") + tr("%n still missing", "", stillMissing);
+            }
+            emitMessage(text);
+        } else if (found == 0 && stillMissing == 0) {
+            if (phoneChanged == 0) {
+                emitMessage(tr("Rescan: nothing changed"));
+            }
+        } else if (found > 0 && stillMissing == 0) {
+            emitMessage(tr("%n files found again", "", found));
+        } else if (found > 0) {
+            emitMessage(tr("%n files found again", "", found) + QStringLiteral(" · ")
+                        + tr("%n still missing", "", stillMissing));
+        } else {
+            emitMessage(tr("No file found again – the entries stay until you remove them"));
+        }
+        emit dataChanged();
+    });
+    connect(m_downloads, &DownloadManager::cardFilesDeleted, this, [this](int deleted, int failed, qint64 bytes) {
+        if (deleted > 0) {
+            markFoldersChanged(0);
+        }
+        if (failed > 0) {
+            emitMessage(tr("%n downloads deleted", "", deleted) + QStringLiteral(" · ")
+                        + tr("%n could not be deleted", "", failed));
+        } else {
+            emitMessage(tr("%n downloads deleted", "", deleted) + QStringLiteral(" · ")
+                        + tr("%1 MB").arg(qMax<qint64>(1, (bytes + 524288) / 1048576)));
+        }
+        emit dataChanged();
+    });
+    connect(m_downloads, &DownloadManager::entriesCleared, this, [this](const QList<qint64> &ids) {
+        for (int i = 0; i < ids.size(); ++i) {
+            emit episodeChanged(int(ids.at(i)));
+            markFoldersChanged(m_database->episode(ids.at(i)).podcastId);    // (375)
+        }
+        QMetaObject::invokeMethod(this, "dataChanged", Qt::QueuedConnection);
+    });
     connect(m_downloads, &DownloadManager::progress, this, [this](qint64 id, qint64 received, qint64 total) {
         const qreal progress = total > 0 ? qreal(received) / qreal(total) : 0.0;
         m_downloadProgress.insert(int(id), progress);
         emit downloadProgressChanged(int(id), progress);
     });
     connect(m_downloads, &DownloadManager::downloaded, this, [this](qint64 id, const QString &) {
+        setCardKept(id, false);     // (392, review) a new download is not kept
+        setKeptByHand(id, false);   // (398b) nor kept by hand
+        // (390, test 4.334) Each step timed (ui block ~1 s at the end of a download)
+        QElapsedTimer clock;
+        clock.start();
         forgetResumable(int(id));
+        const qint64 resumableMs = clock.restart();
         m_downloadProgress.remove(int(id));
         // (334, code review Downloads 14) The "for the playlist" mark ends with
         // the download: a later own download must not stop with queueRemove
         m_downloadByPlaylist.remove(int(id));
+        markFoldersChanged(m_database->episode(id).podcastId);    // (375)
+        const qint64 foldersMs = clock.restart();
         emit downloadFinished(int(id), true);
+        const qint64 finishedMs = clock.restart();
         emit episodeChanged(int(id));
+        const qint64 episodeMs = clock.restart();
         emit downloadsChanged();
+        const qint64 downloadsMs = clock.restart();
         // Download counts and the downloads list
         emit dataChanged();
+        if (m_timing) {
+            qWarning("TIMING download end %lld: resumable %lld ms, folders %lld ms, downloadFinished %lld ms,"
+                     " episodeChanged %lld ms, downloadsChanged %lld ms, dataChanged %lld ms",
+                     (long long)id, (long long)resumableMs, (long long)foldersMs, (long long)finishedMs,
+                     (long long)episodeMs, (long long)downloadsMs, (long long)clock.elapsed());
+        }
     });
     connect(m_downloads, &DownloadManager::failed, this, [this](qint64 id, const QString &error) {
-        forgetResumable(int(id));
+        // (review 380) A card that is not there (yet): the download is tried
+        // again at the next start instead of being forgotten
+        if (error != DownloadManager::cardMissingError()) {
+            forgetResumable(int(id));
+        }
         m_downloadProgress.remove(int(id));
         m_downloadByPlaylist.remove(int(id));   // (334) as above
         emit downloadFinished(int(id), false);
         emit episodeChanged(int(id));
-        emit downloadsChanged();
+        scheduleDownloadsChanged();
         const bool cancelledHere = m_cancelled.remove(int(id));
-        if (error == DownloadManager::noSpaceError()) {
+        // (380, SD step 3) Downloads to the memory card
+        if (error == DownloadManager::cardMissingError()) {
+            noteCard(QStringLiteral("not available - download stopped"));
+            emitMessage(tr("Memory card not available – download stopped"));
+        } else if (error == DownloadManager::cardReadOnlyError()) {
+            noteCard(QStringLiteral("read-only - download stopped"));
+            emitMessage(tr("The memory card is read-only – download stopped"));
+        } else if (error == DownloadManager::cardNoSpaceError()) {
+            noteCard(QStringLiteral("no space left - download stopped"));
+            emitMessage(tr("No space left on the memory card – download stopped"));
+        } else if (error == DownloadManager::fatLimitError()) {
+            noteCard(QStringLiteral("file too big for FAT32 (4 GB per file) - download stopped"));
+            emitMessage(tr("The file is too big for this memory card (FAT32 allows 4 GB per file)"));
+        } else if (error == DownloadManager::noSpaceError()) {
             // (289) Equal texts are shown once: a burst of failed downloads is one line
             emitMessage(tr("No space left – download stopped (%1 MB free)")
                          .arg(qint64(qMax<qint64>(0, m_downloads->freeBytes()) / 1048576)));
@@ -695,23 +1045,46 @@ AppCore::AppCore(QObject *parent)
 
     reloadQueue();
     cleanupOnStart();
+    // (391, review) Blocked at once (an update at the start must not touch the half-removed
+    // podcast); the removal itself continues 3 s later, not during the start itself
+    {
+        const int pending = m_database->setting(QStringLiteral("removing.pending"), QString()).toInt();
+        if (pending > 0 && m_database->podcast(pending).id) {
+            m_updater->setBlocked(pending, true);
+        }
+    }
+    QTimer::singleShot(3000, this, &AppCore::resumeRemoval);
     setupAppUpdate();
     // Not during the start itself: the backup copies the whole database
     QTimer::singleShot(20000, this, &AppCore::backupIfDue);
+    QTimer::singleShot(12000, this, &AppCore::startKeepMigration);      // (398c)
+    // (375) Playlists and covers that are missing or outdated (also after
+    // the start-up clean-up): with the episodes.json timer
+    markFoldersChanged(0);
 }
 
 AppCore::~AppCore()
 {
     m_closing = true;   // (289) aborting downloads now must not empty the list to resume
-    // Pending episodes.json updates of archived podcasts
+    // Pending episodes.json updates of archived podcasts (375: and playlists;
+    // a cover fetch started now would not finish - next start)
+    m_folderExtras->setCoverScaler(FolderExtras::CoverScaler());
+    m_extrasAll = false;    // all podcasts: the next start does it, not the closing
     writeArchiveMetadata();
+    flushMoveTail();        // (401c) what a move left for its steps
     // The workers use the database - delete them first
+    m_keepPool.clear();         // (398c) only reads files
+    m_keepPool.waitForDone();
+    delete m_mover;         // (398) waits up to 2 s for a copy in work
+    m_mover = nullptr;
     delete m_chapters;
     deleteHtmlJob();
     delete m_archiver;
     delete m_sync;
     delete m_downloads;
     delete m_updater;
+    delete m_folderExtras;      // (review 375) a worker, before the database
+    m_folderExtras = nullptr;
     delete m_database;
     s_instance = nullptr;
 }
@@ -736,6 +1109,10 @@ void AppCore::openDatabase()
         m_databaseError = m_database->lastError();
         return;
     }
+    // (400) The folder on the memory card, for all threads
+    CardFolder::setRelative(m_database->setting(QStringLiteral("card.folder")));
+    CardFolder::setPrevious(m_database->setting(QStringLiteral("card.previousFolders"))
+                            .split(QLatin1Char('\n'), QString::SkipEmptyParts));
     // (304) Once with 1.4: before 302 hardly anything took the "new" flag
     // away, so months of old episodes would fill the view "New". They stay
     // unplayed (view "All unplayed"); only the flag goes.
@@ -755,6 +1132,12 @@ bool AppCore::isKept(const EpisodeRow &e) const
     }
     if (isInside(e.downloadPath, archiveRoot()) || isInside(e.downloadPath, videoRoot())) {
         return true;
+    }
+    // (392) Marked as kept on the memory card (cleanup leaves it alone). Own
+    // list (review): archiveFile alone may be left from an earlier copy in
+    // the archive or Music folder and must not make a new card download kept
+    if (m_downloads->isCardPath(e.downloadPath)) {
+        return cardKept().contains(e.id);
     }
     // (289) Files kept under an archive folder that was changed later
     const QStringList old = oldArchiveRoots();
@@ -792,7 +1175,7 @@ QString AppCore::archiveRoot() const
 
 QString AppCore::versionText()
 {
-    return QStringLiteral("1.5 (build 373)");
+    return QStringLiteral("1.6");
 }
 
 QString AppCore::version() const
@@ -808,7 +1191,8 @@ QString AppCore::logHeader() const
         QStringLiteral("player.afterSingle"), QStringLiteral("player.queueMode"),
         QStringLiteral("player.remoteButtons"), QStringLiteral("player.countPlayedBelow"),
         QStringLiteral("player.skipBack"), QStringLiteral("video.mobile"),
-        QStringLiteral("downloads.wifiOnly"), QStringLiteral("player.last")
+        QStringLiteral("downloads.wifiOnly"), QStringLiteral("player.last"),
+        QStringLiteral("player.autoClose")      // (390)
     };
     QString header = QStringLiteral("Sailcast ") + version() + QStringLiteral(" - log of ")
                      + QDateTime::currentDateTime().toString(Qt::ISODate) + QStringLiteral("\n");
@@ -1100,7 +1484,9 @@ QString AppCore::syncAccount() const
 
 int AppCore::podcastCount() const
 {
-    return m_database->stats().podcasts;
+    // (390b, review) Read by bindings at every dataChanged: one count of the
+    // podcasts, not stats() (a scan of all episodes)
+    return m_database->subscribedPodcastCount();
 }
 
 int AppCore::queueCount() const
@@ -1127,15 +1513,25 @@ void AppCore::updatePodcast(int podcastId)
     emit updatingChanged();
 }
 
-void AppCore::subscribe(const QString &url, int folderId, bool hiddenFromNew)
+void AppCore::subscribe(const QString &url, int folderId, bool hiddenFromNew, int keepNewest, const QString &location)
 {
+    QElapsedTimer subscribeClock;
+    subscribeClock.start();
+    const bool wasSubscribed = isSubscribed(url);    // (385, review) no message for a second subscribe
     const qint64 id = m_updater->subscribe(url.trimmed());
+    timing(QStringLiteral("subscribe (database + start of the update)"), subscribeClock.elapsed());
     if (id < 0) {
         emitMessage(tr("Cannot subscribe: %1").arg(m_database->lastError()));
         return;
     }
     if (folderId > 0) {
         m_database->setPodcastFolder(id, folderId);
+    }
+    // (398b, Thomas 25 Nov) The download location chosen in the subscribe
+    // dialog, before the first download can start ("" = as set globally:
+    // an own choice of an earlier subscription of the same feed stays)
+    if (location == QLatin1String("phone") || location == QLatin1String("music") || location == QLatin1String("card")) {
+        setPodcastLocation(int(id), location);
     }
     // (343) "Show in New episodes" switched off in the subscribe dialog
     if (hiddenFromNew) {
@@ -1145,8 +1541,30 @@ void AppCore::subscribe(const QString &url, int folderId, bool hiddenFromNew)
             m_database->setHiddenFromNew(ids);
         }
     }
+    // (385) Applied after the first update (the episodes are not there yet);
+    // kept in a setting in case the app ends before
+    const QString keepKey = QStringLiteral("podcast.%1.keepNewest").arg(id);
+    if (keepNewest >= 0 && m_database->podcast(id).episodeCount > 0) {
+        // (385, review) The episodes are there already (loaded by "Listen
+        // without subscribing"): no first update will come with all of them
+        const int marked = m_database->markOlderPlayedLocal(id, keepNewest);
+        qInfo("Subscription of podcast %lld: %d older episodes marked as listened (newest %d stay)",
+              (long long)id, marked, keepNewest);
+        m_database->setSetting(keepKey, QString());
+    } else {
+        // A choice of an earlier subscription must not apply to this one
+        m_database->setSetting(keepKey, keepNewest >= 0 ? QString::number(keepNewest) : QString());
+        if (keepNewest >= 0) {
+            qInfo("Subscription of podcast %lld: older episodes after the first update - the newest %d stay unplayed",
+                  (long long)id, keepNewest);
+        }
+    }
+    if (!wasSubscribed) {
+        m_subscribedNow.insert(int(id));
+    }
     emit dataChanged();
     emit updatingChanged();
+    timing(QStringLiteral("subscribe (whole call)"), subscribeClock.elapsed());
 }
 
 // (297) Everything the statistics page shows for one period. The heat map is
@@ -1687,12 +2105,26 @@ void AppCore::removeProvisional(qint64 podcastId)
     }
     const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
     QSet<QString> folders;
+    const QString podcastTitle = m_database->podcast(podcastId).title;
+    // (388, SD step 4) A download on a memory card: nothing is removed by
+    // itself (files are never deleted automatically there, and the entry
+    // would be lost with the row). The podcast stays until the user decides.
+    for (int i = 0; i < downloads.size(); ++i) {
+        if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+            qInfo("Not subscribed for 30 days: \"%s\" has downloads on the memory card - not removed", qPrintable(podcastTitle));
+            return;
+        }
+    }
     for (int i = 0; i < downloads.size(); ++i) {
         if (!isKept(downloads.at(i))) {
             QFile::remove(downloads.at(i).downloadPath);
             folders.insert(QFileInfo(downloads.at(i).downloadPath).absolutePath());
+            // (374) Every automatic deletion is in the log
+            qInfo("Not subscribed for 30 days: deleted \"%s\" - \"%s\"",
+                  qPrintable(podcastTitle), qPrintable(downloads.at(i).title));
         }
     }
+    m_folderExtras->update(podcastId);    // (375) the playlist without the deleted files
     removeEmptyFolders(folders);
     m_database->removePodcast(podcastId, false);
     m_database->removeSettings(QStringLiteral("podcast.%1.").arg(podcastId));
@@ -1700,12 +2132,27 @@ void AppCore::removeProvisional(qint64 podcastId)
 
 void AppCore::unsubscribe(int podcastId)
 {
+    // (391) One removal at a time, in slices; another one asked for meanwhile
+    // (a folder with several podcasts) waits and starts when this one is done
+    if (m_removal.active) {
+        if (m_removal.podcastId != podcastId && !m_removalWaiting.contains(podcastId)) {
+            m_removalWaiting.append(podcastId);
+        }
+        return;
+    }
+    m_subscribedNow.remove(podcastId);    // (385, review)
     // (320, code review) The episode in the player: its file would go and the
     // player would hold an episode that no longer exists (same rule as for
     // deleting a download, 289)
     if (m_currentEpisode > 0 && m_database->episode(m_currentEpisode).podcastId == podcastId) {
         emitMessage(tr("Cannot unsubscribe while an episode of this podcast is loaded in the player"));
+        startNextWaiting();
         return;
+    }
+    // (398) A move of its downloads stops; a copy that is ready is refused
+    // (DownloadMover::onReady), the source files are handled below as always
+    if (podcastMoving(podcastId)) {
+        m_mover->stop(MoveSummary::Unsubscribed);
     }
     flushArchiveMetadata(podcastId);
     // Running downloads of the podcast end first
@@ -1716,32 +2163,236 @@ void AppCore::unsubscribe(int podcastId)
         }
     }
     const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    // (398b, review) The marks of its episodes go now: episode ids can be
+    // used again by a later subscription (INTEGER PRIMARY KEY)
+    for (int i = 0; i < downloads.size(); ++i) {
+        setKeptByHand(downloads.at(i).id, false, false);
+        setCardKept(downloads.at(i).id, false);
+    }
+    saveKeptByHand();
     QSet<QString> folders;
+    int onMissingCard = 0;
+    QList<qint64> cardIds;
     for (int i = 0; i < downloads.size(); ++i) {
         // Files in the archive stay, normal downloads are deleted (209: also
         // those in Music by "Downloads in Music")
         if (!isKept(downloads.at(i))) {
+            // (380) Files on a memory card that is not there stay on the card
+            if (m_downloads->isCardPath(downloads.at(i).downloadPath)
+                    && m_downloads->storageMissing(downloads.at(i).downloadPath)) {
+                ++onMissingCard;
+                continue;
+            }
+            // (389) On a card that is there a worker removes them (the GUI
+            // thread does not touch a card)
+            if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+                cardIds.append(downloads.at(i).id);
+                continue;
+            }
             QFile::remove(downloads.at(i).downloadPath);
             folders.insert(QFileInfo(downloads.at(i).downloadPath).absolutePath());
         }
     }
+    if (onMissingCard > 0) {
+        noteCard(QStringLiteral("%1 file(s) stay on the memory card (card not available)").arg(onMissingCard));
+        emitMessage(tr("%n files stay on the memory card (card not available)", "", onMissingCard));
+    }
+    // (389) Card files: entries read now, the worker starts when the podcast is
+    // really gone. No playlist update for the card folder (the GUI thread does
+    // not touch the card; the worker removes the playlist with the folder).
+    const QList<CardEntry> cardEntries = m_downloads->prepareCardRemoval(cardIds);
+    if (cardIds.isEmpty()) {
+        m_folderExtras->update(podcastId);    // (375) the playlist without the deleted files
+    }
     removeEmptyFolders(folders);
-    const QString title = m_database->podcast(podcastId).title;
-    // Never subscribed (147): nothing to tell the sync server
-    if (!m_database->removePodcast(podcastId, !m_database->podcast(podcastId).provisional)) {
-        qWarning("[AppCore] Unsubscribe %d failed: %s", podcastId, qPrintable(m_database->lastError()));
-        emitMessage(tr("Cannot unsubscribe: %1").arg(m_database->lastError()));
+    if (!m_database->podcast(podcastId).id) {
+        startNextWaiting();
         return;
     }
+    m_removal = RemovalJob();
+    m_removal.cardEntries = cardEntries;
+    startRemoval(podcastId, false);
+}
+
+// (391) The removal itself: the sync removal is queued first (an outbox entry
+// only), then the episodes go in slices of a few dozen (one slice per event
+// loop turn with a short pause, so frames are painted), the podcast row last.
+// "removing.pending" lets the next start finish it after a kill.
+void AppCore::startRemoval(int podcastId, bool resumed)
+{
+    m_removal.active = true;
+    m_removal.podcastId = podcastId;
+    m_removal.title = m_database->podcast(podcastId).title;
+    m_removal.resumed = resumed;
+    m_removal.slices = 0;
+    m_removal.episodes = 0;
+    m_removal.limit = 40;
+    m_removal.totalMs = 0;
+    m_removal.maxMs = 0;
+    m_removal.wall.start();
+    if (!resumed) {
+        m_database->queuePodcastRemoval(podcastId);    // before any slice (a sync must not bring it back)
+    }
+    m_updater->setBlocked(podcastId, true);
+    // (391, review) Its playlist entries go first (one small DELETE): the player must not
+    // advance into an episode the next slice deletes, no download may start for it
+    m_database->queueRemovePodcast(podcastId);
+    for (int i = m_startQueue.size() - 1; i >= 0; --i) {
+        if (m_database->episode(m_startQueue.at(i)).podcastId == podcastId) {
+            m_startQueue.removeAt(i);
+        }
+    }
+    reloadQueue();
+    emit queueChanged();
+    m_database->setSetting(QStringLiteral("removing.pending"), QString::number(podcastId));
+    qInfo("Unsubscribe: removing \"%s\" (podcast %d) in slices%s", qPrintable(m_removal.title), podcastId,
+          resumed ? " (finishing a removal from the last run)" : "");
+    emit removingChanged();
+    if (!m_removalTimer) {
+        m_removalTimer = new QTimer(this);
+        m_removalTimer->setSingleShot(true);
+        connect(m_removalTimer, &QTimer::timeout, this, &AppCore::removalSlice);
+    }
+    m_removalTimer->start(20);
+}
+
+void AppCore::removalSlice()
+{
+    if (!m_removal.active) {
+        return;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    const int n = m_database->removeEpisodeSlice(m_removal.podcastId, m_removal.limit);
+    const qint64 ms = clock.elapsed();
+    if (n < 0) {
+        // Aborted: the podcast stays, sync gets its "add" back, no retry by itself
+        qWarning("Unsubscribe: slice failed for podcast %d: %s", m_removal.podcastId, qPrintable(m_database->lastError()));
+        abortRemoval(m_database->lastError());
+        return;
+    }
+    ++m_removal.slices;
+    m_removal.episodes += n;
+    m_removal.totalMs += ms;
+    m_removal.maxMs = qMax(m_removal.maxMs, ms);
+    if (m_timing) {
+        qWarning("TIMING unsubscribe slice %d: %d episodes, %lld ms (limit %d)", m_removal.slices, n, ms, m_removal.limit);
+    }
+    // Count tuned by the time: about 8 ms a slice, never below 5 or above 200 episodes
+    if (ms > 30) {
+        m_removal.limit = qMax(5, m_removal.limit / 2);
+    } else if (ms < 6 && n >= m_removal.limit) {
+        m_removal.limit = qMin(200, m_removal.limit + m_removal.limit / 2);
+    }
+    if (n == 0) {
+        finishRemoval();
+        return;
+    }
+    m_removalTimer->start(15);
+}
+
+void AppCore::finishRemoval()
+{
+    const int podcastId = m_removal.podcastId;
+    m_downloads->dismissVanished(podcastId);     // (392, review)
+    const QString title = m_removal.title;
+    // The podcast row last (never subscribed: nothing for the sync server, 147 –
+    // the removal was queued before the slices)
+    // (391, review) A row that is already gone (sync of another device, a failed preview) is success
+    if (!m_database->removePodcast(podcastId, false) && m_database->podcast(podcastId).id) {
+        qWarning("[AppCore] Unsubscribe %d failed: %s", podcastId, qPrintable(m_database->lastError()));
+        abortRemoval(m_database->lastError());
+        return;
+    }
+    m_downloads->removeCardFilesInBackground(m_removal.cardEntries);
     m_updater->setPassword(podcastId, QString());
     m_downloads->setPassword(podcastId, QString());
+    // (391, review) Still blocked for a while: a late reply of a running job must not write into
+    // the deleted (or, with a reused id, a new) podcast
+    QTimer::singleShot(60000, this, [this, podcastId]() {
+        if (!(m_removal.active && m_removal.podcastId == podcastId)) {
+            m_updater->setBlocked(podcastId, false);
+        }
+    });
+    m_autoWaitingCard.remove(podcastId);    // (388, review)
+    emit cardNoticesChanged();              // (388, review) its notice is gone (cardNotices() skips it)
     emit bookmarksChanged(0);   // its bookmarks went with its episodes
     m_database->removeSettings(QStringLiteral("podcast.%1.").arg(podcastId));
+    m_database->removeSettings(QStringLiteral("removing.pending"));
     m_metadataDirty.remove(podcastId);
+    m_noFolderLogged.remove(podcastId);
+    // (391) The success is in the log (4.335: there was no line)
+    qInfo("Unsubscribed \"%s\" (podcast %d): %d episodes removed in %d slices, %lld ms in slices (longest %lld ms), %lld ms in all",
+          qPrintable(title), podcastId, m_removal.episodes, m_removal.slices, m_removal.totalMs, m_removal.maxMs,
+          m_removal.wall.elapsed());
+    m_removal = RemovalJob();
     reloadQueue();
+    emit removingChanged();
+    emit podcastRemoved(podcastId);
     emit dataChanged();
     emit queueChanged();
     emitMessage(tr("Unsubscribed: %1").arg(title));
+    // (391) "Delete right after listening" waited for the end of the removal
+    // (releases the hold of the unsubscribe flow, runs what was due)
+    holdCleanup(false);
+    // The next one asked for meanwhile
+    startNextWaiting();
+}
+
+// (391, review) The next waiting unsubscribe; when it returns early (player, gone), the one after it
+void AppCore::startNextWaiting()
+{
+    if (m_removal.active) {
+        return;
+    }
+    while (!m_removalWaiting.isEmpty()) {
+        const int next = m_removalWaiting.takeFirst();
+        if (m_database->podcast(next).id) {
+            QTimer::singleShot(50, this, [this, next]() { unsubscribe(next); });
+            return;
+        }
+    }
+}
+
+// (391, review) A removal that cannot finish: the podcast stays (half emptied, the next
+// update refills it); the sync gets its "add" back; nothing is retried by itself
+void AppCore::abortRemoval(const QString &error)
+{
+    const int id = m_removal.podcastId;
+    emitMessage(tr("Cannot unsubscribe: %1").arg(error));
+    m_database->queuePodcastRemovalUndo(id);
+    m_database->removeSettings(QStringLiteral("removing.pending"));
+    m_updater->setBlocked(id, false);
+    m_removal = RemovalJob();
+    reloadQueue();
+    emit removingChanged();
+    emit dataChanged();
+    emit queueChanged();
+    holdCleanup(false);
+    startNextWaiting();
+}
+
+// (391) After a kill in the middle of a removal: finished once per start
+// (the files were deleted before the first slice, only rows are left)
+void AppCore::resumeRemoval()
+{
+    const int id = m_database->setting(QStringLiteral("removing.pending"), QString()).toInt();
+    if (id <= 0) {
+        return;
+    }
+    if (!m_database->podcast(id).id) {
+        m_database->removeSettings(QStringLiteral("removing.pending"));
+        return;
+    }
+    if (m_removal.active) {
+        // (391, review) the user started another one in the first seconds: this one waits
+        if (m_removal.podcastId != id && !m_removalWaiting.contains(id)) {
+            m_removalWaiting.append(id);
+        }
+        return;
+    }
+    m_removal = RemovalJob();
+    startRemoval(id, true);
 }
 
 void AppCore::checkFeed(const QString &url)
@@ -2780,7 +3431,19 @@ QVariantMap AppCore::episodeStatus(int episodeId) const
 QVariantMap AppCore::episode(int episodeId) const
 {
     QVariantMap map;
-    const EpisodeRow e = m_database->episode(episodeId);
+    EpisodeRow e = m_database->episode(episodeId);
+    // (374) Playing and the episode page: a download whose file is gone is
+    // none (entry removed, the sources below are the stream)
+    // (377) Not for a path on a card: the GUI thread never asks a card; the
+    // worker of verifyCardEntries does (it only runs when the card is there)
+    if (e.id && e.downloaded && !m_downloads->isCardPath(e.downloadPath) && !QFileInfo::exists(e.downloadPath)
+            && !m_downloads->storageMissing(e.downloadPath) && !m_downloads->isActive(e.id)
+            && m_database->clearDownload(e.id)) {
+        qInfo("Downloads: the file of \"%s\" is not there any more - entry removed", qPrintable(e.title));
+        e = m_database->episode(episodeId);
+        const_cast<AppCore *>(this)->markFoldersChanged(e.podcastId);    // (375)
+        QMetaObject::invokeMethod(const_cast<AppCore *>(this), "dataChanged", Qt::QueuedConnection);
+    }
     if (!e.id) {
         return map;
     }
@@ -2818,8 +3481,61 @@ QVariantMap AppCore::episode(int episodeId) const
     }
     map.insert(QStringLiteral("description"), cleanDescription(description));
 
+    // (390, SD step 5, rule 1) A file on a memory card: judged by the card
+    // state (never a stat in the GUI thread); card not there = the stream,
+    // marked "cardMissing" for the player
+    // (390, review) Before the first card scan the state is unknown, not
+    // "missing": looked at as before (once, right after the start). A file
+    // the scan did not find (in a card notice) is not playable either.
+    const bool onCard = e.downloaded && m_downloads->isCardPath(e.downloadPath);
+    const bool scanned = m_cards->firstScanDone();
+    const bool cardMissing = onCard && scanned
+            && (m_downloads->storageMissing(e.downloadPath) || m_downloads->cardEntryMissing(e.id));
+    map.insert(QStringLiteral("onCard"), onCard);
+    map.insert(QStringLiteral("cardMissing"), cardMissing);
+    // (393) Where the file lies (episode page): place, size, path, card state.
+    // The card's size comes from the card scan, nothing is asked of the card.
+    {
+        const QString place = storageOf(e);
+        map.insert(QStringLiteral("place"), place);
+        if (!place.isEmpty()) {
+            qint64 size = 0;
+            if (onCard) {
+                size = m_downloads->cardFileSize(e.id);
+                if (size < 0) {
+                    size = qMax<qint64>(0, e.fileSize);
+                }
+            } else {
+                size = QFileInfo(e.downloadPath).size();
+            }
+            map.insert(QStringLiteral("placeBytes"), double(size));
+            map.insert(QStringLiteral("placePath"), e.downloadPath);
+            if (onCard) {
+                const QString cardId = m_cards->idForPath(e.downloadPath);
+                QString name;
+                bool readOnly = false;
+                const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+                for (int i = 0; i < cards.size(); ++i) {
+                    if (cards.at(i).id == cardId) {
+                        name = cardDisplayName(cards.at(i));
+                        readOnly = cards.at(i).readOnly;
+                    }
+                }
+                if (name.isEmpty() && cardId.startsWith(QLatin1String("card:"))) {
+                    name = cardId.mid(5);
+                }
+                map.insert(QStringLiteral("placeCardName"), severalCards() ? name : QString());
+                map.insert(QStringLiteral("placeReadOnly"), readOnly && !cardMissing);
+            }
+        }
+    }
     QStringList sources;
-    const QList<PlaybackSource> list = Archiver::playbackSources(m_database, e.id);
+    const QList<PlaybackSource> list = Archiver::playbackSources(m_database, e.id, [this, scanned](const EpisodeRow &row) {
+        if (!m_downloads->isCardPath(row.downloadPath) || !scanned) {
+            return -1;      // the phone (or no scan yet): looked at as before
+        }
+        return (m_downloads->storageMissing(row.downloadPath) || m_downloads->cardEntryMissing(row.id)) ? 0 : 1;
+    });
     for (int i = 0; i < list.size(); ++i) {
         sources.append(list.at(i).url.toString(QUrl::FullyEncoded));
     }
@@ -3023,12 +3739,21 @@ void AppCore::triageByUser(int episodeId, bool viaPlaylist)
     if (!e.id || !e.isNew || e.played) {
         return;
     }
+    QElapsedTimer clock;
+    clock.start();
     m_database->clearNew(episodeId);
     if (viaPlaylist) {
         m_triageByPlaylist.insert(episodeId);
     }
+    const qint64 dbMs = clock.restart();
     emit episodeChanged(episodeId);
+    const qint64 episodeMs = clock.restart();
     emit dataChanged();
+    // (390, test 4.334: ~1 s ui block right after "Download" on New episodes)
+    if (m_timing) {
+        qWarning("TIMING triage %d: clearNew %lld ms, episodeChanged %lld ms, dataChanged %lld ms",
+                 episodeId, (long long)dbMs, (long long)episodeMs, (long long)clock.elapsed());
+    }
 }
 
 void AppCore::noteDownloadByUser(int episodeId)
@@ -3105,7 +3830,28 @@ void AppCore::setHiddenFromNew(int podcastId, bool hidden)
         ids.removeAll(podcastId);
     }
     m_database->setHiddenFromNew(ids);
+    if (ids.isEmpty() && m_database->showHiddenOnHome()) {
+        m_database->setShowHiddenOnHome(false);     // (398e, review) nothing hidden: the switch ends with it
+        emit showHiddenEpisodesChanged();
+    }
     emit dataChanged();
+}
+
+// (398e) Off at every start (not stored): the podcasts stay hidden in the
+// settings, the page only looks at them for now
+bool AppCore::showHiddenEpisodes() const
+{
+    return m_database->showHiddenOnHome();
+}
+
+void AppCore::setShowHiddenEpisodes(bool on)
+{
+    if (on == m_database->showHiddenOnHome()) {
+        return;
+    }
+    m_database->setShowHiddenOnHome(on);
+    emit showHiddenEpisodesChanged();
+    emit dataChanged();     // the list and the numbers are read again
 }
 
 // (340) Hidden podcasts that are still subscribed (the list can hold ids
@@ -3177,6 +3923,9 @@ bool AppCore::ensureMergeBackup()
 
 void AppCore::mergeDuplicate(qint64 from, qint64 into)
 {
+    if (m_removal.active) {    // (391, review) not into a podcast whose episodes are being deleted
+        return;
+    }
     const EpisodeRow current = m_database->episode(m_currentEpisode);
     // Not while an episode of it plays or downloads run - next update again
     if ((current.id && current.podcastId == from) || m_downloads->isBusy() || m_archiver->isRunning()) {
@@ -3239,6 +3988,9 @@ void AppCore::mergeCaseDuplicates()
     const QList<QPair<qint64, qint64>> pairs = m_database->caseDuplicates();
     for (int i = 0; i < pairs.size(); ++i) {
         mergeDuplicate(pairs.at(i).first, pairs.at(i).second);
+    }
+    if (!pairs.isEmpty()) {
+        markFoldersChanged(0);    // (375)
     }
 }
 
@@ -3370,6 +4122,66 @@ void AppCore::loadChapters(int episodeId)
 
 // (289) Storage protection: false (with a message) when `bytes` would leave
 // less than the reserve free
+bool AppCore::storageAllowsAt(qint64 bytes, bool quiet, const QString &path)
+{
+    if (path.isEmpty() || !m_downloads->isCardPath(path)) {
+        return storageAllows(bytes, quiet);
+    }
+    if (m_downloads->fitsAt(path, bytes)) {
+        return true;
+    }
+    if (!quiet) {
+        const qint64 free = m_downloads->freeBytesAt(path);
+        const int reserve = int(m_downloads->reserveFor(path) / 1048576);
+        noteCard(bytes > 0
+                 ? QStringLiteral("not enough space: about %1 MB needed, %2 MB free (%3 MB stay free)")
+                   .arg(qint64(bytes / 1048576)).arg(qint64(qMax<qint64>(0, free) / 1048576)).arg(reserve)
+                 : QStringLiteral("not enough space: %1 MB free (%2 MB stay free)")
+                   .arg(qint64(qMax<qint64>(0, free) / 1048576)).arg(reserve));
+        emitMessage(bytes > 0
+                     ? tr("Not enough space on the memory card: about %1 MB needed, %2 MB free (%3 MB stay free)")
+                       .arg(qint64(bytes / 1048576)).arg(qint64(qMax<qint64>(0, free) / 1048576)).arg(reserve)
+                     : tr("Not enough space on the memory card: %1 MB free (%2 MB stay free)")
+                       .arg(qint64(qMax<qint64>(0, free) / 1048576)).arg(reserve));
+    }
+    return false;
+}
+
+bool AppCore::storageAllowsFor(const QList<EpisodeRow> &episodes, bool quiet)
+{
+    qint64 phone = 0;
+    qint64 card = 0;
+    bool anyPhone = false;
+    bool anyCard = false;
+    QHash<qint64, bool> onCard;
+    for (int i = 0; i < episodes.size(); ++i) {
+        const EpisodeRow &e = episodes.at(i);
+        if (!onCard.contains(e.podcastId)) {
+            onCard.insert(e.podcastId, podcastLocation(e.podcastId) == QLatin1String("card"));
+        }
+        if (onCard.value(e.podcastId)) {
+            card += qMax<qint64>(0, e.fileSize);
+            anyCard = true;
+        } else {
+            phone += qMax<qint64>(0, e.fileSize);
+            anyPhone = true;
+        }
+    }
+    // Unknown sizes (0) still need the reserve (as before 380)
+    if ((anyPhone || episodes.isEmpty()) && !storageAllows(phone, quiet)) {
+        return false;
+    }
+    if (anyCard) {
+        // A card that is not there: each download tells it (equal texts once)
+        QString error;
+        const QString root = downloadCardRoot(&error);
+        if (!root.isEmpty() && !storageAllowsAt(card, quiet, CardFolder::root(root))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool AppCore::storageAllows(qint64 bytes, bool quiet)
 {
     if (m_downloads->fitsInStorage(bytes)) {
@@ -3389,27 +4201,67 @@ bool AppCore::storageAllows(qint64 bytes, bool quiet)
 
 void AppCore::download(int episodeId)
 {
+    startDownload(episodeId);
+}
+
+// (380) download() with the answer whether it started (counts and messages
+// of the callers; a card that is not there stops it before)
+bool AppCore::startDownload(int episodeId)
+{
     if (m_downloadProgress.contains(episodeId)) {
-        return;
+        return false;
     }
+    // (390, test 4.334) Each step timed: a single download caused ~1 s of
+    // "ui blocked" at its start and its end
+    QElapsedTimer clock;
+    clock.start();
+    // (374) A download whose file is gone is loaded again
+    verifyDownload(episodeId);
+    const qint64 verifyMs = clock.restart();
+    // (380, SD step 3) To the memory card: the file there, or a message (no
+    // download to the phone instead)
+    QString cardFile;
     {
         const EpisodeRow check = m_database->episode(episodeId);
-        // Several at once: the burst gets one message (equal texts are shown once)
-        if (check.id && !storageAllows(qMax<qint64>(0, check.fileSize), false)) {
+        // (398, Opus review) Not while the podcast's downloads are moved: a new
+        // file could take a name the move uses (same date and title)
+        if (check.id && m_downloads->isMoving(check.podcastId)) {
+            emitMessage(tr("Not while downloads are being moved"));
+            m_downloadByPlaylist.remove(episodeId);
             emit downloadFinished(episodeId, false);
-            return;
+            return false;
+        }
+        if (check.id && podcastLocation(check.podcastId) == QLatin1String("card")) {
+            QString error;
+            cardFile = cardTarget(check, &error);
+            if (cardFile.isEmpty()) {
+                noteCard(s_cardReason);
+                cardMessage(error);
+                // (334) the "for the playlist" mark ends with the attempt
+                m_downloadByPlaylist.remove(episodeId);
+                emit downloadFinished(episodeId, false);
+                return false;
+            }
+        }
+        // Several at once: the burst gets one message (equal texts are shown once)
+        if (check.id && !m_startSpaceChecked && !storageAllowsAt(qMax<qint64>(0, check.fileSize), false, cardFile)) {
+            m_downloadByPlaylist.remove(episodeId);
+            emit downloadFinished(episodeId, false);
+            return false;
         }
     }
+    const qint64 checkMs = clock.restart();
     m_cancelled.remove(episodeId);
     m_downloadProgress.insert(episodeId, 0.0);
     emit downloadProgressChanged(episodeId, 0.0);
+    const qint64 progressMs = clock.restart();
     // (209) Setting "Downloads in Music": into the podcast's folder there
     // (cleaned up as any download; "Save in Music" keeps a file)
     // (211) Per podcast: "podcast.<id>.inMusic" "1" Music, "0" the app's
     // folder, empty = the global setting
-    QString target;
+    QString target = cardFile;
     const EpisodeRow episode = m_database->episode(episodeId);
-    if (episode.id && podcastInMusic(episode.podcastId)) {
+    if (target.isEmpty() && episode.id && podcastInMusic(episode.podcastId)) {
         target = m_archiver->musicTarget(episodeId);
         if (target.isEmpty()) {
             // (289) Was loaded silently to the phone before
@@ -3417,10 +4269,119 @@ void AppCore::download(int episodeId)
         }
     }
     m_downloads->download(episodeId, target);
+    const qint64 queueMs = clock.restart();
     // (289) Loading when the app ends: goes on at the next start
     m_resumable.insert(episodeId);
+    qint64 saveMs = 0;
+    if (!m_batchStart) {
+        saveResumable();
+        saveMs = clock.restart();
+        emit downloadsChanged();
+    }
+    if (m_timing && !m_batchStart) {
+        qWarning("TIMING download start %d: verify %lld ms, target/room %lld ms, progress signal %lld ms,"
+                 " queued %lld ms, saveResumable %lld ms, downloadsChanged %lld ms",
+                 episodeId, (long long)verifyMs, (long long)checkMs, (long long)progressMs,
+                 (long long)queueMs, (long long)saveMs, (long long)clock.elapsed());
+    }
+    return true;
+}
+
+bool AppCore::cardReadyForBatch(qint64 podcastId)
+{
+    if (podcastLocation(podcastId) != QLatin1String("card")) {
+        return true;
+    }
+    QString error;
+    if (downloadCardRoot(&error).isEmpty()) {
+        noteCard(s_cardReason);
+        cardMessage(error);
+        return false;
+    }
+    return true;
+}
+
+void AppCore::finishBatchStart()
+{
+    m_batchStart = false;
     saveResumable();
     emit downloadsChanged();
+}
+
+// (385) The episodes start in rounds; the message and the timing line come
+// after the last round
+void AppCore::queueBatchStart(const QList<int> &ids, bool spaceChecked)
+{
+    if (ids.isEmpty()) {
+        return;
+    }
+    if (!m_startRunning) {
+        m_startStarted = 0;
+        m_startTotal = 0;
+        m_startClock.start();
+        m_startSpaceChecked = spaceChecked;
+    } else if (!spaceChecked) {
+        m_startSpaceChecked = false;
+    }
+    m_startQueue += ids;
+    m_startTotal += ids.size();
+    // (385, review) Remembered at once: closing the app in the middle of a
+    // large batch must not forget the episodes of the rounds still to come
+    for (int i = 0; i < ids.size(); ++i) {
+        m_resumable.insert(ids.at(i));
+    }
+    scheduleResumableSave();
+    if (!m_startRunning) {
+        m_startRunning = true;
+        QTimer::singleShot(0, this, &AppCore::startBatchRound);
+    }
+}
+
+void AppCore::startBatchRound()
+{
+    static const int RoundSize = 25;
+    QElapsedTimer round;
+    round.start();
+    m_batchStart = true;
+    int roundStarted = 0;
+    bool forgot = false;
+    for (int n = 0; n < RoundSize && !m_startQueue.isEmpty(); ++n) {
+        const int id = m_startQueue.takeFirst();
+        if (id > 0 && startDownload(id)) {
+            ++roundStarted;
+        } else if (m_resumable.contains(id)
+                   && podcastLocation(m_database->episode(id).podcastId) != QLatin1String("card")) {
+            // Not started (already loading, no room, ...): not kept for the next start
+            m_resumable.remove(id);
+            forgot = true;
+        }
+    }
+    m_startStarted += roundStarted;
+    if (roundStarted > 0) {
+        finishBatchStart();
+    } else {
+        m_batchStart = false;
+        if (forgot) {
+            scheduleResumableSave();
+        }
+    }
+    if (m_timing && round.elapsed() >= 100) {
+        qWarning("TIMING download round: 25 episodes %lld ms (%d started, %d waiting)",
+                 (long long)round.elapsed(), m_startStarted, int(m_startQueue.size()));
+    }
+    if (!m_startQueue.isEmpty()) {
+        QTimer::singleShot(0, this, &AppCore::startBatchRound);
+        return;
+    }
+    m_startRunning = false;
+    m_startSpaceChecked = false;
+    if (m_timing) {
+        qWarning("TIMING download batch: %d of %d started in %lld ms", m_startStarted, m_startTotal,
+                 (long long)m_startClock.elapsed());
+    }
+    if (m_startStarted > 0) {
+        emitMessage(tr("%n downloads started", "", m_startStarted));
+    }
 }
 
 // (289) The downloads started by the app (not those of an archive copy) are
@@ -3438,7 +4399,29 @@ void AppCore::saveResumable()
 void AppCore::forgetResumable(int episodeId)
 {
     if (!m_closing && m_resumable.remove(episodeId)) {
-        saveResumable();
+        scheduleResumableSave();
+    }
+}
+
+void AppCore::scheduleResumableSave()
+{
+    if (!m_resumableSavePending) {
+        m_resumableSavePending = true;
+        QTimer::singleShot(0, this, [this]() {
+            m_resumableSavePending = false;
+            saveResumable();
+        });
+    }
+}
+
+void AppCore::scheduleDownloadsChanged()
+{
+    if (!m_downloadsChangedPending) {
+        m_downloadsChangedPending = true;
+        QTimer::singleShot(0, this, [this]() {
+            m_downloadsChangedPending = false;
+            emit downloadsChanged();
+        });
     }
 }
 
@@ -3453,15 +4436,39 @@ void AppCore::resumeDownloads()
         return;     // no Wi-Fi: they are not started over mobile data without asking
                     // (321, code review: the list stays for the next start, was cleared before)
     }
+    QElapsedTimer clock;
+    clock.start();
     m_resumable.clear();
     saveResumable();
     int started = 0;
+    // (384, 4.329: the list of an aborted "Download all" with ~1900 episodes
+    // froze the app at the start) saved once at the end, as the other batches
+    m_batchStart = true;
     for (int i = 0; i < ids.size(); ++i) {
         const EpisodeRow e = m_database->episode(ids.at(i).toInt());
-        if (e.id && !e.downloaded && !e.url.isEmpty()) {
-            download(int(e.id));
-            ++started;
+        // (388, review) The card is back while downloads run or wait in a
+        // batch: those stay in the list as they are (a second start is no
+        // start, and a kill now must not lose them)
+        if (e.id && (m_downloadProgress.contains(int(e.id)) || m_startQueue.contains(int(e.id)))) {
+            m_resumable.insert(int(e.id));
+            continue;
         }
+        if (e.id && !e.downloaded && !e.url.isEmpty()) {
+            if (startDownload(int(e.id))) {
+                ++started;
+            } else if (podcastLocation(e.podcastId) == QLatin1String("card")) {
+                // (380) The card is not there: kept for the next start
+                // (waiting for the card is a later step)
+                m_resumable.insert(int(e.id));
+            }
+        }
+        if (m_timing && i > 0 && i % 200 == 0) {
+            qWarning("TIMING resume downloads: %d of %d after %lld ms", i, int(ids.size()), (long long)clock.elapsed());
+        }
+    }
+    finishBatchStart();
+    if (m_timing) {
+        qWarning("TIMING resume downloads: %d listed, %d started, %lld ms", int(ids.size()), started, (long long)clock.elapsed());
     }
     if (started > 0) {
         emitMessage(tr("%n interrupted downloads continue", "", started));
@@ -3470,21 +4477,102 @@ void AppCore::resumeDownloads()
 
 void AppCore::cancelDownload(int episodeId)
 {
+    // (385, review) Still waiting in a round that has not come: not started later
+    m_startQueue.removeAll(episodeId);
     forgetResumable(episodeId);
     m_cancelled.insert(episodeId);
     if (!m_downloads->cancel(episodeId)) {
         m_cancelled.remove(episodeId);
         m_downloadProgress.remove(episodeId);
         emit downloadFinished(episodeId, false);
-        emit downloadsChanged();
+        scheduleDownloadsChanged();
+    }
+}
+
+const QList<PodcastRow> &AppCore::podcastRowsShared(QSet<qint64> *videoIds)
+{
+    if (!m_podcastCacheValid || !m_podcastCacheAge.isValid() || m_podcastCacheAge.elapsed() > 1000) {
+        m_podcastCache = m_database->podcasts();
+        m_podcastCacheVideo = m_database->videoPodcasts();
+        m_podcastCacheValid = true;
+        m_podcastCacheAge.start();
+    }
+    if (videoIds) {
+        *videoIds = m_podcastCacheVideo;
+    }
+    return m_podcastCache;
+}
+
+int AppCore::reloadDelay(qint64 lastMs, const QElapsedTimer &lastEnd)
+{
+    if (lastMs >= 40 && lastEnd.isValid() && lastEnd.elapsed() < 1000) {
+        return int(qMin<qint64>(400, 3 * lastMs));
+    }
+    return 0;
+}
+
+void AppCore::noteReload(const char *model, qint64 totalMs, int rows)
+{
+    Q_UNUSED(rows);
+    if (!m_timing) {
+        return;
+    }
+    if (!m_reloadWindow.isValid()) {
+        m_reloadWindow.start();
+    }
+    QPair<int, qint64> &entry = m_reloadCounts[QString::fromLatin1(model)];
+    entry.first += 1;
+    entry.second += totalMs;
+    if (m_reloadWindow.elapsed() >= 2000) {
+        QStringList parts;
+        for (QHash<QString, QPair<int, qint64> >::const_iterator it = m_reloadCounts.constBegin();
+             it != m_reloadCounts.constEnd(); ++it) {
+            parts << QStringLiteral("%1 %2x %3 ms").arg(it.key()).arg(it.value().first).arg(it.value().second);
+        }
+        qWarning("TIMING reloads in %.1f s: %s", m_reloadWindow.elapsed() / 1000.0, qPrintable(parts.join(QStringLiteral(", "))));
+        m_reloadCounts.clear();
+        m_reloadWindow.start();
+    }
+}
+
+void AppCore::setTimingContext(const QString &text)
+{
+    m_timingContext = text;
+}
+
+void AppCore::userCancelDownload(int episodeId)
+{
+    const bool inPlaylist = m_queue.contains(episodeId);
+    // (309) A download "to the playlist" stops without taking the episode out
+    m_downloadByPlaylist.remove(episodeId);
+    cancelDownload(episodeId);
+    if (inPlaylist) {
+        emitMessage(tr("Download cancelled – the episode stays in the playlist"));
     }
 }
 
 void AppCore::cancelAllDownloads()
 {
+    // (385) Rounds not started yet are dropped; the rest is cancelled as one
+    // block (81 single cancels took 21.8 s: a save and a signal each)
+    for (int i = 0; i < m_startQueue.size(); ++i) {
+        m_resumable.remove(m_startQueue.at(i));
+    }
+    m_startQueue.clear();
+    m_startStarted = 0;
+    m_startTotal = 0;
+    QElapsedTimer clock;
+    clock.start();
     const QList<qint64> ids = m_downloads->pendingIds();
+    m_batchStart = true;
     for (int i = ids.size() - 1; i >= 0; --i) {
         cancelDownload(int(ids.at(i)));
+    }
+    m_batchStart = false;
+    saveResumable();
+    emit downloadsChanged();
+    if (m_timing) {
+        qWarning("TIMING cancel all downloads: %d cancelled in %lld ms", int(ids.size()), (long long)clock.elapsed());
     }
 }
 
@@ -3501,6 +4589,17 @@ void AppCore::deleteDownload(int episodeId)
             emitMessage(tr("Not while this episode is loaded in the player"));
             return;
         }
+        // (401b) Being renamed on the card right now
+        if (m_moveHeld > 0 && episodeId == m_moveHeld) {
+            emitMessage(tr("Not while downloads are being moved"));
+            return;
+        }
+        // (380) On a memory card that is not there: the file would come back
+        // with the card without an entry - the entry stays
+        if (m_downloads->isCardPath(e.downloadPath) && m_downloads->storageMissing(e.downloadPath)) {
+            emitMessage(tr("Memory card not available – the download stays"));
+            return;
+        }
         // (320, code review) Not gone (read-only card, foreign owner): the
         // entry stays, otherwise a new download would make a second file
         if (!QFile::remove(e.downloadPath) && QFileInfo::exists(e.downloadPath)) {
@@ -3509,6 +4608,7 @@ void AppCore::deleteDownload(int episodeId)
         }
         m_database->clearDownload(episodeId);
         forgetPendingPlaylistDownload(episodeId);
+        markFoldersChanged(e.podcastId);    // (375)
     }
     emit episodeChanged(episodeId);
     emit dataChanged();
@@ -3534,17 +4634,21 @@ int AppCore::deleteDownloads(const QVariantList &episodeIds)
         if (!e.downloaded) {
             continue;
         }
-        // The archive and the episode in the player keep their file
-        if (isKept(e) || id == m_currentEpisode) {
+        // The archive and the episode in the player keep their file;
+        // (401b) so does one being renamed on the card right now
+        if (isKept(e) || id == m_currentEpisode || (m_moveHeld > 0 && id == m_moveHeld)) {
             ++stays;
             continue;
         }
-        if (!QFile::remove(e.downloadPath) && QFileInfo::exists(e.downloadPath)) {
+        // (380) On a memory card that is not there: stays noted (see above)
+        if ((m_downloads->isCardPath(e.downloadPath) && m_downloads->storageMissing(e.downloadPath))
+                || (!QFile::remove(e.downloadPath) && QFileInfo::exists(e.downloadPath))) {
             ++stays;    // (320, code review) could not be deleted: stays noted
             continue;
         }
         m_database->clearDownload(id);
         forgetPendingPlaylistDownload(id);
+        markFoldersChanged(e.podcastId);    // (375)
         emit episodeChanged(id);
         ++deleted;
     }
@@ -3560,6 +4664,7 @@ int AppCore::deleteDownloads(const QVariantList &episodeIds)
 QList<EpisodeRow> AppCore::deletableDownloadRows(int podcastId) const
 {
     QList<EpisodeRow> result;
+    m_downloads->reconcile(podcastId);    // (374) files gone are no downloads
     const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
     for (int i = 0; i < downloads.size(); ++i) {
         const EpisodeRow &e = downloads.at(i);
@@ -3577,9 +4682,37 @@ QVariantMap AppCore::deletableDownloads(int podcastId) const
     double bytes = 0;
     int inPlace = 0;
     int videos = 0;
+    int onCard = 0;
+    int cardAway = 0;
+    int deleted = 0;
+    QHash<QString, int> placeCount;
+    QHash<QString, double> placeBytes;
     for (int i = 0; i < rows.size(); ++i) {
         const EpisodeRow &e = rows.at(i);
-        bytes += double(QFileInfo(e.downloadPath).size());
+        // (392) Split by place for the unsubscribe dialog; files on a card
+        // that is not there are not deleted (unsubscribe), so not counted
+        // in count/bytes
+        qint64 fileBytes = 0;
+        QString place;
+        if (cardFileBytes(e.downloadPath, e.id, &fileBytes)) {
+            if (fileBytes < 0) {
+                fileBytes = qMax<qint64>(0, e.fileSize);
+            }
+            if (m_downloads->storageMissing(e.downloadPath)) {
+                ++cardAway;
+                continue;
+            }
+            ++onCard;
+            place = QStringLiteral("card");
+        } else {
+            fileBytes = QFileInfo(e.downloadPath).size();
+            place = isInside(e.downloadPath, videoRoot()) ? QStringLiteral("videos")
+                  : isInside(e.downloadPath, archiveRoot()) ? QStringLiteral("music") : QStringLiteral("phone");
+        }
+        ++placeCount[place];
+        placeBytes[place] += double(qMax<qint64>(0, fileBytes));
+        ++deleted;
+        bytes += double(qMax<qint64>(0, fileBytes));
         // (368) Already in the folder "Keep" would move it to (archive folder,
         // Videos for video): keeping only marks it, nothing moves
         if (isInside(e.downloadPath, mediaRootFor(e))) {
@@ -3590,9 +4723,18 @@ QVariantMap AppCore::deletableDownloads(int podcastId) const
         }
     }
     QVariantMap map;
-    map.insert(QStringLiteral("count"), rows.size());
-    map.insert(QStringLiteral("bytes"), bytes);
+    map.insert(QStringLiteral("count"), rows.size());      // all downloads that are not kept
+    map.insert(QStringLiteral("bytes"), bytes);            // (392) of those deleted (not on a card that is away)
+    map.insert(QStringLiteral("deleted"), deleted);        // (392) what "Delete" really deletes
     map.insert(QStringLiteral("inPlace"), inPlace);
+    map.insert(QStringLiteral("onCard"), onCard);          // (392) files on the card that is there
+    map.insert(QStringLiteral("cardAway"), cardAway);      // (392) entries on a card that is not there
+    const char *places[] = {"phone", "music", "videos", "card"};
+    for (int k = 0; k < 4; ++k) {
+        const QString key = QLatin1String(places[k]);
+        map.insert(key + QStringLiteral("Count"), placeCount.value(key));
+        map.insert(key + QStringLiteral("Bytes"), placeBytes.value(key));
+    }
     // (369, Thomas 19 Nov) The podcast's own folder, short ("Music/Podcasts/
     // <podcast>"): all already there -> where they are; else its archive
     // folder (known after the first save), else the root
@@ -3624,6 +4766,7 @@ int AppCore::deletePodcastDownloads(int podcastId)
         folders.insert(QFileInfo(rows.at(i).downloadPath).absolutePath());
     }
     const int deleted = deleteDownloads(ids);
+    m_folderExtras->update(podcastId);    // (375) before the folder check: own files go
     removeEmptyFolders(folders);    // (366) all of the podcast: its folder too
     return deleted;
 }
@@ -3658,6 +4801,15 @@ void AppCore::removeEmptyFolders(const QSet<QString> &folders)
             continue;
         }
         QDir dir(path);
+        // (375) Only Sailcast's playlist and cover left: they go with the folder
+        const QStringList left = dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+        bool onlyOwn = !left.isEmpty();
+        for (int i = 0; i < left.size() && onlyOwn; ++i) {
+            onlyOwn = m_folderExtras->isOwnExtra(path, left.at(i));
+        }
+        if (onlyOwn) {
+            m_folderExtras->removeOwnExtras(path);
+        }
         if (dir.exists() && dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).isEmpty()) {
             if (QDir().rmdir(path)) {
                 qInfo("[AppCore] Removed the empty folder %s", qPrintable(QFileInfo(path).fileName()));
@@ -3670,16 +4822,28 @@ void AppCore::keepEpisode(int episodeId)
 {
     const EpisodeRow e = m_database->episode(episodeId);
     if (isKept(e)) {
-        emitMessage(tr("Already saved in %1").arg(QFileInfo(e.downloadPath).absolutePath()));
+        emitMessage(tr("Already kept in %1").arg(QFileInfo(e.downloadPath).absolutePath()));
+        return;
+    }
+    // (392) On the memory card: "Keep" marks it, the file stays where it is.
+    // (398b, review) Checked first, as in keepPodcastDownloads (a Music
+    // folder on the card)
+    if (e.downloaded && m_downloads->isCardPath(e.downloadPath)) {
+        markCardKept(e);
+        emit episodeChanged(episodeId);
+        emit dataChanged();
+        emitMessage(tr("Kept – never deleted automatically. Undo in the episode menu."));    // (398c)
         return;
     }
     // (209) Already in Music ("Downloads in Music"): only marked as kept;
     // (245) a video file in Videos
     if (e.downloaded && isInside(e.downloadPath, mediaRootFor(e))) {
         m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+        setKeptByHand(e.id, true);          // (398b) "Stop keeping" can undo it
+        markFoldersChanged(e.podcastId);    // (375)
         emit episodeChanged(episodeId);
         emit dataChanged();
-        emitMessage(tr("Saved in %1").arg(QFileInfo(e.downloadPath).absolutePath()));
+        emitMessage(tr("Kept – never deleted automatically. Undo in the episode menu."));    // (398c) no dialog: nothing moves
         return;
     }
     if (episodeId == m_currentEpisode && e.downloaded) {
@@ -3690,16 +4854,21 @@ void AppCore::keepEpisode(int episodeId)
     QString error;
     const QString path = m_archiver->keepEpisode(episodeId, &error);
     if (path.isEmpty()) {
-        emitMessage(tr("Cannot save the episode: %1").arg(error));
+        emitMessage(error == DownloadManager::cardMissingError()     // (review 380)
+                    ? tr("Memory card not available – the episode was not saved")
+                    : tr("Cannot save the episode: %1").arg(error));
         return;
     }
+    setKeptByHand(e.id, true);          // (398b) moved into the Music folder by "Keep"
+    markFoldersChanged(e.podcastId);    // (375)
     emit episodeChanged(episodeId);
     emit dataChanged();
-    emitMessage(tr("Saved in %1").arg(QFileInfo(path).absolutePath()));
+    emitMessage(tr("Kept in %1").arg(QFileInfo(path).absolutePath()));
 }
 
 QVariantMap AppCore::downloadAllInfo(int podcastId) const
 {
+    m_downloads->reconcile(podcastId);    // (374) at most once in 5 s (binding)
     int all = 0, allUnknown = 0, unplayed = 0, unplayedUnknown = 0;
     qint64 allBytes = 0, unplayedBytes = 0;
     const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
@@ -3728,35 +4897,54 @@ QVariantMap AppCore::downloadAllInfo(int podcastId) const
 
 int AppCore::downloadAll(int podcastId, bool unplayedOnly)
 {
+    // (383, 4.327: 8.4 s frozen with 1931 episodes and no card) Where the
+    // time goes, with debug.timing
+    QElapsedTimer clock;
+    clock.start();
+    // (384, 4.328: frozen with the card out) The card first: one message, no loop
+    if (!cardReadyForBatch(podcastId)) {
+        if (m_timing) {
+            qWarning("TIMING download all of podcast %d: card not ready, stopped after %lld ms", podcastId, (long long)clock.elapsed());
+        }
+        return 0;
+    }
+    m_downloads->reconcile(podcastId, true);    // (374)
+    const qint64 reconcileMs = clock.restart();
     const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
     // (289) Everything at once: the whole size must fit before anything starts
-    qint64 needed = 0;
+    // (380) on the phone and on the memory card each
+    QList<EpisodeRow> wanted;
     for (const EpisodeRow &e : episodes) {
         if (!(e.downloaded || e.url.isEmpty() || (unplayedOnly && e.played)
                 || m_downloadProgress.contains(int(e.id)))) {
-            needed += qMax<qint64>(0, e.fileSize);
+            wanted.append(e);
         }
     }
-    if (!storageAllows(needed, false)) {
+    const qint64 listMs = clock.restart();
+    if (!storageAllowsFor(wanted, false)) {
+        if (m_timing) {
+            qWarning("TIMING download all of podcast %d: reconcile %lld ms, list %lld ms (%d wanted), room check %lld ms - stopped",
+                     podcastId, (long long)reconcileMs, (long long)listMs, wanted.size(), (long long)clock.elapsed());
+        }
         return 0;
     }
-    int started = 0;
-    for (const EpisodeRow &e : episodes) {
-        if (e.downloaded || e.url.isEmpty() || (unplayedOnly && e.played)
-                || m_downloadProgress.contains(int(e.id))) {
-            continue;
-        }
-        download(int(e.id));
-        ++started;
+    const qint64 roomMs = clock.restart();
+    QList<int> ids;
+    for (const EpisodeRow &e : wanted) {
+        ids.append(int(e.id));
     }
-    if (started > 0) {
-        emitMessage(tr("%n downloads started", "", started));
+    queueBatchStart(ids, true);
+    if (m_timing) {
+        qWarning("TIMING download all of podcast %d: reconcile %lld ms, list %lld ms (%d wanted), room check %lld ms, queued after %lld ms",
+                 podcastId, (long long)reconcileMs, (long long)listMs, wanted.size(), (long long)roomMs,
+                 (long long)clock.elapsed());
     }
-    return started;
+    return ids.size();
 }
 
 QVariantList AppCore::downloadCandidates(int podcastId) const
 {
+    m_downloads->reconcile(podcastId, true);    // (374)
     const bool oldestFirst = m_database->setting(QStringLiteral("podcast.%1.oldestFirst").arg(podcastId),
                                                  QStringLiteral("0")) == QLatin1String("1");
     const bool bySeason = m_database->seasonCount(podcastId) >= 2;
@@ -3868,6 +5056,7 @@ QList<EpisodeRow> AppCore::sectionEpisodes(int podcastId, const QString &section
 
 int AppCore::downloadSection(int podcastId, const QString &section)
 {
+    m_downloads->reconcile(podcastId, true);    // (374)
     QVariantList ids;
     const QList<EpisodeRow> episodes = sectionEpisodes(podcastId, section);
     for (const EpisodeRow &e : episodes) {
@@ -3959,135 +5148,1055 @@ int AppCore::markSectionPlayed(int podcastId, const QString &section)
 
 int AppCore::downloadEpisodes(const QVariantList &episodeIds)
 {
-    qint64 needed = 0;
+    QElapsedTimer clock;
+    clock.start();
+    // (384) Ids that are free; one pass, the episodes are loaded once
+    QList<int> ids;
     for (int i = 0; i < episodeIds.size(); ++i) {
         const int id = episodeIds.at(i).toInt();
         if (id > 0 && !m_downloadProgress.contains(id)) {
-            needed += qMax<qint64>(0, m_database->episode(id).fileSize);
+            ids.append(id);
         }
     }
-    if (!storageAllows(needed, false)) {
+    if (ids.isEmpty()) {
         return 0;
     }
-    int started = 0;
-    for (int i = 0; i < episodeIds.size(); ++i) {
-        const int id = episodeIds.at(i).toInt();
-        if (id > 0 && !m_downloadProgress.contains(id)) {
-            download(id);
-            ++started;
+    // The card first (all episodes come from one podcast in the dialog)
+    const EpisodeRow first = m_database->episode(ids.first());
+    if (first.id && !cardReadyForBatch(first.podcastId)) {
+        if (m_timing) {
+            qWarning("TIMING download episodes (%d): card not ready, stopped after %lld ms", int(ids.size()), (long long)clock.elapsed());
+        }
+        return 0;
+    }
+    // (380) Room on the phone and on the memory card each
+    QList<EpisodeRow> wanted;
+    for (int k = 0; k < ids.size(); ++k) {
+        const EpisodeRow e = k == 0 ? first : m_database->episode(ids.at(k));
+        if (e.id) {
+            wanted.append(e);
         }
     }
-    if (started > 0) {
-        emitMessage(tr("%n downloads started", "", started));
+    const qint64 loadMs = clock.restart();
+    if (!storageAllowsFor(wanted, false)) {
+        if (m_timing) {
+            qWarning("TIMING download episodes (%d): load %lld ms, room check %lld ms - stopped",
+                     int(ids.size()), (long long)loadMs, (long long)clock.elapsed());
+        }
+        return 0;
     }
-    return started;
+    const qint64 roomMs = clock.restart();
+    QList<int> queue;
+    for (int k = 0; k < wanted.size(); ++k) {
+        queue.append(int(wanted.at(k).id));
+    }
+    queueBatchStart(queue, true);
+    if (m_timing) {
+        qWarning("TIMING download episodes (%d): load %lld ms, room check %lld ms, queued after %lld ms",
+                 int(ids.size()), (long long)loadMs, (long long)roomMs, (long long)clock.elapsed());
+    }
+    return queue.size();
 }
 
 bool AppCore::podcastInMusic(qint64 podcastId) const
 {
-    QString inMusic = m_database->setting(QStringLiteral("podcast.%1.inMusic").arg(podcastId));
-    if (inMusic.isEmpty()) {
-        inMusic = m_database->setting(QStringLiteral("downloads.inMusic"), QStringLiteral("0"));
-    }
-    return inMusic == QLatin1String("1");
+    return podcastLocation(podcastId) == QLatin1String("music");
 }
 
-QList<EpisodeRow> AppCore::misplacedEpisodes(qint64 podcastId) const
+QString AppCore::podcastLocation(qint64 podcastId) const
 {
-    QList<EpisodeRow> result;
-    const QList<PodcastRow> podcasts = m_database->podcasts();
-    QHash<qint64, bool> inMusic;
-    for (int i = 0; i < podcasts.size(); ++i) {
-        // Archived podcasts keep everything in their archive folder
-        if (!podcasts.at(i).archived && podcasts.at(i).id != m_archivingId) {
-            inMusic.insert(podcasts.at(i).id, podcastInMusic(podcasts.at(i).id));
+    const auto valid = [](const QString &value) {
+        return value == QLatin1String("phone") || value == QLatin1String("music")
+                || value == QLatin1String("card");
+    };
+    const QString own = m_database->setting(QStringLiteral("podcast.%1.location").arg(podcastId));
+    if (valid(own)) {
+        return own;
+    }
+    const QString ownMusic = m_database->setting(QStringLiteral("podcast.%1.inMusic").arg(podcastId));
+    if (!ownMusic.isEmpty()) {
+        return ownMusic == QLatin1String("1") ? QStringLiteral("music") : QStringLiteral("phone");
+    }
+    const QString global = m_database->setting(QStringLiteral("downloads.location"));
+    if (valid(global)) {
+        return global;
+    }
+    return m_database->setting(QStringLiteral("downloads.inMusic"), QStringLiteral("0")) == QLatin1String("1")
+            ? QStringLiteral("music") : QStringLiteral("phone");
+}
+
+QString AppCore::downloadCardId(QString *error)
+{
+    const QString key = QStringLiteral("downloads.cardId");
+    const QString chosen = m_database->setting(key);
+    if (!chosen.isEmpty()) {
+        return chosen;
+    }
+    // (392) Not chosen yet: the card the entries lie on, else the only card
+    const QString migrated = migrateCardId();
+    if (!migrated.isEmpty()) {
+        return migrated;
+    }
+    // The only memory card there now (not a USB drive)
+    QStringList present;
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).mounted && cards.at(i).ready && cards.at(i).kind == QLatin1String("card")) {
+            present.append(cards.at(i).id);
         }
     }
-    const QList<EpisodeRow> downloads = m_database->episodes(podcastId > 0 ? podcastId : -1, -1,
-                                                             Database::Downloaded);
+    // (review 380) Not remembered: after a reformat (new volume id) the new
+    // card is the only one there and is used; only downloads.cardId is a
+    // fixed choice (settings page, step 6)
+    if (present.size() == 1) {
+        return present.first();
+    }
+    if (present.isEmpty()) {
+        // The only card seen before (not a USB drive that is plugged in)
+        QStringList known = m_cards->knownUuids().keys();
+        for (int i = 0; i < cards.size(); ++i) {
+            if (cards.at(i).kind != QLatin1String("card")) {
+                known.removeAll(cards.at(i).id);
+            }
+        }
+        if (known.size() == 1) {
+            return known.first();
+        }
+    }
+    // (review 382) Only the reason here: the line goes to the log where the
+    // message is shown (startDownload), not for internal checks
+    s_cardReason = present.isEmpty() ? QStringLiteral("no memory card found - download not started")
+                                     : QStringLiteral("several memory cards are inserted - download not started");
+    *error = present.isEmpty() ? tr("No memory card found – download not started")
+                               : tr("Several memory cards are inserted – download not started");
+    return QString();
+}
+
+QString AppCore::migrateCardId()
+{
+    // (392) Once: the card most downloads lie on (entries know their volume
+    // folder); else the only memory card inserted. Nothing is chosen when
+    // there is nothing to go by - then the first card that is used is
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    QHash<QString, int> counts;
     for (int i = 0; i < downloads.size(); ++i) {
-        const EpisodeRow &e = downloads.at(i);
-        if (!inMusic.contains(e.podcastId) || isKept(e) || e.id == m_currentEpisode
-                || m_downloads->isActive(e.id) || !QFile::exists(e.downloadPath)) {
+        if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+            const QString id = m_cards->idForPath(downloads.at(i).downloadPath);
+            if (!id.isEmpty()) {
+                counts[id] += 1;
+            }
+        }
+    }
+    QString best;
+    int most = 0;
+    for (QHash<QString, int>::const_iterator it = counts.constBegin(); it != counts.constEnd(); ++it) {
+        if (it.value() > most) {
+            most = it.value();
+            best = it.key();
+        }
+    }
+    if (best.isEmpty()) {
+        QStringList present;
+        const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+        for (int i = 0; i < cards.size(); ++i) {
+            if (cards.at(i).mounted && cards.at(i).ready && cards.at(i).kind == QLatin1String("card")) {
+                present.append(cards.at(i).id);
+            }
+        }
+        if (present.size() != 1) {
+            return QString();
+        }
+        best = present.first();
+    }
+    m_database->setSetting(QStringLiteral("downloads.cardId"), best);
+    {
+        const QList<RemovableMedia::Card> now = m_cards->snapshot();
+        for (int i = 0; i < now.size(); ++i) {
+            if (now.at(i).id == best) {
+                m_database->setSetting(QStringLiteral("downloads.cardLabel"), cardDisplayName(now.at(i)));
+            }
+        }
+    }
+    qInfo("Memory card chosen for the downloads: %s (%d entries)", qPrintable(best), most);
+    return best;
+}
+
+// (392) A card is inserted that is not the chosen one while the chosen one
+// is not there (or has other contents under the same name: another UUID)
+static bool findOtherCard(const QList<RemovableMedia::Card> &cards, const QString &chosen,
+                          const QHash<QString, QString> &known, RemovableMedia::Card *other)
+{
+    if (chosen.isEmpty()) {
+        return false;
+    }
+    bool chosenThere = false;
+    for (int i = 0; i < cards.size(); ++i) {
+        const RemovableMedia::Card &c = cards.at(i);
+        if (c.id == chosen && c.mounted && c.ready
+                && (c.uuid.isEmpty() || known.value(chosen).isEmpty() || known.value(chosen) == c.uuid)) {
+            chosenThere = true;
+        }
+    }
+    if (chosenThere) {
+        return false;
+    }
+    for (int i = 0; i < cards.size(); ++i) {
+        const RemovableMedia::Card &c = cards.at(i);
+        if (c.mounted && c.ready && c.kind == QLatin1String("card")) {
+            if (other) {
+                *other = c;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+void AppCore::cardMessage(const QString &error)
+{
+    // (392) A different card: the message opens the dialog
+    if (newCardPending()) {
+        // (review) Once in 10 s (a batch of downloads asks for each one)
+        static QElapsedTimer since;
+        if (!since.isValid() || since.elapsed() > 10000) {
+            since.start();
+            emit cardDecisionNeeded();
+        }
+        return;
+    }
+    emitMessage(error);
+}
+
+bool AppCore::newCardPending() const
+{
+    return findOtherCard(m_cards->snapshot(), m_database->setting(QStringLiteral("downloads.cardId")),
+                         m_cards->knownUuids(), nullptr);
+}
+
+QString AppCore::downloadCardRoot(QString *error)
+{
+    const QString id = downloadCardId(error);
+    if (id.isEmpty()) {
+        return QString();
+    }
+    if (newCardPending()) {
+        s_cardReason = QStringLiteral("a different memory card is inserted - card downloads are paused");
+        *error = tr("New memory card – card downloads are paused");
+        return QString();
+    }
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        const RemovableMedia::Card &card = cards.at(i);
+        if (card.id != id) {
             continue;
         }
-        // (245) Video files belong to the Videos folder
-        if (isInside(e.downloadPath, mediaRootFor(e)) != inMusic.value(e.podcastId)) {
-            result.append(e);
+        if (m_cards->pathState(CardFolder::root(card.mountPoint)) != RemovableMedia::CardAvailable) {
+            break;
         }
+        if (card.readOnly) {
+            s_cardReason = QStringLiteral("the memory card is read-only - download not started");
+            *error = tr("The memory card is read-only – download not started");
+            return QString();
+        }
+        return card.mountPoint;
     }
-    return result;
+    s_cardReason = QStringLiteral("memory card not available - download not started");
+    *error = tr("Memory card not available – download not started");
+    return QString();
 }
 
-QVariantList AppCore::misplacedDownloads(int podcastId) const
+QString AppCore::cardTarget(const EpisodeRow &episode, QString *error)
 {
-    QHash<qint64, QVariantMap> byPodcast;
-    QList<qint64> order;
-    const QList<EpisodeRow> episodes = misplacedEpisodes(podcastId);
-    for (int i = 0; i < episodes.size(); ++i) {
-        const EpisodeRow &e = episodes.at(i);
-        if (!byPodcast.contains(e.podcastId)) {
-            QVariantMap map;
-            map.insert(QStringLiteral("podcastId"), int(e.podcastId));
-            map.insert(QStringLiteral("title"), e.podcastTitle);
-            map.insert(QStringLiteral("count"), 0);
-            map.insert(QStringLiteral("videos"), 0);
-            map.insert(QStringLiteral("bytes"), 0.0);
-            map.insert(QStringLiteral("toMusic"), !isInside(e.downloadPath, mediaRootFor(e)));
-            byPodcast.insert(e.podcastId, map);
-            order.append(e.podcastId);
-        }
-        QVariantMap &map = byPodcast[e.podcastId];
-        map.insert(QStringLiteral("count"), map.value(QStringLiteral("count")).toInt() + 1);
-        // (246) video files go to Videos, not Music
-        if (e.mimeType.startsWith(QLatin1String("video/"))) {
-            map.insert(QStringLiteral("videos"), map.value(QStringLiteral("videos")).toInt() + 1);
-        }
-        map.insert(QStringLiteral("bytes"), map.value(QStringLiteral("bytes")).toDouble()
-                                            + double(QFileInfo(e.downloadPath).size()));
+    const QString root = downloadCardRoot(error);
+    const PodcastRow podcast = m_database->podcast(episode.podcastId);
+    if (root.isEmpty() || !podcast.id) {
+        return QString();
     }
+    // <card>/<card folder>/<podcast>/<file> (400: "Podcasts" or the user's; decided 20 Nov: visible for other
+    // players, the folder Android also uses); names cut to fit vfat (255
+    // bytes per name, room for ".part" and " (<id>)")
+    const QString folder = CardFolder::root(root) + QLatin1Char('/')
+            + FileNames::fitBytes(m_archiver->musicFolderName(podcast), 240);
+    QString target = folder + QLatin1Char('/') + FileNames::fitBytes(FileNames::forEpisode(episode), 220);
+    // (320) A file of the same name of another episode (or not ours): the
+    // episode number goes into the name - never the phone instead. Looked at
+    // once here, where writing to the card starts anyway.
+    if (QFile::exists(target) && episode.downloadPath != target) {
+        const QFileInfo info(target);
+        const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix();
+        target = info.absolutePath() + QLatin1Char('/') + info.completeBaseName()
+                + QStringLiteral(" (%1)").arg(episode.id) + suffix;
+    }
+    return target;
+}
+
+QString AppCore::podcastFolderPath(int podcastId) const
+{
+    // The folder of the newest download that is there; none = no row (a guess
+    // for new downloads could differ: foreign folder of the same name, ...)
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        // (392) A card path is not looked at here (GUI thread): the card's state
+        if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+            if (!m_downloads->storageMissing(downloads.at(i).downloadPath)) {
+                return QFileInfo(downloads.at(i).downloadPath).absolutePath();
+            }
+            continue;
+        }
+        if (QFileInfo::exists(downloads.at(i).downloadPath)) {
+            return QFileInfo(downloads.at(i).downloadPath).absolutePath();
+        }
+    }
+    return QString();
+}
+
+// (401b) Only from the path and the setting (no access to the card)
+QString AppCore::cardFolderOf(const QString &path) const
+{
+    if (!m_downloads->isCardPath(path)) {
+        return QString();
+    }
+    const QString mount = RemovableMedia::volumeOf(path, RemovableMedia::mountRoots());
+    if (mount.isEmpty()) {
+        return QStringLiteral("other");
+    }
+    if (CardFolder::inFolder(path, CardFolder::root(mount))) {
+        return QStringLiteral("current");
+    }
+    const QStringList previous = CardFolder::previous();
+    for (int i = 0; i < previous.size(); ++i) {
+        if (CardFolder::inFolder(path, mount + QLatin1Char('/') + previous.at(i))) {
+            return QStringLiteral("earlier");
+        }
+    }
+    return QStringLiteral("other");
+}
+
+// (401b, Thomas 27 Nov) A podcast with files in more than one folder (an
+// earlier card folder, phone and Music folder, ...): one row per folder.
+// Same rules as podcastFolderPath: a card path is never looked at here.
+QVariantList AppCore::podcastFolders(int podcastId) const
+{
     QVariantList list;
-    QCollator collator;
-    collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::sort(order.begin(), order.end(), [&](qint64 a, qint64 b) {
-        return collator.compare(byPodcast.value(a).value(QStringLiteral("title")).toString(),
-                                byPodcast.value(b).value(QStringLiteral("title")).toString()) < 0;
-    });
-    for (int i = 0; i < order.size(); ++i) {
-        list.append(byPodcast.value(order.at(i)));
+    QHash<QString, int> index;
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const QString &path = downloads.at(i).downloadPath;
+        if (path.isEmpty()) {
+            continue;
+        }
+        if (m_downloads->isCardPath(path)) {
+            if (m_downloads->storageMissing(path)) {
+                continue;
+            }
+        } else if (!QFileInfo::exists(path)) {
+            continue;
+        }
+        const QString folder = QFileInfo(path).absolutePath();
+        if (!index.contains(folder)) {
+            QVariantMap row;
+            row.insert(QStringLiteral("path"), folder);
+            row.insert(QStringLiteral("count"), 0);
+            row.insert(QStringLiteral("earlier"), cardFolderOf(path) == QLatin1String("earlier"));
+            index.insert(folder, list.size());
+            list.append(row);
+        }
+        QVariantMap row = list.at(index.value(folder)).toMap();
+        row.insert(QStringLiteral("count"), row.value(QStringLiteral("count")).toInt() + 1);
+        list[index.value(folder)] = row;
     }
     return list;
 }
 
-int AppCore::moveDownloads(const QVariantList &podcastIds)
+// (398, review) Source file and target folder (its nearest existing
+// parent) on the same file system: a rename is enough
+static bool sameFileSystem(const QString &source, const QString &target)
 {
-    int moved = 0;
-    int failed = 0;
-    for (int p = 0; p < podcastIds.size(); ++p) {
-        const QList<EpisodeRow> episodes = misplacedEpisodes(podcastIds.at(p).toLongLong());
-        for (int i = 0; i < episodes.size(); ++i) {
-            const EpisodeRow &e = episodes.at(i);
-            const QString target = isInside(e.downloadPath, mediaRootFor(e)) ? m_downloads->defaultTarget(e.id)
-                                                                             : m_archiver->musicTarget(e.id);
-            if (m_archiver->relocate(e.id, target)) {
-                ++moved;
-                emit episodeChanged(int(e.id));
-            } else {
-                ++failed;
-            }
+    struct stat a;
+    struct stat b;
+    if (::stat(QFile::encodeName(source).constData(), &a) != 0) {
+        return false;
+    }
+    QString folder = QFileInfo(target).absolutePath();
+    while (!folder.isEmpty() && ::stat(QFile::encodeName(folder).constData(), &b) != 0) {
+        const QString up = QFileInfo(folder).absolutePath();
+        if (up == folder) {
+            return false;
+        }
+        folder = up;
+    }
+    return !folder.isEmpty() && a.st_dev == b.st_dev;
+}
+
+// (398) What "Move downloads" would do for the podcasts (podcastId <= 0:
+// all): per podcast the files outside its download location, where they
+// go, and what keeps it from starting. Kept files, archived podcasts and
+// podcasts being removed are left out; a card file is never looked at here
+// (sizes from the card worker, else from the feed).
+QList<AppCore::MovePlan> AppCore::movePlans(qint64 podcastId)
+{
+    QList<MovePlan> plans;
+    QHash<qint64, int> index;
+    const QList<PodcastRow> podcasts = m_database->podcasts();
+    for (int i = 0; i < podcasts.size(); ++i) {
+        const PodcastRow &p = podcasts.at(i);
+        if ((podcastId > 0 && p.id != podcastId) || p.archived || p.id == m_archivingId
+                || (m_removal.active && m_removal.podcastId == p.id)) {
+            continue;
+        }
+        MovePlan plan;
+        plan.podcastId = p.id;
+        plan.title = p.title;
+        plan.target = podcastLocation(p.id);
+        index.insert(p.id, plans.size());
+        plans.append(plan);
+    }
+    if (plans.isEmpty()) {
+        return plans;
+    }
+    // The chosen card (target of "card"), from the scan only
+    const QVariantMap cardState = cardStateMap();
+    const QString cardStateName = cardState.value(QStringLiteral("state")).toString();
+    const QString chosenId = cardState.value(QStringLiteral("id")).toString();
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    const QHash<QString, QString> known = m_cards->knownUuids();
+    RemovableMedia::Card chosen;
+    for (int i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).id == chosenId) {
+            chosen = cards.at(i);
         }
     }
-    if (moved > 0) {
-        emit dataChanged();
-        emit downloadsChanged();
+    const bool cardOk = cardStateName == QLatin1String("ok") && !chosen.id.isEmpty() && chosen.mounted;
+    const bool cardFat = chosen.fileSystem == QLatin1String("vfat") || chosen.fileSystem == QLatin1String("msdos");
+    const auto cardOf = [&](const QString &path) -> RemovableMedia::Card {
+        const QString id = m_cards->idForPath(path);
+        for (int i = 0; i < cards.size(); ++i) {
+            if (cards.at(i).id == id) {
+                return cards.at(i);
+            }
+        }
+        return RemovableMedia::Card();
+    };
+    // Running and waiting downloads per podcast
+    QSet<qint64> downloading;
+    const QList<qint64> pending = m_downloads->pendingIds();
+    for (int i = 0; i < pending.size(); ++i) {
+        downloading.insert(m_database->episode(pending.at(i)).podcastId);
     }
-    if (failed > 0) {
-        emitMessage(tr("%n downloads moved", "", moved) + QStringLiteral(" · ")
-                    + tr("%n could not be moved", "", failed));
-    } else if (moved > 0) {
-        emitMessage(tr("%n downloads moved", "", moved));
+    QHash<qint64, QString> cardFolders;     // podcast -> its folder on the chosen card
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId > 0 ? podcastId : -1, -1,
+                                                             Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (!index.contains(e.podcastId) || !e.downloaded || e.downloadPath.isEmpty()) {
+            continue;
+        }
+        if (isKept(e)) {
+            // (398b, Thomas 25 Nov) Never moved - counted when they are not at
+            // the target, so the page can say why no button is offered. Not
+            // the usual case "phone" with kept ones in the Music folder: "Keep"
+            // puts them there on purpose
+            MovePlan &keptPlan = plans[index.value(e.podcastId)];
+            const QString place = storagePlace(e.downloadPath);
+            if (place != keptPlan.target
+                    && !(keptPlan.target == QLatin1String("phone") && place == QLatin1String("music"))) {
+                ++keptPlan.kept;
+            }
+            continue;
+        }
+        MovePlan &plan = plans[index.value(e.podcastId)];
+        const bool onCard = m_downloads->isCardPath(e.downloadPath);
+        const bool video = e.mimeType.startsWith(QLatin1String("video/"));
+        ++plan.total;
+        bool rename = false;
+        bool cardRename = false;    // (401b) earlier card folder -> current one, same card
+        if (plan.target == QLatin1String("card")) {
+            if (onCard) {
+                // (400) On the chosen card in a podcast folder of an earlier
+                // card folder (renamed, also several times): moved into the
+                // current one by copying on the card. Anywhere else on a card
+                // (archive folder, other folders, other cards): stays. Case
+                // ignored (vfat/exFAT).
+                if (!cardOk || cardOf(e.downloadPath).id != chosen.id
+                        || CardFolder::inFolder(e.downloadPath, CardFolder::root(chosen.mountPoint))
+                        || m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable) {
+                    continue;
+                }
+                bool earlier = false;
+                const QStringList previous = CardFolder::previous();
+                for (int p = 0; p < previous.size() && !earlier; ++p) {
+                    earlier = CardFolder::inFolder(e.downloadPath, chosen.mountPoint + QLatin1Char('/') + previous.at(p));
+                }
+                if (!earlier) {
+                    continue;
+                }
+                cardRename = true;
+            }
+            if (video) {
+                ++plan.videos;  // (17.4) videos are not moved to or from the card in 1.6
+                continue;
+            }
+        } else if (onCard) {
+            if (m_cards->pathState(e.downloadPath) != RemovableMedia::CardAvailable) {
+                ++plan.missingCard;     // (18.3) only the files that can be reached
+                continue;
+            }
+            if (video) {
+                ++plan.videos;
+                continue;
+            }
+        } else {
+            // Phone <-> Music folder (videos: the Videos folder), as since 217
+            if (isInside(e.downloadPath, mediaRootFor(e)) == (plan.target == QLatin1String("music"))) {
+                continue;
+            }
+            if (!QFile::exists(e.downloadPath)) {
+                continue;
+            }
+            rename = true;
+            // (398, review) An archive folder on another file system (own
+            // folder, bind mount): copied like a card file, no rename (EXDEV)
+        }
+        // (6) The episode in the player and running downloads stay (counted)
+        if (e.id == m_currentEpisode || m_downloads->isActive(e.id)) {
+            ++plan.playing;
+            if (e.id == m_currentEpisode && plan.playingTitle.isEmpty()) {
+                plan.playingTitle = e.title;
+            }
+            continue;
+        }
+        qint64 bytes = 0;
+        if (onCard) {
+            if (!cardFileBytes(e.downloadPath, e.id, &bytes) || bytes < 0) {
+                bytes = qMax<qint64>(0, e.fileSize);
+            }
+        } else {
+            bytes = QFileInfo(e.downloadPath).size();
+        }
+        ++plan.count;
+        plan.bytes += bytes;
+        const QString source = storagePlace(e.downloadPath);
+        if (!plan.sources.contains(source)) {
+            plan.sources.append(source);
+        }
+        if (!rename && !cardRename) {
+            plan.copyBytes += bytes;
+        }
+        if (cardRename) {
+            ++plan.cardRenames;
+        }
+        if (video) {
+            ++plan.videoCount;
+        }
+        if (plan.target == QLatin1String("card") && !cardOk) {
+            continue;       // counted; no items without the card (blocked below)
+        }
+        MoveItem item;
+        item.episodeId = e.id;
+        item.podcastId = e.podcastId;
+        item.title = e.title;
+        item.source = e.downloadPath;
+        item.rename = rename;
+        item.cardRename = cardRename;
+        item.bytes = bytes;
+        if (plan.target == QLatin1String("card")) {
+            if (!cardFolders.contains(e.podcastId)) {
+                const PodcastRow podcast = m_database->podcast(e.podcastId);
+                cardFolders.insert(e.podcastId, CardFolder::root(chosen.mountPoint) + QLatin1Char('/')
+                                   + FileNames::fitBytes(m_archiver->musicFolderName(podcast), 240));
+            }
+            item.target = cardFolders.value(e.podcastId) + QLatin1Char('/')
+                    + FileNames::fitBytes(FileNames::forEpisode(e), 220);
+            item.targetCard = chosen.id;
+            item.targetUuid = known.value(chosen.id, chosen.uuid);
+            item.targetMount = chosen.mountPoint;
+            item.targetFat = cardFat;
+            if (cardFat && bytes > DownloadManager::fatFileLimit() && !cardRename) {
+                --plan.count;
+                plan.bytes -= bytes;
+                plan.copyBytes -= bytes;
+                ++plan.tooBig;
+                continue;
+            }
+        } else if (plan.target == QLatin1String("music")) {
+            item.target = m_archiver->musicPath(e.id);
+        } else {
+            item.target = m_downloads->defaultTarget(e.id);
+        }
+        // (398, Opus review) A Music (archive) folder on a card: handled like
+        // a card target (checks before every file, no folders on a vanished mount)
+        if (plan.target != QLatin1String("card") && !item.target.isEmpty() && m_downloads->isCardPath(item.target)) {
+            const RemovableMedia::Card music = cardOf(item.target);
+            if (music.id.isEmpty() || !music.mounted || music.readOnly
+                    || m_cards->pathState(item.target) != RemovableMedia::CardAvailable) {
+                plan.sourceReadOnly = plan.sourceReadOnly || music.readOnly;
+                plan.musicCardMissing = true;
+            }
+            item.targetCard = music.id;
+            item.targetUuid = known.value(music.id, music.uuid);
+            item.targetMount = music.mountPoint;
+            item.targetFat = music.fileSystem == QLatin1String("vfat") || music.fileSystem == QLatin1String("msdos");
+            if (rename) {
+                rename = false;
+                plan.copyBytes += bytes;
+            }
+            item.rename = false;
+        }
+        if (rename && !item.target.isEmpty() && !sameFileSystem(e.downloadPath, item.target)) {
+            item.rename = false;
+            rename = false;
+            plan.copyBytes += bytes;
+        }
+        if (item.target.isEmpty()) {
+            qInfo("Move: no target folder for %s - left out", qPrintable(QFileInfo(e.downloadPath).fileName()));
+        }
+        if (onCard) {
+            const RemovableMedia::Card source = cardOf(e.downloadPath);
+            item.sourceCard = source.id;
+            item.sourceUuid = known.value(source.id, source.uuid);
+            item.sourceMount = source.mountPoint;
+            if (source.readOnly) {
+                plan.sourceReadOnly = true;
+            }
+        }
+        item.reserve = m_downloads->reserveFor(item.target);
+        // (10) Never a file onto itself
+        if (item.target.isEmpty() || QDir::cleanPath(item.target) == QDir::cleanPath(item.source)) {
+            --plan.count;
+            plan.bytes -= bytes;
+            if (cardRename) {
+                --plan.cardRenames;
+            } else if (!rename) {
+                plan.copyBytes -= bytes;
+            }
+            continue;
+        }
+        plan.items.append(item);
     }
-    return moved;
+    for (int i = 0; i < plans.size(); ++i) {
+        MovePlan &plan = plans[i];
+        if (m_mover->isRunning()) {
+            plan.blocked = m_mover->podcasts().contains(plan.podcastId) ? QStringLiteral("moving")
+                                                                        : QStringLiteral("otherMove");
+        } else if (downloading.contains(plan.podcastId)) {
+            plan.blocked = QStringLiteral("downloading");
+        } else if (plan.target == QLatin1String("card") && !cardOk) {
+            plan.blocked = cardStateName == QLatin1String("readOnly") ? QStringLiteral("cardReadOnly")
+                         : cardStateName == QLatin1String("other") ? QStringLiteral("cardOther")
+                                                                  : QStringLiteral("cardMissing");
+        } else if (plan.target == QLatin1String("card") && chosen.readOnly) {
+            plan.blocked = QStringLiteral("cardReadOnly");
+        } else if (plan.musicCardMissing) {
+            plan.blocked = QStringLiteral("cardMissing");
+        } else if (plan.sourceReadOnly) {
+            plan.blocked = QStringLiteral("cardReadOnly");
+        } else if (plan.count == 0 && plan.missingCard > 0) {
+            plan.blocked = QStringLiteral("cardMissing");   // (17.5) the source card is not there
+        }
+        if (plan.target == QLatin1String("card")) {
+            plan.free = cardOk ? qint64(chosen.bytesFree) : -1;
+            plan.reserve = m_downloads->reserveFor(CardFolder::root(chosen.mountPoint));
+            plan.cardName = cardState.value(QStringLiteral("name")).toString();
+        } else {
+            plan.free = m_downloads->freeBytes();
+            plan.reserve = DownloadManager::reserveBytes();
+        }
+    }
+    return plans;
+}
+
+QVariantMap AppCore::planMap(const MovePlan &plan) const
+{
+    QVariantMap map;
+    map.insert(QStringLiteral("podcastId"), int(plan.podcastId));
+    map.insert(QStringLiteral("title"), plan.title);
+    map.insert(QStringLiteral("count"), plan.count);
+    map.insert(QStringLiteral("bytes"), double(plan.bytes));
+    map.insert(QStringLiteral("copyBytes"), double(plan.copyBytes));
+    map.insert(QStringLiteral("total"), plan.total);
+    map.insert(QStringLiteral("target"), plan.target);
+    map.insert(QStringLiteral("toMusic"), plan.target == QLatin1String("music"));
+    map.insert(QStringLiteral("videos"), plan.videoCount);          // among the ones moved (Videos folder)
+    map.insert(QStringLiteral("videosLeft"), plan.videos);          // not moved (card)
+    map.insert(QStringLiteral("missingCard"), plan.missingCard);
+    map.insert(QStringLiteral("tooBig"), plan.tooBig);
+    map.insert(QStringLiteral("playing"), plan.playing);
+    map.insert(QStringLiteral("playingTitle"), plan.playingTitle);   // (401c) in the player
+    map.insert(QStringLiteral("kept"), plan.kept);
+    map.insert(QStringLiteral("sources"), plan.sources);
+    // (401b) Renames within the card copy nothing
+    map.insert(QStringLiteral("copy"), plan.copyBytes > 0
+                                       || (plan.count > plan.cardRenames
+                                           && (plan.target == QLatin1String("card")
+                                               || plan.sources.contains(QStringLiteral("card")))));
+    map.insert(QStringLiteral("cardRenames"), plan.cardRenames);
+    map.insert(QStringLiteral("withinCard"), plan.count > 0 && plan.cardRenames == plan.count);
+    map.insert(QStringLiteral("cardFolder"), plan.target == QLatin1String("card") ? CardFolder::relative() : QString());
+    map.insert(QStringLiteral("blocked"), plan.blocked);
+    map.insert(QStringLiteral("free"), double(plan.free));
+    map.insert(QStringLiteral("reserve"), double(plan.reserve));
+    map.insert(QStringLiteral("enough"), plan.copyBytes <= 0 || plan.free < 0
+                                         || plan.free - plan.reserve >= plan.copyBytes);
+    map.insert(QStringLiteral("cardName"), plan.cardName);
+    return map;
+}
+
+QVariantList AppCore::misplacedDownloads(int podcastId)
+{
+    QElapsedTimer planClock;
+    planClock.start();
+    const QList<MovePlan> plans = movePlans(podcastId);
+    timing(QStringLiteral("misplacedDownloads(%1): %2 plans").arg(podcastId).arg(plans.size()), planClock.elapsed());
+    QVariantList list;
+    QList<int> order;
+    for (int i = 0; i < plans.size(); ++i) {
+        if (plans.at(i).count > 0 || (podcastId > 0 && plans.at(i).missingCard > 0)) {
+            order.append(i);
+        }
+    }
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::sort(order.begin(), order.end(), [&](int a, int b) {
+        return collator.compare(plans.at(a).title, plans.at(b).title) < 0;
+    });
+    for (int i = 0; i < order.size(); ++i) {
+        list.append(planMap(plans.at(order.at(i))));
+    }
+    return list;
+}
+
+double AppCore::phoneFreeBytes() const
+{
+    return double(m_downloads->freeBytes());
+}
+
+QVariantMap AppCore::moveInfo(int podcastId)
+{
+    const QList<MovePlan> plans = movePlans(podcastId);
+    return plans.isEmpty() ? QVariantMap() : planMap(plans.first());
+}
+
+int AppCore::moveDownloads(const QVariantList &podcastIds)
+{
+    return startMove(podcastIds) ? 1 : 0;
+}
+
+bool AppCore::startMove(const QVariantList &podcastIds)
+{
+    if (m_mover->isRunning()) {
+        emitMessage(tr("Another move is running"));
+        return false;
+    }
+    QSet<qint64> wanted;
+    for (int i = 0; i < podcastIds.size(); ++i) {
+        wanted.insert(podcastIds.at(i).toLongLong());
+    }
+    const QList<MovePlan> plans = movePlans(wanted.size() == 1 ? *wanted.constBegin() : 0);
+    QList<MoveItem> items;
+    QSet<qint64> podcasts;
+    QHash<QString, qint64> needed;
+    m_moveTargets.clear();
+    m_moveSkippedAtStart = 0;
+    m_moveSkippedTitle.clear();
+    for (int i = 0; i < plans.size(); ++i) {
+        const MovePlan &plan = plans.at(i);
+        if (!wanted.contains(plan.podcastId) || !plan.blocked.isEmpty() || plan.items.isEmpty()) {
+            continue;
+        }
+        // (9) Not started when the files do not fit (the dialog says so);
+        // (review) summed per target over the chosen podcasts
+        const QString store = plan.target == QLatin1String("card") ? plan.target : QStringLiteral("phone");
+        if (plan.copyBytes > 0 && plan.free >= 0
+                && plan.free - plan.reserve < plan.copyBytes + needed.value(store)) {
+            continue;
+        }
+        needed[store] += plan.copyBytes;
+        items += plan.items;
+        podcasts.insert(plan.podcastId);
+        m_moveSkippedAtStart += plan.playing;
+        if (m_moveSkippedTitle.isEmpty()) {
+            m_moveSkippedTitle = plan.playingTitle;
+        }
+        if (!m_moveTargets.contains(plan.target)) {
+            m_moveTargets.append(plan.target);
+        }
+    }
+    if (items.isEmpty() || !m_mover->start(items)) {
+        return false;
+    }
+    QSet<QString> parts = m_mover->partPaths();
+    m_downloads->setMoveState(podcasts, parts);
+    qInfo("Move: started - %d files of %d podcasts to %s", items.size(), podcasts.size(),
+          qPrintable(m_moveTargets.join(QLatin1Char(','))));
+    emit moveStatusChanged();
+    emit dataChanged();
+    return true;
+}
+
+void AppCore::stopMove()
+{
+    m_mover->stop(MoveSummary::User);
+}
+
+bool AppCore::moveBlocks(int podcastId)
+{
+    if (!m_mover || !m_mover->isRunning() || (podcastId > 0 && !m_mover->podcasts().contains(podcastId))) {
+        return false;
+    }
+    emitMessage(tr("Not while downloads are being moved"));
+    return true;
+}
+
+bool AppCore::moveHolds(int episodeId) const
+{
+    return m_moveHeld > 0 && episodeId == m_moveHeld;
+}
+
+bool AppCore::podcastMoving(int podcastId) const
+{
+    return m_mover && m_mover->isRunning() && m_mover->podcasts().contains(podcastId);
+}
+
+QVariantMap AppCore::moveStatus() const
+{
+    QVariantMap map;
+    map.insert(QStringLiteral("running"), m_mover && m_mover->isRunning());
+    if (!m_mover || !m_mover->isRunning()) {
+        return map;
+    }
+    const MoveItem item = m_mover->currentItem();
+    const QList<qint64> order = m_mover->podcastOrder();
+    QVariantList ids;
+    for (int i = 0; i < order.size(); ++i) {
+        ids.append(int(order.at(i)));
+    }
+    map.insert(QStringLiteral("podcasts"), ids);
+    map.insert(QStringLiteral("podcastId"), int(item.podcastId));
+    map.insert(QStringLiteral("podcastIndex"), order.indexOf(item.podcastId) + 1);
+    map.insert(QStringLiteral("podcastCount"), order.size());
+    map.insert(QStringLiteral("done"), m_mover->done());
+    map.insert(QStringLiteral("total"), m_mover->total());
+    map.insert(QStringLiteral("title"), item.title);
+    // (401b) The progress names the folder on the card
+    map.insert(QStringLiteral("cardFolder"), m_moveTargets.contains(QStringLiteral("card")) ? CardFolder::relative()
+                                                                                         : QString());
+    const qint64 size = m_mover->currentTotal();
+    map.insert(QStringLiteral("percent"), size > 0 ? int(qMin<qint64>(100, m_mover->currentBytes() * 100 / size)) : 0);
+    return map;
+}
+
+// (398) A finished copy (or a rename item) - in the GUI thread, right before
+// the database: the episode must still have this file and be free
+int AppCore::decideMove(const MoveItem &item, QString *finalTarget, bool check)
+{
+    const EpisodeRow e = m_database->episode(item.episodeId);
+    if (!e.id || !e.downloaded || e.downloadPath != item.source || isKept(e)
+            || !m_database->podcast(item.podcastId).id
+            || (m_removal.active && m_removal.podcastId == item.podcastId)) {
+        qInfo("Move: %s changed meanwhile - not taken over", qPrintable(QFileInfo(item.source).fileName()));
+        return DownloadMover::Reject;
+    }
+    // (398, Opus review) Old data (320): another episode points to the same
+    // file - removing the source would take it from that one too
+    {
+        QSqlQuery q(m_database->handle());
+        q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE download_state = 2 AND download_path = ?"));
+        q.addBindValue(sqlText(item.source));
+        if (!q.exec() || !q.next() || q.value(0).toInt() != 1) {
+            qWarning("Move: %s belongs to more than one episode - not moved", qPrintable(QFileInfo(item.source).fileName()));
+            return DownloadMover::Fail;
+        }
+    }
+    // (14c c) Loaded in the player or downloading meanwhile
+    if (e.id == m_currentEpisode || m_downloads->isActive(e.id)) {
+        qInfo("Move: %s is playing - skipped", qPrintable(QFileInfo(item.source).fileName()));
+        return DownloadMover::Skip;
+    }
+    if (check) {
+        // (401b) A card rename item before the worker renames it: held until
+        // the commit (a delete meanwhile would find no file and clear the entry)
+        if (item.cardRename) {
+            m_moveHeld = item.episodeId;
+        }
+        return DownloadMover::Accept;
+    }
+    if (item.rename) {
+        // Phone <-> Music folder: the same file system, only renamed (the
+        // database follows at once, as Archiver::relocate did)
+        QString target = item.target;
+        if (QFile::exists(target)) {
+            target = DownloadManager::withEpisodeNumber(item.target, item.episodeId);
+            if (QFile::exists(target)) {
+                qWarning("Move: name already taken: %s", qPrintable(QFileInfo(target).fileName()));
+                return DownloadMover::Fail;
+            }
+        }
+        if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
+            return DownloadMover::Fail;
+        }
+        if (::rename(QFile::encodeName(item.source).constData(), QFile::encodeName(target).constData()) != 0) {
+            const int error = errno;
+            qWarning("Move: cannot rename %s (errno %d%s)", qPrintable(QFileInfo(item.source).fileName()), error,
+                     error == EXDEV ? ", not the same file system" : "");
+            return DownloadMover::Fail;
+        }
+        if (!m_database->setDownloaded(e.id, target)) {
+            // Back, so the database and the file agree again
+            ::rename(QFile::encodeName(target).constData(), QFile::encodeName(item.source).constData());
+            return DownloadMover::Fail;
+        }
+        *finalTarget = target;
+    } else {
+        if (!m_database->setDownloaded(e.id, *finalTarget)) {
+            return DownloadMover::Fail;     // the copy goes, the database is unchanged
+        }
+        if (m_downloads->isCardPath(*finalTarget)) {
+            m_downloads->noteCardSize(e.id, qMax<qint64>(0, item.bytes));
+        }
+    }
+    markFoldersChanged(e.podcastId);
+    emit episodeChanged(int(e.id));
+    // (398, Opus review) The worker removes the source after this answer: the
+    // new path must be on disk first (WAL with synchronous=NORMAL keeps the
+    // last commits only in the log; a power loss would lose them)
+    {
+        QSqlQuery q(m_database->handle());
+        q.exec(QStringLiteral("PRAGMA wal_checkpoint(FULL)"));
+    }
+    // (401b, Opus review) A card rename's hold ends with an accepted commit;
+    // a refused one is released by the worker once the old name is back
+    if (item.cardRename && m_moveHeld == item.episodeId) {
+        m_moveHeld = 0;
+    }
+    return DownloadMover::Accept;
+}
+
+void AppCore::onMoveFinished(const MoveSummary &s)
+{
+    m_downloads->setMoveState(QSet<qint64>(), QSet<QString>());
+    m_moveHeld = 0;
+    MoveSummary summary = s;
+    summary.skipped += m_moveSkippedAtStart;
+    m_moveSkippedAtStart = 0;
+    // (11) Playlist and cover once at the end, the emptied folders go.
+    // (401c, test 4.356: 1974 ms for 10 podcasts blocked the page after the
+    // move) The banner comes first; the podcasts follow one per event loop
+    // pass (onMoveTail), so the page stays usable in between. On exit
+    // everything is done here, as before.
+    for (int i = 0; i < summary.podcasts.size(); ++i) {
+        if (!m_tailPodcasts.contains(summary.podcasts.at(i))) {
+            m_tailPodcasts.append(summary.podcasts.at(i));
+        }
+    }
+    m_tailPhoneFolders += summary.phoneFolders.toSet();
+    m_tailCardFolders += summary.cardFolders;
+    if (summary.stop == MoveSummary::Exit) {
+        flushMoveTail();
+    } else {
+        m_moveTailTimer->start();
+    }
+    const QString target = m_moveTargets.size() == 1 ? m_moveTargets.first() : QString();
+    const int left = summary.notMoved + summary.failed;
+    QString text;
+    if (summary.stop == MoveSummary::CardRemoved) {
+        text = tr("Card removed: %1 moved, %2 not moved").arg(summary.moved).arg(summary.total - summary.moved);
+    } else if (summary.stop == MoveSummary::NoSpace) {
+        text = tr("Not enough space: %1 moved, %2 not moved").arg(summary.moved).arg(summary.total - summary.moved);
+    } else if (summary.stop == MoveSummary::User || summary.stop == MoveSummary::Unsubscribed) {
+        text = tr("Stopped: %1 moved, %2 not moved").arg(summary.moved).arg(summary.total - summary.moved);
+    } else if (summary.moved == 0 && summary.skipped > 0 && summary.failed == 0 && summary.notMoved == 0) {
+        text = tr("Nothing moved (%n playing)", "", summary.skipped);
+    } else if (summary.failed > 0) {
+        text = tr("%1 moved, %n failed (original kept)", "", summary.failed).arg(summary.moved);
+    } else if (summary.oldKept > 0) {
+        text = tr("%1 moved; %n old copies could not be removed", "", summary.oldKept).arg(summary.moved);
+    } else if (summary.notMoved > 0) {
+        text = tr("%1 moved, %2 not moved").arg(summary.moved).arg(left + summary.skipped);
+    } else if (summary.skipped > 0) {
+        text = tr("%1 moved, %n skipped (playing)", "", summary.skipped).arg(summary.moved);
+    } else if (target == QLatin1String("card")) {
+        // (401b) The folder named (also a move within the card)
+        text = tr("Moved %n downloads to %1 on the memory card", "", summary.moved).arg(CardFolder::relative());
+    } else if (target == QLatin1String("music")) {
+        text = tr("Moved %n downloads to the Music folder", "", summary.moved);
+    } else if (target == QLatin1String("phone")) {
+        text = tr("Moved %n downloads to the phone", "", summary.moved);
+    } else {
+        text = tr("%n downloads moved", "", summary.moved);
+    }
+    qInfo("Move: done - %d of %d moved, %d skipped, %d failed, %d not moved, %d old copies kept (stop %d)",
+          summary.moved, summary.total, summary.skipped, summary.failed, summary.notMoved, summary.oldKept,
+          summary.stop);
+    m_moveTargets.clear();
+    emit moveStatusChanged();
+    emit dataChanged();
+    emit downloadsChanged();
+    if (summary.stop != MoveSummary::Exit) {
+        emit moveFinished(text, summary.podcasts.isEmpty() ? 0 : int(summary.podcasts.first()));
+        // (401c, Thomas 27 Nov) Which episode stayed: a second line, which
+        // also keeps the banner up longer
+        if (summary.skipped > 0 && !m_moveSkippedTitle.isEmpty()) {
+            emitMessage(tr("\"%1\" is in the player and was not moved").arg(m_moveSkippedTitle));
+        }
+    }
+    m_moveSkippedTitle.clear();
+}
+
+// (401c) All of it at once: on exit and when the app closes with steps pending
+// (review: the closing would have dropped the queue)
+void AppCore::flushMoveTail()
+{
+    m_moveTailTimer->stop();
+    while (!m_tailPodcasts.isEmpty()) {
+        m_folderExtras->update(m_tailPodcasts.takeFirst());
+    }
+    removeEmptyFolders(m_tailPhoneFolders);
+    if (m_mover) {
+        m_mover->removeEmptyCardFolders(m_tailCardFolders);
+    }
+    m_tailPhoneFolders.clear();
+    m_tailCardFolders.clear();
+    m_tailMs = 0;
+    m_tailCount = 0;
+}
+
+// (401c) The work after a move, one podcast per call: the folder timer ("what
+// the move left") and the emptied folders wait until the last one
+void AppCore::onMoveTail()
+{
+    if (m_mover && m_mover->isRunning()) {
+        return;     // the next move's end starts this again
+    }
+    if (!m_tailPodcasts.isEmpty()) {
+        QElapsedTimer clock;
+        clock.start();
+        m_folderExtras->update(m_tailPodcasts.takeFirst());
+        m_tailMs += clock.elapsed();
+        ++m_tailCount;
+        m_moveTailTimer->start();
+        return;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    removeEmptyFolders(m_tailPhoneFolders);
+    if (m_mover) {
+        m_mover->removeEmptyCardFolders(m_tailCardFolders);
+    }
+    m_tailPhoneFolders.clear();
+    m_tailCardFolders.clear();
+    if (m_timing) {
+        qWarning("TIMING move end: playlist and cover of %d podcasts %lld ms (in steps), empty folders %lld ms",
+                 m_tailCount, (long long)m_tailMs, (long long)clock.elapsed());
+    }
+    m_tailMs = 0;
+    m_tailCount = 0;
+    // (401b) What the folder timer left for the end of the move
+    if (m_foldersAfterMove) {
+        m_foldersAfterMove = false;
+        if (!m_metadataTimer->isActive()) {
+            m_metadataTimer->start();
+        }
+    }
 }
 
 int AppCore::keepPodcastDownloads(int podcastId)
@@ -4102,32 +6211,51 @@ int AppCore::keepPodcastDownloads(int podcastId)
         if (!e.downloaded || isKept(e)) {
             continue;
         }
-        if (isInside(e.downloadPath, mediaRootFor(e))) {
-            // (209) Already in Music: only marked as kept (245: or Videos)
-            m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+        if (m_downloads->isCardPath(e.downloadPath)) {
+            // (392) On the memory card: only marked as kept
+            markCardKept(e);
             folder = QFileInfo(e.downloadPath).absolutePath();
             ++saved;
             emit episodeChanged(int(e.id));
+            continue;
+        }
+        if (isInside(e.downloadPath, mediaRootFor(e))) {
+            // (209) Already in Music: only marked as kept (245: or Videos)
+            m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+            setKeptByHand(e.id, true, false);   // (398b) written after the loop
+            folder = QFileInfo(e.downloadPath).absolutePath();
+            ++saved;
+            emit episodeChanged(int(e.id));
+            continue;
+        }
+        // (398b, review) The episode in the player keeps its file (moving it
+        // would break the playing); the others go on
+        if (e.id == m_currentEpisode) {
             continue;
         }
         const QString path = m_archiver->keepEpisode(e.id, &error);
         if (path.isEmpty()) {
             break;
         }
+        setKeptByHand(e.id, true, false);   // (398b)
         movedFrom.insert(QFileInfo(e.downloadPath).absolutePath());
         folder = QFileInfo(path).absolutePath();
         ++saved;
         emit episodeChanged(int(e.id));
     }
+    saveKeptByHand();
     // (366) All downloads moved to the archive: the old folder, now empty, goes
     removeEmptyFolders(movedFrom);
     if (saved > 0) {
+        markFoldersChanged(podcastId);    // (375)
         emit dataChanged();
-        emitMessage(tr("%n episodes saved in %1", "", saved).arg(folder));
+        emitMessage(tr("%n episodes kept in %1", "", saved).arg(folder));
     } else if (!error.isEmpty()) {
-        emitMessage(tr("Cannot save the episode: %1").arg(error));
+        emitMessage(error == DownloadManager::cardMissingError()     // (review 380)
+                    ? tr("Memory card not available – the episode was not saved")
+                    : tr("Cannot save the episode: %1").arg(error));
     } else {
-        emitMessage(tr("All downloads are already in Music"));
+        emitMessage(tr("All downloads are already kept"));
     }
     return saved;
 }
@@ -4152,10 +6280,82 @@ int AppCore::queueDownloaded()
     return added;
 }
 
-QString AppCore::downloadPath(int episodeId) const
+QString AppCore::downloadPath(int episodeId)
+{
+    // (374) The file to share: checked right now, a gone one is no download
+    // any more (➕ and "Download" load it again)
+    if (!verifyDownload(episodeId)) {
+        return QString();
+    }
+    return m_database->episode(episodeId).downloadPath;
+}
+
+bool AppCore::keepMovesFile(int episodeId) const
+{
+    // (390) As keepEpisode(): a file already in the media folder is only
+    // marked; anything else is moved (the player must let go of it first)
+    const EpisodeRow e = m_database->episode(episodeId);
+    return e.id && e.downloaded && !isInside(e.downloadPath, mediaRootFor(e))
+            && !m_downloads->isCardPath(e.downloadPath);    // (392) on the card: only marked
+}
+
+bool AppCore::cardTrouble(int episodeId) const
 {
     const EpisodeRow e = m_database->episode(episodeId);
-    return e.downloaded && QFile::exists(e.downloadPath) ? e.downloadPath : QString();
+    if (!e.id || !e.downloaded || !m_downloads->isCardPath(e.downloadPath)) {
+        return false;
+    }
+    // (390, SD step 5, rules 4 and 6) Not there now. (Review: a time window
+    // after "changed" was wrong - the signal also comes on every return to
+    // the app; the player asks again 4 s after an error instead.)
+    return m_downloads->storageMissing(e.downloadPath);
+}
+
+bool AppCore::cardMissingFor(int episodeId) const
+{
+    const EpisodeRow e = m_database->episode(episodeId);
+    return e.id && e.downloaded && m_downloads->isCardPath(e.downloadPath)
+            && m_downloads->storageMissing(e.downloadPath);
+}
+
+bool AppCore::verifyDownload(int episodeId)
+{
+    const EpisodeRow e = m_database->episode(episodeId);
+    if (!e.id || !e.downloaded) {
+        return false;
+    }
+    // (377) A path on a card: the answer comes from the last scan, nothing
+    // is read from the card here. Card there: trusted (the worker removes
+    // entries whose file is gone); not there or not sure: not playable now,
+    // the entry stays
+    if (m_downloads->isCardPath(e.downloadPath)) {
+        if (m_downloads->storageMissing(e.downloadPath)) {
+            return false;
+        }
+        m_downloads->verifyCardEntries();
+        return true;
+    }
+    if (QFileInfo::exists(e.downloadPath)) {
+        return true;
+    }
+    // On a card that is out the download stays noted, the file is back with
+    // it; a running download is not touched
+    if (m_downloads->storageMissing(e.downloadPath) || m_downloads->isActive(episodeId)
+            || m_downloadProgress.contains(episodeId)) {
+        return false;
+    }
+    if (m_database->clearDownload(episodeId)) {
+        qInfo("Downloads: the file of \"%s\" is not there any more - entry removed", qPrintable(e.title));
+        markFoldersChanged(e.podcastId);    // (375)
+        emit episodeChanged(episodeId);
+        emit dataChanged();
+    }
+    return false;
+}
+
+int AppCore::reconcileDownloads()
+{
+    return m_downloads->reconcile(0, true);     // signals: entriesCleared
 }
 
 ParsedAlternate AppCore::videoAlternate(const EpisodeRow &e) const
@@ -4244,19 +6444,40 @@ int AppCore::downloadedCount() const
 
 QVariantMap AppCore::downloadStats() const
 {
+    // (398b, test 4.344 B9) Settings -> Downloads blocked ~1 s when it opened:
+    // measured in parts (debug.timing)
+    QElapsedTimer statsClock;
+    statsClock.start();
     int count = 0;
     qint64 bytes = 0;
     int played = 0;
     qint64 playedBytes = 0;
+    int cardPlayed = 0;
+    qint64 cardPlayedBytes = 0;
     // (217) Of them in the Music folder (download location or kept)
     int music = 0;
+    int videos = 0;     // (397) part of music
     qint64 musicBytes = 0;
     const QString root = archiveRoot();
     // (275) Of them the archived ones (own section on the Downloads page)
     qint64 archivedBytes = 0;
     QHash<qint64, bool> podcastArchived;
     const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    int onCard = 0;
+    qint64 cardBytes = 0;
     for (int i = 0; i < downloads.size(); ++i) {
+        // (388, SD step 4) A file on a memory card is never asked here (GUI
+        // thread): the worker's last look gives the size, the size from the
+        // feed until it has looked; the entry counts as long as it is kept
+        if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+            const qint64 known = m_downloads->cardFileSize(downloads.at(i).id);
+            ++count;
+            ++onCard;
+            const qint64 size = known >= 0 ? known : qMax<qint64>(0, downloads.at(i).fileSize);
+            bytes += size;
+            cardBytes += size;
+            continue;
+        }
         const QFileInfo info(downloads.at(i).downloadPath);
         if (info.exists()) {
             ++count;
@@ -4268,12 +6489,18 @@ QVariantMap AppCore::downloadStats() const
                 archivedBytes += info.size();
             }
             // (245) The Videos folder counts with Music (both shared folders)
-            if (isInside(downloads.at(i).downloadPath, root) || isInside(downloads.at(i).downloadPath, videoRoot())) {
+            const bool inVideos = isInside(downloads.at(i).downloadPath, videoRoot());
+            if (isInside(downloads.at(i).downloadPath, root) || inVideos) {
                 ++music;
                 musicBytes += info.size();
+                // (397) Of them in the Videos folder (the settings line names it then)
+                if (inVideos) {
+                    ++videos;
+                }
             }
         }
     }
+    const qint64 filesMs = statsClock.restart();
     // (190) Played ones: what "Delete played downloads" would free - (274)
     // counted by the cleanup itself (dry run), so the tile and the button
     // agree: kept files, "never" podcasts and archived ones are not counted
@@ -4281,8 +6508,14 @@ QVariantMap AppCore::downloadStats() const
         const CleanupResult freeable = m_downloads->cleanup(0, archiveRoot(), m_currentEpisode, podcastCleanupDays(), true, true);
         played = freeable.files;
         playedBytes = freeable.bytes;
+        cardPlayed = freeable.cardFiles;
+        cardPlayedBytes = freeable.cardBytes;
     }
     QVariantMap map;
+    map.insert(QStringLiteral("onCard"), onCard);
+    map.insert(QStringLiteral("cardBytes"), double(cardBytes));
+    map.insert(QStringLiteral("cardPlayed"), cardPlayed);
+    map.insert(QStringLiteral("cardPlayedBytes"), double(cardPlayedBytes));
     map.insert(QStringLiteral("count"), count);
     map.insert(QStringLiteral("bytes"), double(bytes));
     map.insert(QStringLiteral("played"), played);
@@ -4290,10 +6523,26 @@ QVariantMap AppCore::downloadStats() const
     map.insert(QStringLiteral("archivedBytes"), double(archivedBytes));
     map.insert(QStringLiteral("music"), music);
     map.insert(QStringLiteral("musicBytes"), double(musicBytes));
+    map.insert(QStringLiteral("videos"), videos);
     // (190) Free space where the downloads go
     QStorageInfo storage(m_downloads->downloadDirectory());
     map.insert(QStringLiteral("free"), storage.isValid() ? double(storage.bytesAvailable()) : -1.0);
     map.insert(QStringLiteral("reserve"), double(DownloadManager::reserveBytes()));
+    // (393) The memory card's tile: state and free space from the card scan
+    // (no access to the card here); "none" = no card known, no line
+    {
+        const QVariantMap card = cardStateMap();
+        const QString state = card.value(QStringLiteral("state")).toString();
+        // Only a card chosen before counts as known (one just inserted, with
+        // nothing chosen yet, has no line)
+        const bool known = card.value(QStringLiteral("chosen")).toBool() && state != QLatin1String("none");
+        map.insert(QStringLiteral("cardState"), known ? state : QStringLiteral("none"));
+        map.insert(QStringLiteral("cardFree"), card.value(QStringLiteral("bytesFree")).toDouble());
+    }
+    if (m_timing) {
+        qWarning("TIMING downloadStats: %d downloads, files %lld ms, cleanup dry run and the rest %lld ms",
+                 downloads.size(), (long long)filesMs, (long long)statsClock.elapsed());
+    }
     return map;
 }
 
@@ -4350,6 +6599,9 @@ int AppCore::cleanupDownloads(int days)
         }
     }
     const CleanupResult r = m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, podcastCleanupDays(), all);
+    if (r.files > 0) {
+        markFoldersChanged(0);    // (375)
+    }
     emit dataChanged();
     // (274) Say what stayed and why when the user asked and something stayed
     // (Thomas 7 Nov: "0 downloads deleted" with nine played ones listed)
@@ -4361,16 +6613,156 @@ int AppCore::cleanupDownloads(int days)
         why << tr("archived podcast");
     }
     if (all && r.keptInMusic > 0) {
-        why << tr("saved in Music or Videos");
+        why << tr("kept");
+    }
+    // (391, 4.336) The rest of the reasons
+    if (all && r.keptCardMissing > 0) {
+        why << tr("memory card not available");
+    }
+    if (all && r.keptQueued > 0) {
+        why << tr("in the playlist");
+    }
+    if (all && r.keptPlaying > 0) {
+        why << tr("playing now");
     }
     if (why.isEmpty()) {
         emitMessage(tr("%n downloads deleted", "", r.files));
     } else {
-        const int kept = r.keptNever + r.keptArchived + r.keptInMusic;
+        const int kept = r.keptNever + r.keptArchived + r.keptInMusic + r.keptCardMissing + r.keptQueued + r.keptPlaying;
         emitMessage(tr("%n downloads deleted", "", r.files) + QStringLiteral(" · ") + tr("%n kept", "", kept)
                     + QStringLiteral(" (") + why.join(QStringLiteral(", ")) + QLatin1Char(')'));
     }
     return r.files;
+}
+
+// (398d, Thomas 26 Nov) "Right now" on the page "Automatic clean-up": every
+// download in exactly one group (the order of the groups is the order of the
+// checks, so the numbers add up): kept (also an archived podcast: the section
+// "Kept and archived"), protected (player, playlist, memory card, podcast set
+// to "never", clean-up off), not played yet, marked as played only (the
+// automatic clean-up never takes it), played (deleted by the clean-up, with
+// the time: now / within a day / within a week / later)
+QVariantMap AppCore::cleanupOverview() const
+{
+    bool ok = false;
+    int days = m_database->setting(QStringLiteral("cleanup.days"), QStringLiteral("7")).toInt(&ok);
+    if (!ok) {
+        days = -1;
+    }
+    QList<CleanupItem> items;
+    m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, podcastCleanupDays(), false, true, &items);
+    QSet<qint64> archived;
+    const QList<PodcastRow> podcasts = m_database->podcasts();
+    for (int i = 0; i < podcasts.size(); ++i) {
+        if (podcasts.at(i).archived) {
+            archived.insert(podcasts.at(i).id);
+        }
+    }
+    QHash<qint64, EpisodeRow> rows;
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        rows.insert(downloads.at(i).id, downloads.at(i));
+    }
+    const qint64 now = Database::now();
+    int kept = 0, prot = 0, unplayed = 0, marked = 0, played = 0;
+    int dueNow = 0, dueDay = 0, dueWeek = 0, dueLater = 0;
+    qint64 playedBytes = 0;
+    for (int i = 0; i < items.size(); ++i) {
+        const CleanupItem &item = items.at(i);
+        const EpisodeRow e = rows.value(item.episodeId);
+        if (!e.id) {
+            continue;
+        }
+        if (archived.contains(e.podcastId) || isKept(e)) {
+            ++kept;
+            continue;
+        }
+        switch (item.reason) {
+        case CleanupItem::Unplayed:
+            ++unplayed;
+            break;
+        case CleanupItem::MarkedOnly:
+            ++marked;
+            break;
+        case CleanupItem::Delete:
+            ++played;
+            playedBytes += item.bytes;
+            if (item.dueAt <= now) {
+                ++dueNow;
+            } else if (item.dueAt <= now + 86400) {
+                ++dueDay;
+            } else if (item.dueAt <= now + 7 * 86400) {
+                ++dueWeek;
+            } else {
+                ++dueLater;
+            }
+            break;
+        default:        // player, playlist, card, "never", clean-up off, kept
+            ++prot;
+            break;
+        }
+    }
+    QVariantMap map;
+    map.insert(QStringLiteral("total"), kept + prot + unplayed + marked + played);
+    map.insert(QStringLiteral("kept"), kept);
+    map.insert(QStringLiteral("protected"), prot);
+    map.insert(QStringLiteral("unplayed"), unplayed);
+    map.insert(QStringLiteral("marked"), marked);
+    map.insert(QStringLiteral("played"), played);
+    map.insert(QStringLiteral("playedBytes"), double(playedBytes));
+    map.insert(QStringLiteral("dueNow"), dueNow);
+    map.insert(QStringLiteral("dueDay"), dueDay);
+    map.insert(QStringLiteral("dueWeek"), dueWeek);
+    map.insert(QStringLiteral("dueLater"), dueLater);
+    // (398d review) A podcast with its own days is cleaned up also when the global setting is "never"
+    bool anyOn = days >= 0;
+    const QHash<qint64, int> ownDays = podcastCleanupDays();
+    for (QHash<qint64, int>::const_iterator it = ownDays.constBegin(); it != ownDays.constEnd(); ++it) {
+        anyOn = anyOn || it.value() >= 0;
+    }
+    map.insert(QStringLiteral("cleanupOn"), anyOn);
+    return map;
+}
+
+// (398d) One download: "kind" = kept, archived, delete (dueAt: seconds since
+// 1970; <= now: at the next clean-up), marked, unplayed, never, off, queued,
+// playing, card. Empty when the episode is not downloaded.
+QVariantMap AppCore::deletionInfo(int episodeId) const
+{
+    QVariantMap map;
+    const EpisodeRow e = m_database->episode(episodeId);
+    if (!e.id || !e.downloaded) {
+        return map;
+    }
+    if (isKept(e)) {
+        map.insert(QStringLiteral("kind"), QStringLiteral("kept"));
+        return map;
+    }
+    if (m_database->podcast(e.podcastId).archived) {
+        map.insert(QStringLiteral("kind"), QStringLiteral("archived"));
+        return map;
+    }
+    bool ok = false;
+    int days = m_database->setting(QStringLiteral("cleanup.days"), QStringLiteral("7")).toInt(&ok);
+    if (!ok) {
+        days = -1;
+    }
+    QList<CleanupItem> items;
+    m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, podcastCleanupDays(), false, true, &items, e.id);
+    if (items.isEmpty()) {
+        return map;
+    }
+    static const char *const kinds[] = { "", "delete", "marked", "unplayed", "kept", "archived",
+                                         "never", "off", "queued", "playing", "card" };
+    const CleanupItem &item = items.first();
+    if (item.reason < 1 || item.reason > 10) {
+        return map;
+    }
+    map.insert(QStringLiteral("kind"), QString::fromLatin1(kinds[item.reason]));
+    if (item.reason == CleanupItem::Delete) {
+        map.insert(QStringLiteral("dueAt"), double(item.dueAt));
+    }
+    return map;
 }
 
 // (320, code review) Episodes were marked as played or states came from the
@@ -4433,8 +6825,32 @@ void AppCore::setCurrentEpisode(int episodeId)
     if (previous > 0 && previous != episodeId) {
         const EpisodeRow e = m_database->episode(previous);
         if (e.id && e.played && e.downloaded) {
-            cleanupRightAfterListening();
+            if (m_cleanupHeld || m_removal.active) {    // (391) also during a removal
+                m_cleanupDue = true;
+            } else {
+                cleanupRightAfterListening();
+            }
         }
+    }
+}
+
+void AppCore::holdCleanup(bool hold)
+{
+    m_cleanupHeld = hold;
+    // (391) Safety: a hold that nobody releases (a cancelled dialog or countdown) ends after 10 minutes
+    if (!m_holdTimer) {
+        m_holdTimer = new QTimer(this);
+        m_holdTimer->setSingleShot(true);
+        connect(m_holdTimer, &QTimer::timeout, this, [this]() { holdCleanup(false); });
+    }
+    if (hold) {
+        m_holdTimer->start(600000);
+    } else {
+        m_holdTimer->stop();
+    }
+    if (!hold && m_cleanupDue && !m_removal.active) {
+        m_cleanupDue = false;
+        cleanupRightAfterListening();
     }
 }
 
@@ -4488,6 +6904,7 @@ void AppCore::cleanupRightAfterListening()
     if (days == 0 || own.values().contains(0)) {
         const CleanupResult r = m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, own);
         if (r.files > 0) {
+            markFoldersChanged(0);    // (375)
             emit dataChanged();
             // (183) Say so - marking as played can delete downloads
             emitMessage(tr("%n played downloads deleted", "", r.files));
@@ -4504,7 +6921,15 @@ void AppCore::cleanupOnStart()
         days = -1;
     }
     // Also with "never" globally: podcasts may have their own choice (117)
-    m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, podcastCleanupDays());
+    const CleanupResult cleaned = m_downloads->cleanup(days, archiveRoot(), m_currentEpisode, podcastCleanupDays());
+    if (cleaned.files > 0) {
+        emit dataChanged();
+        // (374, Thomas 19 Nov) Deleted without being asked: say so. The page is
+        // not loaded yet at this point of the start - a little later
+        const QString text = tr("%n played downloads deleted · %1 MB", "", cleaned.files)
+                .arg(qMax<qint64>(1, (cleaned.bytes + 524288) / 1048576));
+        QTimer::singleShot(4000, this, [this, text]() { emitMessage(text); });
+    }
     // (209) Half downloads of failed attempts never tried again
     m_downloads->removeStaleParts(archiveRoot(), 1);   // (289) 1 day, was 7
     m_downloads->removeStaleParts(videoRoot(), 1);
@@ -4515,6 +6940,24 @@ void AppCore::cleanupOnStart()
     for (int i = 0; i < stale.size(); ++i) {
         removeProvisional(stale.at(i));
     }
+}
+
+// (391, 4.336) Any active connection (Wi-Fi, mobile data, Ethernet); true while the
+// bearer plugin has not told yet (right after the start), so nobody gets
+// "No network connection" because the question came too early
+bool AppCore::hasNetwork() const
+{
+#if QT_VERSION < QT_VERSION_CHECK(5, 15, 0)
+    if (!m_networkConfig) {
+        return true;
+    }
+    if (m_networkConfig->allConfigurations().isEmpty()) {
+        return true;
+    }
+    return !m_networkConfig->allConfigurations(QNetworkConfiguration::Active).isEmpty();
+#else
+    return true;
+#endif
 }
 
 bool AppCore::onWifi() const
@@ -4575,11 +7018,29 @@ void AppCore::autoDownload(qint64 podcastId, int newEpisodes)
     // in the podcast's own order - the first ones to listen to come first
     const bool oldestFirst = m_database->setting(QStringLiteral("podcast.%1.oldestFirst").arg(podcastId),
                                                  QStringLiteral("0")) == QLatin1String("1");
-    if (!storageAllows(0, true)) {
+    // (380, SD step 3) A podcast that loads to the memory card: the card's
+    // room; without the card nothing is loaded now (waiting for the card is
+    // a later step)
+    QString cardRoot;
+    if (podcastLocation(podcastId) == QLatin1String("card")) {
+        QString error;
+        cardRoot = downloadCardRoot(&error);
+        if (cardRoot.isEmpty()) {
+            // (382) The reason in English (error is the translated text)
+            qInfo("Auto-download of podcast %lld skipped: %s", podcastId, qPrintable(s_cardReason));
+            // (388) Done once when the card is back (the most episodes of the updates in between)
+            m_autoWaitingCard.insert(podcastId, qMax(newEpisodes, m_autoWaitingCard.value(podcastId, 0)));
+            return;
+        }
+        cardRoot = CardFolder::root(cardRoot);     // (400)
+    }
+    m_autoWaitingCard.remove(podcastId);    // (388, review) not waiting for the card any more
+    if (!storageAllowsAt(0, true, cardRoot)) {
         // (289) Storage protection: stops for the whole run, told once
         if (!m_lowSpaceTold) {
             m_lowSpaceTold = true;
-            emitMessage(tr("Storage almost full – automatic downloads stopped"));
+            emitMessage(cardRoot.isEmpty() ? tr("Storage almost full – automatic downloads stopped")
+                                           : tr("Memory card almost full – automatic downloads stopped"));
             QTimer::singleShot(60000, this, [this]() { m_lowSpaceTold = false; });
         }
         return;
@@ -4603,7 +7064,7 @@ void AppCore::autoDownload(qint64 podcastId, int newEpisodes)
         if (episodes.at(i).mimeType.startsWith(QLatin1String("video/")) && !onWifi()) {
             continue;
         }
-        if (!storageAllows(qMax<qint64>(0, episodes.at(i).fileSize), true)) {
+        if (!storageAllowsAt(qMax<qint64>(0, episodes.at(i).fileSize), true, cardRoot)) {
             break;
         }
         download(int(episodes.at(i).id));
@@ -4863,6 +7324,7 @@ void AppCore::downloadForPlaylist(int episodeId, bool always)
     if (!always && m_database->setting(QStringLiteral("playlist.download"), QStringLiteral("1")) != QLatin1String("1")) {
         return;
     }
+    verifyDownload(episodeId);    // (374) a gone file is no download
     const EpisodeRow e = m_database->episode(episodeId);
     if (!e.id || e.downloaded || m_downloadProgress.contains(episodeId)) {
         return;
@@ -4908,6 +7370,7 @@ void AppCore::downloadPlaylistCatchUp()
     const QSet<qint64> queued = QSet<qint64>::fromList(m_database->queueIds());
     const QList<int> ids = pending.toList();
     for (int id : ids) {
+        verifyDownload(id);    // (374)
         const EpisodeRow e = m_database->episode(id);
         if (!e.id || !queued.contains(id) || e.downloaded) {
             pending.remove(id);
@@ -4919,7 +7382,10 @@ void AppCore::downloadPlaylistCatchUp()
         pending.remove(id);
         if (!m_downloadProgress.contains(id)) {
             m_downloadByPlaylist.insert(id);
-            download(id);
+            // (380) The card is not there: stays for the next catch-up
+            if (!startDownload(id) && podcastLocation(e.podcastId) == QLatin1String("card")) {
+                pending.insert(id);
+            }
         }
     }
     storePendingPlaylistDownloads(pending);
@@ -5389,8 +7855,13 @@ void AppCore::archivePodcast(int podcastId)
         emitMessage(tr("An archive is already running"));
         return;
     }
-    if (!QDir().mkpath(archiveRoot())) {
-        emitMessage(tr("Cannot create the archive folder %1").arg(archiveRoot()));
+    // (380) On a memory card only when it is there (never a folder on the phone
+    // in place of the card)
+    QString folderError;
+    if (!m_downloads->makeFolder(archiveRoot(), &folderError)) {
+        emitMessage(folderError == DownloadManager::cardMissingError()
+                    ? tr("Memory card not available – archive not started")
+                    : tr("Cannot create the archive folder %1").arg(archiveRoot()));
         return;
     }
     // (289) The whole podcast must fit (what is not on the phone yet)
@@ -5402,7 +7873,18 @@ void AppCore::archivePodcast(int podcastId)
                 needed += qMax<qint64>(0, all.at(i).fileSize);
             }
         }
-        if (!storageAllows(needed, false)) {
+        // (review 380) An archive on a memory card copies the downloads that
+        // are on the phone, too (another file system: no rename)
+        if (m_downloads->isCardPath(archiveRoot())) {
+            const QString root = QDir::cleanPath(archiveRoot()) + QLatin1Char('/');
+            for (int i = 0; i < all.size(); ++i) {
+                if (all.at(i).downloaded && !all.at(i).downloadPath.startsWith(root)
+                        && !m_downloads->isCardPath(all.at(i).downloadPath)) {
+                    needed += qMax<qint64>(0, QFileInfo(all.at(i).downloadPath).size());
+                }
+            }
+        }
+        if (!storageAllowsAt(needed, false, archiveRoot())) {     // (380)
             return;
         }
     }
@@ -5410,8 +7892,19 @@ void AppCore::archivePodcast(int podcastId)
     m_archiver->setVideoRoot(videoRoot());
     m_archiver->setDownloadDirectory(m_downloads->downloadDirectory());
     m_downloads->setVideoRoot(videoRoot());
+    m_folderExtras->setVideoRoot(videoRoot());
     m_archivingId = podcastId;
     m_archiveCancelled = false;
+    // (398b) "Copy podcast to archive folder": its downloads are the archive
+    // from now on - none of them can stop being kept
+    {
+        const QList<EpisodeRow> all = m_database->episodes(podcastId);
+        for (int i = 0; i < all.size(); ++i) {
+            setKeptByHand(all.at(i).id, false, false);
+        }
+        saveKeptByHand();
+        markArchiveCopy(podcastId);     // (398c) its feed.xml comes with the run
+    }
     emit archivingChanged();
     m_archiver->archive(podcastId);
 }
@@ -5433,8 +7926,10 @@ void AppCore::cancelArchive()
 void AppCore::onArchiveFinished(const ArchiveResult &result)
 {
     const bool cancelled = m_archiveCancelled;
+    const qint64 archivedId = m_archivingId;
     m_archivingId = 0;
     m_archiveCancelled = false;
+    markFoldersChanged(archivedId);    // (375)
     emit archivingChanged();
     emit dataChanged();
     emit downloadsChanged();
@@ -5502,7 +7997,8 @@ bool AppCore::setArchiveDirectory(const QString &path)
     }
     if (!folder.isEmpty()) {
         const QFileInfo info(folder);
-        if (!info.isAbsolute() || !QDir().mkpath(folder) || !QFileInfo(folder).isWritable()) {
+        // (380) makeFolder: on a memory card only when it is there
+        if (!info.isAbsolute() || !m_downloads->makeFolder(folder) || !QFileInfo(folder).isWritable()) {
             emitMessage(tr("Cannot write to %1").arg(folder));
             return false;
         }
@@ -5519,6 +8015,7 @@ bool AppCore::setArchiveDirectory(const QString &path)
         m_database->setSetting(QStringLiteral("archive.oldRoots"), old.join(QLatin1Char('\n')));
     }
     m_archiver->setArchiveRoot(archiveRoot());
+    markFoldersChanged(0);    // (375)
     m_archiver->setVideoRoot(videoRoot());
     m_archiver->setDownloadDirectory(m_downloads->downloadDirectory());
     m_downloads->setVideoRoot(videoRoot());
@@ -5559,6 +8056,16 @@ void AppCore::importArchiveFolder(const QString &path)
         emitMessage(tr("Import failed: %1").arg(r.error));
         return;
     }
+    // (398b, review) Imported files are archive copies: no "Stop keeping"
+    {
+        const QList<EpisodeRow> all = m_database->episodes(r.podcastId);
+        for (int i = 0; i < all.size(); ++i) {
+            setKeptByHand(all.at(i).id, false, false);
+        }
+        saveKeptByHand();
+        markArchiveCopy(r.podcastId);   // (398c)
+    }
+    markFoldersChanged(r.podcastId);    // (375)
     emit dataChanged();
     emitMessage(tr("Archive imported: %n episodes, %1 files", "", r.episodesAdded).arg(r.filesFound));
 }
@@ -5585,14 +8092,107 @@ void AppCore::flushArchiveMetadata(qint64 podcastId)
     }
     QString error;
     if (!m_archiver->writeMetadata(podcastId, &error)) {
-        qWarning("[AppCore] episodes.json: %s", qPrintable(error));
+        logMetadataError(podcastId, error);
     }
     m_metadataDirty.remove(podcastId);
+}
+
+// (378) A podcast without an archive folder (its card or drive is out, or
+// the archive is not set up) is normal: one info line per podcast and run,
+// not a warning at each timer run. Other errors stay warnings.
+bool AppCore::logMetadataError(qint64 podcastId, const QString &error)
+{
+    if (error == QLatin1String("The podcast has no archive folder")) {
+        if (!m_noFolderLogged.contains(podcastId)) {
+            m_noFolderLogged.insert(podcastId);
+            qInfo("[AppCore] episodes.json not written, no archive folder for \"%s\" (written when the folder is back)",
+                  qPrintable(m_database->podcast(podcastId).title));
+        }
+        return true;
+    }
+    qWarning("[AppCore] episodes.json: %s", qPrintable(error));
+    return false;
+}
+
+// (378) Measurement aid for the UI-thread stalls (scroll animations, the
+// subscribe flow). Off unless setting debug.timing is "1": no timer runs then.
+void AppCore::startTiming()
+{
+    m_timing = setting(QStringLiteral("debug.timing"), QStringLiteral("0")) == QLatin1String("1");
+    m_downloads->setTimingLog(m_timing);    // (380) downloads to a memory card
+    m_folderExtras->setTimingLog(m_timing);    // (382) playlists left unchanged
+    m_updater->setTimingLog(m_timing);    // (383) feeds written in the GUI thread
+    if (!m_timing) {
+        return;
+    }
+    m_uiWatchClock.start();
+    m_uiTrailClock.start();
+    m_uiWatch = new QTimer(this);
+    m_uiWatch->setInterval(50);
+    connect(m_uiWatch, &QTimer::timeout, this, [this]() {
+        const qint64 gap = m_uiWatchClock.restart();
+        if (gap > 150) {
+            // (385) What the player was doing: blocks with video (~190 ms every
+            // 4 s) against blocks while paused
+            // (391) What came just before (4.336: a 2.4 s block with no hint)
+            QString before;
+            const qint64 now = m_uiTrailClock.elapsed();
+            for (int i = m_uiTrail.size() - 1, shown = 0; i >= 0 && shown < 3; --i) {
+                const qint64 age = now - m_uiTrail.at(i).first;
+                if (age > gap + 3000) {
+                    break;
+                }
+                before += QStringLiteral("%1 %2 ms before the end").arg(m_uiTrail.at(i).second).arg(age)
+                        + (shown < 2 ? QStringLiteral("; ") : QString());
+                ++shown;
+            }
+            qWarning("TIMING ui blocked %lld ms (%s)%s%s", (long long)gap, qPrintable(m_timingContext),
+                     before.isEmpty() ? "" : " last: ", qPrintable(before));
+        }
+    });
+    m_uiWatch->start();
+    qWarning("TIMING started (debug.timing = 1)");
+}
+
+void AppCore::noteUi(const QString &what)
+{
+    if (!m_timing) {
+        return;
+    }
+    m_uiTrail.append(qMakePair(m_uiTrailClock.elapsed(), what));
+    while (m_uiTrail.size() > 12) {
+        m_uiTrail.removeFirst();
+    }
+}
+
+void AppCore::timing(const QString &what, qint64 msecs) const
+{
+    if (m_timing) {
+        qWarning("TIMING %s %lld ms", qPrintable(what), (long long)msecs);
+    }
 }
 
 void AppCore::writeArchiveMetadata()
 {
     m_metadataTimer->stop();
+    // (401b, test 4.354: "ui blocked" 3.8 s and 9.4 s right with the move's
+    // fsync) Playlists, covers and episodes.json may lie on the card: written
+    // by the GUI thread, they waited for the card behind the move. Not during
+    // a move - kept and written when it is over (not when the app closes:
+    // then the move has been stopped already)
+    if (sender() == m_metadataTimer && m_mover && m_mover->isRunning()) {
+        if (!m_foldersAfterMove && m_timing) {
+            qWarning("TIMING folders: timer fired during a move - put off to its end");
+        }
+        m_foldersAfterMove = true;
+        return;
+    }
+    // (382, 4.325 (a): a playlist came 3 minutes late, without a log line)
+    // (review 382) Not for the direct call when the app closes
+    if (m_timing && sender() && (m_extrasAll || !m_extrasDirty.isEmpty())) {
+        qWarning("TIMING folders: timer fired, %s", m_extrasAll ? "all podcasts"
+                 : qPrintable(QStringLiteral("%1 podcast(s)").arg(m_extrasDirty.size())));
+    }
     const QList<qint64> ids = m_metadataDirty.values();
     m_metadataDirty.clear();
     for (int i = 0; i < ids.size(); ++i) {
@@ -5602,9 +8202,1460 @@ void AppCore::writeArchiveMetadata()
         }
         QString error;
         if (!m_archiver->writeMetadata(ids.at(i), &error)) {
-            qWarning("[AppCore] episodes.json: %s", qPrintable(error));
+            // (378, review) No folder now (card out): kept, written again
+            // when a card comes (onCardsReady) or with the next change
+            if (logMetadataError(ids.at(i), error) && !m_database->podcast(ids.at(i)).archiveFolder.isEmpty()) {
+                m_metadataDirty.insert(ids.at(i));
+            }
+        } else {
+            m_noFolderLogged.remove(ids.at(i));
         }
     }
+    // (375) Playlists and covers of external folders
+    if (m_extrasAll) {
+        m_folderExtras->updateAll();
+    } else {
+        const QList<qint64> extras = m_extrasDirty.values();
+        for (int i = 0; i < extras.size(); ++i) {
+            m_folderExtras->update(extras.at(i));
+        }
+    }
+    m_extrasAll = false;
+    m_extrasDirty.clear();
+}
+
+void AppCore::markFoldersChanged(qint64 podcastId)
+{
+    // (review 382) The timing line once per podcast and round (a reconcile
+    // calls this once per episode)
+    const bool fresh = podcastId <= 0 ? !m_extrasAll : !m_extrasDirty.contains(podcastId);
+    if (podcastId <= 0) {
+        m_extrasAll = true;
+    } else {
+        m_extrasDirty.insert(podcastId);
+    }
+    const QString which = podcastId <= 0 ? QStringLiteral("all podcasts")
+                                         : QStringLiteral("podcast %1").arg(podcastId);
+    // (401b, review) During a move the end of the move starts it
+    if (m_mover && m_mover->isRunning()) {
+        m_foldersAfterMove = true;
+        return;
+    }
+    // (review 375) Not restarted: a series of downloads would otherwise
+    // put off the playlists (and episodes.json) until 60 s of quiet
+    if (!m_metadataTimer->isActive()) {
+        m_metadataTimer->start();
+        if (m_timing) {
+            qWarning("TIMING folders: %s changed, timer started (%d s)", qPrintable(which),
+                     m_metadataTimer->interval() / 1000);
+        }
+    } else if (m_timing && fresh) {
+        qWarning("TIMING folders: %s changed, timer running (%d s left)", qPrintable(which),
+                 m_metadataTimer->remainingTime() / 1000);
+    }
+}
+
+void AppCore::refreshFolderExtras(int podcastId)
+{
+    // After the switch has moved (all podcasts can take a moment)
+    QTimer::singleShot(0, this, [this, podcastId]() {
+        if (podcastId <= 0) {
+            m_folderExtras->updateAll();
+        } else {
+            m_folderExtras->update(podcastId);
+        }
+    });
+}
+
+bool AppCore::podcastHasExternalFiles(int podcastId) const
+{
+    return podcastLocation(podcastId) != QLatin1String("phone")    // (380) music or memory card
+            || !m_database->podcast(podcastId).archiveFolder.isEmpty()
+            || !m_folderExtras->externalFolders(podcastId).isEmpty();
+}
+
+QVariantList AppCore::removableCards() const
+{
+    // The last scan (made in a worker thread: a card can hang)
+    QVariantList list;
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        const RemovableMedia::Card &c = cards.at(i);
+        QVariantMap map;
+        map.insert(QStringLiteral("id"), c.id);
+        map.insert(QStringLiteral("name"), c.label.isEmpty() ? c.id.mid(5) : c.label);
+        map.insert(QStringLiteral("mountPoint"), c.mountPoint);
+        map.insert(QStringLiteral("kind"), c.kind);
+        map.insert(QStringLiteral("fileSystem"), c.fileSystem);
+        map.insert(QStringLiteral("uuid"), c.uuid);
+        // double: QML has no 64-bit integers
+        map.insert(QStringLiteral("bytesTotal"), double(c.bytesTotal));
+        map.insert(QStringLiteral("bytesFree"), double(c.bytesFree));
+        map.insert(QStringLiteral("mounted"), c.mounted);
+        map.insert(QStringLiteral("readOnly"), c.readOnly);
+        map.insert(QStringLiteral("ready"), c.ready);
+        list.append(map);
+    }
+    return list;
+}
+
+void AppCore::checkRemovableCards()
+{
+    m_cards->checkNow();
+}
+
+void AppCore::onCardsReady()
+{
+    // Remember the UUID of every card the first time it is seen: the same
+    // folder name with another UUID is another card from then on
+    QHash<QString, QString> known = m_cards->knownUuids();
+    bool added = false;
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        const RemovableMedia::Card &card = cards.at(i);
+        // (393) Only memory cards (a USB stick is not one of "the cards")
+        if (card.mounted && card.ready && card.kind == QLatin1String("card") && !card.uuid.isEmpty()
+                && !known.contains(card.id)) {
+            known.insert(card.id, card.uuid);
+            added = true;
+        }
+    }
+    if (added) {
+        m_cards->setKnownUuids(known);
+        QStringList lines;
+        for (QHash<QString, QString>::const_iterator it = known.constBegin(); it != known.constEnd(); ++it) {
+            lines.append(it.key() + QLatin1Char('\t') + it.value());
+        }
+        m_database->setSetting(QStringLiteral("cards.known"), lines.join(QLatin1Char('\n')));
+    }
+    // (392) A different card where the chosen one was: told once per card
+    RemovableMedia::Card other;
+    if (findOtherCard(cards, m_database->setting(QStringLiteral("downloads.cardId")), m_cards->knownUuids(), &other)) {
+        if (m_announcedCard != other.id + other.uuid) {
+            m_announcedCard = other.id + other.uuid;
+            emit newCardInserted(m_database->setting(QStringLiteral("downloads.cardLabel")), cardDisplayName(other));
+        }
+    } else {
+        m_announcedCard.clear();
+    }
+    // Downloads on a card that is there: which files are gone?
+    m_downloads->verifyCardEntries(true);
+    // (378) episodes.json that could not be written while the card was out
+    if (!m_metadataDirty.isEmpty()) {
+        m_metadataTimer->start();
+    }
+}
+
+// --- (388, SD step 4) Files missing on the card, catch-up, delete played ------
+
+QVariantList AppCore::cardNotices() const
+{
+    return m_downloads->cardNotices();
+}
+
+QVariantMap AppCore::cardNoticeFor(int podcastId) const
+{
+    const QVariantList all = m_downloads->cardNotices();
+    for (int i = 0; i < all.size(); ++i) {
+        if (all.at(i).toMap().value(QStringLiteral("podcastId")).toInt() == podcastId) {
+            return all.at(i).toMap();
+        }
+    }
+    return QVariantMap();
+}
+
+bool AppCore::cardPathMissing(const EpisodeRow &e) const
+{
+    return e.downloaded && !e.downloadPath.isEmpty() && m_downloads->isCardPath(e.downloadPath)
+            && m_downloads->storageMissing(e.downloadPath);
+}
+
+void AppCore::placeRoots(QString *archive, QString *video) const
+{
+    *archive = archiveRoot();
+    *video = videoRoot();
+}
+
+QString AppCore::storageOf(const EpisodeRow &e, const QString &archive, const QString &video) const
+{
+    if (!e.downloaded || e.downloadPath.isEmpty()) {
+        return QString();
+    }
+    if (m_downloads->isCardPath(e.downloadPath)) {
+        return QStringLiteral("card");
+    }
+    if (isInside(e.downloadPath, archive) || isInside(e.downloadPath, video)) {
+        return QStringLiteral("music");
+    }
+    return QStringLiteral("phone");
+}
+
+QString AppCore::storageOf(const EpisodeRow &e) const
+{
+    QString archive, video;
+    placeRoots(&archive, &video);
+    return storageOf(e, archive, video);
+}
+
+QHash<qint64, int> AppCore::podcastPlaceMasks() const
+{
+    QHash<qint64, int> masks;
+    QString archive, video;
+    placeRoots(&archive, &video);
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const QString place = storageOf(downloads.at(i), archive, video);
+        if (place.isEmpty()) {
+            continue;
+        }
+        masks[downloads.at(i).podcastId] |= place == QLatin1String("card") ? 4
+                                          : place == QLatin1String("music") ? 2 : 1;
+    }
+    return masks;
+}
+
+bool AppCore::severalCards() const
+{
+    QSet<QString> ids;
+    const QHash<QString, QString> known = m_cards->knownUuids();
+    for (QHash<QString, QString>::const_iterator it = known.constBegin(); it != known.constEnd(); ++it) {
+        ids.insert(it.key());
+    }
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).kind == QLatin1String("card")) {
+            ids.insert(cards.at(i).id);
+        }
+    }
+    return ids.size() > 1;
+}
+
+int AppCore::episodesOnMissingCard() const
+{
+    int count = 0;
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        if (cardPathMissing(downloads.at(i))) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int AppCore::missingCardEpisodes(int podcastId) const
+{
+    if (podcastId <= 0) {
+        return 0;       // -1 would mean all podcasts
+    }
+    int count = 0;
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        if (cardPathMissing(downloads.at(i))) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+bool AppCore::cardFileBytes(const QString &path, qint64 episodeId, qint64 *bytes) const
+{
+    if (!m_downloads->isCardPath(path)) {
+        return false;
+    }
+    *bytes = m_downloads->cardFileSize(episodeId);
+    return true;
+}
+
+void AppCore::verifyCardNow()
+{
+    m_downloads->verifyCardEntries(true);
+}
+
+void AppCore::rescanCardEntries(int podcastId)
+{
+    if (moveBlocks(podcastId)) {     // (398, 14c d)
+        return;
+    }
+    m_downloads->rescanCardEntries(podcastId);
+}
+
+void AppCore::removeMissingCardEntries(int podcastId)
+{
+    const int removed = m_downloads->removeMissingCardEntries(podcastId);
+    emit dataChanged();
+    emitMessage(tr("%n entries removed", "", removed));
+}
+
+QList<EpisodeRow> AppCore::formerCardRows() const
+{
+    QList<EpisodeRow> rows;
+    const QString chosen = m_database->setting(QStringLiteral("downloads.cardId"));
+    if (chosen.isEmpty()) {
+        return rows;    // no card chosen yet: nothing counts as "former"
+    }
+    // (401g review) Before the first card scan the list is empty and every
+    // card would look "not inserted": nothing counts then
+    if (!m_cards->firstScanDone()) {
+        return rows;
+    }
+    // Cards inserted now (also one with another UUID or not answering): their
+    // entries are never "former" - a card that is only out for a while is the
+    // chosen one, and a card in the slot is handled by the card-change question
+    QSet<QString> present;
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).mounted) {
+            present.insert(cards.at(i).id);
+        }
+    }
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (e.downloadPath.isEmpty()) {
+            continue;
+        }
+        const QString id = m_cards->idForPath(e.downloadPath);
+        if (!id.isEmpty() && id != chosen && !present.contains(id)) {
+            rows.append(e);
+        }
+    }
+    return rows;
+}
+
+int AppCore::formerCardEntries() const
+{
+    return int(formerCardRows().size());
+}
+
+void AppCore::removeFormerCardEntries()
+{
+    // Counted again now: the card list may have changed since the page showed it
+    const QList<EpisodeRow> rows = formerCardRows();
+    QList<qint64> cleared;
+    QSet<qint64> podcasts;
+    for (int i = 0; i < rows.size(); ++i) {
+        const EpisodeRow &e = rows.at(i);
+        // The card is not there, so the file cannot be played or written; an
+        // active download stays (the same rule as decideNewCard)
+        if (!m_downloads->isActive(e.id) && m_database->clearDownload(e.id)) {
+            cleared.append(e.id);
+            podcasts.insert(e.podcastId);
+        }
+    }
+    for (int i = 0; i < cleared.size(); ++i) {
+        emit episodeChanged(int(cleared.at(i)));
+        setCardKept(cleared.at(i), false);
+    }
+    for (QSet<qint64>::const_iterator it = podcasts.constBegin(); it != podcasts.constEnd(); ++it) {
+        markFoldersChanged(*it);
+    }
+    m_downloads->forgetCardNotices(podcasts);
+    qInfo("Former memory cards: %d of %d entries removed by the user", int(cleared.size()), int(rows.size()));
+    emit dataChanged();
+    emitMessage(tr("%n entries removed", "", int(cleared.size())));
+}
+
+void AppCore::deleteCardPlayed()
+{
+    if (moveBlocks(0)) {     // (398, Opus review)
+        return;
+    }
+    // The same rules as the tile on the Downloads page (cleanup, dry run);
+    // the files are deleted by a worker
+    const CleanupResult r = m_downloads->cleanup(0, archiveRoot(), m_currentEpisode, podcastCleanupDays(), true, true);
+    if (r.cardIds.isEmpty()) {
+        emitMessage(tr("No played downloads on the memory card"));
+        return;
+    }
+    m_downloads->deleteCardFiles(r.cardIds);
+}
+
+void AppCore::cardCatchUp()
+{
+    // Only what was due by the normal rules anyway: interrupted downloads
+    // (downloads.resume) and the automatic downloads of updates that came
+    // while the card was out - one podcast after the other, no queue stored
+    qInfo("Memory card is back - catch-up: %d podcasts with skipped auto-download", int(m_autoWaitingCard.size()));
+    resumeDownloads();
+    m_catchUp = m_autoWaitingCard.keys();
+    if (!m_catchUp.isEmpty()) {
+        QTimer::singleShot(0, this, &AppCore::catchUpNextPodcast);
+    }
+}
+
+void AppCore::catchUpNextPodcast()
+{
+    if (m_catchUp.isEmpty()) {
+        return;
+    }
+    const qint64 id = m_catchUp.takeFirst();
+    const int count = m_autoWaitingCard.take(id);
+    if (count > 0 && m_database->podcast(id).id) {
+        autoDownload(id, count);
+    }
+    if (!m_catchUp.isEmpty()) {
+        QTimer::singleShot(1500, this, &AppCore::catchUpNextPodcast);
+    }
+}
+
+void AppCore::testCardWrite(const QString &cardId)
+{
+    // Only a card of the last scan, at its own mount point - QML cannot make
+    // us write elsewhere
+    m_cards->requestWriteTest(cardId);
+}
+
+// --- (392, SD step 6) Location choice, storage page, rescan -----------------
+
+const QSet<qint64> &AppCore::cardKept() const
+{
+    if (!m_cardKeptLoaded) {
+        m_cardKeptLoaded = true;
+        const QStringList ids = m_database->setting(QStringLiteral("cards.kept")).split(QLatin1Char(','), QString::SkipEmptyParts);
+        for (int i = 0; i < ids.size(); ++i) {
+            m_cardKeptIds.insert(ids.at(i).toLongLong());
+        }
+    }
+    return m_cardKeptIds;
+}
+
+void AppCore::setCardKept(qint64 episodeId, bool kept)
+{
+    cardKept();
+    if (kept == m_cardKeptIds.contains(episodeId)) {
+        return;
+    }
+    if (kept) {
+        m_cardKeptIds.insert(episodeId);
+    } else {
+        m_cardKeptIds.remove(episodeId);
+    }
+    QStringList ids;
+    for (QSet<qint64>::const_iterator it = m_cardKeptIds.constBegin(); it != m_cardKeptIds.constEnd(); ++it) {
+        ids.append(QString::number(*it));
+    }
+    m_database->setSetting(QStringLiteral("cards.kept"), ids.join(QLatin1Char(',')));
+}
+
+void AppCore::markCardKept(const EpisodeRow &e)
+{
+    // archiveFile as for a kept file in Music (the "kept" mark of the rows,
+    // cleanup skips it), the own list for isKept
+    m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+    setCardKept(e.id, true);
+}
+
+// --- (398b, Thomas 25 Nov) Kept by hand, "Stop keeping" ----------------------
+// archiveFile marks "Keep" and the archive copies (Archiver, import) alike;
+// only the downloads kept with "Keep" may become normal downloads again.
+// The memory card has its own list since 392 (cards.kept, only set by
+// "Keep"); the Music and Videos folders get one here ("kept.byHand"). Older
+// keeps have no entry: they stay kept (an archive copy could not be told
+// apart). A podcast's archiveFolder says nothing here: "Keep" of a file on
+// the phone sets it too (Archiver::ensureFolderName).
+
+const QSet<qint64> &AppCore::keptByHand() const
+{
+    if (!m_keptByHandLoaded) {
+        m_keptByHandLoaded = true;
+        const QStringList ids = m_database->setting(QStringLiteral("kept.byHand")).split(QLatin1Char(','), QString::SkipEmptyParts);
+        for (int i = 0; i < ids.size(); ++i) {
+            m_keptByHandIds.insert(ids.at(i).toLongLong());
+        }
+    }
+    return m_keptByHandIds;
+}
+
+void AppCore::setKeptByHand(qint64 episodeId, bool kept, bool save)
+{
+    keptByHand();
+    if (kept == m_keptByHandIds.contains(episodeId)) {
+        return;
+    }
+    if (kept) {
+        m_keptByHandIds.insert(episodeId);
+    } else {
+        m_keptByHandIds.remove(episodeId);
+    }
+    m_keptByHandDirty = true;
+    if (save) {
+        saveKeptByHand();
+    }
+}
+
+// (398b, review) Written once after a loop (save = false in it)
+void AppCore::saveKeptByHand()
+{
+    if (!m_keptByHandDirty) {
+        return;
+    }
+    m_keptByHandDirty = false;
+    // Entries of episodes that are gone go with the write
+    QStringList ids;
+    QSet<qint64> stale;
+    for (QSet<qint64>::const_iterator it = m_keptByHandIds.constBegin(); it != m_keptByHandIds.constEnd(); ++it) {
+        if (!m_database->episode(*it).id) {
+            stale.insert(*it);
+            continue;
+        }
+        ids.append(QString::number(*it));
+    }
+    m_keptByHandIds.subtract(stale);
+    m_database->setSetting(QStringLiteral("kept.byHand"), ids.join(QLatin1Char(',')));
+}
+
+// (398c, Thomas 26 Nov) Every kept download can stop being kept. What it is:
+// by hand ("Keep": the lists above), an archive copy (the podcast has the
+// mark "podcast.<id>.archiveCopy", set by "Copy podcast to archive folder"
+// and by the import, and by the migration below for older ones), or not
+// checked yet (the migration is waiting for a memory card). The card list
+// counts for a file on the card only (an archive run may have copied it
+// elsewhere); "Copy podcast to archive folder" clears the Music list of the
+// podcast (archivePodcast).
+int AppCore::keptKind(const EpisodeRow &e) const
+{
+    if (!e.id || !e.downloaded || !isKept(e)) {
+        return NotKept;
+    }
+    const bool cardMark = m_downloads->isCardPath(e.downloadPath) && cardKept().contains(e.id)
+                          && !isInside(e.downloadPath, archiveRoot());     // an archive folder on the card
+    if (cardMark || keptByHand().contains(e.id)) {
+        return KeptByHandKind;
+    }
+    if (m_database->setting(QStringLiteral("podcast.%1.archiveCopy").arg(e.podcastId)) == QLatin1String("1")) {
+        return ArchiveCopyKind;
+    }
+    // Not by hand and not marked: after the migration only an archive copy
+    // can be left (kept to the safe side), before it nobody knows
+    return keepMigrated() ? ArchiveCopyKind : UncheckedKind;
+}
+
+bool AppCore::keepMigrated() const
+{
+    return m_database->setting(QStringLiteral("migrate.keeps")) == QLatin1String("1");
+}
+
+void AppCore::markArchiveCopy(qint64 podcastId)
+{
+    m_database->setSetting(QStringLiteral("podcast.%1.archiveCopy").arg(podcastId), QStringLiteral("1"));
+}
+
+
+// --- (398c) Migration: archive copy or kept by hand? --------------------------
+// Downloads kept before 398b have no mark. "feed.xml" is written only by
+// "Copy podcast to archive folder" (and comes with an import), so a kept
+// file whose folder (or the podcast's archive folder) has one is an archive
+// copy, any other one was kept by hand. The folders are looked at in a
+// worker (a memory card must not be touched in the GUI thread); a file that
+// is not there (card out) is left for the next start.
+
+namespace {
+
+struct KeepProbe
+{
+    qint64 episodeId = 0;
+    qint64 podcastId = 0;
+    QString file;
+    QStringList folders;
+    bool postpone = false;      // the archive folder is on a card that is not there
+};
+
+class KeepProbeJob : public QRunnable
+{
+public:
+    KeepProbeJob(AppCore *target, const QList<KeepProbe> &probes) : m_target(target), m_probes(probes) {}
+    void run() override
+    {
+        QVariantList results;
+        for (int i = 0; i < m_probes.size(); ++i) {
+            const KeepProbe &probe = m_probes.at(i);
+            int status = 0;     // 0 = not known (file not there), 1 = by hand, 2 = archive copy
+            if (!probe.postpone && QFileInfo(probe.file).exists()) {
+                status = 1;
+                for (int f = 0; f < probe.folders.size() && status == 1; ++f) {
+                    // (review) An archive of a dead feed has no feed.xml, but
+                    // the cover the archive saves (a kept file never adds one)
+                    if (QFileInfo(probe.folders.at(f) + QLatin1String("/feed.xml")).exists()
+                            || !QDir(probe.folders.at(f)).entryList(QStringList() << QStringLiteral("cover.*"),
+                                                                    QDir::Files).isEmpty()) {
+                        status = 2;
+                    }
+                }
+            }
+            QVariantMap map;
+            map.insert(QStringLiteral("episode"), probe.episodeId);
+            map.insert(QStringLiteral("podcast"), probe.podcastId);
+            map.insert(QStringLiteral("file"), probe.file);
+            map.insert(QStringLiteral("status"), status);
+            results.append(map);
+        }
+        if (m_target) {
+            QMetaObject::invokeMethod(m_target.data(), "onKeepMigrated", Qt::QueuedConnection,
+                                      Q_ARG(QVariantList, results));
+        }
+    }
+private:
+    QPointer<AppCore> m_target;
+    QList<KeepProbe> m_probes;
+};
+
+} // namespace
+
+void AppCore::startKeepMigration()
+{
+    if (keepMigrated() || m_keepMigrating) {
+        return;
+    }
+    QList<KeepProbe> probes;
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    QHash<qint64, QString> archiveFolders;      // podcast id -> its archive folder (read once)
+    const bool archiveGone = m_downloads->storageMissing(archiveRoot());
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (!isKept(e) || keptByHand().contains(e.id)) {
+            continue;
+        }
+        if (m_downloads->isCardPath(e.downloadPath) && cardKept().contains(e.id)
+                && !isInside(e.downloadPath, archiveRoot())) {
+            continue;       // kept by hand on the card
+        }
+        KeepProbe probe;
+        probe.episodeId = e.id;
+        probe.podcastId = e.podcastId;
+        probe.file = e.downloadPath;
+        probe.folders.append(QFileInfo(e.downloadPath).absolutePath());
+        // The videos of an archived podcast lie in the Videos folder, its
+        // feed.xml in the archive folder
+        if (!archiveFolders.contains(e.podcastId)) {
+            archiveFolders.insert(e.podcastId, m_database->podcast(e.podcastId).archiveFolder);
+        }
+        const QString folder = archiveFolders.value(e.podcastId);
+        if (!folder.isEmpty()) {
+            probe.folders.append(QDir::cleanPath(archiveRoot() + QLatin1Char('/') + folder));
+            // (review) Nothing to see there without the card: not "by hand"
+            probe.postpone = archiveGone && !isInside(e.downloadPath, archiveRoot());
+        }
+        probes.append(probe);
+    }
+    if (probes.isEmpty()) {
+        m_database->setSetting(QStringLiteral("migrate.keeps"), QStringLiteral("1"));
+        return;
+    }
+    m_keepMigrating = true;
+    m_keepPool.start(new KeepProbeJob(this, probes));
+}
+
+void AppCore::onKeepMigrated(const QVariantList &results)
+{
+    m_keepMigrating = false;
+    int hand = 0, archive = 0, later = 0;
+    QSet<qint64> archivePodcasts;
+    for (int i = 0; i < results.size(); ++i) {
+        const QVariantMap map = results.at(i).toMap();
+        const qint64 id = map.value(QStringLiteral("episode")).toLongLong();
+        const int status = map.value(QStringLiteral("status")).toInt();
+        // The row may have changed meanwhile (deleted, no longer kept)
+        const EpisodeRow e = m_database->episode(id);
+        if (!e.id || !e.downloaded || !isKept(e)) {
+            continue;
+        }
+        // (review) Ids are reused, and an archive run or an import may have
+        // come in between: the row must be the one that was looked at, and
+        // nothing may undo a mark made since
+        if (e.podcastId != map.value(QStringLiteral("podcast")).toLongLong()
+                || e.downloadPath != map.value(QStringLiteral("file")).toString()
+                || keptByHand().contains(id)) {
+            ++later;
+            continue;
+        }
+        const bool marked = m_database->setting(QStringLiteral("podcast.%1.archiveCopy").arg(e.podcastId))
+                            == QLatin1String("1");
+        if (status == 1 && !marked) {
+            setKeptByHand(id, true, false);
+            ++hand;
+        } else if (status == 2 || marked) {
+            archivePodcasts.insert(e.podcastId);
+            ++archive;
+        } else if (m_downloads->isCardPath(e.downloadPath)) {
+            ++later;        // the card is out: next start
+        }       // else the file is gone from the phone: not known, kept to the safe side
+    }
+    saveKeptByHand();
+    for (QSet<qint64>::const_iterator it = archivePodcasts.constBegin(); it != archivePodcasts.constEnd(); ++it) {
+        markArchiveCopy(*it);
+    }
+    if (later == 0) {
+        m_database->setSetting(QStringLiteral("migrate.keeps"), QStringLiteral("1"));
+    }
+    qInfo("Keep migration: %d kept by hand, %d archive copies, %d to look at again (memory card)", hand, archive, later);
+    emit dataChanged();
+}
+
+bool AppCore::canStopKeepingRow(const EpisodeRow &e) const
+{
+    return keptKind(e) != NotKept;
+}
+
+bool AppCore::canStopKeeping(int episodeId) const
+{
+    return canStopKeepingRow(m_database->episode(episodeId));
+}
+
+bool AppCore::stopKeepingRow(const EpisodeRow &e)
+{
+    if (!canStopKeepingRow(e)) {
+        return false;
+    }
+    // The file stays where it is; only the marks go
+    if (!m_database->setArchiveFile(e.id, QString())) {
+        return false;
+    }
+    setCardKept(e.id, false);
+    setKeptByHand(e.id, false, false);  // written by the caller (saveKeptByHand)
+    emit episodeChanged(int(e.id));
+    return true;
+}
+
+void AppCore::stopKeeping(int episodeId)
+{
+    const EpisodeRow e = m_database->episode(episodeId);
+    if (!stopKeepingRow(e)) {
+        emitMessage(tr("This download stays kept"));
+        return;
+    }
+    saveKeptByHand();
+    qInfo("Keep: episode %d is a normal download again", episodeId);
+    markFoldersChanged(e.podcastId);
+    emit dataChanged();
+    emitMessage(tr("No longer kept"));
+}
+
+int AppCore::stopKeepingPodcast(int podcastId)
+{
+    const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
+    int done = 0;
+    for (int i = 0; i < episodes.size(); ++i) {
+        if (stopKeepingRow(episodes.at(i))) {
+            ++done;
+        }
+    }
+    saveKeptByHand();
+    if (done > 0) {
+        qInfo("Keep: %d downloads of podcast %d are normal downloads again", done, podcastId);
+        markFoldersChanged(podcastId);
+        emit dataChanged();
+        emitMessage(tr("%n downloads no longer kept", "", done));
+    }
+    return done;
+}
+
+QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
+{
+    QList<EpisodeRow> rows;
+    if (episodeId > 0) {
+        rows.append(m_database->episode(episodeId));
+    } else {
+        rows = m_database->episodes(podcastId);
+    }
+    int count = 0;
+    int move = 0;       // keep: files on the phone that go to the Music folder
+    int played = 0;     // stop: played ones the clean-up may take
+    int archive = 0;    // (398c) stop: archive copies (or not checked yet) among them
+    int archivePlayed = 0;
+    int unsure = 0;     // (398c) stop: of those, not checked yet
+    int moveVideos = 0;
+    for (int i = 0; i < rows.size(); ++i) {
+        const EpisodeRow &e = rows.at(i);
+        if (stop) {
+            const int kind = keptKind(e);
+            if (kind != NotKept) {
+                ++count;
+                if (e.played) {
+                    ++played;
+                }
+                if (kind != KeptByHandKind) {
+                    ++archive;
+                    if (e.played) {
+                        ++archivePlayed;
+                    }
+                    if (kind == UncheckedKind) {
+                        ++unsure;
+                    }
+                }
+            }
+            continue;
+        }
+        if (!e.id || !e.downloaded || isKept(e)) {
+            continue;
+        }
+        const bool moves = !m_downloads->isCardPath(e.downloadPath) && !isInside(e.downloadPath, mediaRootFor(e));
+        // (398b, review) All of a podcast: the episode in the player is not
+        // moved (keepPodcastDownloads skips it); one episode: the page
+        // closes the player first
+        if (moves && episodeId <= 0 && e.id == m_currentEpisode) {
+            continue;
+        }
+        ++count;
+        if (moves) {
+            ++move;
+            if (e.mimeType.startsWith(QLatin1String("video/"))) {
+                ++moveVideos;   // (245) into the Videos folder
+            }
+        }
+    }
+    // Can a clean-up take its played ones? (review) "Delete played downloads"
+    // by hand takes every podcast but those set to "never" and the ended
+    // ones, also when the automatic clean-up is off
+    const qint64 pid = episodeId > 0 && !rows.isEmpty() ? rows.first().podcastId : podcastId;
+    const QHash<qint64, int> own = podcastCleanupDays();
+    int days = own.contains(pid) ? own.value(pid) : 0;
+    if (m_database->podcast(pid).archived) {
+        days = -1;
+    }
+    QVariantMap map;
+    map.insert(QStringLiteral("count"), count);
+    map.insert(QStringLiteral("move"), move);
+    map.insert(QStringLiteral("moveVideos"), moveVideos);
+    map.insert(QStringLiteral("played"), played);
+    map.insert(QStringLiteral("archive"), archive);
+    map.insert(QStringLiteral("archivePlayed"), archivePlayed);
+    map.insert(QStringLiteral("unsure"), unsure);
+    map.insert(QStringLiteral("cleanup"), days >= 0);
+    return map;
+}
+
+QString AppCore::storagePlace(const QString &path) const
+{
+    if (m_downloads->isCardPath(path)) {
+        return QStringLiteral("card");
+    }
+    if (isInside(path, archiveRoot()) || isInside(path, videoRoot())) {
+        return QStringLiteral("music");
+    }
+    return QStringLiteral("phone");
+}
+
+QVariantMap AppCore::cardChoice() const
+{
+    QVariantMap map = cardStateMap();
+    int entries = 0;
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        if (m_downloads->isCardPath(downloads.at(i).downloadPath)) {
+            ++entries;
+        }
+    }
+    map.insert(QStringLiteral("used"), map.value(QStringLiteral("chosen")).toBool() || entries > 0);
+    map.insert(QStringLiteral("entries"), entries);
+    // (review) The card is a download location (global or of a podcast)
+    bool location = podcastLocation(0) == QLatin1String("card");
+    const QList<PodcastRow> podcasts = m_database->podcasts();
+    for (int i = 0; !location && i < podcasts.size(); ++i) {
+        location = podcastLocation(podcasts.at(i).id) == QLatin1String("card");
+    }
+    map.insert(QStringLiteral("location"), location);
+    return map;
+}
+
+// (393) The state of the chosen card, from the card scan only (also for the
+// Downloads page tile; no access to the card, no database scan)
+QVariantMap AppCore::cardStateMap() const
+{
+    QVariantMap map;
+    const QString chosen = m_database->setting(QStringLiteral("downloads.cardId"));
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    RemovableMedia::Card other;
+    const bool pending = findOtherCard(cards, chosen, m_cards->knownUuids(), &other);
+    QString state = QStringLiteral("none");
+    QString id = chosen;
+    QString name = m_database->setting(QStringLiteral("downloads.cardLabel"));
+    qint64 free = -1, total = -1;
+    if (chosen.isEmpty()) {
+        // Nothing chosen yet: the one card there is offered
+        QStringList present;
+        for (int i = 0; i < cards.size(); ++i) {
+            if (cards.at(i).mounted && cards.at(i).ready && cards.at(i).kind == QLatin1String("card")) {
+                present.append(cards.at(i).id);
+                id = cards.at(i).id;
+                name = cardDisplayName(cards.at(i));
+                free = cards.at(i).bytesFree;
+                total = cards.at(i).bytesTotal;
+            }
+        }
+        state = present.isEmpty() ? QStringLiteral("none") : QStringLiteral("ok");
+        if (present.size() != 1) {
+            id.clear();
+            free = -1;      // (393) two cards: no free space of "one of them"
+            total = -1;
+        }
+    } else {
+        state = QStringLiteral("missing");
+        for (int i = 0; i < cards.size(); ++i) {
+            const RemovableMedia::Card &c = cards.at(i);
+            if (c.id != chosen || pending) {
+                continue;
+            }
+            name = cardDisplayName(c);
+            free = c.bytesFree;
+            total = c.bytesTotal;
+            state = !c.mounted ? QStringLiteral("missing")
+                  : !c.ready ? QStringLiteral("notReady")
+                  : c.readOnly ? QStringLiteral("readOnly") : QStringLiteral("ok");
+        }
+        if (pending) {
+            state = QStringLiteral("other");
+        }
+    }
+    if (name.isEmpty() && !id.isEmpty()) {
+        name = id.startsWith(QLatin1String("card:")) ? id.mid(5) : id;
+    }
+    map.insert(QStringLiteral("state"), state);
+    map.insert(QStringLiteral("id"), id);
+    map.insert(QStringLiteral("name"), name);
+    map.insert(QStringLiteral("bytesFree"), double(free));
+    map.insert(QStringLiteral("bytesTotal"), double(total));
+    map.insert(QStringLiteral("chosen"), !chosen.isEmpty());
+    if (pending) {
+        map.insert(QStringLiteral("newId"), other.id);
+        map.insert(QStringLiteral("newName"), cardDisplayName(other));
+        map.insert(QStringLiteral("newBytes"), double(other.bytesTotal));
+    }
+    return map;
+}
+
+// (400) The mount point of the chosen card while it can be used, "" otherwise
+QString AppCore::chosenCardMount() const
+{
+    const QVariantMap state = cardStateMap();
+    if (state.value(QStringLiteral("state")).toString() != QLatin1String("ok")) {
+        return QString();
+    }
+    const QString id = state.value(QStringLiteral("id")).toString();
+    const QList<RemovableMedia::Card> cards = m_cards->snapshot();
+    for (int i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).id == id && cards.at(i).mounted) {
+            return QDir::cleanPath(cards.at(i).mountPoint);
+        }
+    }
+    return QString();
+}
+
+QString AppCore::cardFolder() const
+{
+    return CardFolder::relative();
+}
+
+bool AppCore::cardFolderShown() const
+{
+    if (!m_database->setting(QStringLiteral("downloads.cardId")).isEmpty()
+            || podcastLocation(0) == QLatin1String("card")) {
+        return true;
+    }
+    const QList<PodcastRow> podcasts = m_database->podcasts();
+    for (int i = 0; i < podcasts.size(); ++i) {
+        if (podcastLocation(podcasts.at(i).id) == QLatin1String("card")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+QString AppCore::cardFolderBlocked() const
+{
+    if (m_mover->isRunning()) {
+        return QStringLiteral("busyMove");
+    }
+    if (!m_downloads->pendingIds().isEmpty()) {
+        return QStringLiteral("busyDownloads");
+    }
+    const QString state = cardStateMap().value(QStringLiteral("state")).toString();
+    if (state == QLatin1String("ok")) {
+        return chosenCardMount().isEmpty() ? QStringLiteral("cardMissing") : QString();
+    }
+    return state == QLatin1String("other") ? QStringLiteral("cardOther")
+         : state == QLatin1String("readOnly") ? QStringLiteral("cardReadOnly")
+         : state == QLatin1String("notReady") ? QStringLiteral("cardNotReady")
+         : state == QLatin1String("none") ? QStringLiteral("cardNone")
+                                          : QStringLiteral("cardMissing");
+}
+
+QVariantMap AppCore::checkCardFolder(const QString &input) const
+{
+    QVariantMap map;
+    QString clean;
+    QString error = CardFolder::check(input, &clean);
+    const QString current = CardFolder::relative();
+    const QString mount = chosenCardMount();
+    if (error.isEmpty()) {
+        if (clean == current) {
+            error = QStringLiteral("unchanged");
+        } else if (clean.compare(current, Qt::CaseInsensitive) == 0) {
+            // (Gemini) vfat: the same folder - never "moved" onto itself
+            error = QStringLiteral("caseOnly");
+        } else if (!mount.isEmpty()) {
+            // Not the archive or videos folder, not inside or above them
+            const QString candidate = QDir::cleanPath(mount + QLatin1Char('/') + clean);
+            const QString roots[2] = { QDir::cleanPath(archiveRoot()), QDir::cleanPath(videoRoot()) };
+            for (int i = 0; i < 2 && error.isEmpty(); ++i) {
+                if (roots[i].compare(candidate, Qt::CaseInsensitive) == 0
+                        || roots[i].startsWith(candidate + QLatin1Char('/'), Qt::CaseInsensitive)
+                        || candidate.startsWith(roots[i] + QLatin1Char('/'), Qt::CaseInsensitive)) {
+                    error = QStringLiteral("archive");
+                }
+            }
+        }
+    }
+    map.insert(QStringLiteral("ok"), error.isEmpty());
+    map.insert(QStringLiteral("error"), error);
+    map.insert(QStringLiteral("clean"), clean);
+    map.insert(QStringLiteral("path"), mount.isEmpty() || clean.isEmpty() ? QString()
+                                                                          : mount + QLatin1Char('/') + clean);
+    return map;
+}
+
+bool AppCore::setCardFolder(const QString &input)
+{
+    if (!cardFolderBlocked().isEmpty()) {
+        return false;
+    }
+    const QVariantMap check = checkCardFolder(input);
+    if (!check.value(QStringLiteral("ok")).toBool()) {
+        return false;
+    }
+    const QString clean = check.value(QStringLiteral("clean")).toString();
+    const QString before = CardFolder::relative();
+    // (400, review) The earlier folders: files there are offered for moving
+    QStringList previous = m_database->setting(QStringLiteral("card.previousFolders"))
+            .split(QLatin1Char('\n'), QString::SkipEmptyParts);
+    previous.removeAll(clean);
+    if (!previous.contains(before, Qt::CaseInsensitive)) {
+        previous.append(before);
+    }
+    while (previous.size() > 10) {
+        previous.removeFirst();
+    }
+    m_database->setSetting(QStringLiteral("card.previousFolders"), previous.join(QLatin1Char('\n')));
+    m_database->setSetting(QStringLiteral("card.folder"), clean);
+    CardFolder::setPrevious(previous);
+    CardFolder::setRelative(clean);
+    // (review) No folder names in the log (they may be private): only the depth
+    qInfo("Card folder changed (now %d folder levels, %d earlier folders)",
+          CardFolder::relative().count(QLatin1Char('/')) + 1, previous.size());
+    emit settingsChanged();
+    return true;
+}
+
+QString AppCore::cardRelativePath(const QString &folder) const
+{
+    const QString mount = chosenCardMount();
+    QString clean = folder;
+    if (clean.startsWith(QLatin1String("file://"))) {
+        clean = QUrl(clean).toLocalFile();
+    }
+    clean = QDir::cleanPath(clean);
+    if (mount.isEmpty() || !clean.startsWith(mount + QLatin1Char('/'))) {
+        return QString();
+    }
+    return clean.mid(mount.size() + 1);
+}
+
+void AppCore::decideNewCard(bool removeOld)
+{
+    const QString chosen = m_database->setting(QStringLiteral("downloads.cardId"));
+    RemovableMedia::Card other;
+    if (!findOtherCard(m_cards->snapshot(), chosen, m_cards->knownUuids(), &other)) {
+        return;
+    }
+    if (removeOld) {
+        // Only the entries: the files on the old card stay where they are
+        const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+        QList<qint64> cleared;
+        for (int i = 0; i < downloads.size(); ++i) {
+            const EpisodeRow &e = downloads.at(i);
+            // (401f, test 4.359 session) The episode in the player too: the old card
+            // is not there (that is why this question was asked), so its file
+            // cannot be played; kept, the entry could never be removed ("Memory
+            // card not available - the download stays") and showed "1 episode unavailable"
+            if (m_downloads->isCardPath(e.downloadPath) && m_cards->idForPath(e.downloadPath) == chosen
+                    && !m_downloads->isActive(e.id)
+                    && m_database->clearDownload(e.id)) {
+                cleared.append(e.id);
+            }
+        }
+        QSet<qint64> podcasts;
+        for (int i = 0; i < cleared.size(); ++i) {
+            emit episodeChanged(int(cleared.at(i)));
+            setCardKept(cleared.at(i), false);
+        }
+        for (int i = 0; i < downloads.size(); ++i) {
+            if (cleared.contains(downloads.at(i).id)) {
+                podcasts.insert(downloads.at(i).podcastId);
+            }
+        }
+        for (QSet<qint64>::const_iterator it = podcasts.constBegin(); it != podcasts.constEnd(); ++it) {
+            markFoldersChanged(*it);
+        }
+        // (review) Notices about files missing on the old card are moot now
+        m_downloads->forgetCardNotices(podcasts);
+        qInfo("New memory card: %d entries of the old card removed", int(cleared.size()));
+    }
+    // The same folder name with another UUID is this card from now on
+    if (other.id == chosen && !other.uuid.isEmpty()) {
+        QHash<QString, QString> known = m_cards->knownUuids();
+        known.insert(other.id, other.uuid);
+        m_cards->setKnownUuids(known);
+        QStringList lines;
+        for (QHash<QString, QString>::const_iterator it = known.constBegin(); it != known.constEnd(); ++it) {
+            lines.append(it.key() + QLatin1Char('\t') + it.value());
+        }
+        m_database->setSetting(QStringLiteral("cards.known"), lines.join(QLatin1Char('\n')));
+    }
+    m_database->setSetting(QStringLiteral("downloads.cardId"), other.id);
+    m_database->setSetting(QStringLiteral("downloads.cardLabel"), cardDisplayName(other));
+    m_announcedCard.clear();
+    qInfo("Memory card for the downloads is now %s", qPrintable(other.id));
+    m_downloads->verifyCardEntries(true);
+    emit settingsChanged();
+    emit dataChanged();
+    emitMessage(tr("Downloads now go to %1").arg(cardDisplayName(other)));
+    // What waited for the card (interrupted and automatic downloads)
+    cardCatchUp();
+}
+
+QVariantMap AppCore::storageData()
+{
+    QVariantMap summary;
+    const char *places[] = {"phone", "music", "card"};
+    for (int i = 0; i < 3; ++i) {
+        QVariantMap one;
+        one.insert(QStringLiteral("count"), 0);
+        one.insert(QStringLiteral("bytes"), 0.0);
+        summary.insert(QLatin1String(places[i]), one);
+    }
+    QHash<qint64, QVariantMap> byPodcast;
+    QList<qint64> order;
+    int kept = 0;
+    int total = 0;
+    int estimated = 0;
+    int earlier = 0;
+    m_downloads->reconcile(0);
+    const QList<EpisodeRow> downloads = m_database->episodes(-1, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (!e.downloaded || e.downloadPath.isEmpty()) {
+            continue;
+        }
+        qint64 bytes = 0;
+        const bool onCard = cardFileBytes(e.downloadPath, e.id, &bytes);
+        if (onCard) {
+            if (bytes < 0) {
+                ++estimated;
+                bytes = qMax<qint64>(0, e.fileSize);
+            }
+        } else {
+            bytes = QFileInfo(e.downloadPath).size();
+        }
+        const QString place = storagePlace(e.downloadPath);
+        QVariantMap one = summary.value(place).toMap();
+        one.insert(QStringLiteral("count"), one.value(QStringLiteral("count")).toInt() + 1);
+        one.insert(QStringLiteral("bytes"), one.value(QStringLiteral("bytes")).toDouble() + double(bytes));
+        summary.insert(place, one);
+        // (394) Kept episodes count in the podcast rows too (with their own
+        // number), so the rows add up to the places above
+        const bool isKeptEpisode = isKept(e);
+        if (isKeptEpisode) {
+            ++kept;
+        }
+        ++total;
+        if (!byPodcast.contains(e.podcastId)) {
+            QVariantMap row;
+            row.insert(QStringLiteral("podcastId"), int(e.podcastId));
+            row.insert(QStringLiteral("title"), e.podcastTitle);
+            byPodcast.insert(e.podcastId, row);
+            order.append(e.podcastId);
+        }
+        QVariantMap &row = byPodcast[e.podcastId];
+        const QString cKey = place + QStringLiteral("Count");
+        const QString bKey = place + QStringLiteral("Bytes");
+        row.insert(cKey, row.value(cKey).toInt() + 1);
+        row.insert(bKey, row.value(bKey).toDouble() + double(bytes));
+        if (isKeptEpisode) {
+            row.insert(QStringLiteral("keptCount"), row.value(QStringLiteral("keptCount")).toInt() + 1);
+        }
+        // (401b) On the card, but in an earlier card folder
+        if (place == QLatin1String("card") && cardFolderOf(e.downloadPath) == QLatin1String("earlier")) {
+            ++earlier;
+            row.insert(QStringLiteral("earlierCount"), row.value(QStringLiteral("earlierCount")).toInt() + 1);
+        }
+    }
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::sort(order.begin(), order.end(), [&](qint64 a, qint64 b) {
+        return collator.compare(byPodcast.value(a).value(QStringLiteral("title")).toString(),
+                                byPodcast.value(b).value(QStringLiteral("title")).toString()) < 0;
+    });
+    QVariantList rows;
+    for (int i = 0; i < order.size(); ++i) {
+        rows.append(byPodcast.value(order.at(i)));
+    }
+    QVariantMap map;
+    map.insert(QStringLiteral("summary"), summary);
+    map.insert(QStringLiteral("rows"), rows);
+    map.insert(QStringLiteral("kept"), kept);
+    map.insert(QStringLiteral("total"), total);
+    map.insert(QStringLiteral("estimated"), estimated);
+    map.insert(QStringLiteral("cardEarlier"), earlier);
+    map.insert(QStringLiteral("cardFolder"), CardFolder::relative());
+    return map;
+}
+
+QVariantMap AppCore::podcastStorage(int podcastId)
+{
+    QVariantMap map;
+    const char *places[] = {"phone", "music", "card"};
+    int count[3] = {0, 0, 0};
+    double bytes[3] = {0, 0, 0};
+    m_downloads->reconcile(podcastId);
+    const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    for (int i = 0; i < downloads.size(); ++i) {
+        const EpisodeRow &e = downloads.at(i);
+        if (!e.downloaded || e.downloadPath.isEmpty()) {
+            continue;
+        }
+        qint64 size = 0;
+        if (!cardFileBytes(e.downloadPath, e.id, &size)) {
+            size = QFileInfo(e.downloadPath).size();
+        } else if (size < 0) {
+            size = qMax<qint64>(0, e.fileSize);    // not measured yet (as storageData)
+        }
+        const QString place = storagePlace(e.downloadPath);
+        for (int k = 0; k < 3; ++k) {
+            if (place == QLatin1String(places[k])) {
+                ++count[k];
+                bytes[k] += double(qMax<qint64>(0, size));
+            }
+        }
+    }
+    for (int k = 0; k < 3; ++k) {
+        map.insert(QLatin1String(places[k]) + QStringLiteral("Count"), count[k]);
+        map.insert(QLatin1String(places[k]) + QStringLiteral("Bytes"), bytes[k]);
+    }
+    const QVariantMap choice = cardChoice();
+    const QString state = choice.value(QStringLiteral("state")).toString();
+    map.insert(QStringLiteral("cardMissing"), state == QLatin1String("missing") || state == QLatin1String("notReady")
+                                              || state == QLatin1String("other"));
+    map.insert(QStringLiteral("cardReadOnly"), state == QLatin1String("readOnly"));
+    map.insert(QStringLiteral("cardName"), choice.value(QStringLiteral("name")));
+    return map;
+}
+
+bool AppCore::cardDecisionPending() const
+{
+    return newCardPending();
+}
+
+bool AppCore::episodeOnCard(int episodeId) const
+{
+    const EpisodeRow e = m_database->episode(episodeId);
+    return e.id && e.downloaded && m_downloads->isCardPath(e.downloadPath);
+}
+
+QString AppCore::locationOf(int podcastId) const
+{
+    return podcastLocation(podcastId);
+}
+
+void AppCore::setPodcastLocation(int podcastId, const QString &value)
+{
+    // (398, 17.1) Not while its downloads are being moved
+    if (moveBlocks(podcastId)) {
+        return;
+    }
+    const bool valid = value == QLatin1String("phone") || value == QLatin1String("music")
+            || value == QLatin1String("card");
+    m_database->setSetting(QStringLiteral("podcast.%1.location").arg(podcastId), valid ? value : QString());
+    // The old switch is replaced by this choice
+    m_database->setSetting(QStringLiteral("podcast.%1.inMusic").arg(podcastId), QString());
+    // A card chosen for the first time: this card from now on
+    if (value == QLatin1String("card") && m_database->setting(QStringLiteral("downloads.cardId")).isEmpty()) {
+        migrateCardId();
+    }
+    emit settingsChanged();
+}
+
+void AppCore::setDownloadLocation(const QString &value)
+{
+    if (value != QLatin1String("phone") && value != QLatin1String("music") && value != QLatin1String("card")) {
+        return;
+    }
+    m_database->setSetting(QStringLiteral("downloads.location"), value);
+    m_database->setSetting(QStringLiteral("downloads.inMusic"),
+                           value == QLatin1String("music") ? QStringLiteral("1") : QStringLiteral("0"));
+    if (value == QLatin1String("card") && m_database->setting(QStringLiteral("downloads.cardId")).isEmpty()) {
+        migrateCardId();
+    }
+    emit settingsChanged();
+}
+
+void AppCore::rescanFolder(int podcastId)
+{
+    if (moveBlocks(podcastId)) {     // (398, 14c d)
+        return;
+    }
+    // The memory card is looked at by a worker (never from here); its
+    // result comes with rescanFinished. (review) Phone and Music folder are
+    // looked at as well: a podcast may have files in more than one place
+    bool cardToo = podcastLocation(podcastId) == QLatin1String("card");
+    {
+        const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+        for (int i = 0; !cardToo && i < downloads.size(); ++i) {
+            cardToo = m_downloads->isCardPath(downloads.at(i).downloadPath);
+        }
+    }
+    const PodcastRow podcast = m_database->podcast(podcastId);
+    if (cardToo && podcast.id) {
+        // (401e) The memory card: files put into the podcast's folder by hand.
+        // Two episodes without a download whose names are the same after the cut
+        // for vfat (the same title on one day): a file of that name cannot be
+        // told apart, so for them only the name with the episode number counts
+        // (as the download names the second one). The folder name is only
+        // looked at, never saved (saved, it would switch the Music folder on)
+        const QList<EpisodeRow> all = m_database->episodes(podcastId);
+        QHash<QString, int> cardSame;
+        for (int i = 0; i < all.size(); ++i) {
+            if (!all.at(i).downloaded && !all.at(i).url.isEmpty()) {
+                ++cardSame[FileNames::fitBytes(FileNames::forEpisode(all.at(i)), 220)
+                           .normalized(QString::NormalizationForm_C).toLower()];
+            }
+        }
+        CardLookFor look;
+        look.cardId = m_database->setting(QStringLiteral("downloads.cardId"));
+        look.folderName = FileNames::fitBytes(m_archiver->folderNameFor(podcast), 240);
+        for (int i = 0; i < all.size(); ++i) {
+            const EpisodeRow &e = all.at(i);
+            if (e.downloaded || e.url.isEmpty() || m_downloads->isActive(e.id)) {
+                continue;
+            }
+            // The names cardTarget gives (cut for vfat)
+            const QString plain = FileNames::fitBytes(FileNames::forEpisode(e), 220);
+            const QFileInfo info(plain);
+            const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix();
+            CardCandidate candidate;
+            candidate.id = e.id;
+            if (cardSame.value(plain.normalized(QString::NormalizationForm_C).toLower()) <= 1) {
+                candidate.names.append(plain);
+            }
+            candidate.names.append(info.completeBaseName() + QStringLiteral(" (%1)").arg(e.id) + suffix);
+            look.candidates.append(candidate);
+        }
+        m_downloads->rescanCardEntries(podcastId, look);
+    } else if (cardToo) {
+        m_downloads->rescanCardEntries(podcastId);
+    }
+    // Phone and Music folder: entries without a file go, then the files the
+    // naming gives are linked to episodes without a download
+    const int removed = qMax(0, m_downloads->reconcile(podcastId, true));
+    int found = 0;
+    const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
+    // (401e) The same rule for the phone and the Music folder: two episodes
+    // without a download with the same plain name - only the numbered name counts
+    // (after reconcile: entries without a file count as without a download)
+    QHash<QString, int> sameName;
+    for (int i = 0; i < episodes.size(); ++i) {
+        if (!episodes.at(i).downloaded && !episodes.at(i).url.isEmpty()) {
+            ++sameName[FileNames::forEpisode(episodes.at(i)).normalized(QString::NormalizationForm_C).toLower()];
+        }
+    }
+    // A file already linked to an episode is not given to another one
+    QSet<QString> taken;
+    for (int i = 0; i < episodes.size(); ++i) {
+        if (episodes.at(i).downloaded) {
+            taken.insert(episodes.at(i).downloadPath);
+        }
+    }
+    // The Music folder only when the podcast has one (no folder name chosen here)
+    const bool withMusic = podcastLocation(podcastId) == QLatin1String("music") || !podcast.archiveFolder.isEmpty()
+            || !m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcastId)).isEmpty();
+    for (int i = 0; podcast.id && i < episodes.size(); ++i) {
+        const EpisodeRow &e = episodes.at(i);
+        if (e.downloaded || e.url.isEmpty() || m_downloads->isActive(e.id)) {
+            continue;
+        }
+        // The names a download gets: "<date> <title>.<ext>", with the episode
+        // number when two episodes share the name
+        const QString name = FileNames::forEpisode(e);
+        const QFileInfo info(name);
+        const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix();
+        const QString numbered = info.completeBaseName() + QStringLiteral(" (%1)").arg(e.id) + suffix;
+        QStringList folders;
+        const QString phone = m_downloads->defaultTarget(e.id);
+        if (!phone.isEmpty()) {
+            folders.append(QFileInfo(phone).absolutePath());
+        }
+        if (withMusic) {
+            // (as Archiver::musicTarget)
+            folders.append(QDir(mediaRootFor(e)).absoluteFilePath(m_archiver->musicFolderName(podcast)));
+        }
+        bool linked = false;
+        for (int f = 0; !linked && f < folders.size(); ++f) {
+            QStringList paths;
+            if (sameName.value(name.normalized(QString::NormalizationForm_C).toLower()) <= 1) {     // (401e)
+                paths << folders.at(f) + QLatin1Char('/') + name;
+            }
+            paths << folders.at(f) + QLatin1Char('/') + numbered;
+            for (int k = 0; !linked && k < paths.size(); ++k) {
+                const QString &path = paths.at(k);
+                const QFileInfo file(path);
+                if (!taken.contains(path) && !m_downloads->isCardPath(path) && file.isFile() && file.size() > 0
+                        && m_database->setDownloaded(e.id, path)) {
+                    taken.insert(path);
+                    linked = true;
+                    ++found;
+                    emit episodeChanged(int(e.id));
+                }
+            }
+        }
+    }
+    m_downloads->dismissVanished(podcastId);
+    qInfo("Rescan of podcast %d: %d files found, %d entries without a file removed", podcastId, found, removed);
+    m_rescanPhoneChanged = cardToo ? found + removed : 0;
+    if (found > 0 || removed > 0) {
+        markFoldersChanged(podcastId);
+        emit dataChanged();
+        emitMessage(tr("Rescan: %n files found, %1 missing ones removed from Downloads", "", found).arg(removed));
+    } else if (!cardToo) {
+        emitMessage(tr("Rescan: nothing changed"));     // the card rescan has its own message
+    }
+}
+
+QVariantList AppCore::vanishedNotices() const
+{
+    return m_downloads->vanishedNotices();
+}
+
+QVariantMap AppCore::vanishedFor(int podcastId) const
+{
+    const QVariantList all = m_downloads->vanishedNotices();
+    for (int i = 0; i < all.size(); ++i) {
+        if (all.at(i).toMap().value(QStringLiteral("podcastId")).toInt() == podcastId) {
+            return all.at(i).toMap();
+        }
+    }
+    return QVariantMap();
+}
+
+void AppCore::dismissVanished(int podcastId)
+{
+    m_downloads->dismissVanished(podcastId);
+}
+
+bool AppCore::cardEpisodeInPlayer() const
+{
+    if (m_currentEpisode <= 0) {
+        return false;
+    }
+    const EpisodeRow e = m_database->episode(m_currentEpisode);
+    return e.id && e.downloaded && m_downloads->isCardPath(e.downloadPath);
 }
 
 // --- Settings ----------------------------------------------------------------
@@ -5617,6 +9668,12 @@ QString AppCore::setting(const QString &key, const QString &defaultValue) const
 void AppCore::setSetting(const QString &key, const QString &value)
 {
     m_database->setSetting(key, value);
+    // (390b, review) The player's own book-keeping (written at every load):
+    // nothing on the pages depends on it, and settingsChanged reloads every
+    // podcast list
+    if (key == QLatin1String("player.last") || key == QLatin1String("player.queueMode")) {
+        return;
+    }
     emit settingsChanged();
 }
 
@@ -5775,6 +9832,9 @@ void AppCore::importDatabase(const QString &path, bool keepFolders)
     m_archiver->setVideoRoot(videoRoot());
     m_archiver->setDownloadDirectory(m_downloads->downloadDirectory());
     m_downloads->setVideoRoot(videoRoot());
+    m_folderExtras->setVideoRoot(videoRoot());
+    m_extrasDirty.clear();      // (review 375) ids of the old database
+    markFoldersChanged(0);
     reloadQueue();
     emit settingsChanged();
     emit dataChanged();
@@ -6416,6 +10476,10 @@ void AppCore::writeHtmlExport()
 
 QString AppCore::exportDatabase()
 {
+    if (m_removal.active) {    // (391) the database is in the middle of a removal
+        emitMessage(tr("Wait until the podcast is removed"));
+        return QString();
+    }
     const QString path = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)
             + QStringLiteral("/sailcast-%1.db").arg(today());
     if (!copyDatabaseTo(path)) {
@@ -6519,6 +10583,10 @@ void AppCore::uploadBackup(const QString &path, const QString &password, bool ma
 
 QString AppCore::backupNow(const QString &password)
 {
+    if (m_removal.active) {    // (391)
+        emitMessage(tr("Wait until the podcast is removed"));
+        return QString();
+    }
     const QString path = makeBackup();
     // Reported here, before the Nextcloud part (97): the page's message
     // came last and hid "the password is missing"
@@ -6614,6 +10682,10 @@ bool AppCore::restoreBackup(const QString &path)
 
 void AppCore::backupIfDue()
 {
+    if (m_removal.active) {    // (391) later
+        QTimer::singleShot(30000, this, &AppCore::backupIfDue);
+        return;
+    }
     bool ok = false;
     const int days = m_database->setting(QStringLiteral("backup.days"), QStringLiteral("7")).toInt(&ok);
     if (!ok || days <= 0 || podcastCount() == 0) {
@@ -6776,6 +10848,16 @@ QVariantList AppCore::podcastIdsWithChoice(const QString &name, const QString &o
     const QHash<qint64, QString> own = m_database->podcastSettings(name);
     const QList<PodcastRow> podcasts = m_database->podcasts();
     QVariantList ids;
+    // (392) "In the Music folder" is the download location now (location
+    // before the old switch, own before global)
+    if (name == QLatin1String("inMusic")) {
+        for (int i = 0; i < podcasts.size(); ++i) {
+            if (podcastLocation(podcasts.at(i).id) == QLatin1String("music")) {
+                ids.append(int(podcasts.at(i).id));
+            }
+        }
+        return ids;
+    }
     for (int i = 0; i < podcasts.size(); ++i) {
         const QString value = own.value(podcasts.at(i).id);
         if (value == onValue || (value.isEmpty() && globalOn)) {
@@ -7150,13 +11232,18 @@ QVariantList AppCore::changelog() const
     QVariantList result;
     QList<ReleaseNotes::Section> sections = readSections(QStringLiteral("CHANGELOG.md"));
     // (364, Thomas 19 Nov) German phone: the German text of each version
-    // from CHANGELOG.de.md; a version missing there stays English
-    if (QLocale::system().language() == QLocale::German) {
-        const QList<ReleaseNotes::Section> german = readSections(QStringLiteral("CHANGELOG.de.md"));
+    // from CHANGELOG.de.md; a version missing there stays English.
+    // (Thomas 29 Nov) French the same from CHANGELOG.fr.md (from 1.6 on)
+    const QLocale::Language language = QLocale::system().language();
+    const QString translated = language == QLocale::German ? QStringLiteral("CHANGELOG.de.md")
+                             : language == QLocale::French ? QStringLiteral("CHANGELOG.fr.md")
+                             : QString();
+    if (!translated.isEmpty()) {
+        const QList<ReleaseNotes::Section> local = readSections(translated);
         for (int i = 0; i < sections.size(); ++i) {
-            for (const ReleaseNotes::Section &de : german) {
-                if (de.version == sections.at(i).version) {
-                    sections[i] = de;
+            for (const ReleaseNotes::Section &t : local) {
+                if (t.version == sections.at(i).version) {
+                    sections[i] = t;
                     break;
                 }
             }

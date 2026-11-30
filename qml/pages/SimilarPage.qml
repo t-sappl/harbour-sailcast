@@ -117,7 +117,7 @@ Page {
                 page.loadState = "failed"
             }
         }
-        onDataChanged: page.subscriptionVersion += 1
+        onDataSettled: page.subscriptionVersion += 1
     }
 
     SilicaListView {

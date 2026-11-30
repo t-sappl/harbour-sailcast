@@ -43,6 +43,18 @@ Page {
              : qsTr("Alphabetical")
     }
     id: page
+    // (390b) A data change while the page was not shown: refreshed when it
+    // becomes active again
+    property bool _dataStale: false
+    Connections {
+        target: page
+        onStatusChanged: {
+            if (page.status === PageStatus.Active && page._dataStale) {
+                page._dataStale = false
+                appWindow.timed("PodcastsPage (back)", function() { page.folderHint() })
+            }
+        }
+    }
     // (355) Podcasts whose last update failed (hint line)
     property var failedList: core.failedPodcasts()
     property bool failedDismissed: false
@@ -145,7 +157,14 @@ Page {
     }
     Connections {
         target: core
-        onDataChanged: page.folderHint()
+        onDataSettled: {
+            // (390b) Only while the page is shown; else once when it comes back
+            if (page.status !== PageStatus.Active) {
+                page._dataStale = true
+                return
+            }
+            appWindow.timed("PodcastsPage folderHint", function() { page.folderHint() })
+        }
     }
 
     SilicaFlickable {

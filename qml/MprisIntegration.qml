@@ -40,7 +40,7 @@ MprisPlayer {
     metaData.artUrl: appWindow.mprisArtUrl
 
     onPlayRequested: appWindow.player.resume()
-    onPauseRequested: appWindow.player.pause()
+    onPauseRequested: appWindow.player.pause("mpris")
     // Headset key while Sailcast is paused: Sailfish sends it here even when
     // another player (e.g. a radio station) is playing - then it means "pause
     // that one" - or was paused after Sailcast - then it means "go on with
@@ -50,9 +50,10 @@ MprisPlayer {
                 && (appWindow.pauseOtherPlayers() > 0 || appWindow.resumeOtherPlayer())) {
             return
         }
-        appWindow.player.toggle()
+        // (382, 4.326/9) The lock screen sends play/pause: "mpris" in the log
+        appWindow.player.toggle("mpris")
     }
-    onStopRequested: appWindow.player.pause()
+    onStopRequested: appWindow.player.pause("mpris stop")
     onNextRequested: appWindow.player.remoteNext()
     onPreviousRequested: appWindow.player.remotePrevious()
 }

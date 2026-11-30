@@ -42,6 +42,13 @@ ListItem {
     property bool showFileSize: true
     // (334) The "downloaded" symbol; off on the Downloads page (all are)
     property bool showDownloadIcon: true
+    // (393) A small place symbol (memory card / Music folder) before the size:
+    // always where wanted (Downloads page), else only when the podcast's
+    // files lie in more than one place; a card that is not there has its own
+    // line below
+    property bool alwaysStorageIcon: false
+    // (398b) Off in lists that say the place already (Downloads "By location")
+    property bool showStorageMark: true
     // (306) Grouped by podcast: the cover is in the group header, the row
     // goes without (text indented by textIndent); video and bookmarks then
     // show as small symbols in the status line
@@ -279,7 +286,7 @@ ListItem {
             anchors {
                 left: art.right
                 leftMargin: item.showArt ? Theme.paddingMedium : 0
-                right: item.selectMode ? selectCircle.left : (undoButton.visible ? undoButton.left : (downloadingButton.visible ? downloadingButton.left : (queueButton.visible ? queueButton.left : playButton.left)))
+                right: item.selectMode ? selectCircle.left : (undoButton.visible ? undoButton.left : (queueButton.visible ? queueButton.left : playButton.left))
                 verticalCenter: parent.verticalCenter
             }
             spacing: Theme.paddingSmall / 2
@@ -310,8 +317,11 @@ ListItem {
                     id: podcastLabel
                     width: parent.width - (sizeLabelTop.visible ? sizeLabelTop.width + Theme.paddingMedium : 0)
                                         - (cloudTop.visible ? cloudTop.width + Theme.paddingSmall : 0)
+                                        - (placeTop.visible ? placeTop.width + Theme.paddingSmall : 0)
                     // (156) Listened to without subscribing: say so
-                    text: model.provisional ? model.podcastTitle + " · " + qsTr("not subscribed") : model.podcastTitle
+                    // (398e) New episodes with "Show hidden episodes": a quiet word, no frame
+                    text: (model.provisional ? model.podcastTitle + " · " + qsTr("not subscribed") : model.podcastTitle)
+                          + (model.inHiddenPodcast === true ? " · " + qsTr("hidden") : "")
                     // (288) Dots instead of a hard cut at the buttons
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSizeExtraSmall
@@ -325,12 +335,23 @@ ListItem {
                 Image {
                     id: cloudTop
                     visible: statusItem.sizeMoved && statusItem.downloadIconWanted
-                    anchors { right: sizeLabelTop.left; rightMargin: Theme.paddingSmall; verticalCenter: sizeLabelTop.verticalCenter }
+                    anchors { right: placeTop.visible ? placeTop.left : sizeLabelTop.left; rightMargin: Theme.paddingSmall; verticalCenter: sizeLabelTop.verticalCenter }
                     source: "image://theme/icon-s-cloud-download?" + Theme.secondaryHighlightColor
                     width: Theme.iconSizeExtraSmall
                     height: width
                     sourceSize.width: width
                     sourceSize.height: height
+                }
+                // (393) The place of the size, when the size sits in this line;
+                // (398b) as text "SD ·" (the card symbol looked like an empty
+                // sheet), "SD ✕" in the warning colour when the card is not there
+                Label {
+                    id: placeTop
+                    visible: statusItem.sizeMoved && statusItem.placeIconWanted
+                    anchors { right: sizeLabelTop.left; rightMargin: Theme.paddingSmall; verticalCenter: sizeLabelTop.verticalCenter }
+                    text: statusItem.placeMarkText
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: statusItem.placeMarkColor
                 }
                 Label {
                     id: sizeLabelTop
@@ -351,6 +372,16 @@ ListItem {
                 // (345) The cloud: "downloaded" (not on Downloads); a row that
                 // left the download filter says it in words instead
                 readonly property bool downloadIconWanted: item.showDownloadIcon && model.downloaded === true && !item.leftFilter
+                // (393) Memory card or Music folder (the phone has no symbol).
+                // (398b, Thomas 25 Nov) Only the memory card, as text: "SD · 65 MB";
+                // "SD ✕" in the warning colour when the card is not there; the
+                // Music folder has no mark any more
+                readonly property bool placeIconWanted: item.showStorageMark && model.downloaded === true && model.storage === "card"
+                    && (item.alwaysStorageIcon || model.storageMixed === true)
+                readonly property string placeMarkText: model.cardMissing === true ? "SD ✕"
+                                                        : (item.fileSizeText !== "" ? "SD ·" : "SD")
+                readonly property color placeMarkColor: model.cardMissing === true ? Theme.errorColor
+                    : (item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                 // (345, review) The symbols beside a two-line status sit on its
                 // last line, not between the lines
                 readonly property real lastLineCenter: statusLabel.height - statusLabel.height / Math.max(1, statusLabel.lineCount) / 2
@@ -362,6 +393,7 @@ ListItem {
                        + (rowBookmark.visible ? rowBookmark.width + Theme.paddingSmall : 0)
                        + (playedIcon.visible ? playedIcon.width + Theme.paddingSmall : 0)
                        + (downloadIconWanted ? Theme.iconSizeExtraSmall + Theme.paddingSmall : 0)
+                       + (placeIconWanted ? placeIcon.implicitWidth + Theme.paddingSmall : 0)
                        + sizeLabel.implicitWidth + Theme.paddingMedium > width
 
                 Label {
@@ -375,8 +407,25 @@ ListItem {
                     color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 }
 
+                // (393) Before the size (or at the right end without a size);
+                // (398b) as text, on the line of the size
+                Label {
+                    id: placeIcon
+                    visible: statusItem.placeIconWanted && !statusItem.sizeMoved
+                    anchors {
+                        right: sizeLabel.visible ? sizeLabel.left : parent.right
+                        rightMargin: sizeLabel.visible ? Theme.paddingSmall : 0
+                    }
+                    // Same font as the size: on its line
+                    y: sizeLabel.visible ? sizeLabel.y : statusItem.lastLineCenter - height / 2
+                    text: statusItem.placeMarkText
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: statusItem.placeMarkColor
+                }
+
                 Row {
                     width: parent.width - (sizeLabel.visible ? sizeLabel.width + Theme.paddingMedium : 0)
+                           - (placeIcon.visible ? placeIcon.width + Theme.paddingSmall : 0)
                     spacing: Theme.paddingSmall
                     height: statusLabel.height
 
@@ -479,6 +528,81 @@ ListItem {
                 }
             }
 
+            // (391, Thomas 24 Nov) The file lies on a memory card that is not there:
+            // symbol and words (not only a dimmed row), so a played download that
+            // "cleanup" leaves alone does not look like a fault
+            Row {
+                id: cardLine
+                visible: model.cardMissing === true && model.downloading !== true && !item.selectMode
+                width: parent.width
+                spacing: Theme.paddingSmall
+                // (398b) The symbols are gone: "SD ✕" stands before the size
+                Label {
+                    width: parent.width
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.secondaryHighlightColor
+                    text: qsTr("on memory card – not available")
+                }
+            }
+
+            // (384, Thomas 22 Nov) A running download: its own blue line with the
+            // cloud, the progress and a ✕ that cancels (also for an episode in
+            // the playlist, which had no way to cancel but the long press); a
+            // download that has not received data yet is "waiting". (385, Thomas
+            // 22 Nov) Also in the playlist's rows: the thin bar there showed
+            // nothing while waiting and had no ✕. Not in selection mode.
+            Item {
+                id: downloadLine
+                visible: model.downloading === true && !item.selectMode
+                width: parent.width
+                height: downloadLabel.height
+                Image {
+                    id: downloadCloud
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                    source: "image://theme/icon-s-cloud-download?" + Theme.highlightColor
+                    width: Theme.iconSizeExtraSmall
+                    height: width
+                    sourceSize.width: width
+                    sourceSize.height: height
+                }
+                Label {
+                    id: downloadLabel
+                    anchors {
+                        left: downloadCloud.right
+                        leftMargin: Theme.paddingSmall
+                        right: downloadCancel.left
+                    }
+                    text: Math.floor(model.downloadProgress * 100) > 0
+                          ? qsTr("downloading %1 %").arg(Math.floor(model.downloadProgress * 100))
+                          : qsTr("waiting for download")
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.highlightColor
+                }
+                // (text character as the update banner, 358: theme icons bring
+                // their own disc) The touch area reaches above and below the line
+                MouseArea {
+                    id: downloadCancel
+                    z: 1
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: Theme.itemSizeExtraSmall
+                    height: Theme.itemSizeExtraSmall
+                    onClicked: {
+                        if (cancelBubble.takeHeld()) return
+                        core.userCancelDownload(model.episodeId)
+                    }
+                    HoldNameBubble { id: cancelBubble; attached: true; name: qsTr("Cancel download") }
+                    Label {
+                        anchors { right: parent.right; rightMargin: Theme.paddingSmall; verticalCenter: parent.verticalCenter }
+                        text: "\u2715"
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: downloadCancel.pressed ? Theme.primaryColor : Theme.highlightColor
+                    }
+                }
+            }
+
             // Own line "› 21 Kapitel" (28): tap unfolds the chapters in the
             // list. Its own MouseArea, so the tap does not open the page.
             MouseArea {
@@ -541,39 +665,8 @@ ListItem {
             }
         }
 
-        // (302) Download running: ring with the progress, tap cancels.
-        // (309) Everywhere, for a download that is not for the playlist
-        // (long press "Download", Auto-Download); one for the playlist shows
-        // the ring around the check mark of the playlist button instead
-        MouseArea {
-            id: downloadingButton
-            visible: !item.inPlaylist && model.downloading === true && model.queued !== true && !item.setAside && !item.selectMode
-            anchors {
-                right: playButton.left
-                verticalCenter: parent.verticalCenter
-            }
-            width: Theme.iconSizeMedium
-            height: width
-            onClicked: {
-                if (cancelBubble.takeHeld()) return
-                core.cancelDownload(model.episodeId)
-            }
-            HoldNameBubble { id: cancelBubble; attached: true; name: qsTr("Cancel download") }
-            // (345, Thomas 17 Nov) As large as the ring around the check mark
-            ProgressRing {
-                anchors.centerIn: parent
-                width: Theme.iconSizeMedium
-                height: width
-                progress: model.downloadProgress
-            }
-            Rectangle {
-                anchors.centerIn: parent
-                width: Theme.paddingMedium
-                height: width
-                radius: Math.round(width / 6)
-                color: downloadingButton.pressed ? Theme.highlightColor : Theme.secondaryColor
-            }
-        }
+        // (302-383) The running download had a button here; since 384 the
+        // blue line under the status says it and cancels (downloadLine)
 
         // (309) The download button of New episodes is gone: "+" puts the
         // episode into the playlist and loads it (setting "playlist.download")
@@ -585,7 +678,7 @@ ListItem {
         // rows (handle and removal area there).
         MouseArea {
             id: queueButton
-            visible: !item.inPlaylist && !downloadingButton.visible && !undoButton.visible && !item.selectMode
+            visible: !item.inPlaylist && !undoButton.visible && !item.selectMode
             anchors {
                 right: playButton.left
                 verticalCenter: parent.verticalCenter
@@ -609,17 +702,11 @@ ListItem {
                       : (loads ? qsTr("Add to end of playlist and download") : qsTr("Add to end of playlist"))
             }
 
-            // (309) In the playlist and being loaded: the ring around the check
-            ProgressRing {
-                visible: model.queued === true && model.downloading === true
-                anchors.centerIn: parent
-                width: Theme.iconSizeMedium
-                height: width
-                progress: model.downloadProgress
-            }
+            // (309-382 a ring around the check while it loads; 383: the
+            // status line says "downloading N %", one ring per row)
             PlaylistIcon {
                 anchors.centerIn: parent
-                width: model.queued === true && model.downloading === true ? Theme.iconSizeSmall : Theme.iconSizeSmallPlus
+                width: Theme.iconSizeSmallPlus
                 checked: model.queued === true
                 color: queueButton.pressed || model.queued ? Theme.highlightColor : Theme.secondaryColor
             }
@@ -792,14 +879,6 @@ ListItem {
         Item { width: 1; height: Theme.paddingSmall }
     }
 
-    // Download running: thin bar along the bottom edge. (309) Only in the
-    // playlist's rows; elsewhere the ring at the quick button shows it
-    Rectangle {
-        visible: model.downloading && item.inPlaylist
-        anchors.bottom: parent.bottom
-        x: art.x
-        height: Math.max(2, Theme.paddingSmall / 2)
-        width: (parent.width - 2 * Theme.horizontalPageMargin) * Math.max(0.02, model.downloadProgress)
-        color: Theme.highlightColor
-    }
+    // (385) The thin bar along the bottom edge of the playlist's rows is gone:
+    // the blue download line above says it for every row
 }

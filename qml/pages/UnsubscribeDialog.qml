@@ -22,6 +22,21 @@ Page {
     // files are already where they would be kept: no "move"
     property int inPlace: 0
     property string keepFolder: ""
+    // (398) A move of its downloads runs: it stops
+    property bool movingDownloads: false
+    // (392) deletableDownloads(): what is deleted, by place (phone, Music
+    // folder, Videos folder, memory card) and the entries on a card that is
+    // not inserted (they stay on the card and are not in the first line)
+    property var info: ({})
+    readonly property int deleted: info.deleted !== undefined ? info.deleted : count
+    readonly property int cardAway: info.cardAway || 0
+    readonly property int onCard: info.onCard || 0
+    // Files that "Keep" moves: not in place and not on a card
+    readonly property int moving: Math.max(0, count - inPlace - onCard - cardAway)
+
+    function sizeText(b) {
+        return TimeFormat.size(b, qsTr("%1 MB"), qsTr("%1 GB"))
+    }
 
     // "delete" or "keep"; the app window acts once the page is gone
     signal chosen(string choice)
@@ -43,10 +58,58 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.deleted > 0
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("%n downloaded episodes (%1) will be deleted.", "", page.count)
-                      .arg(TimeFormat.size(page.bytes, qsTr("%1 MB"), qsTr("%1 GB")))
+                // (392) Only what really is deleted
+                text: qsTr("%n downloaded episodes (%1) will be deleted.", "", page.deleted)
+                      .arg(page.sizeText(page.info.bytes !== undefined ? page.info.bytes : page.bytes))
+            }
+
+            // (392) Where they are: one line per place with files
+            Column {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.deleted > 0
+                Repeater {
+                    model: [
+                        { n: page.info.phoneCount || 0, b: page.info.phoneBytes || 0,
+                          t: qsTr("On the phone: %1 (%2)") },
+                        { n: page.info.musicCount || 0, b: page.info.musicBytes || 0,
+                          t: qsTr("In the Music folder: %1 (%2)") },
+                        { n: page.info.videosCount || 0, b: page.info.videosBytes || 0,
+                          t: qsTr("In the Videos folder: %1 (%2)") },
+                        { n: page.info.cardCount || 0, b: page.info.cardBytes || 0,
+                          t: qsTr("On the memory card: %1 (%2)") }
+                    ]
+                    Label {
+                        width: parent.width
+                        visible: modelData.n > 0
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.highlightColor
+                        text: modelData.t.arg(modelData.n).arg(page.sizeText(modelData.b))
+                    }
+                }
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.onCard > 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Files on the memory card are deleted in the background.")
+            }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.cardAway > 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("The memory card is not inserted. Its %n files stay on the card; Sailcast only removes them from its list.", "", page.cardAway)
             }
 
             Label {
@@ -55,8 +118,16 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
-                // (369, Thomas 19 Nov) Same words as the button in the podcast settings
-                text: qsTr("Downloads saved in Music stay after unsubscribing and can be imported again later.")
+                text: qsTr("Kept episodes stay and can be imported again later.")
+            }
+            Label {
+                visible: page.movingDownloads
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: qsTr("Moving its downloads will stop.")
             }
 
             ActionPill {
@@ -72,7 +143,7 @@ Page {
             ActionPill {
                 x: Theme.horizontalPageMargin
                 kind: "secondary"
-                text: qsTr("Save downloads in Music and unsubscribe")
+                text: qsTr("Keep downloads and unsubscribe")
                 onClicked: {
                     page.chosen("keep")
                     pageStack.pop()
@@ -85,9 +156,15 @@ Page {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: page.inPlace >= page.count
-                      ? qsTr("The files are already in %1 and stay there.").arg(page.keepFolder)
-                      : qsTr("The files are moved to %1.").arg(page.keepFolder)
+                text: page.moving === 0
+                      ? (page.onCard + page.cardAway > 0
+                         ? (page.inPlace === 0
+                            ? qsTr("Memory card files stay on the card.")
+                            : qsTr("The files are already in %1 and stay there. Memory card files stay on the card.").arg(page.keepFolder))
+                         : qsTr("The files are already in %1 and stay there.").arg(page.keepFolder))
+                      : (page.onCard + page.cardAway > 0
+                         ? qsTr("Phone files move to %1. Memory card files stay on the card.").arg(page.keepFolder)
+                         : qsTr("The files are moved to %1.").arg(page.keepFolder))
             }
         }
         VerticalScrollDecorator {}

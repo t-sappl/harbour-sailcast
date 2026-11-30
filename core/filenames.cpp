@@ -49,6 +49,18 @@ QString safe(const QString &name, int maxLength)
     return result.isEmpty() ? QStringLiteral("unnamed") : result;
 }
 
+QString indexerSafe(const QString &name)
+{
+    QString result = name;
+    for (int i = 0; i < result.size(); ++i) {
+        const QChar c = result.at(i);
+        if (c == QLatin1Char('#') || c == QLatin1Char('\'') || c == QLatin1Char('%') || c == QLatin1Char('&')) {
+            result[i] = QLatin1Char('_');
+        }
+    }
+    return result;
+}
+
 QString extension(const QString &url, const QString &mimeType)
 {
     const QString suffix = QFileInfo(QUrl(url).path()).suffix().toLower();
@@ -80,6 +92,32 @@ QString forEpisode(const EpisodeRow &episode)
     const QString title = episode.title.trimmed().isEmpty() ? QStringLiteral("Episode %1").arg(episode.id)
                                                             : episode.title;
     return date + safe(title, 150) + QLatin1Char('.') + extension(episode.url, episode.mimeType);
+}
+
+QString fitBytes(const QString &name, int maxBytes)
+{
+    if (name.toUtf8().size() <= maxBytes) {
+        return name;
+    }
+    QString base = name;
+    QString ext;
+    const int dot = name.lastIndexOf(QLatin1Char('.'));
+    if (dot > 0 && name.size() - dot <= 9) {
+        base = name.left(dot);
+        ext = name.mid(dot);
+    }
+    const int room = maxBytes - ext.toUtf8().size();
+    while (!base.isEmpty() && base.toUtf8().size() > room) {
+        base.chop(base.size() >= 2 && base.at(base.size() - 1).isLowSurrogate() ? 2 : 1);
+    }
+    base = base.trimmed();
+    while (base.endsWith(QLatin1Char('.'))) {
+        base.chop(1);
+    }
+    if (base.isEmpty()) {
+        base = QStringLiteral("Episode");
+    }
+    return base + ext;
 }
 
 } // namespace FileNames

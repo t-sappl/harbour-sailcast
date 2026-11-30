@@ -39,6 +39,11 @@ Dialog {
     }
 
     function storedOn(podcastId) {
+        // (392) The Music folder is a download location (phone, Music
+        // folder, memory card): read and written as one
+        if (settingName === "inMusic") {
+            return core.locationOf(podcastId) === "music"
+        }
         var value = core.setting(key(podcastId), "")
         return value === onValue || (value === "" && globalOn)
     }
@@ -81,6 +86,13 @@ Dialog {
         for (var k in changes) {
             var id = parseInt(k)
             if (changes[k] === storedOn(id)) {
+                continue
+            }
+            if (settingName === "inMusic") {
+                // Off: the phone (as set globally only when that is the phone; review:
+                // with the card as the global place "as set globally" would move it there)
+                core.setPodcastLocation(id, changes[k] ? (globalOn ? "" : "music")
+                                                       : (core.locationOf(0) === "phone" ? "" : "phone"))
                 continue
             }
             if (changes[k] === globalOn) {

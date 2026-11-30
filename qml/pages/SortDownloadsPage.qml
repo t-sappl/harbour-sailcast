@@ -7,7 +7,7 @@ import Sailfish.Silica 1.0
 // of growing headers). A tap stores the order and closes the page; the
 // Downloads page reads "downloads.sort" again when it is shown.
 // Stored: downloads.sort (0 last downloaded, 1 newest episode, 2 oldest
-// episode, 3 by podcast, 5 largest file first - 303).
+// episode, 3 by podcast, 5 largest file first - 303, 6 by storage location - 393).
 Page {
     // (338) No player bar here (choice/settings-like page, PlayerBar.isHiddenPage)
     readonly property bool hidesPlayerBar: true
@@ -22,7 +22,9 @@ Page {
         { mode: 2, label: qsTr("Oldest episode first"), hint: qsTr("By release date, the oldest episode first") },
         { mode: 3, label: qsTr("By podcast"), hint: qsTr("Podcast by podcast in alphabetical order") },
         // (303) Mode 5 (4 is the grouping of New episodes inside the model)
-        { mode: 5, label: qsTr("Largest first"), hint: qsTr("The biggest files first, to free up space") }
+        { mode: 5, label: qsTr("Largest first"), hint: qsTr("The biggest files first, to free up space") },
+        // (393) Mode 6: memory card, phone and Music folder, one after the other
+        { mode: 6, label: qsTr("Storage location"), hint: qsTr("Memory card, phone and Music folder, one after the other") }
     ]
 
     SilicaFlickable {

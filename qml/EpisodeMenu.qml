@@ -30,6 +30,14 @@ ContextMenu {
         text: qsTr("This episode is no longer there")
     }
 
+    // (384, Thomas 22 Nov) A running download: first in the menu (it was
+    // among the file items further down)
+    MenuItem {
+        visible: menu.known && (ep.downloading)
+        text: qsTr("Cancel download")
+        onClicked: core.userCancelDownload(ep.episodeId)
+    }
+
     // (304, Thomas 13 Nov: first item) (253, usability audit #35) Out of "New episodes" without
     // pretending it was heard: only the "new" flag goes
     MenuItem {
@@ -110,11 +118,6 @@ ContextMenu {
         visible: menu.known && (!ep.downloaded && !ep.downloading)
         text: qsTr("Download")
         onClicked: appWindow.requestDownload(ep.episodeId)
-    }
-    MenuItem {
-        visible: menu.known && (ep.downloading)
-        text: qsTr("Cancel download")
-        onClicked: core.cancelDownload(ep.episodeId)
     }
     MenuItem {
         visible: menu.known && (ep.downloaded)

@@ -186,6 +186,15 @@ make -j$(nproc)
 Design decisions: [`DESIGN.md`](DESIGN.md); changes:
 [`CHANGELOG.md`](CHANGELOG.md).
 
+## Contributing
+
+Pull requests are welcome – thank you to everyone who already sent one (the French translation, the first fixes).
+
+- **Translations:** the texts are Qt `.ts` files in `translations/` (German and French exist). A translation does not have to be complete; texts without a translation stay English.
+- **Fixes and small improvements:** just open a pull request and say in a few words what it changes and on which device you tried it.
+- **Larger features:** please open an issue first, so we can talk about it before you spend time on it. Sailcast has a clear idea of how pages and settings are laid out ([`DESIGN.md`](DESIGN.md)), and I would rather agree on the direction early than turn down finished work.
+- **How the project is made:** Sailcast is developed with the assistance of an AI model (Claude by Anthropic). I decide what goes in, review every change and use the app every day. Contributions are reviewed the same way, whoever or whatever wrote them.
+
 ## Feedback and problems
 
 - **Sailfish OS forum:** [the Sailcast thread](https://forum.sailfishos.org/t/sailcast-podcast-client-with-podcast-index-integration/35669)

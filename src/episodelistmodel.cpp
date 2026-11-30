@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QLocale>
 #include <QSet>
@@ -31,10 +32,20 @@ EpisodeListModel::EpisodeListModel(QObject *parent)
             }
         });
         connect(core, &AppCore::episodeChanged, this, &EpisodeListModel::refreshEpisode);
+        // (391) A card was put in or taken out: the rows say so at once
+        connect(core, &AppCore::removableCardsChanged, this, [this]() {
+            if (!m_rows.isEmpty()) {
+                emit dataChanged(index(0), index(m_rows.size() - 1), QVector<int>() << CardMissingRole);
+            }
+        });
         connect(core, &AppCore::downloadProgressChanged, this,
                 [this](int episodeId, qreal) { refreshDownload(episodeId); });
         connect(core, &AppCore::downloadFinished, this,
-                [this](int episodeId, bool) { refreshDownload(episodeId); });
+                [this](int episodeId, bool) {
+                    m_placeMasksLoaded = false;     // (393) a new place may hold files now
+                    m_places.remove(episodeId);
+                    refreshDownload(episodeId);
+                });
     }
     // The properties are usually set right after creation (QML): load once
     // they are all known
@@ -212,8 +223,36 @@ void EpisodeListModel::setGroupByPodcast(bool on)
     }
 }
 
+QString EpisodeListModel::placeOf(const EpisodeRow &e) const
+{
+    auto it = m_places.constFind(e.id);
+    if (it != m_places.constEnd()) {
+        return it.value();
+    }
+    AppCore *core = AppCore::instance();
+    const QString place = core ? core->storageOf(e) : QString();
+    m_places.insert(e.id, place);
+    return place;
+}
+
 QString EpisodeListModel::sectionOf(const EpisodeRow &e) const
 {
+    // (397) Downloads page: the kept and archived rows are one section; the
+    // active ones have sections only when sorted by location
+    if (m_filter == DownloadsPage) {
+        if (isArchivedRow(e)) {
+            return QStringLiteral("archived");
+        }
+        if (m_sortMode != 6) {
+            return QString();
+        }
+    }
+    // (393) By location: the place is the section ("card", "phone", "music");
+    // a row without a download counts with the phone (as in placeCount)
+    if (m_sortMode == 6) {
+        const QString place = placeOf(e);
+        return place.isEmpty() ? QStringLiteral("phone") : place;
+    }
     if (m_groupByPodcast) {
         return e.podcastTitle;
     }
@@ -294,19 +333,36 @@ void EpisodeListModel::scheduleReload()
 {
     if (!m_reloadPending) {
         m_reloadPending = true;
-        QTimer::singleShot(0, this, &EpisodeListModel::reload);
+        QTimer::singleShot(AppCore::reloadDelay(m_lastReloadMs, m_lastReloadEnd), this, &EpisodeListModel::reload);
     }
 }
 
 void EpisodeListModel::reload()
 {
     m_reloadPending = false;
+    m_placeMasksLoaded = false;     // (393)
+    m_places.clear();
     AppCore *core = AppCore::instance();
     if (!core || m_dragging) {
         return;
     }
+    // (384, 4.328: UI blocks of 0.8-0.9 s after a feed) debug.timing: what a
+    // reload costs, per model
+    QElapsedTimer reloadClock;
+    reloadClock.start();
+    qint64 queryMs = -1;
     Database *db = core->database();
+    // (398e) With "Show hidden episodes" on: the podcasts whose rows carry the word "hidden"
+    m_hiddenShown.clear();
+    if (db->showHiddenOnHome() && (m_filter == Home || m_filter == HomeNew)) {
+        const QList<qint64> ids = db->hiddenFromNew();
+        for (int i = 0; i < ids.size(); ++i) {
+            m_hiddenShown.insert(ids.at(i));
+        }
+    }
     QList<EpisodeRow> rows;
+    // (397) Filter DownloadsPage: the kept and archived rows of this reload
+    QSet<qint64> archivedIds;
     if (m_filter == Single) {
         if (m_episodeId > 0) {
             const EpisodeRow row = db->episode(m_episodeId);
@@ -336,6 +392,8 @@ void EpisodeListModel::reload()
         case Downloaded: filter = Database::Downloaded; break;
         case DownloadedActive: filter = Database::DownloadedActive; break;
         case DownloadedArchived: filter = Database::DownloadedArchived; break;
+        // (397) The active ones here, the kept and archived ones below
+        case DownloadsPage: filter = Database::DownloadedActive; break;
         case NewEpisodes: filter = Database::NewEpisodes; break;
         case Queue: filter = Database::Queue; break;
         case HomeNew:
@@ -359,6 +417,12 @@ void EpisodeListModel::reload()
         // size on disk below (the database does not know it)
         const bool bySize = sortMode == 5;
         if (bySize) {
+            sortMode = 0;
+        }
+        // (393) By location: read in download order, grouped below (the
+        // order inside a place stays); only where the list has downloads
+        const bool byPlace = sortMode == 6;
+        if (byPlace) {
             sortMode = 0;
         }
         m_groupTotal.clear();
@@ -401,19 +465,88 @@ void EpisodeListModel::reload()
             emit countChanged();
         }
         m_bytes.clear();
+        m_placeCount.clear();
+        m_placeBytes.clear();
+        m_places.clear();
+        if (byPlace) {
+            if (AppCore *core = AppCore::instance()) {
+                // The roots once, the place of each row once (no query per
+                // comparison)
+                QString archive, video;
+                core->placeRoots(&archive, &video);
+                for (const EpisodeRow &e : rows) {
+                    m_places.insert(e.id, core->storageOf(e, archive, video));
+                }
+                // Card, phone, Music folder (stable: the order inside stays)
+                auto rank = [this](const EpisodeRow &e) {
+                    const QString place = m_places.value(e.id);
+                    return place == QLatin1String("card") ? 0 : place == QLatin1String("music") ? 2 : 1;
+                };
+                std::stable_sort(rows.begin(), rows.end(), [&rank](const EpisodeRow &a, const EpisodeRow &b) {
+                    return rank(a) < rank(b);
+                });
+                // (397, review) The place itself, not sectionOf(): that reads
+                // the archived ids of the last reload
+                for (const EpisodeRow &e : rows) {
+                    const QString found = m_places.value(e.id);
+                    const QString place = found.isEmpty() ? QStringLiteral("phone") : found;
+                    m_placeCount[place] += 1;
+                    m_placeBytes[place] += fileBytes(e);
+                }
+            }
+            ++m_placeRevision;
+            emit placeRevisionChanged();
+        }
         if (bySize) {
             std::stable_sort(rows.begin(), rows.end(), [this](const EpisodeRow &a, const EpisodeRow &b) {
                 return fileBytes(a) > fileBytes(b);
             });
+        }
+        // (397) Downloads page: the kept and archived downloads follow as real
+        // rows (they were a footer the list did not reliably reach). Same
+        // order as above, but "by location" keeps the download order (place
+        // sections would only look random there), counted apart
+        if (m_filter == DownloadsPage) {
+            const int archivedSort = (sortMode == 3) ? 3 : (sortMode == 1 || sortMode == 2) ? sortMode : 0;
+            QList<EpisodeRow> archived = db->episodes(-1, -1, Database::DownloadedArchived, false, m_search, archivedSort);
+            if (archivedSort == 3) {
+                std::stable_sort(archived.begin(), archived.end(), [](const EpisodeRow &a, const EpisodeRow &b) {
+                    return Database::comparePodcastTitles(a.podcastTitle, b.podcastTitle) < 0;
+                });
+            }
+            if (bySize) {
+                std::stable_sort(archived.begin(), archived.end(), [this](const EpisodeRow &a, const EpisodeRow &b) {
+                    return fileBytes(a) > fileBytes(b);
+                });
+            }
+            for (const EpisodeRow &e : archived) {
+                archivedIds.insert(e.id);
+            }
+            rows.append(archived);
         }
         // (302) Rows the user dealt with stay (see keepVanished)
         if (m_keepVanished && (m_filter == Home || m_filter == HomeNew)) {
             keepVanishedRows(db, rows);
         }
     }
+    queryMs = reloadClock.elapsed();
     m_videoIds = db->videoAlternateEpisodes();
-    if (applyRows(rows)) {
+    // (397) Set before the rows change (data() reads it for the section)
+    const bool archivedChanged = archivedIds != m_archivedIds;
+    const int activeBefore = m_activeCount;
+    m_archivedIds = archivedIds;
+    m_activeCount = rows.size() - archivedIds.size();
+    if (applyRows(rows) || m_activeCount != activeBefore) {
         emit countChanged();
+    }
+    // (397) A row that moved between the active and the archived part has a
+    // new section (and other rows' section starts may move)
+    // (397, review) Also when the active part changed or with place sections
+    // (a section's first row may have moved)
+    if (m_filter == DownloadsPage && (archivedChanged || m_activeCount != activeBefore || m_sortMode == 6)
+            && !m_rows.isEmpty()) {
+        // all roles, as for the sections below (the list rereads its sections)
+        emit dataChanged(index(0), index(m_rows.size() - 1));
     }
     // Sections switched on or changed kind: every row's section is new;
     // with sections every reload may move a section's first row (161)
@@ -423,6 +556,14 @@ void EpisodeListModel::reload()
         if (!m_rows.isEmpty()) {
             emit dataChanged(index(0), index(m_rows.size() - 1));
         }
+    }
+    m_lastReloadMs = reloadClock.elapsed();
+    m_lastReloadEnd.start();
+    core->noteReload("Episodes", m_lastReloadMs, int(m_rows.size()));
+    if (core->timingOn() && reloadClock.elapsed() >= 50) {
+        qWarning("TIMING episode list reload: filter %d podcast %lld, %d rows, query %lld ms, apply %lld ms",
+                 int(m_filter), (long long)m_podcastId, int(m_rows.size()), (long long)queryMs,
+                 (long long)(reloadClock.elapsed() - queryMs));
     }
 }
 
@@ -485,7 +626,7 @@ void EpisodeListModel::keepVanishedRows(Database *db, QList<EpisodeRow> &rows)
     for (const EpisodeRow &e : rows) {
         present.insert(e.id);
     }
-    const QList<qint64> hidden = db->hiddenFromNew();
+    const QList<qint64> hidden = db->homeHiddenIds();     // (398e)
     // (335) Download filter: a row whose download state changed (➕ loads it,
     // "Delete download", Auto-Download) left the filtered list without the
     // user leaving it - it stays like a row dealt with
@@ -566,6 +707,7 @@ void EpisodeListModel::commitQueueOrder(int movedId)
 void EpisodeListModel::refreshEpisode(int episodeId)
 {
     m_bytes.remove(episodeId);
+    m_places.remove(episodeId);     // (393) the file may lie elsewhere now
     const int row = rowOf(episodeId);
     AppCore *core = AppCore::instance();
     if (!core) {
@@ -607,6 +749,19 @@ qint64 EpisodeListModel::fileBytes(const EpisodeRow &e) const
     if (it != m_bytes.constEnd()) {
         return it.value();
     }
+    // (389) A file on a memory card: no stat in the GUI thread (a card that
+    // answers slowly stopped the list); the size comes from the card scan or
+    // the finished download, until then the feed's figure
+    if (AppCore *core = AppCore::instance()) {
+        qint64 cardBytes = -1;
+        if (core->cardFileBytes(e.downloadPath, e.id, &cardBytes)) {
+            if (cardBytes < 0) {
+                return qMax<qint64>(0, e.fileSize);
+            }
+            m_bytes.insert(e.id, cardBytes);
+            return cardBytes;
+        }
+    }
     const QFileInfo info(e.downloadPath);
     const qint64 bytes = info.exists() ? info.size() : 0;
     m_bytes.insert(e.id, bytes);
@@ -632,7 +787,20 @@ QVariantList EpisodeListModel::allEpisodeIds() const
 {
     QVariantList ids;
     for (const EpisodeRow &e : m_rows) {
-        ids.append(int(e.id));
+        if (!isArchivedRow(e)) {
+            ids.append(int(e.id));
+        }
+    }
+    return ids;
+}
+
+QVariantList EpisodeListModel::archivedEpisodeIds() const
+{
+    QVariantList ids;
+    for (const EpisodeRow &e : m_rows) {
+        if (isArchivedRow(e)) {
+            ids.append(int(e.id));
+        }
     }
     return ids;
 }
@@ -650,7 +818,9 @@ QVariantList EpisodeListModel::episodeIdsBetween(int idA, int idB) const
         qSwap(a, b);
     }
     for (int i = a; i <= b; ++i) {
-        ids.append(int(m_rows.at(i).id));
+        if (!isArchivedRow(m_rows.at(i))) {
+            ids.append(int(m_rows.at(i).id));
+        }
     }
     return ids;
 }
@@ -660,7 +830,7 @@ QVariantList EpisodeListModel::episodeIdsNotQueued() const
     QVariantList ids;
     AppCore *core = AppCore::instance();
     for (const EpisodeRow &e : m_rows) {
-        if (!core || !core->isQueued(int(e.id))) {
+        if (!isArchivedRow(e) && (!core || !core->isQueued(int(e.id)))) {
             ids.append(int(e.id));
         }
     }
@@ -671,7 +841,7 @@ QVariantList EpisodeListModel::episodeIdsOfPodcast(int podcastId) const
 {
     QVariantList ids;
     for (const EpisodeRow &e : m_rows) {
-        if (int(e.podcastId) == podcastId) {
+        if (int(e.podcastId) == podcastId && !isArchivedRow(e)) {
             ids.append(int(e.id));
         }
     }
@@ -726,6 +896,23 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
     case VideoRole: return e.mimeType.startsWith(QLatin1String("video/")) || m_videoIds.contains(e.id);
     case VideoFileRole: return e.mimeType.startsWith(QLatin1String("video/"));
     case FileBytesRole: return double(fileBytes(e));
+    case StorageRole: return placeOf(e);
+    case StorageMixedRole: {
+        AppCore *core = AppCore::instance();
+        if (!core || !e.downloaded) {
+            return false;
+        }
+        if (!m_placeMasksLoaded) {
+            m_placeMasks = core->podcastPlaceMasks();
+            m_placeMasksLoaded = true;
+        }
+        const int mask = m_placeMasks.value(e.podcastId);
+        return (mask & (mask - 1)) != 0;       // more than one bit
+    }
+    case CardMissingRole: {
+        AppCore *core = AppCore::instance();
+        return core && core->cardPathMissing(e);
+    }
     case PodcastCoverRole: return e.podcastCoverUrl;
     case GroupCountRole: {
         if (!m_groupByPodcast) {
@@ -759,15 +946,19 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
         }
         return m_groupLimit.contains(e.podcastId) && m_groupTotal.value(e.podcastId) > GroupRows;
     }
-    case SectionRole: return m_sections || m_groupByPodcast ? sectionOf(e) : QString();
+    case SectionRole: return m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage ? sectionOf(e) : QString();
     case SectionStartRole:
-        return (m_sections || m_groupByPodcast) && (index.row() == 0 || sectionOf(m_rows.at(index.row() - 1)) != sectionOf(e));
+        return (m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage) && (index.row() == 0 || sectionOf(m_rows.at(index.row() - 1)) != sectionOf(e));
+    case ArchivedRowRole: return isArchivedRow(e);
     case SeasonRole: return e.season;
     case EpisodeNumberRole: return e.episodeNumber;
     // The file lies under its archive name (archive folder, 120)
     case KeptRole: return e.downloaded && !e.archiveFile.isEmpty()
                 && e.downloadPath.endsWith(QLatin1Char('/') + e.archiveFile);
     case DownloadedRole: return e.downloaded;
+    // (398e) "Show hidden episodes" is on and the podcast is one of the hidden
+    case InHiddenPodcastRole:
+        return (m_filter == Home || m_filter == HomeNew) && m_hiddenShown.contains(e.podcastId);
     // (345, Thomas + Gemini 17 Nov) A row on New episodes whose download state
     // no longer matches the download filter (➕ loaded it, Auto-Download,
     // "Delete download"): it stays until the page is left (335) and says why
@@ -808,10 +999,15 @@ QHash<int, QByteArray> EpisodeListModel::roleNames() const
     names.insert(EpisodeNumberRole, "episodeNumber");
     names.insert(KeptRole, "kept");
     names.insert(LeftFilterRole, "leftFilter");
+    names.insert(InHiddenPodcastRole, "inHiddenPodcast");
+    names.insert(ArchivedRowRole, "archivedRow");
     names.insert(ProvisionalRole, "provisional");
     names.insert(VideoRole, "video");
     names.insert(VideoFileRole, "videoFile");
     names.insert(FileBytesRole, "fileBytes");
+    names.insert(StorageRole, "storage");
+    names.insert(StorageMixedRole, "storageMixed");
+    names.insert(CardMissingRole, "cardMissing");
     names.insert(PodcastCoverRole, "podcastCover");
     names.insert(GroupCountRole, "groupCount");
     names.insert(GroupMoreRole, "groupMore");

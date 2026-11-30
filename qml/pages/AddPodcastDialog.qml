@@ -65,7 +65,12 @@ Dialog {
     canAccept: (checkState === "ok" || checkState === "login") && !alreadySubscribed && !noAudio
 
     // (343) With the choice of New episodes (Thomas 17 Nov)
-    onAccepted: core.subscribe(result.url, folderBox.folderId, !showInNew.checked)
+    // (385) With the choice for the older episodes (a feed with a long
+    // archive would fill "Unplayed" with hundreds of episodes)
+    // (398b, Thomas 25 Nov) With the download location of this podcast
+    // ("" = as set globally)
+    onAccepted: core.subscribe(result.url, folderBox.folderId, !showInNew.checked,
+                               olderBox.visible ? olderBox.keepNewest : -1, locationBox.locationValue)
 
     function looksLikeUrl(text) {
         var t = (text || "").trim()
@@ -126,7 +131,7 @@ Dialog {
                 dialog.similarState = "done"
             }
         }
-        onDataChanged: dialog.subscriptionVersion += 1
+        onDataSettled: dialog.subscriptionVersion += 1
         // (147) The podcast is stored provisionally: play or show it
         onPreviewReady: {
             var what = dialog.previewing
@@ -289,6 +294,54 @@ Dialog {
             visible: folderBox.visible
             text: qsTr("Show in New episodes")
             checked: true
+        }
+
+        // (385, Abo-Umbau) What to do with the episodes that are already there:
+        // all stay unplayed (default) or only the newest n do; the others
+        // count as listened on this phone only
+        ComboBox {
+            id: olderBox
+            visible: folderBox.visible && (dialog.result.episodes || 0) > 1
+            readonly property int keepNewest: [-1, 1, 3, 5][currentIndex]
+            label: qsTr("Older episodes")
+            description: currentIndex === 0 ? ""
+                         : qsTr("The older ones are marked as listened on this phone only; nothing is sent to gpodder.")
+            menu: ContextMenu {
+                MenuItem { text: qsTr("Keep all unplayed") }
+                MenuItem { text: qsTr("Keep only the newest episode") }
+                MenuItem { text: qsTr("Keep only the newest 3") }
+                MenuItem { text: qsTr("Keep only the newest 5") }
+            }
+        }
+
+        // (398b, Thomas 25 Nov) Where its downloads go, chosen right away (a
+        // large podcast straight to the memory card) - as in its settings;
+        // the global choice stays the default
+        ComboBox {
+            id: locationBox
+            visible: folderBox.visible
+            readonly property string globalLocation: core.locationOf(0)
+            readonly property bool cardOffered: globalLocation === "card" || core.cardChoice().used === true
+                                                || core.removableCards().length > 0
+            // (review) not "value": that is the shown text of a ComboBox
+            readonly property string locationValue: ["", "phone", "music", "card"][currentIndex] || ""
+            function placeName(v) {
+                return v === "music" ? qsTr("Music folder")
+                     : v === "card" ? qsTr("Memory card") : qsTr("Phone (hidden)")
+            }
+            label: qsTr("Download location")
+            description: locationValue === "card" || (locationValue === "" && globalLocation === "card")
+                         ? qsTr("Without the memory card nothing of this podcast is downloaded.")
+                         : ""
+            menu: ContextMenu {
+                MenuItem { text: qsTr("As set globally (%1)").arg(locationBox.placeName(locationBox.globalLocation)) }
+                MenuItem { text: qsTr("Phone (hidden)") }
+                MenuItem { text: qsTr("Music folder") }
+                MenuItem {
+                    visible: locationBox.cardOffered
+                    text: qsTr("Memory card")
+                }
+            }
         }
 
         // Notes and problems

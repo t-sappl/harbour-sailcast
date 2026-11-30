@@ -68,7 +68,21 @@ Item {
     // jumping to the stored position; the bar showed pause and nothing
     // played)
     readonly property bool _playingState: player.playbackState === MediaPlayer.PlayingState
+    // (363) After a load with a stored position: still clearly before it
+    // (the first jump not landed yet), at most 8 s
+    readonly property bool _beforeLoadTarget: _verifyTarget >= 0 && _verifyLoad && _playingState && !_needsLoad
+                                              && player.position < _verifyTarget - 5000
+                                              && _verifyTotal + _verifyWait < 8
+    // (382, 4.326/12) The same for the picture: the episode image stays over
+    // the video until the jump to the stored position has landed (the first
+    // frame of the beginning showed for a moment after a restart)
+    readonly property bool holdPicture: hasVideo && _beforeLoadTarget
     readonly property bool playing: _playingState && !stuck
+    // (385) For the "ui blocked" lines of debug.timing
+    readonly property string _timingText: !hasEpisode ? "no episode"
+            : (playing ? "playing" : "paused") + (hasVideo ? ", video" : ", audio")
+              + (pictureOff ? " (sound only)" : "") + ", app " + Qt.application.state
+    on_TimingTextChanged: core.setTimingContext(_timingText)
     property bool stuck: false
     property real _watchPos: -1
     property int _watchTicks: 0
@@ -77,6 +91,12 @@ Item {
     // speed stayed at the old value, also for downloaded files): jump to
     // the position right after a change while playing
     onRateChanged: {
+        // (382, 4.326/8) Each change in the log: the tempo path wrote nothing
+        console.warn("Rate: " + rate + "x at " + Math.round(player.position / 1000) + " s ("
+                     + (_playingState ? "playing" : "paused") + ", "
+                     + (player.seekable ? "seekable" : "not seekable") + ", "
+                     + (hasVideo && videoAttached ? "video" : "audio")
+                     + (_needsLoad ? ", not loaded" : "") + ")")
         // Set here as well: the order of this handler and the binding is
         // not defined (the seek must come after the new rate)
         // (258) Not while a video picture is attached: the extra rate set and
@@ -90,7 +110,24 @@ Item {
         // handler below has assigned the rate (an assignment breaks a
         // binding), and this branch assigned nothing - so the player never
         // got the new rate. Assign it once here; the seek follows later.
-        if (hasVideo && videoOutputs > 0) {
+        if (hasVideo && videoAttached) {
+            // (382, 4.326/8: a downloaded video went 15-47 s forward at a
+            // change of the speed, also while paused - the backend lands on
+            // the next key frame) Where it stood: checked once afterwards
+            // (review 382) Not while the jump of a load is still open (the
+            // start would be taken for the place); a second tap keeps the
+            // first starting point (the jump came with the first)
+            if (!_needsLoad && player.position > 0 && _verifyTarget < 0 && _pendingSeek < 0) {
+                if (_rateFromMs < 0) {
+                    _rateSecondLook = false
+                    _rateFromMs = player.position
+                    _rateFromAt = Date.now()
+                    _rateFromPlaying = _playingState
+                    _rateFromSource = player.source.toString()
+                    _rateFromEpisode = episodeId
+                }
+                rateCheckTimer.restart()
+            }
             player.playbackRate = rate
             videoRateTimer.restart()
             return
@@ -133,8 +170,106 @@ Item {
             } else {
                 // (261, log of 6 Nov: the speed stayed as at the start) a
                 // stream that cannot jump takes the rate with the next load
-                controller._restart()
+                console.warn("Rate: the stream cannot jump - loading again at "
+                             + Math.round(player.position / 1000) + " s")
+                controller._rateFromMs = -1
+                rateCheckTimer.stop()
+                controller._restart("output")
             }
+        }
+    }
+    // (382, 4.326/8) After a change of the speed with a video: the player
+    // more than 3 s past where it should stand goes back there once (the
+    // jump back may land on a key frame as well - logged, not repeated)
+    property real _rateFromMs: -1
+    property real _rateFromAt: 0
+    property bool _rateFromPlaying: false
+    property real _rateBackMs: -1
+    property bool _rateSecondLook: false    // (review 383)
+    property string _rateFromSource: ""
+    property int _rateFromEpisode: -1
+    // (review 382) A load, a reload or a jump by the user ends the check (the
+    // speed also changes when the next episode's podcast has its own)
+    // (383, 4.327: "Rate: back at" never came) Why a running check ends is
+    // in the log
+    function _cancelRateCheck(reason) {
+        if (_rateFromMs >= 0 || _rateBackMs >= 0) {
+            console.warn("Rate: check ended (" + (reason || "?") + ")")
+        }
+        _rateFromMs = -1
+        _rateBackMs = -1
+        rateCheckTimer.stop()
+        rateBackTimer.stop()
+    }
+    Timer {
+        id: rateCheckTimer
+        // (383, Thomas 4.327: the jump was visible for 1.5 s) 0.8 s
+        interval: 800
+        onTriggered: {
+            var from = controller._rateFromMs
+            controller._rateFromMs = -1
+            if (from < 0) {
+                return
+            }
+            var why = controller._needsLoad ? "loading" : !controller.hasEpisode ? "no episode"
+                    : controller._pendingSeek >= 0 ? "jump pending" : controller._verifyTarget >= 0 ? "load jump open"
+                    : controller.episodeId !== controller._rateFromEpisode ? "other episode"
+                    : player.source.toString() !== controller._rateFromSource ? "other source"
+                    : controller._playingState !== controller._rateFromPlaying ? "play state changed" : ""
+            if (why !== "") {
+                console.warn("Rate: check skipped (" + why + ")")
+                return
+            }
+            var expected = Math.round(from + (controller._rateFromPlaying
+                                              ? (Date.now() - controller._rateFromAt) * controller.rate : 0))
+            if (player.position - expected <= 3000) {
+                // (review 383) The +100 ms of videoRateTimer (400 ms) may not
+                // have landed yet: one more look at 1.6 s
+                if (!controller._rateSecondLook) {
+                    controller._rateSecondLook = true
+                    controller._rateFromMs = from
+                    rateCheckTimer.restart()
+                    return
+                }
+                console.warn("Rate: in place at " + Math.round(player.position / 1000) + " s (about "
+                             + Math.round(expected / 1000) + " s expected)")
+                return
+            }
+            if (!player.seekable) {
+                console.warn("Rate: the player went to " + Math.round(player.position / 1000) + " s instead of about "
+                             + Math.round(expected / 1000) + " s (cannot jump back)")
+                return
+            }
+            console.warn("Rate: the player went to " + Math.round(player.position / 1000) + " s instead of about "
+                         + Math.round(expected / 1000) + " s - back")
+            if (!controller._playingState) {
+                controller._pausedPosition = expected
+            }
+            controller._rateBackMs = expected
+            // (review 382) As seek() does: a data error after it goes back here
+            controller._beforeSeekMs = expected
+            controller._lastTargetMs = expected
+            controller._seekAt = Date.now()
+            controller._seekRecovered = false
+            player.seek(expected)
+            rateBackTimer.restart()
+        }
+    }
+    Timer {
+        id: rateBackTimer
+        interval: 1500
+        onTriggered: {
+            if (controller._rateBackMs < 0 || controller._needsLoad
+                    || controller.episodeId !== controller._rateFromEpisode) {
+                if (controller._rateBackMs >= 0) {
+                    console.warn("Rate: back check skipped (" + (controller._needsLoad ? "loading" : "other episode") + ")")
+                }
+                controller._rateBackMs = -1
+                return
+            }
+            console.warn("Rate: back at " + Math.round(player.position / 1000) + " s (wanted "
+                         + Math.round(controller._rateBackMs / 1000) + " s)")
+            controller._rateBackMs = -1
         }
     }
     // (233) The last jump: when, from where, and whether a data error after
@@ -373,6 +508,21 @@ Item {
     }
 
     signal error(string message)
+    // (390, SD step 5) The file of the episode in the player is on a memory
+    // card that went away: the window offers "Close episode"
+    signal cardUnavailable()
+    // (390, PLAYER-CLOSE-DESIGN §8) Before the episode is closed: the window
+    // stops the sleep timer and folds the bar (the video page goes with
+    // isCurrent)
+    signal closing()
+    // (390) Streaming instead of a file on a missing card was accepted for
+    // this episode (mobile data, asked once); _load refused it because of
+    // the card (the playlist counts these)
+    property int _cardStreamOk: -1
+    // (390b, review) Counts the loads: the "Stream" action of the banner
+    // does nothing when another episode was loaded since it was offered
+    property int _loadCount: 0
+    property bool _cardRefused: false
 
     // For the sleep timer (fades the volume out); (241) the VideoView
     // attaches its output to it
@@ -386,84 +536,259 @@ Item {
     Connections {
         target: player
         onHasVideoChanged: {
+            appWindow.vt("media hasVideo " + player.hasVideo)
             if (player.hasVideo && !controller._videoSeen) {
                 controller._videoSeen = true
                 controller.hasVideo = true
+                controller._lateVideo()
             }
         }
     }
 
-    // (243) Video outputs attached to the media player (VideoView). The
-    // Sailfish media player hangs when an output is attached or detached
-    // while it plays (241/242: stopped, buffered for ever) - so when the
-    // number changes between none and some, the source is loaded again at
-    // the position (with or without picture) and plays on if it played.
-    // Moving the same output (full screen) is not a change.
-    property int videoOutputs: 0
-    property bool _outputsApplied: false
-    // (245) Every new output counts, also when one went and another came
-    // within the 400 ms (unlocking the screen: black picture, "neither
-    // renderer nor window control") - generation of the outputs at the
-    // last load
-    property int _outputGeneration: 0
-    property int _appliedGeneration: 0
-    function _markOutputsApplied() {
-        _outputsApplied = videoOutputs > 0
-        _appliedGeneration = _outputGeneration
-        _videoReloadPending = false
-    }
-    function videoOutputAdded() {
-        videoOutputs += 1
-        _outputGeneration += 1
-        videoReloadTimer.restart()
-    }
-    function videoOutputRemoved() {
-        videoOutputs = Math.max(0, videoOutputs - 1)
-        videoReloadTimer.restart()
-    }
-    // Several changes at once (a page closed, another opened) count once
-    Timer {
-        id: videoReloadTimer
-        interval: 400
-        // (257, Thomas: the screen jerked when changing to or from the
-        // episode page while a video played) not while a page animation
-        // runs - the reload (pipeline built again) blocked the animation;
-        // checked again until the animation has ended
-        onTriggered: {
-            if (appWindow.pageStack.busy) {
-                restart()
-                return
-            }
-            controller._applyVideoOutputs()
-        }
-    }
-    function _applyVideoOutputs() {
-        var want = videoOutputs > 0
-        var fresh = want && _outputGeneration !== _appliedGeneration
-        if (want === _outputsApplied && !fresh) {
+    // (399, B4) The output counter of the 1.3 path (one VideoView per
+    // page, reload on every page change) is gone: the app's one output
+    // moves between the pages (381) and is attached only inside the loads.
+    // A load that waits for the next "play" (paused while the output or
+    // the version changed):
+    property bool _videoReloadPending: false
+
+    // --- (381, VIDEO-PLAN.md section 12) One output that moves ------------
+    // The app's one VideoOutput (appWindow, MovingVideo). The media player is attached to it
+    // only inside the loads, while stopped (_attachOutput); page changes
+    // only move it (appWindow.moveVideoTo) and never load again.
+    property var videoOutputItem: null
+    property bool _outputAttached: false
+    // A video picture is attached (tempo path of 258)
+    readonly property bool videoAttached: _outputAttached
+    // Called right before every new source is set: attaches or detaches
+    // the output when the episode's kind changed (video <-> audio), the
+    // version changed, or the app was in the background for long
+    function _attachOutput() {
+        if (!videoOutputItem) {
             return
         }
-        // Nothing loaded (yet): the next load picks the outputs up
-        if (!hasEpisode || _needsLoad || !hasVideo || ("" + player.source) === ""
-                || player.status === MediaPlayer.NoMedia || player.status === MediaPlayer.UnknownStatus) {
-            _outputsApplied = want
-            _appliedGeneration = _outputGeneration
+        var want = hasVideo && !_bgDetached
+        if (want === _outputAttached) {
             return
         }
-        _outputsApplied = want
-        _appliedGeneration = _outputGeneration
-        if (!_playingState) {
-            // Paused: loaded again on the next "play" (loading paused left
-            // the player needing several presses, see the header)
-            console.warn("Video output " + (want ? "on" : "off") + " while paused, reloading on play")
+        if (("" + player.source) !== "") {
+            _stopPlayer("output change")
+            player.source = ""
+        }
+        videoOutputItem.source = want ? player : null
+        _outputAttached = want
+        console.warn("Video: output " + (want ? "attached" : "detached") + " at load")
+    }
+    // The player found a picture in an episode that was not known as a
+    // video (_videoSeen): load again with the output (as the old path did
+    // when the page's output came)
+    function _lateVideo() {
+        if (!videoOutputItem || _outputAttached || _bgDetached || !hasEpisode || _needsLoad) {
+            return
+        }
+        if (_playingState) {
+            console.warn("Video: picture found while playing - loading again with the output")
+            _reloadForOutput()
+        } else {
             _videoReloadPending = true
+        }
+    }
+
+    // (381, VIDEO-PLAN 8.4/12.1) Hidden setting video.backgroundDetach
+    // (seconds, 0 = never): a video playing in the background or behind the
+    // lock screen for that long goes on without its picture (one reload),
+    // and gets it back when the app comes back (one reload). Fallback for
+    // the case that the parked output stalls the player after a while.
+    readonly property int _bgDetachSec: Math.max(0, parseInt(core.setting("video.backgroundDetach", "0")) || 0)
+    property bool _bgDetached: false
+    Timer {
+        id: bgDetachTimer
+        interval: Math.max(1, controller._bgDetachSec) * 1000
+        onTriggered: {
+            if (Qt.application.state !== Qt.ApplicationActive && controller._outputAttached
+                    && controller._playingState && !controller._needsLoad) {
+                controller._bgDetached = true
+                console.warn("Video: in the background for " + controller._bgDetachSec
+                             + " s - going on without the picture")
+                controller._reloadForOutput()
+            }
+        }
+    }
+    Connections {
+        target: Qt.application
+        onStateChanged: {
+            if (Qt.application.state === Qt.ApplicationActive) {
+                bgDetachTimer.stop()
+                if (controller._bgDetached) {
+                    controller._bgDetached = false
+                    if (controller.hasVideo && controller.hasEpisode && !controller._needsLoad) {
+                        if (controller._playingState) {
+                            console.warn("Video: back in the foreground - loading again with the picture")
+                            controller._reloadForOutput()
+                        } else {
+                            controller._videoReloadPending = true
+                        }
+                    }
+                }
+            } else if (controller._bgDetachSec > 0 && controller._outputAttached && controller._playingState) {
+                bgDetachTimer.restart()
+            }
+        }
+    }
+
+    // (381, VIDEO-PLAN 7.5/10.5, B2b) Reloads one after the other: a second
+    // reload while a load is still on its way (HLS stalled at 0 %) froze
+    // the app (log of 21 Nov). Within 10 s of a load that has not come in,
+    // the latest wish waits; it runs when the load came in or after 10 s
+    // (then the hanging load is stopped first and 250 ms given).
+    property real _lastLoadAt: 0
+    property string _pendingReload: ""
+    // (review 381) Also past the 10 s: a load that still hangs goes through
+    // the waiting reload (stopped first, 250 ms), never stop+load at once
+    function _loadInFlight() {
+        return _lastLoadAt > 0
+                && (player.status === MediaPlayer.Loading || player.status === MediaPlayer.Stalled)
+    }
+    // (review 381) The hanging load was stopped by the queue itself: only
+    // then may the waiting reload start playing again; until it runs the
+    // episode counts as "load on play" (a pause in the 250 ms left an empty
+    // source behind)
+    property bool _hangStopped: false
+    // Kinds, the stronger one is kept: "version" (other sources) >
+    // "output" (output attached/detached, must run) > "restart" (dropped
+    // when the load came in and plays)
+    function _queueReload(kind) {
+        var rank = { "": 0, "restart": 1, "output": 2, "version": 3 }
+        if (rank[kind] > rank[_pendingReload]) {
+            console.warn("Player: reload (" + kind + ") waits - a load is still on its way")
+            _pendingReload = kind
+        }
+        pendingReloadTimer.restart()
+    }
+    // A reload because the output must change (late picture, background)
+    function _reloadForOutput() {
+        if (_loadInFlight()) {
+            _queueReload("output")
             return
         }
-        console.warn("Video output " + (want ? (fresh && videoOutputs > 0 ? "new" : "on") : "off")
-                     + ", reloading at " + Math.round((_pendingSeek >= 0 ? _pendingSeek : player.position) / 1000) + " s")
         _restart()
     }
-    property bool _videoReloadPending: false
+    function _clearPendingReload(why) {
+        if (_pendingReload !== "") {
+            console.warn("Player: waiting reload (" + _pendingReload + ") dropped - " + why)
+        }
+        _pendingReload = ""
+        _hangStopped = false
+        pendingReloadTimer.stop()
+        pendingReloadDelay.stop()
+    }
+    // (review 381) A pause (by the user or from outside) while a reload
+    // waits: a new version loads on the next play, a changed output
+    // reloads on the next play, a plain restart is not needed
+    function _pendingAfterPause(kind) {
+        if (kind === "version") {
+            reloadVersion(0)
+        } else if (kind === "output") {
+            _videoReloadPending = true
+        }
+    }
+    function _runPendingReload() {
+        var kind = _pendingReload
+        var forced = _hangStopped
+        _pendingReload = ""
+        _hangStopped = false
+        if (forced) {
+            _needsLoad = false
+        }
+        if (kind === "" || !hasEpisode || _needsLoad) {
+            return
+        }
+        if (kind === "version") {
+            console.warn("Player: waiting reload (version) runs")
+            reloadVersion(0, forced)
+            return
+        }
+        // Paused meanwhile (not by the queue): on the next play
+        if (!forced && !_playingState) {
+            if (kind === "output") {
+                _videoReloadPending = true
+            }
+            console.warn("Player: waiting reload (" + kind + ") left for the next play - paused")
+            return
+        }
+        // The load came in by itself and plays: nothing left to do
+        if (kind === "restart" && _playingState && !stuck && player.status !== MediaPlayer.Stalled
+                && ("" + player.source) !== "") {
+            console.warn("Player: waiting reload (restart) not needed - it plays")
+            return
+        }
+        console.warn("Player: waiting reload (" + kind + ") runs")
+        _restart()
+    }
+    Timer {
+        id: pendingReloadTimer
+        interval: 500
+        repeat: true
+        onTriggered: {
+            if (controller._pendingReload === "") {
+                stop()
+                return
+            }
+            if (controller._loadInFlight() && Date.now() - controller._lastLoadAt < 10000) {
+                return
+            }
+            stop()
+            if (controller._loadInFlight()) {
+                // The load hangs: stopped first, the reload a moment later
+                var ms = controller._pendingSeek >= 0 ? controller._pendingSeek
+                        : (controller._verifyTarget >= 0 ? controller._verifyTarget : player.position)
+                console.warn("Player: the load hangs - stopping it before the waiting reload")
+                controller._stopPlayer("hanging load")
+                player.source = ""
+                controller._pendingSeek = ms > 0 ? ms : -1
+                controller._lastLoadAt = 0
+                controller._hangStopped = true
+                controller._restoreSeconds = Math.floor(Math.max(0, ms) / 1000)
+                controller._needsLoad = true
+                pendingReloadDelay.start()
+                return
+            }
+            controller._runPendingReload()
+        }
+    }
+    Timer {
+        id: pendingReloadDelay
+        interval: 250
+        onTriggered: controller._runPendingReload()
+    }
+
+    // (381, VIDEO-PLAN 7.4, B2b) Who stopped or paused the player (log)
+    property real _pauseCallAt: 0
+    function _stopPlayer(reason) {
+        console.warn("Player: stop (" + reason + ")")
+        player.stop()
+    }
+
+    // (378, measurement V1) Position standing still while playing (> 500 ms)
+    Timer {
+        id: vtGapTimer
+        property real lastPos: -1
+        property real since: 0
+        interval: 250
+        repeat: true
+        running: appWindow.videoTrace && player.playbackState === MediaPlayer.PlayingState
+        onTriggered: {
+            var now = Date.now()
+            if (player.position !== lastPos) {
+                if (since > 0 && now - since > 500) {
+                    appWindow.vt("gap " + (now - since) + " ms at " + Math.round(player.position / 1000) + " s")
+                }
+                lastPos = player.position
+                since = now
+            }
+        }
+        onRunningChanged: { lastPos = -1; since = 0 }
+    }
 
     MediaPlayer {
         id: player
@@ -481,9 +806,7 @@ Item {
         // most 8 s silent (a stream not yet seekable may wait up to a minute
         // - then rather the beginning than silence)
         muted: controller._verifyTarget >= 0 && controller._playingState && !controller._needsLoad
-               && (!controller._verifyLoad
-                   || (player.position < controller._verifyTarget - 5000
-                       && controller._verifyTotal + controller._verifyWait < 8))
+               && (!controller._verifyLoad || controller._beforeLoadTarget)
 
         onSeekableChanged: {
             controller._applyPendingSeek()
@@ -504,6 +827,7 @@ Item {
             }
         }
         onStatusChanged: {
+            appWindow.vt("media status " + controller._statusName(status))
             // (351) The player log (buffering left out: streams flip it often)
             if (status !== MediaPlayer.Buffering && status !== MediaPlayer.Buffered) {
                 console.warn("Player: media " + controller._statusName(status) + " at "
@@ -528,10 +852,24 @@ Item {
                         && controller._verifyTarget < (controller.duration - 15) * 1000
                         && !(controller._verifyLoad && player.duration > 0 && controller._verifyTarget >= player.duration - 15000)) {
                     controller._verifyTries += 1
-                    console.warn("End of media while the reload is checked - jumping to "
+                    // (381, VIDEO-PLAN 10.8) A seek and play on the ended
+                    // pipeline did nothing (log of 21 Nov: stopped, the bar
+                    // showed pause, play did not resume): loaded again at
+                    // the target; the count of tries is kept (at most 4)
+                    console.warn("End of media while the reload is checked - going back to "
                                  + Math.round(controller._verifyTarget / 1000) + " s instead of finishing")
-                    player.seek(controller._verifyTarget)
-                    player.play()
+                    // (review 381) Audio as before (seek + play)
+                    if (!controller.hasVideo) {
+                        player.seek(controller._verifyTarget)
+                        player.play()
+                        return
+                    }
+                    var tries = controller._verifyTries
+                    var load = controller._verifyLoad
+                    controller._pendingSeek = controller._verifyTarget
+                    controller._restart("output")
+                    controller._verifyTries = tries
+                    controller._verifyLoad = load
                     return
                 }
                 // (320, code review) A stream whose connection broke can end
@@ -546,6 +884,19 @@ Item {
                                  + controller.duration + " s - loading the source again once")
                     controller._pendingSeek = player.position
                     controller._restart()
+                    return
+                }
+                // (390, review) A card file that ends well before its length
+                // may be a pulled card (GStreamer can report the end instead
+                // of an error): decided after 4 s, not counted as played now
+                if (("" + player.source).indexOf("file:") === 0 && controller.info.onCard === true
+                        && controller.duration > 0 && player.position > 0
+                        && player.position < (controller.duration - 60) * 1000) {
+                    console.warn("End of media at " + Math.round(player.position / 1000) + " s of "
+                                 + controller.duration + " s on the memory card - checking the card first")
+                    controller._cardErrorText = ""
+                    controller._cardEndPending = true
+                    cardErrorTimer.restart()
                     return
                 }
                 controller._finished()
@@ -566,13 +917,35 @@ Item {
                                       .arg(TimeFormat.clock(Math.floor(back / 1000))))
                 return
             }
+            // (390, SD step 5, rules 4 and 6) A file on a memory card never
+            // switches to the stream by itself: the card went (or changed
+            // just now) - the card message; else the error as it is
+            if (("" + source).indexOf("file:") === 0 && controller.info.onCard === true) {
+                if (core.cardTrouble(controller.episodeId)) {
+                    controller._cardGone("playback error")
+                } else {
+                    // (390, review) The error comes at once, the scan sees a
+                    // pulled card ~1-2 s later: decided after 4 s
+                    controller._cardErrorText = errorString
+                    cardErrorTimer.restart()
+                }
+                return
+            }
             controller._tryNextSource()
         }
+        onBufferProgressChanged: if (bufferProgress < 1) appWindow.vt("media buffer " + Math.round(bufferProgress * 100) + " %")
         onPlaybackStateChanged: {
+            appWindow.vt("media playback state " + playbackState)
             // (361) Awake for 20 s after it stops (KeepAlive above)
             controller._keepAwake = true
             if (playbackState === MediaPlayer.PlayingState) {
                 stayAwakeTimer.stop()
+                // (review 381) Started in the background (lock screen, next
+                // episode): the background detach counts from now
+                if (controller._bgDetachSec > 0 && Qt.application.state !== Qt.ApplicationActive
+                        && controller._outputAttached && !bgDetachTimer.running) {
+                    bgDetachTimer.restart()
+                }
             } else {
                 stayAwakeTimer.restart()
             }
@@ -600,6 +973,17 @@ Item {
             // position of the pause (when the pipeline is torn down later and
             // reports 0) and a save. pause() itself does it again, harmlessly.
             if (playbackState === MediaPlayer.PausedState && controller.hasEpisode && !controller._needsLoad) {
+                // (381, B2b) Not from pause(): the system, the audio policy
+                // or the backend
+                if (Date.now() - controller._pauseCallAt > 2000) {
+                    console.warn("Player: paused without a pause call (system, audio policy or backend)")
+                }
+                // (review 381) A waiting reload must not start it again
+                if (controller._pendingReload !== "") {
+                    var waitingKind = controller._pendingReload
+                    controller._clearPendingReload("paused from outside")
+                    controller._pendingAfterPause(waitingKind)
+                }
                 controller._notePaused()
             }
             // "started" of the sync action: where this stretch of listening
@@ -715,7 +1099,16 @@ Item {
 
     // (231) Loads the same source again at the position (or the pending
     // jump) and plays - for a hanging stream
-    function _restart() {
+    // (review 381) kind: "output" for reloads that must happen (output
+    // changed, a stream's new rate), else a plain "restart"
+    function _restart(kind) {
+        _cancelRateCheck("reload")    // (review 382)
+        // (381, B2b) Not while a load is still on its way: waits
+        if (_loadInFlight()) {
+            _queueReload(kind || "restart")
+            return
+        }
+        _clearPendingReload("restart now")
         var ms = _pendingSeek >= 0 ? _pendingSeek : player.position
         // (343, review) A reload while the jump of a load is still checked
         // and was lost (player clearly before it): the reload goes to the
@@ -723,7 +1116,8 @@ Item {
         if (_verifyTarget >= 0 && _pendingSeek < 0 && player.position < _verifyTarget - 5000) {
             ms = _verifyTarget
         }
-        var src = player.source
+        // (381) The source was cleared by a hanging load that was stopped
+        var src = ("" + player.source) !== "" ? player.source : (_sources[_sourceIndex] || "")
         console.warn("Loading the source again at " + Math.round(ms / 1000) + " s")
         stuck = false
         _watchTicks = 0
@@ -741,7 +1135,7 @@ Item {
             _loadAt = Date.now()
             _userSeeked = false
         }
-        _markOutputsApplied()
+        _videoReloadPending = false
         // (245) Check where it really starts (the jump got lost now and then)
         _verifyTarget = _pendingSeek
         _verifyLoad = false
@@ -750,6 +1144,8 @@ Item {
         _verifyWait = 0
         _verifyTicks = 0
         _rateApplied = false
+        _attachOutput()
+        _lastLoadAt = Date.now()
         player.source = src
         player.play()
     }
@@ -819,12 +1215,16 @@ Item {
         _followUp = followUp > 0 ? followUp : -1
     }
 
-    function _load(id, startSeconds, autoPlay, isRetry) {
-        _pausedPosition = -1
-        if (id !== _followTrailer) {
-            _followTrailer = -1
-            _followUp = -1
+    // automatic: the end of an episode or the playlist moves on (never asks,
+    // never streams over mobile data - SD step 5, rule 3)
+    function _load(id, startSeconds, autoPlay, isRetry, automatic) {
+        // (401b, reviews) Its file is being renamed on the memory card right
+        // now (a fraction of a second): the old path would not open
+        if (core.moveHolds(id)) {
+            appWindow.showMessage(qsTr("Not while downloads are being moved"))
+            return
         }
+        _cardRefused = false
         if (!isRetry) {
             _refreshTried = false
             _refreshPodcastId = -1
@@ -841,6 +1241,66 @@ Item {
         var data = core.episode(id)
         if (!data.episodeId) {
             return false
+        }
+        // (390, SD step 5, rules 2 and 3) The file is on a memory card that
+        // is not there: the sources are the stream only
+        if (data.cardMissing === true && isRetry !== true) {
+            if (data.sources.length === 0) {
+                _cardRefused = true
+                console.warn("Player: episode " + id + " is on the missing memory card and has no stream")
+                if (automatic !== true) {
+                    // (390, review) The episode in the player: the message offers "Close episode"
+                    if (id === episodeId && hasEpisode) {
+                        cardUnavailable()
+                    } else {
+                        error(qsTr("The file is on the memory card, which is not available"))
+                    }
+                }
+                return false
+            }
+            if (core.onWifi()) {
+                console.warn("Player: episode " + id + " is on the missing memory card - streaming (Wi-Fi)")
+                if (automatic !== true) {
+                    appWindow.showMessage(qsTr("Memory card not available – streaming"))
+                }
+            } else if (automatic === true) {
+                _cardRefused = true
+                console.warn("Player: episode " + id + " is on the missing memory card - not streamed on mobile data in the playlist")
+                return false
+            } else if (_cardStreamOk !== id) {
+                if (Qt.application.state !== Qt.ApplicationActive) {
+                    // No question in the background (headset, lock screen)
+                    _cardRefused = true
+                    console.warn("Player: episode " + id + " is on the missing memory card - no question in the background")
+                    error(qsTr("The file is on the memory card, which is not available"))
+                    return false
+                }
+                var askedAt = _loadCount
+                appWindow.askCardStream(id, data.title || "", Math.round((data.fileSize || 0) / 1048576), function() {
+                    if (controller._loadCount !== askedAt) {
+                        console.warn("Player: \"Stream\" for episode " + id + " ignored - another episode was loaded meanwhile")
+                        return
+                    }
+                    controller._cardStreamOk = id
+                    // One question is enough: a video stream does not ask again
+                    controller._mobileVideoOk = id
+                    if (controller._load(id, startSeconds, autoPlay, isRetry, automatic)) {
+                        controller._runNextFinish(id)
+                    }
+                })
+                _askedMobile = true
+                return false
+            }
+        }
+        // (390, review) Reset only once the card checks let it load: a
+        // refused or asked load must not lose the state of the episode in
+        // the player (its paused position, the trailer follow-up)
+        cardErrorTimer.stop()
+        _cardEndPending = false
+        _pausedPosition = -1
+        if (id !== _followTrailer) {
+            _followTrailer = -1
+            _followUp = -1
         }
         if (data.sources.length === 0) {
             error(qsTr("No source to play this episode"))
@@ -877,13 +1337,13 @@ Item {
                 appWindow.askMobileVideo(Math.round((data.videoBytes || 0) / 1048576), function() {
                     controller._mobileVideoOk = id
                     controller._audioOnly = -1
-                    if (controller._load(id, startSeconds, autoPlay, isRetry)) {
+                    if (controller._load(id, startSeconds, autoPlay, isRetry, automatic)) {
                         controller._runNextFinish(id)
                     }
                 }, audioMegabytes, function() {
                     controller._mobileVideoOk = id
                     controller._audioOnly = id
-                    if (controller._load(id, startSeconds, autoPlay, isRetry)) {
+                    if (controller._load(id, startSeconds, autoPlay, isRetry, automatic)) {
                         controller._runNextFinish(id)
                     }
                 })
@@ -901,7 +1361,11 @@ Item {
             // (253) The episode left goes into "Recently heard" at once
             // (before only at its end or when skipped) - "Previous" in the
             // player bar comes back to it
-            core.noteHeard(episodeId)
+            // (390b, review) Not again for the episode just finished
+            // (_finishedSteps noted it)
+            if (episodeId !== _playedId) {
+                core.noteHeard(episodeId)
+            }
         }
         _playedId = -1
         _lastSaveSec = data.positionUpdated || 0
@@ -917,6 +1381,11 @@ Item {
         _setInfo(data)
         episodeId = id
         _refreshVideo()
+        // (review 382) The new podcast's speed changed the rate on the old
+        // source: no check against the old position, no rate jump (+100 ms)
+        // on the new one (rateKickTimer applies the speed after the start)
+        _cancelRateCheck("load")
+        videoRateTimer.stop()
         _sources = data.sources
         _sourceIndex = 0
         _pendingSeek = -1
@@ -931,7 +1400,7 @@ Item {
         _lastTargetMs = -1
         _lastGoodMs = startSeconds > 0 ? startSeconds * 1000 : 0
         _eosReloads = 0
-        _markOutputsApplied()
+        _videoReloadPending = false
         _logSource()
         // (261, log of 6 Nov: the app died right after loading a video
         // stream over a playing file, GStreamer pad assertions before) As in
@@ -953,6 +1422,10 @@ Item {
         // seconds lost at the start do not matter)
         _verifyTarget = startSeconds > 5 ? startSeconds * 1000 : -1
         _verifyLoad = _verifyTarget >= 0
+        _clearPendingReload("another load")
+        _attachOutput()
+        _lastLoadAt = Date.now()
+        _loadCount += 1
         player.source = _sources[0]
         core.setSetting("player.last", "" + id)
         // (351) The player log
@@ -985,6 +1458,10 @@ Item {
         } else {
             _setQueueMode(fromPlaylist === true)
         }
+        // (390, review) A started episode is no "next" any more: a question
+        // left open by ⏭ must not mark the episode left later
+        _nextFinish = null
+        _nextFinishId = -1
         var data = core.episode(id)
         _load(id, _startFor(data), true)
     }
@@ -1007,12 +1484,15 @@ Item {
             }
             return
         }
+        _nextFinish = null      // (390, review) as in playOrToggle
+        _nextFinishId = -1
         _load(id, seconds, true)
     }
 
-    function toggle() {
+    // reason: as for pause() ("mpris" for the lock screen's play/pause)
+    function toggle(reason) {
         if (playing) {
-            pause()
+            pause(reason)
         } else {
             resume()
         }
@@ -1062,7 +1542,7 @@ Item {
             if (baseV > 0) {
                 _pendingSeek = Math.max(0, baseV - rewind * 1000)
             }
-            _restart()
+            _restart("output")
             return
         }
         var longPause = _pausedAt > 0 && Date.now() - _pausedAt > 5 * 60000
@@ -1074,6 +1554,8 @@ Item {
             var following = core.queueNext(episodeId)
             if (following > 0) {
                 _setQueueMode(true)
+                _nextFinish = null      // (390b, review) an older ⏭ question does not apply
+                _nextFinishId = -1
                 _load(following, _startFor(core.episode(following)), true)
             }
             return
@@ -1090,6 +1572,8 @@ Item {
                 from = skipIntro
             }
             _playedEnd = false
+            _nextFinish = null      // (390b, review) as above
+            _nextFinishId = -1
             _load(episodeId, from, true)
         } else {
             var back = _rewindSeconds(longPause)
@@ -1105,33 +1589,53 @@ Item {
                 return
             }
             _pausedPosition = -1
-            if (back > 0 && player.position > 0) {
+            // (review 382) Speed changed while paused and play within the
+            // check: the jump to the key frame is undone here
+            if (_rateFromMs >= 0 && !_rateFromPlaying && _rateFromEpisode === episodeId
+                    && player.source.toString() === _rateFromSource && player.seekable
+                    && player.position - _rateFromMs > 3000) {
+                var fromR = _rateFromMs
+                console.warn("Rate: the player went to " + Math.round(player.position / 1000)
+                             + " s while paused - back to " + Math.round(fromR / 1000) + " s")
+                _cancelRateCheck("play after a paused change")
+                seek(fromR / 1000)
+            } else if (back > 0 && player.position > 0) {
                 seek(Math.max(0, position - back))
             }
             player.play()
         }
     }
 
-    function pause() {
+    // (381, B2b) reason for the log: "user" when not given (buttons,
+    // menus), "mpris", "sleep timer"
+    function pause(reason) {
         var wasPending = _playWhenLoaded
+        // (381) A waiting reload would start it again; (review 381) what it
+        // was for is kept for the next play (_pendingAfterPause)
+        var waitingKind = _pendingReload
+        _clearPendingReload("paused")
         _playWhenLoaded = false
         _continueId = -1
         // (290) Already paused (sleep timer after a pause, "Stop" of the
         // headset): nothing to save or count again
         if (!_playingState && !wasPending) {
+            _pendingAfterPause(waitingKind)
             return
         }
         if (_playingState) {
+            console.warn("Player: pause by " + (reason || "user"))
+            _pauseCallAt = Date.now()
             _pausedPosition = player.position
             player.pause()
             _pausedAt = Date.now()
         }
+        _pendingAfterPause(waitingKind)
         save()
         // (253) Counted as played: the bar shows the end (0 left) like a
         // played episode; the next "play" starts it again from the beginning
         if (countAsPlayedIfNearEnd()) {
             var end = duration
-            player.stop()
+            _stopPlayer("counted as played at the pause")
             _pendingSeek = -1
             _restoreSeconds = end
             _playedEnd = true
@@ -1170,6 +1674,7 @@ Item {
             return
         }
         _pausedPosition = -1
+        _cancelRateCheck("jump")    // (review 382) the user's jump wins
         if (_needsLoad) {
             _restoreSeconds = Math.max(0, duration > 0 ? Math.min(seconds, duration - 1) : seconds)
             _restoreJumped = true
@@ -1273,8 +1778,13 @@ Item {
                 }
             }
             _nextFinishId = id
+            _askedMobile = false
             if (_load(id, _startFor(data), true)) {
                 _runNextFinish(id)
+            } else if (!_askedMobile) {
+                // (390, review) Refused (card, no source): nothing to finish later
+                _nextFinish = null
+                _nextFinishId = -1
             }
         }
     }
@@ -1529,8 +2039,15 @@ Item {
 
     // (245) The version (podcast settings or the switch) changed: the
     // episode playing loads again at its position in the other version
-    function reloadVersion(podcastId) {
+    // (381) forcePlay: a waiting reload (the player was stopped meanwhile)
+    function reloadVersion(podcastId, forcePlay) {
         if (!hasEpisode || _needsLoad || (podcastId > 0 && info.podcastId !== podcastId)) {
+            return
+        }
+        // (381, B2b) A load of this episode still on its way (the freeze of
+        // the log of 21 Nov: version switched while HLS stalled at 0 %)
+        if (_playingState && _loadInFlight()) {
+            _queueReload("version")
             return
         }
         var data = core.episode(episodeId)
@@ -1540,7 +2057,7 @@ Item {
         _setInfo(data)
         _videoSeen = false
         _refreshVideo()
-        var wasPlaying = _playingState
+        var wasPlaying = _playingState || forcePlay === true
         var ms = _pendingSeek >= 0 ? _pendingSeek : player.position
         // (320, code review) Paused for long: the pipeline may have lost the
         // position (0) - the one noted at the pause counts (as in resume())
@@ -1552,7 +2069,7 @@ Item {
             // Paused: loaded in the new version on the next "play", as a
             // restored episode (loading paused needed several presses)
             console.warn("Version changed while paused, loading on play")
-            player.stop()
+            _stopPlayer("version changed while paused")
             _pendingSeek = -1
             _restoreSeconds = Math.floor(ms / 1000)
             _needsLoad = true
@@ -1576,8 +2093,11 @@ Item {
         _verifyTotal = 0
         _verifyWait = 0
         _verifyTicks = 0
-        _markOutputsApplied()
+        _videoReloadPending = false
         _rateApplied = false
+        _clearPendingReload("version now")
+        _attachOutput()
+        _lastLoadAt = Date.now()
         player.source = _sources[0]
         player.play()
     }
@@ -1585,6 +2105,8 @@ Item {
     // (320) Marks the episode as played here itself: the "marked played"
     // signal of the core (listenStateChanged) must not stop the player now
     function _finished() {
+        // (review 381) A waiting reload must not start the finished episode again
+        _clearPendingReload("episode finished")
         _finishing = true
         try {
             _finishedInner()
@@ -1593,7 +2115,31 @@ Item {
         }
     }
 
+    // (390b, test 4.335: 3.8-5.2 s "ui blocked" at every change to the next
+    // episode) The steps of the change, timed (debug.timing)
+    readonly property bool _timingOn: core.setting("debug.timing", "0") === "1"
+    property real _stepAt: 0
+    property string _stepText: ""
+    function _step(name) {
+        if (!_timingOn) {
+            return
+        }
+        var now = Date.now()
+        _stepText += (_stepText === "" ? "" : ", ") + name + " " + (now - _stepAt) + " ms"
+        _stepAt = now
+    }
     function _finishedInner() {
+        _stepAt = Date.now()
+        _stepText = ""
+        try {
+            _finishedSteps()
+        } finally {
+            if (_timingOn) {
+                console.warn("TIMING episode change: " + _stepText)
+            }
+        }
+    }
+    function _finishedSteps() {
         var finished = episodeId
         _playedId = finished
         // (320, code review) "End of the episode" of the sleep timer counts
@@ -1609,24 +2155,37 @@ Item {
             _listenMediaMs = 0
             _listenSince = Date.now()
         }
+        _step("listening log")
         // (193) The trailer of a new show: its first episode follows
         if (finished === _followTrailer && _followUp > 0 && !stopHere) {
             var follow = _followUp
+            core.noteHeard(finished)    // (390b) _load no longer does it for the finished one
             core.markPlayed(finished)
             _setQueueMode(false)
-            if (_load(follow, _startFor(core.episode(follow)), true)) {
+            var followLoaded = _load(follow, _startFor(core.episode(follow)), true, false, true)
+            _step("load follow-up")
+            if (followLoaded) {
                 _playWhenLoaded = true
                 followPlayTimer.restart()
                 _watchContinue(follow)
+            } else if (_cardRefused) {
+                // (390, review) As for the next episode of the podcast below
+                appWindow.showMessage(qsTr("The next episode is on the memory card, which is not available"))
+                _setInfo(core.episode(finished))
+                _pendingSeek = -1
+                player.stop()
             }
             return
         }
         // (169) The next one first: it is the one after the finished
         // episode's place in the playlist, which markPlayed removes
         var next = core.queueNext(finished)
+        _step("queueNext")
         // Also removes it from the playlist (AppCore::markPlayed)
         core.noteHeard(finished)
+        _step("noteHeard")
         core.markPlayed(finished)
+        _step("markPlayed")
         if (stopHere) {
             next = -1
         }
@@ -1643,10 +2202,21 @@ Item {
             var following = stopHere ? -1 : core.nextEpisodeOfPodcast(finished)
             if (following > 0) {
                 _setQueueMode(false)
-                if (_load(following, _startFor(core.episode(following)), true)) {
+                var podcastLoaded = _load(following, _startFor(core.episode(following)), true, false, true)
+                _step("load next of the podcast")
+                if (podcastLoaded) {
                     _playWhenLoaded = true
                     followPlayTimer.restart()
                     _watchContinue(following)
+                    return
+                }
+                // (390, SD step 5) On the missing card and no stream allowed
+                // now: said once, nothing else plays
+                if (_cardRefused) {
+                    appWindow.showMessage(qsTr("The next episode is on the memory card, which is not available"))
+                    _setInfo(core.episode(finished))
+                    _pendingSeek = -1
+                    player.stop()
                 }
                 return
             }
@@ -1659,15 +2229,27 @@ Item {
             // silently: it stays in the playlist, the next one is tried
             // (at most 10)
             var candidate = next
+            // (390, SD step 5, rule 5) Skipped because of the missing card:
+            // they stay in the playlist, one message for all
+            var cardSkipped = 0
             for (var tries = 0; candidate > 0 && tries < 10; tries++) {
                 var data = core.episode(candidate)
+                _step("episode " + candidate)
                 _askedMobile = false
                 // (206) As for the trailer's follow-up: play once loaded
-                if (_load(candidate, _startFor(data), true)) {
+                var loaded = _load(candidate, _startFor(data), true, false, true)
+                _step("load " + candidate)
+                if (loaded) {
                     _playWhenLoaded = true
                     followPlayTimer.restart()
                     _watchContinue(candidate)
+                    if (cardSkipped > 0) {
+                        appWindow.showMessage(qsTr("%n playlist episodes on the memory card left out – they stay in the playlist", "", cardSkipped))
+                    }
                     return
+                }
+                if (_cardRefused) {
+                    cardSkipped += 1
                 }
                 // The mobile-data question is open (app in front): its
                 // answer loads the episode - nothing else is tried
@@ -1680,6 +2262,9 @@ Item {
                 candidate = following === next ? -1 : following
             }
             console.warn("Player: no playlist episode could be started")
+            if (cardSkipped > 0) {
+                appWindow.showMessage(qsTr("No playlist episode can be played now – the memory card is not available"))
+            }
             _setInfo(core.episode(finished))
             _pendingSeek = -1
             player.stop()
@@ -1687,11 +2272,19 @@ Item {
             // Ready in the player bar, one tap continues the playlist
             _setQueueMode(true)
             _prepare(next)
+            _step("prepare")
+        } else if (next <= 0 && core.setting("player.autoClose", "1") === "1") {
+            // (390, PLAYER-CLOSE-DESIGN §8) Nothing follows: the player closes
+            // (also at "End of episode" of the sleep timer); all was saved and
+            // marked above, so no save here
+            closeEpisode(false)
+            _step("close")
         } else {
             // Stays selected (player bar, lock screen) at the beginning
             _setInfo(core.episode(finished))
             _pendingSeek = -1
             player.stop()
+            _step("stop")
         }
     }
 
@@ -1702,7 +2295,8 @@ Item {
         if (!data.episodeId) {
             return
         }
-        player.stop()
+        _clearPendingReload("next episode prepared")
+        _stopPlayer("next episode prepared")
         _pendingSeek = -1
         _setInfo(data)
         _restoreSeconds = _startFor(data)
@@ -1720,15 +2314,170 @@ Item {
         core.setSetting("player.last", "" + id)
     }
 
+    // (390, SD step 5, rule 4) The card of the file playing went away (no
+    // error needed: the scan saw it)
+    Connections {
+        target: core
+        onRemovableCardsChanged: {
+            if (controller.hasEpisode && !controller._needsLoad && controller.info.onCard === true
+                    && ("" + controller.mediaPlayer.source).indexOf("file:") === 0
+                    && core.cardMissingFor(controller.episodeId)) {
+                controller._cardGone("card removed")
+            }
+        }
+    }
+
+    property string _cardErrorText: ""
+    property bool _cardEndPending: false
+    Timer {
+        id: cardErrorTimer
+        interval: 4000
+        onTriggered: {
+            var wasEnd = controller._cardEndPending
+            controller._cardEndPending = false
+            if (!controller.hasEpisode || controller._needsLoad
+                    || ("" + controller.mediaPlayer.source).indexOf("file:") !== 0) {
+                return      // handled meanwhile (card change seen, closed, another load)
+            }
+            if (core.cardMissingFor(controller.episodeId)) {
+                controller._cardGone(wasEnd ? "end of media" : "playback error")
+            } else if (wasEnd) {
+                controller._finished()      // the card is there: a real (early) end
+            } else {
+                controller.error(qsTr("Cannot play: %1").arg(controller._cardErrorText))
+            }
+        }
+    }
+
+    // (390, SD step 5, rule 4) Stop, release the file, keep the last good
+    // position (the player may say 0 after the error); play later follows
+    // rule 2 (stream on Wi-Fi, question on mobile data)
+    function _cardGone(why) {
+        // (390, review) Paused: where it was paused (a jump while paused
+        // moves it); card removed without an error: where the player is;
+        // after an error the player may say 0 - the last position played
+        var keepMs = _pausedPosition > 0 ? _pausedPosition
+                   : (why === "card removed" && player.position > 0 ? player.position : _lastGoodMs)
+        var keep = Math.floor(Math.max(0, keepMs) / 1000)
+        console.warn("Player: episode " + episodeId + " - the memory card is not available (" + why
+                     + "), stopped at " + keep + " s")
+        _clearPendingReload("memory card not available")
+        _playWhenLoaded = false
+        _continueId = -1
+        _pendingSeek = -1
+        if (keep > 0 && episodeId !== _playedId && keep !== _lastSavedPos) {
+            // Never "finished" from here: the length is at least 11 s beyond
+            // (unknown length: 0, nothing invented is stored)
+            var total = duration > 0 ? Math.max(duration, keep + 11) : 0
+            core.recordPlayback(episodeId, _startedAt, keep, total)
+            _lastSavedPos = keep
+        }
+        _stopPlayer("memory card not available")
+        if (("" + player.source) !== "") {
+            player.stop()
+            player.source = ""
+        }
+        _restoreSeconds = keep
+        _restoreJumped = false
+        _playedEnd = false
+        _needsLoad = true
+        cardUnavailable()
+    }
+
+    // (390, PLAYER-CLOSE-DESIGN §8) Nothing loaded afterwards: the file or
+    // stream is released, the bar goes, MPRIS stops, "player.last" is
+    // cleared. saveFirst: the manual close (position and listening time
+    // saved first); at the end of an episode (false) all was saved already.
+    // The playlist is not touched.
+    property bool _closing: false
+    function closeEpisode(saveFirst) {
+        if (!hasEpisode || _closing) {
+            return
+        }
+        console.warn("Player: closing episode " + episodeId + (saveFirst ? "" : " (nothing left to play)"))
+        if (saveFirst) {
+            if (_playingState) {
+                pause("close")
+            } else {
+                save("closed")
+            }
+        }
+        _closing = true
+        closing()
+        stopAtEnd = false
+        rateKickTimer.stop()
+        videoRateTimer.stop()
+        rateCheckTimer.stop()
+        rateBackTimer.stop()
+        followPlayTimer.stop()
+        continueTimer.stop()
+        bgDetachTimer.stop()
+        pendingReloadTimer.stop()
+        seekSaveTimer.stop()
+        _clearPendingReload("closed")
+        _cancelRateCheck("closed")
+        _continueId = -1
+        _followTrailer = -1
+        _followUp = -1
+        _nextFinish = null
+        _nextFinishId = -1
+        _playWhenLoaded = false
+        _pendingSeek = -1
+        _verifyTarget = -1
+        _verifyLoad = false
+        _restoreSeconds = 0
+        _restoreJumped = false
+        _playedEnd = false
+        _playedBefore = false
+        _rateApplied = false
+        _refreshPodcastId = -1
+        _refreshTried = false
+        cardErrorTimer.stop()
+        _cardEndPending = false
+        stuck = false
+        if (("" + player.source) !== "") {
+            player.stop()
+            player.source = ""
+        }
+        _sources = []
+        _sourceIndex = 0
+        _needsLoad = false
+        episodeId = -1
+        _playedId = -1
+        _setInfo({})
+        core.setSetting("player.last", "")
+        _closing = false
+    }
+
+    // (391, 4.336) A stream without any connection: said in words, no second
+    // source, no feed update (both would fail within milliseconds again)
+    function _offlineFor(source) {
+        var s = "" + source
+        if (s.indexOf("http") !== 0) return false
+        // (391, review) A local archive (rclone on 127.0.0.1) works without a network
+        if (/^https?:\/\/(127\.|localhost[:\/]|\[::1\])/.test(s)) return false
+        return !core.hasNetwork()
+    }
+
     function _tryNextSource() {
+        if (_sourceIndex + 1 < _sources.length && _offlineFor(_sources[_sourceIndex + 1])) {
+            console.warn("Player: no network connection - next source not tried")
+            error(qsTr("No network connection"))
+            return
+        }
         if (_sourceIndex + 1 < _sources.length) {
             _pendingSeek = player.position > 0 ? player.position : (_pendingSeek >= 0 ? _pendingSeek : (_lastGoodMs > 0 ? _lastGoodMs : -1))
             _sourceIndex += 1
-            _markOutputsApplied()
+            _videoReloadPending = false
             _logSource()
             _rateApplied = false
+            _attachOutput()
+            _lastLoadAt = Date.now()
             player.source = _sources[_sourceIndex]
             player.play()
+        } else if (_offlineFor(_sources[_sourceIndex])) {
+            console.warn("Player: no network connection - feed not updated")
+            error(qsTr("No network connection"))
         } else if (!_refreshTried && info.podcastId > 0) {
             // Maybe an expired link: fresh links from the feed, then again
             _refreshTried = true

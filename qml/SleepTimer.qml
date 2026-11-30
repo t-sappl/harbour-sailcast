@@ -34,6 +34,8 @@ Item {
         _savedVolume = mediaPlayer ? mediaPlayer.volume : 1.0
         endTime = Date.now() + minutes * 60000
         active = true
+        // (385) In the log: the line was missing at the test (4.326)
+        console.warn("Sleep timer: started for " + minutes + " min, ends " + new Date(endTime).toLocaleTimeString())
         tick()
     }
 
@@ -50,10 +52,14 @@ Item {
             }
         }
         endTime = Math.max(endTime, Date.now()) + minutes * 60000
+        console.warn("Sleep timer: " + minutes + " min added, ends " + new Date(endTime).toLocaleTimeString())
         tick()
     }
 
     function cancel() {
+        if (active) {
+            console.warn("Sleep timer: cancelled")
+        }
         if (_fading) {
             fadeAnimation.stop()
             _fading = false
@@ -81,6 +87,7 @@ Item {
     }
 
     function finish() {
+        console.warn("Sleep timer: expired, pausing")
         fadeAnimation.stop()
         active = false
         remainingMinutes = 0
