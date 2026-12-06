@@ -2,7 +2,7 @@
 
 ## 1.7 (2026-12-06)
 
-Chapters from the show notes, a sleep timer that starts by itself, and Sailcast in the car: with Sailplay (wireless CarPlay for Sailfish OS) you browse and start your episodes on the car screen, and remote controls now show how far along the episode is. Thanks to Boris Solodki for the Sailplay integration. Plus many fixes, above all for encrypted memory cards.
+Chapters from the show notes, a sleep timer that starts by itself, and Sailcast in the car: with Sailplay (wireless CarPlay for Sailfish OS) you browse and start your episodes on the car screen, and remote controls now show how far along the episode is. Thanks to Boris Solboki for the Sailplay integration. Plus many fixes, above all for encrypted memory cards.
 
 ### New
 

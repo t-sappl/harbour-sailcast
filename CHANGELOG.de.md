@@ -2,7 +2,7 @@
 
 ## 1.7 (2026-12-06)
 
-Kapitel aus den Shownotes, ein Einschlaf-Timer, der von selbst startet, und Sailcast im Auto: Mit Sailplay (kabelloses CarPlay für Sailfish OS) durchsuchst und startest du deine Folgen auf dem Bildschirm des Autos, und Fernbedienungen zeigen jetzt, wie weit die Folge ist. Danke an Boris Solodki für die Sailplay-Anbindung. Dazu viele Fehlerbehebungen, vor allem für verschlüsselte Speicherkarten.
+Kapitel aus den Shownotes, ein Einschlaf-Timer, der von selbst startet, und Sailcast im Auto: Mit Sailplay (kabelloses CarPlay für Sailfish OS) durchsuchst und startest du deine Folgen auf dem Bildschirm des Autos, und Fernbedienungen zeigen jetzt, wie weit die Folge ist. Danke an Boris Solboki für die Sailplay-Anbindung. Dazu viele Fehlerbehebungen, vor allem für verschlüsselte Speicherkarten.
 
 ### Neu
 

@@ -2,7 +2,7 @@
 
 ## 1.7 (2026-12-06)
 
-Les chapitres tirés des notes d’émission, un minuteur de coucher qui démarre tout seul, et Sailcast dans la voiture : avec Sailplay (CarPlay sans fil pour Sailfish OS), vous parcourez et lancez vos épisodes sur l’écran de la voiture, et les télécommandes affichent désormais où en est l’épisode. Merci à Boris Solodki pour l’intégration de Sailplay. Et de nombreuses corrections, surtout pour les cartes mémoire chiffrées.
+Les chapitres tirés des notes d’émission, un minuteur de coucher qui démarre tout seul, et Sailcast dans la voiture : avec Sailplay (CarPlay sans fil pour Sailfish OS), vous parcourez et lancez vos épisodes sur l’écran de la voiture, et les télécommandes affichent désormais où en est l’épisode. Merci à Boris Solboki pour l’intégration de Sailplay. Et de nombreuses corrections, surtout pour les cartes mémoire chiffrées.
 
 ### Nouveautés
 
