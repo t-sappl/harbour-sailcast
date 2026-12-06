@@ -69,6 +69,13 @@ public:
              QObject *parent = nullptr);
 
     void setArchiveRoot(const QString &root) { m_root = root; }
+    // (416, Thomas 5 Dec) The root of the download location "Music folder":
+    // always ~/Music/Podcasts. The archive root holds the permanent copies
+    // only (archive, "Keep"); without an own archive folder both are the same.
+    // Empty (CLI): the archive root, as before 416.
+    void setMusicRoot(const QString &root) { m_musicRoot = root; }
+    QString musicRoot() const { return m_musicRoot.isEmpty() ? m_root : m_musicRoot; }
+    bool separateRoots() const;
     // (245) Video files of "Downloads in Music" and "Save in Music" go to
     // this root instead (~/Videos/Podcasts), in a folder of the same name
     void setVideoRoot(const QString &root) { m_videoRoot = root; }
@@ -105,7 +112,8 @@ public:
                                                  const std::function<int(const EpisodeRow &)> &localFile = nullptr);
 
     // (209) Where a download goes with "Downloads in Music": the podcast's
-    // archive folder, the name archiving would give it; empty if no root or
+    // folder in the Music root (416: never the archive root, unless both are
+    // the same), the name archiving would give it; empty if no root or
     // the file exists already (then the normal download folder)
     QString musicTarget(qint64 episodeId);
     // (217) Moves a downloaded file to `target` (folder created, rename or
@@ -117,10 +125,16 @@ public:
     QString musicPath(qint64 episodeId);
     // The folder name of a podcast for downloads outside the app's folder
     // (Music, (380) memory card): the archive folder, else one chosen once
-    // and kept in "podcast.<id>.musicFolder"
+    // and kept in "podcast.<id>.musicFolder". (416) With an own archive
+    // folder (separate roots) the same name, unless a folder of the archive
+    // name in the Music root is not Sailcast's (then chosen there, not saved).
     QString musicFolderName(const PodcastRow &podcast);
     // (401e) The same name, but never saved (a look at what a first download would use)
     QString folderNameFor(const PodcastRow &podcast) const;
+    // (416, review) The folder name on the memory card: the rule before 416,
+    // independent of an own archive folder (saved / only looked at)
+    QString cardFolderName(const PodcastRow &podcast);
+    QString cardFolderNameFor(const PodcastRow &podcast) const;
 
 signals:
     void progress(const QString &step);
@@ -132,11 +146,17 @@ private:
     QString m_downloadDirectory;
     qint64 m_currentEpisode = 0;
     // (245) The root for an episode's file: Videos for video files
+    // (416) of the archive; musicRootFor: of the download location "Music folder"
     QString rootFor(const EpisodeRow &e) const;
+    QString musicRootFor(const EpisodeRow &e) const;
+    // (416) A folder of that name in `root` that Sailcast did not make (no
+    // episodes.json of its archive in it)
+    static bool foreignFolder(const QString &root, const QString &name);
+    QString m_musicRoot;
     bool makeFolder(const QString &folder, QString *error = nullptr) const;   // (380)
     void saveCover();
     QString ensureFolderName(const PodcastRow &podcast);
-    QString chooseFolderName(const PodcastRow &podcast) const;
+    QString chooseFolderName(const PodcastRow &podcast, const QString &root) const;
     void archiveEpisodes();
     void finish();
     QString folderFor(qint64 podcastId) const;

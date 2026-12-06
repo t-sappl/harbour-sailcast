@@ -112,6 +112,7 @@ struct EpisodeRow
     QString imageUrl;        // the episode's own image, may be empty
     QString displayImageUrl; // episode image, else the podcast cover
     int chapterCount = 0;
+    bool chaptersFromNotes = false; // (1.7) the chapters were parsed from the show notes
     qint64 lastPlayed = 0;
     QString mimeType;
     QString link;
@@ -326,6 +327,16 @@ public:
     // Position reached while playing, in seconds. An episode counts as
     // played when the position is within the last 10 seconds or 99 %.
     bool recordPlayback(qint64 episodeId, int started, int position, int total);
+    // (1.7) Drops chapters from the show notes that lie behind the real length
+    // Only with a length the player confirmed; true if chapters were removed
+    bool trimNotesChapters(qint64 episodeId, int totalSeconds);
+    // (1.7) Are chapters from the show notes shown for this podcast? Setting
+    // podcast.<id>.notesChapters ("on" / "off", else as the global one),
+    // global playback.notesChapters ("1" = on, the default). Switched off =
+    // stored but hidden: chapters(), the chapter count and chaptersFromNotes
+    // of the episode rows say "none".
+    bool notesChaptersShown(qint64 podcastId) const;
+    void applyNotesVisibility(EpisodeRow &row) const;
     bool markPlayed(qint64 episodeId);
     bool markUnplayed(qint64 episodeId);
     // (253) Out of "New episodes" without counting as played (is_new only)
@@ -411,7 +422,11 @@ public:
 
     // --- Bookmarks (47), local only ---
     // Of one episode (by position), or with episodeId 0 all (newest first)
-    QList<BookmarkRow> bookmarks(qint64 episodeId = 0) const;
+    // (412) fullNotes false (lists): a note is cut after 300 characters and
+    // ends in "…"; the whole text only where it is needed (editing, archive,
+    // export, search): fullNotes true or bookmarkNote()
+    QList<BookmarkRow> bookmarks(qint64 episodeId = 0, bool fullNotes = false) const;
+    QString bookmarkNote(qint64 bookmarkId) const;
     int bookmarkCount() const;
     // (218) Downloaded episodes (download_state 2), all podcasts
     int downloadedCount() const;
@@ -447,6 +462,37 @@ public:
     bool setChapters(qint64 episodeId, const QList<ParsedChapter> &chapters);
     // Episodes with a podcast:chapters URL whose chapters are not loaded yet
     QList<qint64> episodesMissingChapters(qint64 podcastId = -1) const;
+
+    // (1.7) Chapters from the show notes (schema 18). chapters_source 1 =
+    // parsed from the show notes, 0 = from the feed / podcast:chapters;
+    // notes_checked = ShownotesChapters::RulesVersion at the time the show
+    // notes were parsed (0 = never).
+    struct NotesScanRow
+    {
+        qint64 id = 0;
+        QString description;
+        QString descriptionHtml;
+        int duration = 0;
+    };
+    struct NotesScanResult
+    {
+        qint64 episodeId = 0;
+        QList<ParsedChapter> chapters;   // empty = the show notes have none
+    };
+    // Up to `limit` episodes after `afterId` (by id) that wait for the
+    // parser: no chapters of their own, no podcast:chapters file, not parsed
+    // with the current rules yet
+    // *ok = false when the query failed (an empty list is then no "done")
+    QList<NotesScanRow> episodesForNotesScan(qint64 afterId, int limit, bool *ok = nullptr) const;
+    // The hash of an episode as stored in meta_hash, and the stored hashes of a
+    // podcast (guid -> hash): the feed worker skips the show notes of episodes
+    // that applyFeed will not write
+    static QString episodeHash(const ParsedEpisode &e);
+    QHash<QString, QString> episodeHashes(qint64 podcastId) const;
+    // One transaction: stores the results, marks the episodes as parsed.
+    // An episode that got chapters of its own meanwhile is left alone.
+    // Returns the number of episodes that now have chapters from the notes.
+    int applyNotesChapters(const QList<NotesScanResult> &results);
     // Takes over a listening state if it is newer than the stored one
     // (archive import); returns true if it changed the episode
     bool mergeListeningState(qint64 episodeId, bool played, int position, qint64 timestamp,
@@ -559,6 +605,7 @@ private:
     bool fail(const QString &context, const QString &error) const;
 
     QString m_connection;
+    mutable QHash<qint64, bool> m_notesShown;   // (1.7) podcast id -> chapters from the show notes shown?
     bool m_showHiddenOnHome = false;    // (398e) not stored
     mutable QString m_lastError;
 };

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../"
 
 // Settings → Playback (88): after an episode, smart resume, skip times;
 // lock screen and cover buttons (83, 87).
@@ -41,12 +42,163 @@ Page {
         core.setSetting("player.remoteNext", value)
     }
 
+    // (412) Opened from the player bar's "By itself …" line: starts at the sleep timer
+    // (413) ... and is there from the first frame: the position is set whenever the layout
+    // moves the sleep header or the content height (before the page slides in), not only
+    // at "Activating" - the page was seen scrolling down from the top
+    property bool scrollToSleep: false
+    function placeAtSleep() {
+        if (!scrollToSleep || playbackFlick.dragging || playbackFlick.flicking) {
+            return
+        }
+        playbackFlick.contentY = Math.max(0, Math.min(sleepHeader.y - Theme.paddingLarge,
+                                                      playbackFlick.contentHeight - playbackFlick.height))
+    }
+    Component.onCompleted: {
+        placeAtSleep()
+        measureWindowX()
+    }
+    onWidthChanged: measureWindowX()
+    onStatusChanged: {
+        if ((status === PageStatus.Activating || status === PageStatus.Active) && scrollToSleep) {
+            placeAtSleep()
+            if (status === PageStatus.Active) {
+                scrollToSleep = false       // set once more: the texts above may have wrapped by now
+            }
+        }
+    }
+    Connections {
+        target: playbackFlick
+        onContentHeightChanged: page.placeAtSleep()
+    }
+    Connections {
+        target: sleepHeader
+        onYChanged: page.placeAtSleep()
+    }
+
+    // (417) "Off until …" with "On again" under the switch (the switch says
+    // "on" while it is stopped by hand for the window)
+    property int settingsRev: 0
+    Connections {
+        target: core
+        onSettingsChanged: page.settingsRev++
+    }
+    // (417, review) the window can end while the page is open: looked at again each minute
+    Timer {
+        interval: 60000
+        repeat: true
+        running: page.status === PageStatus.Active && page.sleepDismissedUntil > 0
+        onTriggered: page.settingsRev++
+    }
+    readonly property real sleepDismissedUntil: settingsRev >= 0 && sleepAutoSwitch.checked
+                                                ? appWindow.sleepTimer._dismissedUntil() : 0
+    function clockOf(ms) {
+        var d = new Date(ms)
+        var h = d.getHours()
+        var m = d.getMinutes()
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+    }
+
+    // (414) The time window belongs to the switch above: it lines up with the switch's
+    // text (not the page margin). The position is read from the label inside the
+    // TextSwitch; if it is not found, the usual width of the switch is used.
+    property real windowX: Theme.horizontalPageMargin + Theme.itemSizeExtraSmall
+    function findSwitchLabel(item, text, depth) {
+        for (var i = 0; i < item.children.length; ++i) {
+            var child = item.children[i]
+            if (child.text !== undefined && child.text === text && child.wrapMode !== undefined) {
+                return child
+            }
+            if (depth > 0) {
+                var found = findSwitchLabel(child, text, depth - 1)
+                if (found) {
+                    return found
+                }
+            }
+        }
+        return null
+    }
+    function measureWindowX() {
+        var label = findSwitchLabel(sleepAutoSwitch, sleepAutoSwitch.text, 2)
+        if (label) {
+            var x = label.mapToItem(sleepAutoSwitch, 0, 0).x
+            if (x > Theme.horizontalPageMargin && x < page.width / 2) {
+                windowX = x
+            }
+        }
+    }
+
+    // (409) Sleep timer by itself: window and duration (minutes after midnight)
+    property int sleepFrom: windowMinutes("sleep.autoFrom", 22 * 60)
+    property int sleepTo: windowMinutes("sleep.autoTo", 6 * 60)
+    property int sleepMinutes: appWindow.sleepTimer.autoMinutes()
+    property bool sleepMinutesSet: core.setting("sleep.autoMinutes", "") !== ""
+    // (412) Length of the window in minutes: from = to is empty, over midnight
+    // wraps; 1439 is the longest
+    readonly property int windowLength: sleepFrom === sleepTo ? 0
+                                        : (sleepTo > sleepFrom ? sleepTo - sleepFrom : 1440 - sleepFrom + sleepTo)
+    readonly property bool windowWarning: windowLength === 0 || windowLength >= 1380
+    readonly property string windowText: {
+        if (windowLength === 0) {
+            return qsTr("From and Until are the same: the timer never starts by itself.")
+        }
+        var length = hoursText(windowLength)
+        if (windowLength >= 1380) {
+            return qsTr("Almost all day (%1)").arg(length)
+        }
+        return sleepTo > sleepFrom ? qsTr("Same day, %1").arg(length) : qsTr("Overnight, %1").arg(length)
+    }
+    // "8 h", "23 h 59 min"
+    function hoursText(minutes) {
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
+        return m === 0 ? qsTr("%1 h").arg(h) : (h === 0 ? qsTr("%1 min").arg(m) : qsTr("%1 h %2 min").arg(h).arg(m))
+    }
+    function windowMinutes(key, fallback) {
+        var v = parseInt(core.setting(key, ""))
+        return (isNaN(v) || v < 0 || v >= 1440) ? fallback : v
+    }
+    function clockText(minutes) {
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+    }
+    function durationText(minutes) {
+        return minutes >= 60 && minutes % 60 === 0 ? qsTr("%n h", "", minutes / 60)
+             : minutes > 60 ? qsTr("%1 h %2 min").arg(Math.floor(minutes / 60)).arg(minutes % 60)
+                            : qsTr("%n min", "", minutes)
+    }
+    // key: "sleep.autoFrom" / "sleep.autoTo"
+    function pickClock(key, current, done) {
+        scrollKeeper.remember()     // (410) the page stays where it is
+        var dialog = pageStack.push("Sailfish.Silica.TimePickerDialog", {
+                                        hourMode: DateTime.TwentyFourHours,
+                                        hour: Math.floor(current / 60),
+                                        minute: current % 60
+                                    })
+        dialog.accepted.connect(function() {
+            var minutes = dialog.hour * 60 + dialog.minute
+            core.setSetting(key, "" + minutes)
+            core.setSetting("sleep.dismissedUntil", "0")    // (409, review) a new window: a new start
+            done(minutes)
+        })
+    }
+
     function indexOf(list, value, fallback) {
         var i = list.indexOf(value)
         return i >= 0 ? i : fallback
     }
 
+    // (410) Back from a time picker the page stayed on top / jumped
+    ScrollKeeper {
+        id: scrollKeeper
+        flick: playbackFlick
+        page: page
+        name: "settings playback"
+    }
+
     SilicaFlickable {
+        id: playbackFlick
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
 
@@ -57,6 +209,8 @@ Page {
             PageHeader {
                 title: qsTr("Playback and playlist")
             }
+
+            SectionHeader { text: qsTr("Playback") }
 
             // (326, settings restructured) Order: the everyday settings first,
             // then the playlist (from this page before), the finer points, the
@@ -240,6 +394,183 @@ Page {
                             }
                         }
                     }
+                }
+            }
+
+            // ---------------------------------------------------------
+            // (1.7) Chapters from the show notes
+            SectionHeader { text: qsTr("Chapters") }
+
+            TextSwitch {
+                text: qsTr("Chapters from the show notes")
+                description: qsTr("Many podcasts list their chapters only as time stamps in the show notes. Sailcast shows them as chapters. Chapters of the feed always come first. Each podcast can override this in its own settings.")
+                checked: core.setting("playback.notesChapters", "1") !== "0"
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setNotesChapters(0, checked ? "1" : "0")
+                }
+            }
+
+            // ---------------------------------------------------------
+            // (409) Sleep timer
+            SectionHeader { id: sleepHeader; text: qsTr("Sleep timer") }
+
+            TextSwitch {
+                id: sleepAutoSwitch
+                text: qsTr("Start the sleep timer by itself")
+                description: qsTr("When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.")
+                checked: core.setting("sleep.auto", "0") === "1"
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setSetting("sleep.auto", checked ? "1" : "0")
+                    core.setSetting("sleep.dismissedUntil", "0")    // (409, review)
+                }
+            }
+
+            // (417) Stopped by hand for the window: said here, with the way back
+            BackgroundItem {
+                id: sleepResumeRow
+                visible: page.settingsRev >= 0 && appWindow.sleepTimer.canResumeAuto(page.sleepDismissedUntil)
+                x: page.windowX
+                width: parent.width - page.windowX - Theme.horizontalPageMargin + Theme.paddingMedium
+                height: visible ? Theme.itemSizeExtraSmall : 0
+                onClicked: appWindow.resumeSleepAuto()
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - sleepResumeLabel.implicitWidth - 3 * Theme.paddingMedium
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: sleepResumeRow.highlighted ? Theme.highlightColor : Theme.secondaryColor
+                    text: qsTr("Off until %1 (stopped by hand)").arg(page.clockOf(page.sleepDismissedUntil))
+                }
+                Label {
+                    id: sleepResumeLabel
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.paddingMedium
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: sleepResumeRow.highlighted ? Theme.primaryColor : Theme.highlightColor
+                    text: qsTr("On again")
+                }
+            }
+
+            // (412) Time window: From and Until side by side as two equal
+            // fields (small label, large time), what it means below
+            Item { visible: sleepAutoSwitch.checked; width: 1; height: Theme.paddingMedium }    // (412) Silica Label has no topPadding (see 304)
+            Label {
+                visible: sleepAutoSwitch.checked
+                x: page.windowX
+                width: parent.width - page.windowX - Theme.horizontalPageMargin
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: qsTr("Time window")
+            }
+
+            Row {
+                visible: sleepAutoSwitch.checked
+                x: page.windowX
+                width: parent.width - page.windowX - Theme.horizontalPageMargin
+                spacing: Theme.paddingLarge
+
+                Repeater {
+                    model: [ { label: qsTr("From"), key: "sleep.autoFrom", from: true },
+                             { label: qsTr("Until"), key: "sleep.autoTo", from: false } ]
+
+                    BackgroundItem {
+                        id: clockField
+                        width: (parent.width - Theme.paddingLarge) / 2
+                        height: fieldColumn.height + 2 * Theme.paddingSmall
+                        onClicked: {
+                            if (modelData.from) {
+                                page.pickClock(modelData.key, page.sleepFrom, function(minutes) { page.sleepFrom = minutes })
+                            } else {
+                                page.pickClock(modelData.key, page.sleepTo, function(minutes) { page.sleepTo = minutes })
+                            }
+                        }
+
+                        Column {
+                            id: fieldColumn
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            Label {
+                                width: parent.width
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: clockField.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                                text: modelData.label
+                            }
+                            Label {
+                                width: parent.width
+                                font.pixelSize: Theme.fontSizeLarge
+                                color: clockField.highlighted ? Theme.highlightColor : Theme.primaryColor
+                                text: page.clockText(modelData.from ? page.sleepFrom : page.sleepTo)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Label {
+                visible: sleepAutoSwitch.checked
+                x: page.windowX
+                width: parent.width - page.windowX - Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: page.windowWarning ? Theme.highlightColor : Theme.secondaryColor
+                text: page.windowText
+            }
+
+            Separator {
+                visible: sleepAutoSwitch.checked
+                x: page.windowX
+                width: parent.width - page.windowX - Theme.horizontalPageMargin
+                color: Theme.primaryColor
+                horizontalAlignment: Qt.AlignHCenter
+            }
+
+            // (414) lined up with the time window above (ValueButton keeps its own page margin)
+            Item {
+                visible: sleepAutoSwitch.checked
+                x: page.windowX - Theme.horizontalPageMargin
+                width: parent.width - x
+                height: durationButton.height
+
+                ValueButton {
+                    id: durationButton
+                    width: parent.width
+                    label: qsTr("Duration")
+                    value: page.durationText(page.sleepMinutes)
+                    description: page.sleepMinutesSet ? "" : qsTr("The last duration you chose in the player.")
+                    onClicked: {
+                        scrollKeeper.remember()     // (410)
+                        var dialog = pageStack.push("Sailfish.Silica.TimePickerDialog", {
+                                                        hourMode: DateTime.TwentyFourHours,
+                                                        hour: Math.floor(page.sleepMinutes / 60),
+                                                        minute: page.sleepMinutes % 60
+                                                    })
+                        dialog.accepted.connect(function() {
+                            var minutes = dialog.hour * 60 + dialog.minute
+                            if (minutes <= 0) {
+                                return
+                            }
+                            core.setSetting("sleep.autoMinutes", "" + minutes)
+                            page.sleepMinutes = minutes
+                            page.sleepMinutesSet = true
+                        })
+                    }
+                }
+            }
+
+            TextSwitch {
+                text: qsTr("Extend it by pressing play")
+                description: qsTr("Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at \"End of episode\".")
+                checked: core.setting("sleep.extend", "0") === "1"
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setSetting("sleep.extend", checked ? "1" : "0")
                 }
             }
 

@@ -43,7 +43,6 @@
  "%n folders": "%n folder",
  "%n private feeds (with a password or a personal link) are left out.": "%n private feed (with a password or a personal link) is left out.",
  "%n private feeds (with a password or a personal link) are not part of this page.": "%n private feed (with a password or a personal link) is not part of this page.",
- "Downloads are set to Wi-Fi only. Load the chapters of %n episodes over the mobile connection anyway?": "Downloads are set to Wi-Fi only. Load the chapters of %n episode over the mobile connection anyway?",
  "One HTML file with your podcasts (%n podcasts) in Downloads: folders, covers, links, OPML per folder. Opens in any browser, also without internet.": "One HTML file with your podcasts (%n podcast) in Downloads: folders, covers, links, OPML per folder. Opens in any browser, also without internet.",
  "Loads the chapters of %n episodes from the internet first.": "Loads the chapters of %n episode from the internet first.",
  "%n days": "%n day",
@@ -153,5 +152,18 @@
  "%n in an earlier folder": "%n in an earlier folder",
  "%n in earlier folders": "%n in an earlier folder",
  "Rescan: %n files linked to episodes": "Rescan: %n file linked to an episode",
- "%n downloads are on a memory card that is not inserted and no longer used": "%n download is on a memory card that is not inserted and no longer used"
+ "%n downloads are on a memory card that is not inserted and no longer used": "%n download is on a memory card that is not inserted and no longer used",
+ "%n files are no longer on the memory card": "%n file is no longer on the memory card",
+ "%n files are gone from the folder": "%n file is gone from the folder",
+ "%n h": "%n h",
+ "Sleep timer started again: %n min": "Sleep timer started again: %n min",
+ "Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?": "Downloads are set to Wi-Fi only. Load the chapters of %n episode over mobile data anyway?",
+ "%n downloads are not at the chosen place – tap to move them": "%n download is not at the chosen place – tap to move it",
+ "Delete after %n days": "Delete after %n day",
+ "Adding %n episodes to the playlist": "Adding %n episode to the playlist",
+ "Download %n episodes over mobile data? (about %1 MB)": "Download %n episode over mobile data? (about %1 MB)",
+ "Download %n episodes over mobile data?": "Download %n episode over mobile data?",
+ "☾ %n min": "☾ %n min",
+ "Sleep timer started: %n min": "Sleep timer started: %n min",
+ "%n downloads go to the archive folder; the others stay where they are.": "%n download goes to the archive folder; the others stay where they are."
 }

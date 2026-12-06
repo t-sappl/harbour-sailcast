@@ -49,13 +49,23 @@ Page {
     // (350) Short, so the line fits next to the icon: "today 19:19",
     // "yesterday 08:12", "Monday 21:05", older ones only the date
     function dateText(ms) {
-        if (!(ms > 0)) {
-            return qsTr("never")
+        return TimeFormat.dateTime(ms, qsTr("today"), qsTr("yesterday"), qsTr("never"))
+    }
+
+    function clockText(minutes) {
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+    }
+
+    // (412) "Sleep 22:00–06:00" while the sleep timer starts by itself
+    function sleepWindowText() {
+        if (core.setting("sleep.auto", "0") !== "1"
+                || appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
+            return ""
         }
-        var now = new Date()
-        var startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime()
-        var day = TimeFormat.day(ms, qsTr("today"), qsTr("yesterday"))
-        return ms >= startOfWeek ? day + " " + Qt.formatTime(new Date(ms), Qt.DefaultLocaleShortDate) : day
+        return qsTr("Sleep %1–%2").arg(clockText(appWindow.sleepTimer._windowFrom()))
+                                  .arg(clockText(appWindow.sleepTimer._windowTo()))
     }
 
     function startPageName(name) {
@@ -68,8 +78,8 @@ Page {
     }
 
     function lockScreenName(prev, next) {
-        return (next === "forward" ? qsTr("lock screen: skip")
-                : (next === "episodes" ? qsTr("lock screen: episodes") : qsTr("lock screen: chapters")))
+        return (next === "forward" ? qsTr("Lock screen: skip")
+                : (next === "episodes" ? qsTr("Lock screen: episodes") : qsTr("Lock screen: chapters")))
     }
 
     function coverButtonName(name) {
@@ -78,8 +88,13 @@ Page {
     }
 
     function cleanupName(days) {
-        return days < 0 ? qsTr("never delete") : (days === 0 ? qsTr("delete right after listening")
-                                                             : qsTr("delete after %n days", "", days))
+        return days < 0 ? qsTr("Never delete") : (days === 0 ? qsTr("Delete right after listening")
+                                                             : qsTr("Delete after %n days", "", days))
+    }
+
+    // (412) Where new downloads go
+    function locationName(value) {
+        return value === "music" ? qsTr("Music folder") : (value === "card" ? qsTr("Memory card") : qsTr("Phone"))
     }
 
     SilicaFlickable {
@@ -122,11 +137,10 @@ Page {
                 // (254, usability audit #4) Before an account is set up,
                 // "no account" alone didn't say what this is for
                 summary: page.settingsVersion >= 0 && (!core.syncConfigured
-                         ? qsTr("Keeps subscriptions and listening progress the same on all your devices")
+                         ? qsTr("Keeps subscriptions and listening state the same on all your devices")
                          : page.join([core.setting("sync.backend", "nextcloud") === "nextcloud" ? "Nextcloud" : "gpodder.net",
                                       core.syncing ? qsTr("synchronizing …")
-                                                   : qsTr("last sync %1").arg(page.dateText(parseInt(core.setting("sync.last_sync", "0")) * 1000)),
-                                      core.setting("start.update", "1") === "1" ? qsTr("update on start") : ""]))
+                                                   : qsTr("Last sync %1").arg(page.dateText(parseInt(core.setting("sync.last_sync", "0")) * 1000))]))
                 target: Qt.resolvedUrl("SettingsSyncPage.qml")
             }
 
@@ -136,8 +150,9 @@ Page {
                 title: qsTr("Playback and playlist")
                 summary: page.settingsVersion >= 0
                          && page.join([page.speedText(appWindow.player.globalRate),
-                                       qsTr("skip %1/%2 s").arg(appWindow.player.skipBackSeconds).arg(appWindow.player.skipForwardSeconds),
-                                       core.setting("playlist.addTo", "end") === "next" ? qsTr("add as next") : qsTr("add to the end")])
+                                       qsTr("Skip %1/%2 s").arg(appWindow.player.skipBackSeconds).arg(appWindow.player.skipForwardSeconds),
+                                       core.setting("playlist.addTo", "end") === "next" ? qsTr("Add as next") : qsTr("Add to the end"),
+                                       page.sleepWindowText()])
                 target: Qt.resolvedUrl("SettingsPlaybackPage.qml")
             }
 
@@ -147,8 +162,9 @@ Page {
                 title: qsTr("Downloads and storage")
                 summary: page.settingsVersion >= 0
                          && page.join([core.setting("downloads.wifiOnly", "0") === "1" ? qsTr("Wi-Fi only") : "",
-                                       core.setting("downloads.auto", "0") === "1" ? qsTr("new episodes automatically") : "",
-                                       page.cleanupName(parseInt(core.setting("cleanup.days", "7")))])
+                                       core.setting("downloads.auto", "0") === "1" ? qsTr("New episodes automatically") : "",
+                                       page.cleanupName(parseInt(core.setting("cleanup.days", "7"))),
+                                       page.locationName(core.locationOf(0))])
                 target: Qt.resolvedUrl("SettingsDownloadsPage.qml")
             }
 
@@ -157,7 +173,7 @@ Page {
                 showIcon: page.iconsOn
                 title: qsTr("Import and export")
                 // (312) Its own line for "Share your podcasts"
-                summary: qsTr("OPML · gpodder-sailfish · archive folders · share")
+                summary: qsTr("OPML · gpodder-sailfish · Archive folder")
                 target: Qt.resolvedUrl("ImportExportPage.qml")
             }
 
@@ -168,8 +184,11 @@ Page {
                 summary: {
                     var dummy = page.settingsVersion
                     var days = parseInt(core.setting("backup.days", "7"))
-                    return page.join([days === 0 ? qsTr("off") : (days === 1 ? qsTr("daily") : qsTr("weekly")),
-                                      qsTr("last %1").arg(page.dateText(core.lastBackup()))])
+                    var onNextcloud = core.syncConfigured && core.setting("sync.backend", "nextcloud") === "nextcloud"
+                                      && core.setting("backup.nextcloud", "1") === "1"
+                    return page.join([days === 0 ? qsTr("Off") : (days === 1 ? qsTr("Daily") : qsTr("Weekly")),
+                                      onNextcloud ? qsTr("Phone and Nextcloud") : qsTr("Phone"),
+                                      qsTr("Last %1").arg(page.dateText(core.lastBackup()))])
                 }
                 target: Qt.resolvedUrl("SettingsBackupPage.qml")
             }

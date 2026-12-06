@@ -460,9 +460,8 @@ Page {
                 ContextMenu {
                     MenuItem {
                         text: qsTr("Location settings")
-                        onClicked: pageStack.push(Qt.resolvedUrl("PodcastSettingsPage.qml"),
-                                                  { podcastId: modelData.podcastId, podcastTitle: modelData.title,
-                                                    showLocation: true })
+                        onClicked: pageStack.push(Qt.resolvedUrl("PodcastFilesPage.qml"),
+                                                  { podcastId: modelData.podcastId, podcastTitle: modelData.title })
                     }
                     MenuItem {
                         visible: (row.moveInfo.count || 0) > 0 && (row.moveInfo.blocked || "") === ""

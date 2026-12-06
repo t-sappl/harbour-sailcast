@@ -10,7 +10,8 @@ import "../TimeFormat.js" as TimeFormat
 // and the remaining time, with play/pause and
 // a second button as set (87, PlayerController.coverButton): next (chapter,
 // then the next playlist episode, else the latest one in progress), skip
-// back, skip forward or the sleep timer; without an episode the app name.
+// back, skip forward or the sleep timer; without an episode the app name,
+// the number of new episodes and an "Update" button (406).
 CoverBackground {
     readonly property var player: appWindow.player
 
@@ -66,11 +67,67 @@ CoverBackground {
         interval: 2500
     }
 
-    Label {
+    // (406, Thomas 1 Dec) Without an episode: the app name, the number of
+    // new episodes (only this one) and a button "Update" (as the pulley:
+    // sync and feeds as set). Counted when the cover comes up and when the
+    // data settle - not while it is out of sight.
+    property int newCount: 0
+    function countNew() {
+        if (!player.hasEpisode && status === Cover.Active) {
+            newCount = core.homeNewCount()
+        }
+    }
+    onStatusChanged: countNew()
+    Connections {
+        target: player
+        onHasEpisodeChanged: countNew()
+    }
+    Connections {
+        target: core
+        onDataSettled: countNew()
+        onUpdatingChanged: if (!core.updating) countNew()    // not at every progress step
+    }
+    readonly property bool busyUpdating: core.updating || core.syncing
+
+    Column {
         anchors.centerIn: parent
+        width: parent.width - 2 * Theme.paddingLarge
+        spacing: Theme.paddingMedium
         visible: !player.hasEpisode
-        text: "Sailcast"
-        font.pixelSize: Theme.fontSizeLarge
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: "Sailcast"
+            font.pixelSize: Theme.fontSizeLarge
+        }
+
+        Label {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            font.pixelSize: Theme.fontSizeSmall
+            color: busyUpdating ? Theme.highlightColor : Theme.secondaryColor
+            text: core.updating && core.updateProgress > 0
+                  ? qsTr("Updating %1 %").arg(Math.round(core.updateProgress * 100))
+                  : busyUpdating ? qsTr("Updating …")
+                  : newCount > 0 ? qsTr("%n new episodes", "", newCount)
+                  : qsTr("No new episodes")
+        }
+    }
+
+    CoverActionList {
+        enabled: !player.hasEpisode
+        CoverAction {
+            iconSource: "image://theme/icon-cover-sync"
+            onTriggered: {
+                // Nothing twice: the pulley's function ignores a second tap
+                // while the update runs
+                if (!busyUpdating) {
+                    appWindow.updateFromPulley()
+                }
+            }
+        }
     }
 
     CoverActionList {
@@ -100,6 +157,7 @@ CoverBackground {
                 } else if (player.coverButton === "sleep") {
                     if (appWindow.sleepTimer.active) {
                         appWindow.sleepTimer.cancel()
+                        appWindow.sleepTimer.noteDismissed(true)    // (409)
                     } else {
                         // (320) Timer and "End of the episode" exclude each other
                         player.stopAtEnd = false

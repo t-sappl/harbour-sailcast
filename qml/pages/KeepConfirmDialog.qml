@@ -7,7 +7,8 @@ import "../"
 // "Keep" and of its new counterpart "Stop keeping", for one episode
 // (episodeId) or all downloads of a podcast (episodeId 0). It says what
 // keeping means (never deleted or moved by Sailcast), where the files go
-// (only files on the phone move, into the Music folder), and for "Stop
+// (only files on the phone move, into the Music folder - 416: into the
+// archive folder when there is an own one), and for "Stop
 // keeping" that the clean-up may take played ones. The caller acts on
 // accepted. info = core.keepInfo(podcastId, episodeId, stop).
 // (398c) "Keep" asks only when files move (one episode) or for a whole
@@ -27,6 +28,8 @@ Dialog {
     readonly property int archiveCount: info.archive || 0       // (398c) stop: from a podcast archive
     readonly property int unsureCount: info.unsure || 0         // (398c) of those, not checked yet
     readonly property int handPlayed: (info.played || 0) - (info.archivePlayed || 0)
+    // (416) An own archive folder: "Keep" puts the files there, not into Music
+    readonly property bool toArchive: core.archiveSeparate()
 
     canAccept: count > 0
 
@@ -71,9 +74,14 @@ Dialog {
                     if (dialog.single || dialog.count === 1) {
                         return (dialog.info.moveVideos || 0) > 0
                                ? qsTr("The file goes from the phone to the Videos folder, visible to other apps.")
+                               : dialog.toArchive ? qsTr("The file goes to the archive folder.")
                                : qsTr("The file goes from the phone to the Music folder, visible to other apps.")
                     }
-                    var text = dialog.moveCount < dialog.count
+                    var text = dialog.toArchive
+                               ? (dialog.moveCount < dialog.count
+                                  ? qsTr("%n downloads go to the archive folder; the others stay where they are.", "", dialog.moveCount)
+                                  : qsTr("They go to the archive folder."))
+                               : dialog.moveCount < dialog.count
                                ? qsTr("%n downloads on the phone go to the Music folder, visible to other apps; the others stay where they are.",
                                       "", dialog.moveCount)
                                : qsTr("They go from the phone to the Music folder, visible to other apps.")
@@ -93,7 +101,7 @@ Dialog {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
                 text: dialog.single || dialog.count === 1
-                      ? qsTr("It is played and may be deleted at the next clean-up.")
+                      ? qsTr("It has been played and may be deleted at the next clean-up.")
                       : qsTr("%n of them are played and may be deleted at the next clean-up.", "", dialog.handPlayed)
             }
             // (398c, Thomas 26 Nov) A file of a podcast archive: the clean-up
@@ -121,7 +129,7 @@ Dialog {
                 text: {
                     var played = dialog.info.archivePlayed || 0
                     if (dialog.single || dialog.count === 1) {
-                        return played > 0 ? qsTr("It is played, so the clean-up can delete it right away.")
+                        return played > 0 ? qsTr("It has been played, so the clean-up can delete it right away.")
                                           : qsTr("Sailcast may delete it automatically after you have listened to it.")
                     }
                     if (played === 0) {

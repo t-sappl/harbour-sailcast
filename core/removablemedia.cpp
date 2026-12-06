@@ -38,11 +38,60 @@ QStringList candidateRoots()
     return list;
 }
 
-QString uuidOfDevice(const QString &target)
+// (415) "/dev/mapper/<name>" is a link to "../dm-N". When the sandbox does not
+// show the target, canonicalFilePath() is empty and the device stays
+// "/dev/mapper/<name>" (seen: encrypted card, log "UUID not visible"); the
+// link itself can still be read: symLinkTarget() needs no existing target.
+// Only for /dev/mapper: every other device (mmcblk..., sd...) is resolved
+// exactly as before (this returns an empty string for them).
+QString mapperLinkTarget(const QString &device)
+{
+    if (!device.startsWith(QLatin1String("/dev/mapper/"))) {
+        return QString();
+    }
+    const QFileInfo info(device);
+    if (!info.isSymLink()) {
+        return QString();
+    }
+    return QDir::cleanPath(info.symLinkTarget());
+}
+
+// (415, device log 4 Dez) On the phone /dev/mapper/<name> is a device node, not a
+// link (brw, 254:3), and the sandbox does not show dm-3: no link to read. The
+// mount table has the device number of the mount ("254:3"); for a device
+// mapper device the kernel name is dm-<minor>, the name the by-uuid link ends
+// in. Only called for /dev/mapper devices.
+QString mapperNameFromMount(const QString &mountPoint)
+{
+    QFile file(QStringLiteral("/proc/self/mountinfo"));
+    if (mountPoint.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+        return QString();
+    }
+    const QStringList lines = QString::fromLocal8Bit(file.readAll()).split(QLatin1Char('\n'));
+    for (int i = 0; i < lines.size(); ++i) {
+        const QStringList fields = lines.at(i).split(QLatin1Char(' '));
+        if (fields.size() < 6) {
+            continue;
+        }
+        // field 5 is the mount point, escaped as \040 etc. (as in mountOptions)
+        QString mount = fields.at(4);
+        mount.replace(QLatin1String("\\040"), QLatin1String(" "));
+        if (mount != mountPoint) {
+            continue;
+        }
+        bool ok = false;
+        const int minorNumber = fields.at(2).section(QLatin1Char(':'), 1, 1).toInt(&ok);
+        return ok ? QStringLiteral("dm-") + QString::number(minorNumber) : QString();
+    }
+    return QString();
+}
+
+QString uuidOfDevice(const QString &target, const QString &mountPoint = QString())
 {
     if (target.isEmpty()) {
         return QString();
     }
+    const QString viaLink = mapperLinkTarget(target);
     const QFileInfoList links = QDir(QString::fromLatin1(kByUuid))
             .entryInfoList(QDir::Files | QDir::System | QDir::NoDotAndDotDot);
     for (int i = 0; i < links.size(); ++i) {
@@ -50,9 +99,35 @@ QString uuidOfDevice(const QString &target)
             return links.at(i).fileName();
         }
     }
+    // (415) Second round, only for /dev/mapper: the link target of the device
+    // against the target of the by-uuid link (resolved, or read from the link)
+    if (!viaLink.isEmpty()) {
+        for (int i = 0; i < links.size(); ++i) {
+            if (links.at(i).canonicalFilePath() == viaLink
+                    || QDir::cleanPath(links.at(i).symLinkTarget()) == viaLink) {
+                return links.at(i).fileName();
+            }
+        }
+    }
+    // (415) Third round, only for /dev/mapper: dm-<minor> from the mount table
+    // against the name the by-uuid link points to
+    if (target.startsWith(QLatin1String("/dev/mapper/"))) {
+        const QString name = mapperNameFromMount(mountPoint);
+        if (!name.isEmpty()) {
+            for (int i = 0; i < links.size(); ++i) {
+                if (QFileInfo(links.at(i).symLinkTarget()).fileName() == name
+                        || QFileInfo(links.at(i).canonicalFilePath()).fileName() == name) {
+                    return links.at(i).fileName();
+                }
+            }
+        }
+    }
     return QString();
 }
 
+// Only called for the mounts below /run/media (the card scan, 407): do not
+// reuse it for other mounts, the /dev/mapper rule below would count an
+// encrypted system partition as a card.
 QString kindOf(const QString &target)
 {
     const QString name = QFileInfo(target).fileName();
@@ -65,6 +140,11 @@ QString kindOf(const QString &target)
     // An encrypted card is /dev/dm-*: which device is below it is not
     // visible here - counted as a card (Sailfish encrypts only cards)
     if (name.startsWith(QLatin1String("dm-"))) {
+        return QStringLiteral("card");
+    }
+    // (407) The same card when the link /dev/mapper/<name> was not resolved
+    // to /dev/dm-N (seen on a device: log "[other, /dev/mapper/...]")
+    if (target.startsWith(QLatin1String("/dev/mapper/"))) {
         return QStringLiteral("card");
     }
     return QStringLiteral("other");
@@ -275,7 +355,7 @@ QList<RemovableMedia::Card> RemovableMedia::scan()
             seen.insert(card.deviceTarget);
             seen.insert(card.id);
             card.kind = kindOf(card.deviceTarget);
-            card.uuid = uuidOfDevice(card.deviceTarget);
+            card.uuid = uuidOfDevice(card.deviceTarget, path);
             card.options = mountOptions(path);
             card.ready = info.isValid() && info.isReady();
             card.readOnly = info.isReadOnly();

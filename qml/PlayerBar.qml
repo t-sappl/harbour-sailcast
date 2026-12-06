@@ -110,8 +110,9 @@ Rectangle {
                     || page.objectName === "moveDownloadsDialog"
                     || page.objectName === "markAllPlayedDialog"
                     // (398g, Thomas 25 Nov) The Downloads filter: with the keyboard
-                    // open the bar sat on it and covered the third result line
-                    || (page.objectName === "downloadsPage" && !appWindow.landscapeLayout && Qt.inputMethod.visible)
+                    // open the bar sat on it and covered the third result line;
+                    // (412) now on every page (search fields, notes, filters)
+                    || (!appWindow.landscapeLayout && Qt.inputMethod.visible)
                     // Sailfish file picker (import)
                     || page.selectedContentProperties !== undefined)
     }
@@ -285,12 +286,63 @@ Rectangle {
     }
 
     readonly property real sleepRowHeight: Theme.itemSizeSmall
+
+    // (412) The line under the durations: the sleep timer that starts by
+    // itself. Shown until tapped once (sleep.autoSeen); afterwards only while
+    // it is on or stopped for today - so nobody who never wants it keeps it
+    property int settingsRev: 0
+    Connections {
+        target: core
+        onSettingsChanged: playerBar.settingsRev++
+    }
+    readonly property bool sleepAutoOn: settingsRev >= 0 && core.setting("sleep.auto", "0") === "1"
+    readonly property real sleepDismissedUntil: settingsRev >= 0 && sleepSelectorOpen ? appWindow.sleepTimer._dismissedUntil() : 0
+    readonly property bool sleepLinkShown: settingsRev >= 0
+                                           && (core.setting("sleep.autoSeen", "0") !== "1" || sleepAutoOn || sleepDismissedUntil > 0)
+    // (417) "On again" next to "Auto-start: off until …"
+    readonly property bool sleepResumeShown: settingsRev >= 0 && sleepSelectorOpen
+                                             && appWindow.sleepTimer.canResumeAuto(sleepDismissedUntil)
+    readonly property real sleepLinkHeight: sleepLinkShown ? Theme.itemSizeExtraSmall : 0
+    readonly property real sleepTotalHeight: sleepRowHeight + sleepLinkHeight
+    function clockText(minutes) {
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+    }
+    readonly property string sleepLinkText: {
+        if (settingsRev < 0 || !sleepAutoOn) {
+            return qsTr("Start by itself …")
+        }
+        if (appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
+            return qsTr("Auto-start: never (From = Until)")
+        }
+        if (sleepDismissedUntil > 0) {
+            var d = new Date(sleepDismissedUntil)
+            return qsTr("Auto-start: off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
+        }
+        var sleepTimer = appWindow.sleepTimer
+        return qsTr("Auto-start: %1–%2, %3 min").arg(clockText(sleepTimer._windowFrom()))
+                                               .arg(clockText(sleepTimer._windowTo()))
+                                               .arg(sleepTimer.autoMinutes())
+    }
+    // Collapses the bar first, then opens the settings at the sleep timer; the
+    // bar stays collapsed when the user swipes back
+    function openSleepSettings() {
+        sleepSelectorOpen = false
+        expanded = false
+        sleepSettingsTimer.restart()
+    }
+    Timer {
+        id: sleepSettingsTimer
+        interval: 250
+        onTriggered: appWindow.openSleepSettings()
+    }
     readonly property var sleepOptions: [5, 10, 20, 30, 45, 60]
 
     readonly property real collapsedHeight: Theme.itemSizeLarge
 
     height: {
-        var sleep = sleepSelectorOpen ? sleepRowHeight : 0
+        var sleep = sleepSelectorOpen ? sleepTotalHeight : 0
         if (!expanded) return sleep + collapsedHeight
         return sleep + collapsedHeight + expandedColumn.height
     }
@@ -336,7 +388,7 @@ Rectangle {
         id: sleepRow
         width: parent.width
         anchors.top: parent.top
-        height: playerBar.sleepSelectorOpen ? playerBar.sleepRowHeight : 0
+        height: playerBar.sleepSelectorOpen ? playerBar.sleepTotalHeight : 0
         clip: true
         opacity: playerBar.sleepSelectorOpen ? 1.0 : 0.0
 
@@ -401,7 +453,7 @@ Rectangle {
                     minimumPixelSize: Theme.fontSizeTiny
                     height: parent.height
                     verticalAlignment: Text.AlignVCenter
-                    text: qsTr("End of episode")
+                    text: qsTr("Episode end")
                     font.pixelSize: Theme.fontSizeExtraSmall
                     font.bold: player.stopAtEnd
                     color: (player.stopAtEnd || endOption.highlighted) ? Theme.highlightColor : Theme.primaryColor
@@ -464,9 +516,54 @@ Rectangle {
                     onClicked: {
                         appWindow.sleepTimer.cancel()
                         player.stopAtEnd = false
+                        appWindow.sleepTimer.noteDismissed(true)    // (409) the cross: a timer was on
                         playerBar.sleepSelectorOpen = false
                     }
                 }
+            }
+        }
+    }
+
+    // (412) Link line below the durations (inside sleepRow's space)
+    BackgroundItem {
+        id: sleepLink
+        visible: playerBar.sleepLinkShown && playerBar.sleepSelectorOpen
+        opacity: sleepRow.opacity
+        anchors.top: parent.top
+        anchors.topMargin: playerBar.sleepRowHeight
+        width: parent.width
+        height: playerBar.sleepLinkHeight
+        onClicked: playerBar.openSleepSettings()
+
+        Label {
+            x: Theme.horizontalPageMargin
+            width: parent.width - 2 * Theme.horizontalPageMargin
+                   - (sleepResume.visible ? sleepResume.width + Theme.paddingMedium : 0)
+            anchors.verticalCenter: parent.verticalCenter
+            truncationMode: TruncationMode.Fade
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: sleepLink.highlighted ? Theme.highlightColor : Theme.secondaryColor
+            text: playerBar.sleepLinkText
+        }
+        // (417) Tapping the text still opens the settings; this lifts the
+        // "off until" (and starts the timer when an episode plays in the window)
+        BackgroundItem {
+            id: sleepResume
+            visible: playerBar.sleepResumeShown
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.horizontalPageMargin - Theme.paddingMedium
+            height: parent.height
+            width: sleepResumeLabel.implicitWidth + 2 * Theme.paddingMedium
+            onClicked: {
+                playerBar.sleepSelectorOpen = false
+                appWindow.resumeSleepAuto()
+            }
+            Label {
+                id: sleepResumeLabel
+                anchors.centerIn: parent
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: sleepResume.highlighted ? Theme.primaryColor : Theme.highlightColor
+                text: qsTr("On again")
             }
         }
     }
@@ -561,13 +658,26 @@ Rectangle {
                             width: parent.width
                             Label {
                                 id: timeLeft
-                                visible: player.duration > 0
-                                text: "−" + TimeFormat.clock(Math.max(0, player.duration - player.position)) + " · "
+                                // (414) While a sleep timer runs, the line says so (the badge on
+                                // the cover alone was easy to miss): "−33:28 · Stops in 38 min · "
+                                // (417, test 4.373 V7) Short, with the moon of the cover badge:
+                                // "Stops in 4…" cut the number off
+                                readonly property string sleepHint: appWindow.sleepTimer.active
+                                    ? qsTr("☾ %n min", "", appWindow.sleepTimer.remainingMinutes)
+                                    : (player.stopAtEnd ? qsTr("☾ Episode end") : "")
+                                readonly property string clockPart: player.duration > 0
+                                    ? "−" + TimeFormat.clock(Math.max(0, player.duration - player.position)) : ""
+                                visible: clockPart !== "" || sleepHint !== ""
+                                text: (clockPart !== "" && sleepHint !== "" ? clockPart + " · " + sleepHint
+                                                                            : clockPart + sleepHint) + " · "
                                 color: Theme.secondaryColor
                                 font.pixelSize: Theme.fontSizeTiny
+                                // never takes the whole line (long hint in German/French)
+                                width: Math.min(implicitWidth, infoRow.width * 0.75)
+                                elide: Text.ElideRight
                             }
                             ScrollingLabel {
-                                width: infoRow.width - (timeLeft.visible ? timeLeft.width : 0)
+                                width: Math.max(0, infoRow.width - (timeLeft.visible ? timeLeft.width : 0))
                                 text: player.chapterTitle.length > 0 ? player.chapterTitle : player.podcastTitle
                                 color: Theme.secondaryColor
                                 fontSize: Theme.fontSizeTiny
@@ -727,7 +837,13 @@ Rectangle {
                         _held = true
                         bookmarkBubble.shown = true
                     }
-                    onPressedChanged: if (!pressed) bookmarkBubble.shown = false
+                    onPressedChanged: {
+                        if (pressed) {
+                            _held = false   // (413) a new press: no flag of an earlier hold
+                        } else {
+                            bookmarkBubble.shown = false
+                        }
+                    }
                     onCanceled: {
                         _held = false
                         bookmarkBubble.shown = false
@@ -760,7 +876,13 @@ Rectangle {
                         _held = true
                         sleepBubble.shown = true
                     }
-                    onPressedChanged: if (!pressed) sleepBubble.shown = false
+                    onPressedChanged: {
+                        if (pressed) {
+                            _held = false   // (413) a new press: no flag of an earlier hold
+                        } else {
+                            sleepBubble.shown = false
+                        }
+                    }
                     onCanceled: {
                         _held = false
                         sleepBubble.shown = false

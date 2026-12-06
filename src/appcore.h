@@ -41,6 +41,7 @@ class QTimer;
 struct ArchiveResult;
 class Archiver;
 class FolderExtras;
+class NotesScan;
 class RemovableMedia;
 class ChaptersLoader;
 struct PodcastRow;
@@ -357,6 +358,9 @@ public:
     // (302) The user took the episode up (download started by hand): the
     // "new" flag goes; to the playlist it goes in queueAddDefault/Placed
     Q_INVOKABLE void noteDownloadByUser(int episodeId);
+    // (415b) The user asked for a download: the episode leaves "New" only when the
+    // download starts (or runs already); a card that is not there leaves it where it was
+    Q_INVOKABLE void downloadByUser(int episodeId);
     // (309) Episode put into the playlist by hand: loaded too (setting
     // "playlist.download", default on; Wi-Fi rule, no video without Wi-Fi)
     void replayIfPlayed(int episodeId);   // (334)
@@ -400,6 +404,13 @@ public:
     Q_INVOKABLE QVariantList unplayedToDownload(int newest) const;
     // Called by the player on pause, stop, seek and every 30 s
     Q_INVOKABLE void recordPlayback(int episodeId, int started, int position, int total);
+    // (1.7) The player knows the real length of the episode: chapters from the
+    // show notes behind it are dropped (never call with the feed's length)
+    Q_INVOKABLE void confirmedLength(int episodeId, int seconds);
+    // (1.7) Chapters from the show notes: podcastId 0 = the global switch
+    // (value "1" / "0"), else the podcast's choice ("" = as the global one,
+    // "on", "off"). Switched off = hidden, not deleted.
+    Q_INVOKABLE void setNotesChapters(int podcastId, const QString &value);
     // (244) Listening log: seconds really listened (wall clock) since the
     // last call - from the player while it plays
     Q_INVOKABLE void logListening(int episodeId, int seconds, int mediaSeconds);
@@ -543,6 +554,9 @@ public:
     // Why it cannot be changed now ("" = it can): busyMove, busyDownloads,
     // cardMissing, cardOther, cardReadOnly, cardNotReady, cardNone
     Q_INVOKABLE QString cardFolderBlocked() const;
+    // (407) The first inserted medium that is not recognized as a memory card
+    // (kind "other"): {kind, device}, empty map when there is none
+    Q_INVOKABLE QVariantMap unrecognizedMedium() const;
     // An input for it: {ok, error (empty, root, tooDeep, emptyPart, dot,
     // leadingDot, badChar, trailing, tooLong, unchanged, caseOnly, archive),
     // clean, path (full path on the chosen card, "" without it)}
@@ -563,6 +577,9 @@ public:
     Q_INVOKABLE QVariantMap storageData();
     // (392) The same for one podcast, plus cardMissing / cardReadOnly
     Q_INVOKABLE QVariantMap podcastStorage(int podcastId);
+    // (405) The file name "Rescan folder" looks for, as Sailcast would give it to
+    // the newest episode ("2021-06-19 Title.mp3", date in UTC); empty without episodes
+    Q_INVOKABLE QString exampleFileName(int podcastId);
     // (392) Location of a podcast: "phone", "music" or "card" (own, else global)
     Q_INVOKABLE QString locationOf(int podcastId) const;
     Q_INVOKABLE void setPodcastLocation(int podcastId, const QString &value);   // "" = as global
@@ -661,6 +678,9 @@ public:
     // there (cardMissingFor), or a playback error of it may come from the card
     // (cardTrouble: the same, asked right at a playback error)
     Q_INVOKABLE bool cardMissingFor(int episodeId) const;
+    // (1.6.1) The same judgement as the "cardMissing" of episode() for a row
+    // already read (no database access; the car lists ask it per row)
+    bool cardMissingForRow(const EpisodeRow &e) const;
     Q_INVOKABLE bool cardTrouble(int episodeId) const;
     // (390) "Save in Music" would move the file (else it is only marked)
     Q_INVOKABLE bool keepMovesFile(int episodeId) const;
@@ -745,6 +765,8 @@ public:
     // podcastTitle, imageUrl}] - of one episode by position, with 0 all
     // (newest first)
     Q_INVOKABLE QVariantList bookmarks(int episodeId = 0) const;
+    // (412) The whole note of a bookmark (lists have the first 300 characters)
+    Q_INVOKABLE QString bookmarkNote(int bookmarkId) const;
     // Global search (85) on "Search / add podcast", in the own data:
     // {podcasts: [{podcastId, title, author, coverUrl}] (title/author),
     //  episodes: [{episodeId, title, podcastTitle, imageUrl, published,
@@ -788,6 +810,13 @@ public:
     // The archive folder in use and the default (~/Music/Podcasts)
     Q_INVOKABLE QString archiveDirectory() const;
     Q_INVOKABLE QString defaultArchiveDirectory() const;
+    // (416) The archive folder is not the Music folder of the downloads
+    Q_INVOKABLE bool archiveSeparate() const;
+    // (416) The archive folder lies on a memory card
+    Q_INVOKABLE bool archiveOnCard() const;
+    // (416) Where "Music folder" downloads of the podcast go, short
+    // ("Music/Podcasts/<folder>"); the name is only looked at, never saved
+    Q_INVOKABLE QString musicFolderOf(int podcastId) const;
     // Empty: back to the default. Returns false (and shows a message) if
     // the folder cannot be created or written.
     Q_INVOKABLE bool setArchiveDirectory(const QString &path);
@@ -964,12 +993,21 @@ private:
     QString logHeader() const;     // (354)
     void emitMessage(const QString &text);
     void bookmarkArchiveChanged(qint64 episodeId);
+    QVariantList bookmarkMaps(int episodeId, bool fullNotes) const;
     void openDatabase();
     QString databasePath() const;
     QString archiveRoot() const;
+    // (416, Thomas 5 Dec) ~/Music/Podcasts: the download location "Music
+    // folder", always (the archive folder holds the permanent copies only)
+    QString musicRoot() const { return m_musicRootPath; }
     // (245) ~/Videos/Podcasts: video files of "Downloads in Music" / "Save in Music"
     QString videoRoot() const;
+    // The folder "Keep" puts a file in (archive root; Videos for videos)
     QString mediaRootFor(const EpisodeRow &e) const;
+    // (416) The folder "Music folder" downloads go to (Music root; Videos for videos)
+    QString musicMediaRootFor(const EpisodeRow &e) const;
+    // (416) Music root, archive root on the phone or Videos: the place "music"
+    bool inMusicPlace(const QString &path, const QString &archive) const;
     // (248) Duplicate subscriptions
     void mergeDuplicate(qint64 from, qint64 into);
     void mergeCaseDuplicates();
@@ -1074,12 +1112,17 @@ private:
     };
     RemovalJob m_removal;
     QList<int> m_removalWaiting;             // unsubscribes asked for while one runs
+    int m_removalStarting = 0;               // (415) waiting unsubscribes that start in 50 ms (taken from the list already)
     QTimer *m_removalTimer = nullptr;
     void startRemoval(int podcastId, bool resumed);
     void removalSlice();
     void finishRemoval();
     void resumeRemoval();
     void startNextWaiting();
+    // (415) A restore (import, backup) works on ids of the old database: not
+    // while an unsubscribe runs or waits (also the 50 ms between two), nor
+    // while a move or its after-work (playlist/cover per podcast) is pending
+    bool removalOrMoveBusy() const;
     void abortRemoval(const QString &error);
     void queueBatchStart(const QList<int> &ids, bool spaceChecked);
     void startBatchRound();
@@ -1115,6 +1158,11 @@ private:
     void onMoveFinished(const MoveSummary &summary);
     void onMoveTail();
     void flushMoveTail();
+    // (408) Playlists and covers of the podcasts the folder timer found: one
+    // podcast per step, the page stays usable in between
+    void queueExtras(const QList<qint64> &ids);
+    void onExtrasStep();
+    void flushExtrasSteps();
     // (401b) Where a card file lies: "current" (the card folder), "earlier"
     // (an earlier card folder), "other" (elsewhere on a card), "" (not on a card)
     QString cardFolderOf(const QString &path) const;
@@ -1320,14 +1368,20 @@ private:
     bool m_timing = false;
     QElapsedTimer m_timingUpdateClock;   // (378) since the app started (the feed log lines say so)
     FolderExtras *m_folderExtras;
+    NotesScan *m_notesScan = nullptr;         // (1.7) chapters from the show notes for the library
     RemovableMedia *m_cards;        // (376) memory cards
     QSet<qint64> m_extrasDirty;     // (375) podcasts whose playlist/cover may be outdated
     bool m_extrasAll = false;
+    QTimer *m_extrasStepTimer = nullptr;    // (408)
+    QList<qint64> m_extrasQueue;
+    qint64 m_extrasStepMs = 0;
+    int m_extrasStepCount = 0;
     QSet<int> m_cancelled;          // downloads cancelled here: no error message
     int m_archivingId = 0;
     int m_currentEpisode = 0;
     bool m_archiveCancelled = false;
     QString m_databaseError;
+    QString m_musicRootPath;        // (416) ~/Music/Podcasts
     int m_updateDone = 0;
     int m_updateTotal = 0;
     int m_updateNew = 0;

@@ -15,7 +15,7 @@ Dialog {
     // (390) Also the question before streaming an episode whose file is on a
     // missing memory card, and before closing the episode in the player
     property string heading: qsTr("No Wi-Fi connection")
-    property string message: qsTr("Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?")
+    property string message: qsTr("Downloads are set to Wi-Fi only. Download this episode over mobile data anyway?")
     // (274) A second choice besides accepting, e.g. "Sound only (about 40 MB)"
     // for a video with an audio version; empty = no such button. It closes
     // the dialog without accepting and says so with alternateChosen.
@@ -28,42 +28,49 @@ Dialog {
         }
     }
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingLarge
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: dlgColumn.height + Theme.paddingLarge
+        // (413, GUI review) scrollable: landscape, large font, keyboard
+        Column {
+            id: dlgColumn
+            width: parent.width
+            spacing: Theme.paddingLarge
 
-        DialogHeader {
-            acceptText: dialog.acceptLabel
-        }
+            DialogHeader {
+                acceptText: dialog.acceptLabel
+            }
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            color: Theme.highlightColor
-            font.pixelSize: Theme.fontSizeLarge
-            text: dialog.heading
-        }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeLarge
+                text: dialog.heading
+            }
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            color: Theme.secondaryHighlightColor
-            text: dialog.message
-        }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.secondaryHighlightColor
+                text: dialog.message
+            }
 
-        // (294) The last stock Button of the app: ActionPill at the page
-        // margin like everywhere else
-        ActionPill {
-            visible: dialog.alternateLabel !== ""
-            kind: "secondary"
-            x: Theme.horizontalPageMargin
-            text: dialog.alternateLabel
-            onClicked: {
-                dialog._alternate = true
-                dialog.reject()
+            // (294) The last stock Button of the app: ActionPill at the page
+            // margin like everywhere else
+            ActionPill {
+                visible: dialog.alternateLabel !== ""
+                kind: "secondary"
+                x: Theme.horizontalPageMargin
+                text: dialog.alternateLabel
+                onClicked: {
+                    dialog._alternate = true
+                    dialog.reject()
+                }
             }
         }
+        VerticalScrollDecorator {}
     }
 }

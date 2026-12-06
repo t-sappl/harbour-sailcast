@@ -684,6 +684,12 @@ void EpisodeListModel::move(int from, int to)
     }
 }
 
+void EpisodeListModel::endDrag()
+{
+    m_dragging = false;
+    reload();
+}
+
 void EpisodeListModel::commitQueueOrder(int movedId)
 {
     m_dragging = false;

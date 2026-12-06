@@ -474,8 +474,8 @@
     <message numerus="yes">
         <source>%n files found again</source>
         <translation>
-            <numerusform>%n Datei wieder gefunden</numerusform>
-            <numerusform>%n Dateien wieder gefunden</numerusform>
+            <numerusform>%n Datei wiedergefunden</numerusform>
+            <numerusform>%n Dateien wiedergefunden</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -492,6 +492,34 @@
     <message>
         <source>No file found again – the entries stay until you remove them</source>
         <translation>Keine Datei wiedergefunden – die Einträge bleiben, bis du sie entfernst</translation>
+    </message>
+    <message>
+        <source>Deleting on the memory card is already running</source>
+        <translation>Das Löschen auf der Speicherkarte läuft bereits</translation>
+    </message>
+    <message>
+        <source>No played downloads on the memory card</source>
+        <translation>Keine gehörten Downloads auf der Speicherkarte</translation>
+    </message>
+    <message>
+        <source>memory card not ready</source>
+        <translation>Speicherkarte nicht bereit</translation>
+    </message>
+    <message>
+        <source>memory card not recognized</source>
+        <translation>Speicherkarte nicht erkannt</translation>
+    </message>
+    <message>
+        <source>another memory card is inserted</source>
+        <translation>andere Speicherkarte eingesteckt</translation>
+    </message>
+    <message>
+        <source>memory card is read-only</source>
+        <translation>Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>write error on the memory card</source>
+        <translation>Schreibfehler auf der Speicherkarte</translation>
     </message>
     <message numerus="yes">
         <source>%n downloads deleted</source>
@@ -536,8 +564,8 @@
         <translation>Download fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <source>Archiving failed: %1</source>
-        <translation>Archivieren fehlgeschlagen: %1</translation>
+        <source>Copying to the archive folder failed: %1</source>
+        <translation>Kopieren in den Archivordner fehlgeschlagen: %1</translation>
     </message>
     <message numerus="yes">
         <source>%n new episodes</source>
@@ -642,7 +670,7 @@
     </message>
     <message>
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
-        <translation>Abo beenden nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
+        <translation>Abbestellen nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
     </message>
     <message numerus="yes">
         <source>%n files stay on the memory card (card not available)</source>
@@ -653,11 +681,11 @@
     </message>
     <message>
         <source>Unsubscribed: %1</source>
-        <translation>Abo beendet: %1</translation>
+        <translation>Abbestellt: %1</translation>
     </message>
     <message>
         <source>Cannot unsubscribe: %1</source>
-        <translation>Abo kann nicht beendet werden: %1</translation>
+        <translation>Abbestellen nicht möglich: %1</translation>
     </message>
     <message>
         <source>Similar to %1</source>
@@ -1064,10 +1092,6 @@
         </translation>
     </message>
     <message>
-        <source>No played downloads on the memory card</source>
-        <translation>Keine gehörten Downloads auf der Speicherkarte</translation>
-    </message>
-    <message>
         <source>This download stays kept</source>
         <translation>Dieser Download bleibt behalten</translation>
     </message>
@@ -1081,6 +1105,10 @@
             <numerusform>%n Download nicht mehr behalten</numerusform>
             <numerusform>%n Downloads nicht mehr behalten</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The new memory card is no longer there – nothing was changed</source>
+        <translation>Die neue Speicherkarte ist nicht mehr da – es wurde nichts geändert</translation>
     </message>
     <message>
         <source>Downloads now go to %1</source>
@@ -1129,6 +1157,10 @@
     <message>
         <source>Please wait until updates and downloads are finished</source>
         <translation>Bitte warten, bis Aktualisierung und Downloads fertig sind</translation>
+    </message>
+    <message>
+        <source>Please wait until the unsubscribe or move is finished</source>
+        <translation>Bitte warten, bis das Abbestellen oder Verschieben abgeschlossen ist</translation>
     </message>
     <message>
         <source>not a database file</source>
@@ -1254,11 +1286,11 @@
         <translation>Längster Hörtag</translation>
     </message>
     <message>
-        <source>Most listened podcast</source>
+        <source>Most listened-to podcast</source>
         <translation>Meistgehörter Podcast</translation>
     </message>
     <message>
-        <source>Favourite weekday</source>
+        <source>Favorite weekday</source>
         <translation>Lieblingswochentag</translation>
     </message>
     <message numerus="yes">
@@ -1428,7 +1460,7 @@
     </message>
     <message>
         <source>min</source>
-        <translation>min</translation>
+        <translation>Min.</translation>
     </message>
     <message numerus="yes">
         <source>%n private feeds (with a password or a personal link) were left out</source>
@@ -1500,19 +1532,26 @@
         <translation>Lädt alle Folgen, den Feed, das Cover und den Hörstand in diesen Ordner. Schon geladene Folgen werden dorthin verschoben (nicht die laufende), Dateien, die schon im Ordner liegen, bleiben. Videos kommen in den Video-Ordner. Spätere Folgen kommen nicht von selbst dazu – dann erneut kopieren. Kann abgebrochen und später fortgesetzt werden.</translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – the episodes would be loaded over the mobile connection.</source>
-        <translation>Keine WLAN-Verbindung – die Folgen würden über die Mobilverbindung geladen.</translation>
+        <source>No Wi-Fi connection – the episodes would be loaded over mobile data.</source>
+        <translation>Keine WLAN-Verbindung – die Folgen würden über mobile Daten geladen.</translation>
+    </message>
+</context>
+<context>
+    <name>ArchiveFolderPicker</name>
+    <message>
+        <source>Archive folder</source>
+        <translation>Archivordner</translation>
     </message>
 </context>
 <context>
     <name>ArchiveFoldersPage</name>
     <message>
-        <source>Archive folders</source>
-        <translation>Archivordner</translation>
+        <source>Import from the archive folder</source>
+        <translation>Aus dem Archivordner importieren</translation>
     </message>
     <message>
-        <source>Takes over the episodes, files and listening state of an archived podcast – without network.</source>
-        <translation>Übernimmt Folgen, Dateien und Hörstand eines archivierten Podcasts – ohne Netz.</translation>
+        <source>Imports the episodes, files and listening state of an archived podcast – without a network.</source>
+        <translation>Importiert Folgen, Dateien und Hörstand eines archivierten Podcasts – ohne Netz.</translation>
     </message>
     <message numerus="yes">
         <source>%n episodes</source>
@@ -1625,7 +1664,7 @@
     </message>
     <message>
         <source>after the time set under &quot;Delete played downloads&quot; (a podcast can have its own time, or &quot;Never delete played episodes&quot;).</source>
-        <translation>nach der Zeit unter „Gehörte Downloads löschen“ (ein Podcast kann eine eigene Zeit haben oder „Gehörte Folgen nie löschen“).</translation>
+        <translation>nach der Zeit unter „Gehörte Downloads löschen“ (ein Podcast kann eine eigene Zeit haben oder „Gehörte Downloads nie löschen“).</translation>
     </message>
     <message>
         <source>Podcasts removed elsewhere</source>
@@ -1685,7 +1724,7 @@
     </message>
     <message>
         <source>In an episode&apos;s menu choose &quot;Keep …&quot;, or set &quot;Never delete played episodes&quot; in a podcast&apos;s settings. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
-        <translation>Wähle im Menü einer Folge „Behalten …“ oder stelle in den Podcast-Einstellungen „Gehörte Folgen nie löschen“ ein. „Nicht mehr behalten …“ macht es rückgängig: Die Datei bleibt, wo sie ist, und die normalen Regeln gelten wieder.</translation>
+        <translation>Wähle im Menü einer Folge „Behalten …“ oder stelle in den Podcast-Einstellungen „Gehörte Downloads nie löschen“ ein. „Nicht mehr behalten …“ macht es rückgängig: Die Datei bleibt, wo sie ist, und die normalen Regeln gelten wieder.</translation>
     </message>
     <message>
         <source>Entries whose file is gone are removed from the list – no file is deleted. Card out, or Sailcast cannot be sure? Nothing is deleted and no entry is removed.</source>
@@ -1717,6 +1756,14 @@
     <message>
         <source>e.g. book tip, recipe, good argument</source>
         <translation>z. B. Buchtipp, Rezept, gutes Argument</translation>
+    </message>
+    <message>
+        <source>The pasted text was shortened to the limit.</source>
+        <translation>Der eingefügte Text wurde auf die Grenze gekürzt.</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -1770,7 +1817,7 @@
     </message>
     <message>
         <source>Set one with the bookmark button on the episode page</source>
-        <translation>Mit dem Lesezeichen-Knopf auf der Episodenseite eines setzen</translation>
+        <translation>Mit dem Lesezeichen-Knopf auf der Folgenseite eines setzen</translation>
     </message>
 </context>
 <context>
@@ -1833,7 +1880,7 @@
     </message>
     <message>
         <source>A different memory card is inserted</source>
-        <translation>Eine andere Speicherkarte steckt</translation>
+        <translation>Eine andere Speicherkarte ist eingesteckt</translation>
     </message>
     <message>
         <source>The memory card is read-only</source>
@@ -1844,8 +1891,16 @@
         <translation>Die Speicherkarte antwortet nicht</translation>
     </message>
     <message>
+        <source>No memory card is inserted</source>
+        <translation>Keine Speicherkarte eingesteckt</translation>
+    </message>
+    <message>
+        <source>Not recognized as a memory card (%1, %2)</source>
+        <translation>Nicht als Speicherkarte erkannt (%1, %2)</translation>
+    </message>
+    <message>
         <source>The memory card is not inserted</source>
-        <translation>Die Speicherkarte steckt nicht</translation>
+        <translation>Die Speicherkarte ist nicht eingesteckt</translation>
     </message>
     <message>
         <source>The folder picker is not available – please type the path</source>
@@ -1866,6 +1921,10 @@
     <message>
         <source>Folder, e.g. Podcasts or Audio/Podcasts</source>
         <translation>Ordner, z. B. Podcasts oder Audio/Podcasts</translation>
+    </message>
+    <message>
+        <source>This is the current folder.</source>
+        <translation>Das ist der aktuelle Ordner.</translation>
     </message>
     <message>
         <source>Choose folder …</source>
@@ -1979,6 +2038,25 @@
 <context>
     <name>CoverPage</name>
     <message>
+        <source>Updating %1 %</source>
+        <translation>Aktualisiere %1 %</translation>
+    </message>
+    <message>
+        <source>Updating …</source>
+        <translation>Aktualisiere …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new episodes</source>
+        <translation>
+            <numerusform>%n neue Folge</numerusform>
+            <numerusform>%n neue Folgen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No new episodes</source>
+        <translation>Keine neuen Folgen</translation>
+    </message>
+    <message>
         <source>Bookmark</source>
         <translation>Lesezeichen</translation>
     </message>
@@ -2044,8 +2122,8 @@
         <translation>Eine Gruppe antippen wählt alle ihre Folgen aus oder ab. Bereits heruntergeladene Folgen stehen nicht in der Liste. Die Downloads kommen in die Warteschlange, einige laden gleichzeitig; abbrechen lassen sie sich auf der Downloads-Seite.</translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – the episodes would be loaded over the mobile connection.</source>
-        <translation>Keine WLAN-Verbindung – die Folgen würden über die Mobilverbindung geladen.</translation>
+        <source>No Wi-Fi connection – the episodes would be loaded over mobile data.</source>
+        <translation>Keine WLAN-Verbindung – die Folgen würden über mobile Daten geladen.</translation>
     </message>
     <message>
         <source>all</source>
@@ -2101,13 +2179,12 @@
 </context>
 <context>
     <name>DownloadUnplayedDialog</name>
-    <message>
-        <source>1 episode</source>
-        <translation>1 Folge</translation>
-    </message>
-    <message>
-        <source>%1 episodes</source>
-        <translation>%1 Folgen</translation>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -2128,6 +2205,10 @@
     <message>
         <source>Downloads the unplayed episodes of the chosen podcasts that are not on the phone yet. Ended podcasts are left out. &quot;Newest&quot; counts the ones that are not on the phone yet. The downloads can be cancelled on the downloads page.</source>
         <translation>Lädt die ungehörten Folgen der gewählten Podcasts, die noch nicht auf dem Telefon sind. Beendete Podcasts bleiben außen vor. „Neueste“ zählt die, die noch nicht auf dem Telefon sind. Die Downloads lassen sich auf der Downloads-Seite abbrechen.</translation>
+    </message>
+    <message>
+        <source>Switch on the podcasts to download.</source>
+        <translation>Schalte die Podcasts ein, die geladen werden sollen.</translation>
     </message>
     <message>
         <source>Newest 1</source>
@@ -2158,8 +2239,8 @@
         <translation>frei %1</translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – you are asked before the episodes load over the mobile connection.</source>
-        <translation>Kein WLAN – du wirst gefragt, bevor die Folgen über die Mobilverbindung geladen werden.</translation>
+        <source>No Wi-Fi connection – you are asked before the episodes load over mobile data.</source>
+        <translation>Kein WLAN – du wirst gefragt, bevor die Folgen über mobile Daten geladen werden.</translation>
     </message>
     <message>
         <source>Nothing to download</source>
@@ -2325,8 +2406,16 @@
         <translation>gesamt inkl. behaltene</translation>
     </message>
     <message>
+        <source>Delete played on the phone</source>
+        <translation>Gehörte auf dem Telefon löschen</translation>
+    </message>
+    <message>
         <source>Delete played</source>
         <translation>Gehörte löschen</translation>
+    </message>
+    <message>
+        <source>already played on the phone</source>
+        <translation>auf dem Telefon bereits gehört</translation>
     </message>
     <message>
         <source>already played</source>
@@ -2567,7 +2656,7 @@
     </message>
     <message>
         <source>Add to playlist as next and download</source>
-        <translation>Als Nächstes zur Playlist hinzufügen und laden</translation>
+        <translation>Als Nächstes zur Playlist hinzufügen und herunterladen</translation>
     </message>
     <message>
         <source>Add to playlist as next</source>
@@ -2575,7 +2664,7 @@
     </message>
     <message>
         <source>Add to end of playlist and download</source>
-        <translation>Ans Ende der Playlist und laden</translation>
+        <translation>Ans Ende der Playlist und herunterladen</translation>
     </message>
     <message>
         <source>Add to end of playlist</source>
@@ -2594,15 +2683,15 @@
     <name>EpisodeListModel</name>
     <message>
         <source>Season %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Staffel %1</translation>
     </message>
     <message>
         <source>Without season</source>
-        <translation type="unfinished"></translation>
+        <translation>Ohne Staffel</translation>
     </message>
     <message>
         <source>Without date</source>
-        <translation type="unfinished"></translation>
+        <translation>Ohne Datum</translation>
     </message>
 </context>
 <context>
@@ -2633,7 +2722,7 @@
     </message>
     <message>
         <source>Add to playlist and download</source>
-        <translation>Zur Playlist und laden</translation>
+        <translation>Zur Playlist hinzufügen und herunterladen</translation>
     </message>
     <message>
         <source>Remove from playlist</source>
@@ -2680,7 +2769,7 @@
         <translation>Podcast anzeigen</translation>
     </message>
     <message>
-        <source>Share...</source>
+        <source>Share …</source>
         <translation>Teilen …</translation>
     </message>
 </context>
@@ -2723,7 +2812,7 @@
         <translation>Podcast anzeigen</translation>
     </message>
     <message>
-        <source>Share...</source>
+        <source>Share …</source>
         <translation>Teilen …</translation>
     </message>
     <message>
@@ -2733,6 +2822,10 @@
     <message>
         <source>Keep in Videos folder</source>
         <translation>Im Video-Ordner behalten</translation>
+    </message>
+    <message>
+        <source>Keep in archive folder</source>
+        <translation>Im Archivordner behalten</translation>
     </message>
     <message>
         <source>Keep in Music folder</source>
@@ -2928,7 +3021,7 @@
     </message>
     <message>
         <source>Add to playlist as next and download</source>
-        <translation>Als Nächstes zur Playlist hinzufügen und laden</translation>
+        <translation>Als Nächstes zur Playlist hinzufügen und herunterladen</translation>
     </message>
     <message>
         <source>Add to playlist as next</source>
@@ -2936,7 +3029,7 @@
     </message>
     <message>
         <source>Add to end of playlist and download</source>
-        <translation>Ans Ende der Playlist und laden</translation>
+        <translation>Ans Ende der Playlist und herunterladen</translation>
     </message>
     <message>
         <source>Add to end of playlist</source>
@@ -2967,7 +3060,7 @@
     </message>
     <message>
         <source>Sleep timer · stop after this episode</source>
-        <translation>Sleep-Timer · Stopp nach dieser Folge</translation>
+        <translation>Einschlaf-Timer · Stopp nach dieser Folge</translation>
     </message>
     <message>
         <source>Off</source>
@@ -2979,7 +3072,7 @@
     </message>
     <message>
         <source>End of episode</source>
-        <translation>Ende der Folge</translation>
+        <translation>Folgenende</translation>
     </message>
     <message>
         <source>Previous chapter</source>
@@ -2998,6 +3091,10 @@
         <translation>Nächstes Kapitel oder Folge</translation>
     </message>
     <message>
+        <source>Speed, timer and skipping work once this episode is playing</source>
+        <translation>Tempo, Timer und Überspringen gehen, sobald diese Folge läuft</translation>
+    </message>
+    <message>
         <source>Rename / note</source>
         <translation>Umbenennen / Notiz</translation>
     </message>
@@ -3012,6 +3109,10 @@
     <message>
         <source>Full playlist</source>
         <translation>Ganze Playlist</translation>
+    </message>
+    <message>
+        <source>Parsed from the show notes</source>
+        <translation>Aus den Shownotes gelesen</translation>
     </message>
     <message>
         <source>Bookmark chapter</source>
@@ -3064,9 +3165,12 @@
         <source>Add unplayed to the playlist (%1)</source>
         <translation>Ungehörte zur Playlist (%1)</translation>
     </message>
-    <message>
-        <source>Adding %1 episodes to the playlist</source>
-        <translation>%1 Folgen kommen in die Playlist</translation>
+    <message numerus="yes">
+        <source>Adding %n episodes to the playlist</source>
+        <translation>
+            <numerusform>%n Folge wird zur Playlist hinzugefügt</numerusform>
+            <numerusform>%n Folgen werden zur Playlist hinzugefügt</numerusform>
+        </translation>
     </message>
     <message>
         <source>Mark as played / unplayed …</source>
@@ -3089,8 +3193,8 @@
         <translation>Abonnieren</translation>
     </message>
     <message>
-        <source>Copying to archive …</source>
-        <translation>Kopiere ins Archiv …</translation>
+        <source>Copying to the archive folder …</source>
+        <translation>Kopiere in den Archivordner …</translation>
     </message>
     <message>
         <source>Video podcast</source>
@@ -3337,6 +3441,10 @@
         <translation>Passwort</translation>
     </message>
     <message>
+        <source>Enter the password, or clear the user name to remove the login</source>
+        <translation>Gib das Passwort ein oder lösche den Benutzernamen, um den Login zu entfernen</translation>
+    </message>
+    <message>
         <source>Only for feeds that ask for a user name and password (HTTP 401). The password is stored encrypted with Sailfish Secrets and only sent to the server of the feed. Leave the user name empty to remove the login.</source>
         <translation>Nur für Feeds, die Benutzername und Passwort verlangen (HTTP 401). Das Passwort wird verschlüsselt mit Sailfish Secrets gespeichert und nur an den Server des Feeds geschickt. Benutzername leer lassen, um die Anmeldung zu entfernen.</translation>
     </message>
@@ -3384,8 +3492,8 @@
     <message numerus="yes">
         <source>Also unsubscribe its %n podcasts</source>
         <translation>
-            <numerusform>Auch das Abo seines %n Podcasts beenden</numerusform>
-            <numerusform>Auch die Abos seiner %n Podcasts beenden</numerusform>
+            <numerusform>Auch seinen Podcast abbestellen</numerusform>
+            <numerusform>Auch seine %n Podcasts abbestellen</numerusform>
         </translation>
     </message>
     <message>
@@ -3395,8 +3503,8 @@
     <message numerus="yes">
         <source>The podcasts, their episodes and bookmarks are removed, and %n downloaded episodes (%1) are deleted. To keep downloads, unsubscribe a podcast on its own first – there they can be moved to the archive.</source>
         <translation>
-            <numerusform>Die Podcasts, ihre Folgen und Lesezeichen werden entfernt, und %n geladene Folge (%1) wird gelöscht. Um Downloads zu behalten, vorher das Abo eines Podcasts einzeln beenden – dort lassen sie sich ins Archiv verschieben.</numerusform>
-            <numerusform>Die Podcasts, ihre Folgen und Lesezeichen werden entfernt, und %n geladene Folgen (%1) werden gelöscht. Um Downloads zu behalten, vorher das Abo eines Podcasts einzeln beenden – dort lassen sie sich ins Archiv verschieben.</numerusform>
+            <numerusform>Die Podcasts, ihre Folgen und Lesezeichen werden entfernt, und %n geladene Folge (%1) wird gelöscht. Um Downloads zu behalten, vorher einen Podcast einzeln abbestellen – dort lassen sie sich ins Archiv verschieben.</numerusform>
+            <numerusform>Die Podcasts, ihre Folgen und Lesezeichen werden entfernt, und %n geladene Folgen (%1) werden gelöscht. Um Downloads zu behalten, vorher einen Podcast einzeln abbestellen – dort lassen sie sich ins Archiv verschieben.</numerusform>
         </translation>
     </message>
     <message>
@@ -3778,7 +3886,7 @@
     </message>
     <message>
         <source>Clear New</source>
-        <translation>Neu leeren</translation>
+        <translation>Neue Folgen leeren</translation>
     </message>
     <message numerus="yes">
         <source>Clearing %n shown episodes</source>
@@ -3790,8 +3898,8 @@
     <message numerus="yes">
         <source>Clearing %n new episodes (%1 from hidden podcasts)</source>
         <translation>
-            <numerusform>Lösche %n neue Folge (%1 aus versteckten Podcasts)</numerusform>
-            <numerusform>Lösche %n neue Folgen (%1 aus versteckten Podcasts)</numerusform>
+            <numerusform>%n neue Folge wird entfernt (%1 aus versteckten Podcasts)</numerusform>
+            <numerusform>%n neue Folgen werden entfernt (%1 aus versteckten Podcasts)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3898,10 +4006,10 @@
         <translation>Laden</translation>
     </message>
     <message numerus="yes">
-        <source>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over the mobile connection anyway?</source>
+        <source>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?</source>
         <translation>
-            <numerusform>Downloads sind auf WLAN beschränkt. Die Kapitel von %n Folge trotzdem über die Mobilverbindung laden?</numerusform>
-            <numerusform>Downloads sind auf WLAN beschränkt. Die Kapitel von %n Folgen trotzdem über die Mobilverbindung laden?</numerusform>
+            <numerusform>Downloads sind auf WLAN beschränkt. Die Kapitel von %n Folge trotzdem über mobile Daten laden?</numerusform>
+            <numerusform>Downloads sind auf WLAN beschränkt. Die Kapitel von %n Folgen trotzdem über mobile Daten laden?</numerusform>
         </translation>
     </message>
     <message>
@@ -3974,7 +4082,7 @@
         </translation>
     </message>
     <message>
-        <source>Title, date, length and whether you heard it</source>
+        <source>Title, date, length and whether you played it</source>
         <translation>Titel, Datum, Länge und ob du sie gehört hast</translation>
     </message>
     <message>
@@ -4139,12 +4247,12 @@
         <translation>gpodder-sailfish</translation>
     </message>
     <message>
-        <source>Subscriptions, played episodes and positions from its file &quot;Database&quot; – copy it to Downloads first (~/.local/share/org.gpodder/gpodder_sailfish/).</source>
-        <translation>Abos, gehörte Folgen und Positionen aus seiner Datei „Database“ – vorher nach Downloads kopieren (~/.local/share/org.gpodder/gpodder_sailfish/).</translation>
+        <source>Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.</source>
+        <translation>Abos, gehörte Folgen und Positionen aus seiner Datenbankdatei (database.minidb) – vorher aus ~/.local/share/harbour-org.gpodder.sailfish/ nach Downloads kopieren.</translation>
     </message>
     <message>
-        <source>Archive folders</source>
-        <translation>Archivordner</translation>
+        <source>Import from the archive folder</source>
+        <translation>Aus dem Archivordner importieren</translation>
     </message>
     <message numerus="yes">
         <source>%n podcasts</source>
@@ -4154,12 +4262,12 @@
         </translation>
     </message>
     <message>
-        <source>Takes over the episodes, files and listening state of an archived podcast – without network.</source>
-        <translation>Übernimmt Folgen, Dateien und Hörstand eines archivierten Podcasts – ohne Netz.</translation>
+        <source>Podcasts copied to the archive folder: episodes, files and listening state – without a network.</source>
+        <translation>Podcasts aus dem Archivordner: Folgen, Dateien und Hörstand – ohne Netzwerk.</translation>
     </message>
     <message>
-        <source>No archived podcasts in %1</source>
-        <translation>Keine archivierten Podcasts in %1</translation>
+        <source>Greyed out: no archived podcasts in %1</source>
+        <translation>Ausgegraut: keine archivierten Podcasts in %1</translation>
     </message>
     <message>
         <source>Export</source>
@@ -4292,11 +4400,11 @@
         <translation>Kategorien</translation>
     </message>
     <message>
-        <source>Darker = heard more. Tap: more, less, never, normal.</source>
-        <translation>Dunkler = mehr gehört. Tippen: mehr, weniger, nie, normal.</translation>
+        <source>Darker = listened to more. Tap: more, less, never, normal.</source>
+        <translation>Dunkler = mehr gehört. Antippen: mehr, weniger, nie, normal.</translation>
     </message>
     <message>
-        <source>Nothing heard yet – tap what interests you: more, less, never, normal.</source>
+        <source>Nothing listened to yet – tap what interests you: more, less, never, normal.</source>
         <translation>Noch nichts gehört – tippe an, was dich interessiert: mehr, weniger, nie, normal.</translation>
     </message>
     <message>
@@ -4320,7 +4428,7 @@
         <translation>Empfehlungen aus meinen Abos</translation>
     </message>
     <message>
-        <source>Sends the addresses of your 10 most listened podcasts to fyyd to find similar ones.</source>
+        <source>Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.</source>
         <translation>Sendet die Adressen deiner 10 meistgehörten Podcasts an fyyd, um ähnliche zu finden.</translation>
     </message>
 </context>
@@ -4373,8 +4481,23 @@
         <translation>Die Datei kommt vom Telefon in den Video-Ordner, für andere Apps sichtbar.</translation>
     </message>
     <message>
+        <source>The file goes to the archive folder.</source>
+        <translation>Die Datei kommt in den Archivordner.</translation>
+    </message>
+    <message>
         <source>The file goes from the phone to the Music folder, visible to other apps.</source>
         <translation>Die Datei kommt vom Telefon in den Musik-Ordner, für andere Apps sichtbar.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads go to the archive folder; the others stay where they are.</source>
+        <translation>
+            <numerusform>%n Download kommt in den Archivordner; die anderen bleiben, wo sie sind.</numerusform>
+            <numerusform>%n Downloads kommen in den Archivordner; die anderen bleiben, wo sie sind.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They go to the archive folder.</source>
+        <translation>Sie kommen in den Archivordner.</translation>
     </message>
     <message numerus="yes">
         <source>%n downloads on the phone go to the Music folder, visible to other apps; the others stay where they are.</source>
@@ -4392,7 +4515,7 @@
         <translation>Videos kommen in den Video-Ordner.</translation>
     </message>
     <message>
-        <source>It is played and may be deleted at the next clean-up.</source>
+        <source>It has been played and may be deleted at the next clean-up.</source>
         <translation>Er ist gehört und kann beim nächsten Aufräumen gelöscht werden.</translation>
     </message>
     <message numerus="yes">
@@ -4425,7 +4548,7 @@
         </translation>
     </message>
     <message>
-        <source>It is played, so the clean-up can delete it right away.</source>
+        <source>It has been played, so the clean-up can delete it right away.</source>
         <translation>Die Folge ist gehört – das Aufräumen kann die Datei sofort löschen.</translation>
     </message>
     <message>
@@ -4701,11 +4824,11 @@
         <translation>Auf der Seite „Über Sailcast“ kannst du es ausschalten.</translation>
     </message>
     <message>
-        <source>You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognised.</source>
+        <source>You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognized.</source>
         <translation>Du kannst den Text vor dem Teilen oder Speichern bearbeiten. Passwörter und Tokens in Webadressen sowie E-Mail-Adressen werden unkenntlich gemacht, soweit sie erkennbar sind.</translation>
     </message>
     <message>
-        <source>&quot;Replace names&quot; in the pull-down menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.</source>
+        <source>&quot;Replace names&quot; in the pulldown menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.</source>
         <translation>„Namen ersetzen“ im Pulldown-Menü macht aus den Namen deiner Podcasts und Folgen Nummern – das Protokoll zeigt dann weiter, was passiert ist, aber nicht, was du hörst.</translation>
     </message>
     <message>
@@ -4747,13 +4870,12 @@
 </context>
 <context>
     <name>MarkAllPlayedDialog</name>
-    <message>
-        <source>1 episode</source>
-        <translation>1 Folge</translation>
-    </message>
-    <message>
-        <source>%1 episodes</source>
-        <translation>%1 Folgen</translation>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
     </message>
     <message>
         <source>Mark as played</source>
@@ -4796,7 +4918,7 @@
         <translation>Nur die neuesten Folgen sind ungehört</translation>
     </message>
     <message>
-        <source>Everything is played</source>
+        <source>Everything has been played</source>
         <translation>Alles ist gehört</translation>
     </message>
 </context>
@@ -4875,7 +4997,7 @@
         <translation>angefangen</translation>
     </message>
     <message>
-        <source>No episode is played yet.</source>
+        <source>No episode has been played yet.</source>
         <translation>Noch keine Folge gehört.</translation>
     </message>
     <message>
@@ -4894,8 +5016,8 @@
         <translation>Keine WLAN-Verbindung</translation>
     </message>
     <message>
-        <source>Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?</source>
-        <translation>Downloads sind auf WLAN beschränkt. Diese Folge trotzdem über die Mobilverbindung laden?</translation>
+        <source>Downloads are set to Wi-Fi only. Download this episode over mobile data anyway?</source>
+        <translation>Downloads sind auf WLAN beschränkt. Diese Folge trotzdem über mobile Daten laden?</translation>
     </message>
 </context>
 <context>
@@ -4950,6 +5072,30 @@
     <message>
         <source>Playing or downloading episodes are skipped. You can leave this page.</source>
         <translation>Laufende Wiedergaben und Downloads werden übersprungen. Du kannst diese Seite verlassen.</translation>
+    </message>
+    <message>
+        <source>Another move is running.</source>
+        <translation>Ein anderes Verschieben läuft gerade.</translation>
+    </message>
+    <message>
+        <source>Downloads are running – try again when they are finished.</source>
+        <translation>Downloads laufen – bitte nach deren Ende noch einmal versuchen.</translation>
+    </message>
+    <message>
+        <source>The memory card is not available.</source>
+        <translation>Die Speicherkarte ist nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>The memory card is read-only.</source>
+        <translation>Die Speicherkarte ist schreibgeschützt.</translation>
+    </message>
+    <message>
+        <source>Moving is not possible right now.</source>
+        <translation>Verschieben ist gerade nicht möglich.</translation>
+    </message>
+    <message>
+        <source>There is nothing to move.</source>
+        <translation>Es gibt nichts zu verschieben.</translation>
     </message>
     <message>
         <source>Not enough space on the card: %1 needed, %2 free</source>
@@ -5023,13 +5169,12 @@
         <source>To the phone: %1 (%2 free)</source>
         <translation>Aufs Telefon: %1 (%2 frei)</translation>
     </message>
-    <message>
-        <source>1 download</source>
-        <translation>1 Download</translation>
-    </message>
-    <message>
-        <source>%1 downloads</source>
-        <translation>%1 Downloads</translation>
+    <message numerus="yes">
+        <source>%n downloads</source>
+        <translation>
+            <numerusform>%n Download</numerusform>
+            <numerusform>%n Downloads</numerusform>
+        </translation>
     </message>
     <message>
         <source>memory card (%1)</source>
@@ -5246,6 +5391,10 @@
         <source>Stop</source>
         <translation>Anhalten</translation>
     </message>
+    <message>
+        <source>The move continues in the background when you leave this page.</source>
+        <translation>Das Verschieben läuft im Hintergrund weiter, wenn du die Seite verlässt.</translation>
+    </message>
 </context>
 <context>
     <name>NewCardDialog</name>
@@ -5276,15 +5425,15 @@
     <message numerus="yes">
         <source>New downloads go here. The %n old entries are not on this card and show as missing – remove them with the button below.</source>
         <translation>
-            <numerusform>Neue Downloads kommen hierher. Der %n alte Eintrag ist nicht auf dieser Karte und wird als fehlend gezeigt – entferne ihn mit dem Knopf unten.</numerusform>
-            <numerusform>Neue Downloads kommen hierher. Die %n alten Einträge sind nicht auf dieser Karte und werden als fehlend gezeigt – entferne sie mit dem Knopf unten.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. %n alter Eintrag ist nicht auf dieser Karte und wird als fehlend gezeigt – entferne ihn mit dem Knopf unten.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. %n alte Einträge sind nicht auf dieser Karte und werden als fehlend gezeigt – entferne sie mit dem Knopf unten.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>New downloads go here. The %n entries of &quot;%1&quot; stay and wait for it.</source>
         <translation>
-            <numerusform>Neue Downloads kommen hierher. Der %n Eintrag von „%1“ bleibt und wartet auf sie.</numerusform>
-            <numerusform>Neue Downloads kommen hierher. Die %n Einträge von „%1“ bleiben und warten auf sie.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. %n Eintrag von „%1“ bleibt und wartet auf sie.</numerusform>
+            <numerusform>Neue Downloads kommen hierher. %n Einträge von „%1“ bleiben und warten auf sie.</numerusform>
         </translation>
     </message>
     <message>
@@ -5389,12 +5538,43 @@
 <context>
     <name>PlayerBar</name>
     <message>
-        <source>End of episode</source>
-        <translation>Ende der Folge</translation>
+        <source>Start by itself …</source>
+        <translation>Automatisch starten …</translation>
+    </message>
+    <message>
+        <source>Auto-start: never (From = Until)</source>
+        <translation>Auto-Start: nie (Von = Bis)</translation>
+    </message>
+    <message>
+        <source>Auto-start: off until %1</source>
+        <translation>Auto-Start: aus bis %1</translation>
+    </message>
+    <message>
+        <source>Auto-start: %1–%2, %3 min</source>
+        <translation>Auto-Start: %1–%2, %3 Min.</translation>
+    </message>
+    <message>
+        <source>Episode end</source>
+        <translation>Folgenende</translation>
     </message>
     <message>
         <source>min</source>
-        <translation>min</translation>
+        <translation>Min.</translation>
+    </message>
+    <message>
+        <source>On again</source>
+        <translation>Wieder an</translation>
+    </message>
+    <message numerus="yes">
+        <source>☾ %n min</source>
+        <translation>
+            <numerusform>☾ %n Min.</numerusform>
+            <numerusform>☾ %n Min.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>☾ Episode end</source>
+        <translation>☾ Folgenende</translation>
     </message>
     <message>
         <source>Close player</source>
@@ -5426,7 +5606,7 @@
     </message>
     <message>
         <source>Sleep timer · stop after this episode</source>
-        <translation>Sleep-Timer · Stopp nach dieser Folge</translation>
+        <translation>Einschlaf-Timer · Stopp nach dieser Folge</translation>
     </message>
     <message>
         <source>Previous: %1</source>
@@ -5498,6 +5678,22 @@
 <context>
     <name>PlayerPanel</name>
     <message>
+        <source>Start by itself …</source>
+        <translation>Automatisch starten …</translation>
+    </message>
+    <message>
+        <source>Auto-start: never (From = Until)</source>
+        <translation>Auto-Start: nie (Von = Bis)</translation>
+    </message>
+    <message>
+        <source>Auto-start: off until %1</source>
+        <translation>Auto-Start: aus bis %1</translation>
+    </message>
+    <message>
+        <source>Auto-start: %1–%2, %3 min</source>
+        <translation>Auto-Start: %1–%2, %3 Min.</translation>
+    </message>
+    <message>
         <source>Previous chapter</source>
         <translation>Voriges Kapitel</translation>
     </message>
@@ -5534,19 +5730,23 @@
     </message>
     <message>
         <source>Sleep timer · stop after this episode</source>
-        <translation>Sleep-Timer · Stopp nach dieser Folge</translation>
+        <translation>Einschlaf-Timer · Stopp nach dieser Folge</translation>
     </message>
     <message>
         <source>Other …</source>
         <translation>Andere …</translation>
     </message>
     <message>
-        <source>End of episode</source>
-        <translation>Ende der Folge</translation>
+        <source>Episode end</source>
+        <translation>Folgenende</translation>
     </message>
     <message>
         <source>Off</source>
         <translation>Aus</translation>
+    </message>
+    <message>
+        <source>On again</source>
+        <translation>Wieder an</translation>
     </message>
     <message>
         <source>Previous: %1</source>
@@ -5755,78 +5955,7 @@
     </message>
 </context>
 <context>
-    <name>PodcastMenu</name>
-    <message>
-        <source>Update</source>
-        <translation>Aktualisieren</translation>
-    </message>
-    <message>
-        <source>Mark all as played</source>
-        <translation>Alle als gehört markieren</translation>
-    </message>
-    <message>
-        <source>Podcast settings</source>
-        <translation>Podcast-Einstellungen</translation>
-    </message>
-    <message>
-        <source>Move to folder …</source>
-        <translation>In Ordner verschieben …</translation>
-    </message>
-    <message>
-        <source>Unsubscribe</source>
-        <translation>Abo beenden</translation>
-    </message>
-</context>
-<context>
-    <name>PodcastRowItem</name>
-    <message numerus="yes">
-        <source>%n unplayed</source>
-        <translation>
-            <numerusform>%n ungehört</numerusform>
-            <numerusform>%n ungehört</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>(%n started)</source>
-        <translation>
-            <numerusform>(%n angefangen)</numerusform>
-            <numerusform>(%n angefangen)</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n episodes</source>
-        <translation>
-            <numerusform>%n Folge</numerusform>
-            <numerusform>%n Folgen</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1 listened</source>
-        <translation>%1 gehört</translation>
-    </message>
-    <message>
-        <source>%1 h %2 min</source>
-        <translation>%1 Std. %2 Min.</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1 Min.</translation>
-    </message>
-    <message>
-        <source>%1 downloaded</source>
-        <translation>%1 geladen</translation>
-    </message>
-    <message>
-        <source>ended</source>
-        <translation>beendet</translation>
-    </message>
-    <message>
-        <source>manual update</source>
-        <translation>nur von Hand</translation>
-    </message>
-</context>
-<context>
-    <name>PodcastSettingsPage</name>
+    <name>PodcastFilesPage</name>
     <message>
         <source>Music folder</source>
         <translation>Musik-Ordner</translation>
@@ -5840,227 +5969,28 @@
         <translation>Telefon (versteckt)</translation>
     </message>
     <message>
-        <source>Never</source>
-        <translation>Nie</translation>
-    </message>
-    <message>
-        <source>Right after listening</source>
-        <translation>Gleich nach dem Hören</translation>
-    </message>
-    <message numerus="yes">
-        <source>After %n days</source>
-        <translation>
-            <numerusform>Nach %n Tag</numerusform>
-            <numerusform>Nach %n Tagen</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Podcast settings</source>
-        <translation>Podcast-Einstellungen</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Name in the feed: %1</source>
-        <translation>Name im Feed: %1</translation>
-    </message>
-    <message>
-        <source>Empty: the name from the feed. Only shown on this phone – not synchronized.</source>
-        <translation>Leer: der Name aus dem Feed. Nur auf diesem Telefon – wird nicht synchronisiert.</translation>
-    </message>
-    <message>
-        <source>Folder</source>
-        <translation>Ordner</translation>
-    </message>
-    <message>
-        <source>Order</source>
-        <translation>Sortierung</translation>
-    </message>
-    <message>
-        <source>Oldest first for series heard from the beginning</source>
-        <translation>Älteste zuerst für Serien, die man von vorn hört</translation>
-    </message>
-    <message>
-        <source>Newest first</source>
-        <translation>Neueste zuerst</translation>
-    </message>
-    <message>
-        <source>Oldest first</source>
-        <translation>Älteste zuerst</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>Fassung</translation>
-    </message>
-    <message>
-        <source>The feed offers the episodes also as video. Video is streamed; downloads stay audio.</source>
-        <translation>Der Feed bietet die Folgen auch als Video an. Video wird gestreamt, Downloads bleiben Audio.</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation>Audio</translation>
-    </message>
-    <message>
-        <source>Video</source>
-        <translation>Video</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Aktualisieren</translation>
-    </message>
-    <message>
-        <source>Include in &quot;Update&quot;</source>
-        <translation>Bei „Aktualisieren“ einbeziehen</translation>
-    </message>
-    <message>
-        <source>Off: the podcast is only updated on its own page (pull down → Update), with automatic download and playlist as usual. Subscription and listening state are still synchronized. A folder set to &quot;Update only by hand&quot; does the same for all podcasts in it.</source>
-        <translation>Aus: Der Podcast wird nur auf seiner eigenen Seite aktualisiert (nach unten ziehen → Aktualisieren), mit automatischem Download und Playlist wie üblich. Abo und Hörstand werden weiter synchronisiert. Ein Ordner mit „Nur von Hand aktualisieren“ macht das für alle Podcasts darin.</translation>
-    </message>
-    <message>
-        <source>Show in New episodes</source>
-        <translation>In Neue Folgen zeigen</translation>
-    </message>
-    <message>
-        <source>Off: the podcast&apos;s episodes stay out of the page New episodes (both views). Playlist, downloads and the podcast page work as usual.</source>
-        <translation>Aus: Die Folgen des Podcasts erscheinen nicht auf der Seite Neue Folgen (beide Ansichten). Playlist, Downloads und die Podcast-Seite funktionieren wie gewohnt.</translation>
-    </message>
-    <message>
-        <source>Show in statistics</source>
-        <translation>In der Statistik zeigen</translation>
-    </message>
-    <message>
-        <source>Off: its listening time is kept but not counted in the statistics, the listening line and the shared web page.</source>
-        <translation>Aus: Die Hörzeit bleibt gespeichert, zählt aber nicht in der Statistik, der Hörzeile und der geteilten Webseite.</translation>
-    </message>
-    <message>
-        <source>Podcast has ended</source>
-        <translation>Podcast ist beendet</translation>
-    </message>
-    <message>
-        <source>For a podcast that has ended: no more automatic updates, no automatic downloads and no adding to the playlist. &quot;Update&quot; on its own page still works. Episodes, downloads and the listening state are kept; &quot;Delete played downloads&quot; leaves its downloads alone.</source>
-        <translation>Für einen beendeten Podcast: keine automatischen Updates, keine automatischen Downloads und kein Hinzufügen zur Playlist. „Aktualisieren“ auf seiner eigenen Seite geht weiter. Folgen, Downloads und der Hörstand bleiben erhalten; „Gehörte Downloads löschen“ lässt seine Downloads in Ruhe.</translation>
-    </message>
-    <message>
-        <source>Playback</source>
-        <translation>Wiedergabe</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Tempo</translation>
-    </message>
-    <message>
-        <source>As set globally (%1)</source>
-        <translation>Wie allgemein eingestellt (%1)</translation>
-    </message>
-    <message>
-        <source>Skip intro</source>
-        <translation>Intro überspringen</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Aus</translation>
-    </message>
-    <message>
-        <source>Skip the end (outro)</source>
-        <translation>Das Ende überspringen (Outro)</translation>
-    </message>
-    <message>
-        <source>An episode that starts from the beginning starts after the intro. The outro ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast&apos;s speed.</source>
-        <translation>Eine Folge, die von vorn beginnt, startet nach dem Intro. Beim Ende überspringen endet die Folge früher: Sie gilt als gehört, und die nächste folgt. Hat der Podcast ein eigenes Tempo, ändert der Tempo-Regler auf der Episodenseite dieses Tempo.</translation>
-    </message>
-    <message>
-        <source>Playlist</source>
-        <translation>Playlist</translation>
-    </message>
-    <message>
-        <source>Add new episodes to the playlist</source>
-        <translation>Neue Folgen zur Playlist hinzufügen</translation>
-    </message>
-    <message>
-        <source>After a feed update, new unplayed episodes are added to the playlist. &quot;To the front&quot; means right after the episode playing; &quot;Sorted in&quot; follows the sorting of the playlist. The circle arrow at the handle stays until you move the episode.</source>
-        <translation>Nach einem Feed-Update kommen neue, ungehörte Folgen in die Playlist. „An den Anfang“ heißt direkt nach der laufenden Folge, „Einsortiert“ folgt der Sortierung der Playlist. Der Kreispfeil am Griff bleibt, bis du die Folge verschiebst.</translation>
-    </message>
-    <message>
-        <source>To the end</source>
-        <translation>Ans Ende</translation>
-    </message>
-    <message>
-        <source>To the front</source>
-        <translation>An den Anfang</translation>
-    </message>
-    <message>
-        <source>Sorted in</source>
-        <translation>Einsortiert</translation>
-    </message>
-    <message>
-        <source>At most per update</source>
-        <translation>Höchstens pro Update</translation>
-    </message>
-    <message>
-        <source>Of the episodes found in one update the newest ones; the others are not added later.</source>
-        <translation>Von den Folgen eines Updates die neuesten; die übrigen werden später nicht nachgetragen.</translation>
-    </message>
-    <message>
-        <source>All new episodes</source>
-        <translation>Alle neuen Folgen</translation>
-    </message>
-    <message>
-        <source>1 episode</source>
-        <translation>1 Folge</translation>
-    </message>
-    <message>
-        <source>3 episodes</source>
-        <translation>3 Folgen</translation>
-    </message>
-    <message>
-        <source>5 episodes</source>
-        <translation>5 Folgen</translation>
-    </message>
-    <message>
-        <source>Downloads</source>
-        <translation>Downloads</translation>
-    </message>
-    <message>
-        <source>Download new episodes</source>
-        <translation>Neue Folgen herunterladen</translation>
-    </message>
-    <message>
-        <source>After a feed update, up to 3 new episodes – this is a video podcast, its files are large (loaded only on Wi-Fi)</source>
-        <translation>Nach einem Feed-Update bis zu 3 neue Folgen – ein Video-Podcast, die Dateien sind groß (nur im WLAN geladen)</translation>
-    </message>
-    <message>
-        <source>After a feed update, up to 3 new episodes</source>
-        <translation>Nach einem Feed-Update bis zu 3 neue Folgen</translation>
-    </message>
-    <message>
-        <source>As set globally (on)</source>
-        <translation>Wie allgemein eingestellt (ein)</translation>
-    </message>
-    <message>
-        <source>As set globally (off)</source>
-        <translation>Wie allgemein eingestellt (aus)</translation>
-    </message>
-    <message>
-        <source>Always</source>
-        <translation>Immer</translation>
-    </message>
-    <message>
-        <source>Download location</source>
+        <source>Storage location</source>
         <translation>Speicherort</translation>
+    </message>
+    <message>
+        <source>Save to</source>
+        <translation>Speichern auf</translation>
     </message>
     <message>
         <source>For new downloads, visible to other apps. Without the card nothing is downloaded.</source>
         <translation>Für neue Downloads, für andere Apps sichtbar. Ohne die Karte wird nichts heruntergeladen.</translation>
     </message>
     <message>
-        <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; below to &quot;Never&quot;.</source>
-        <translation>Für neue Downloads. Music/Podcasts/&lt;Podcast&gt; (Videofolgen: Videos/Podcasts/&lt;Podcast&gt;) ist für andere Apps sichtbar, auch für den Musikplayer. Damit die Folgen dort bleiben, unten „Gehörte Downloads löschen“ auf „Nie“ stellen.</translation>
+        <source>For new downloads: %1 (video episodes: Videos/Podcasts), visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; in the podcast settings to &quot;Never&quot;.</source>
+        <translation>Für neue Downloads: %1 (Videofolgen: Videos/Podcasts), für andere Apps sichtbar, auch für den Musikplayer. Damit die Folgen dort bleiben, in den Podcast-Einstellungen „Gehörte Downloads löschen“ auf „Nie“ stellen.</translation>
+    </message>
+    <message>
+        <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; in the podcast settings to &quot;Never&quot;.</source>
+        <translation>Für neue Downloads. Music/Podcasts/&lt;Podcast&gt; (Videofolgen: Videos/Podcasts/&lt;Podcast&gt;) ist für andere Apps sichtbar, auch für den Musikplayer. Damit die Folgen dort bleiben, in den Podcast-Einstellungen „Gehörte Downloads löschen“ auf „Nie“ stellen.</translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation>Wie allgemein eingestellt (%1)</translation>
     </message>
     <message>
         <source>Folder on the memory card</source>
@@ -6071,12 +6001,8 @@
         <translation>Gilt für alle Podcasts. Ändern unter Einstellungen → Downloads.</translation>
     </message>
     <message>
-        <source>Download episodes …</source>
-        <translation>Folgen herunterladen …</translation>
-    </message>
-    <message>
-        <source>Files</source>
-        <translation>Dateien</translation>
+        <source>Downloaded files</source>
+        <translation>Heruntergeladene Dateien</translation>
     </message>
     <message>
         <source>On the phone: %1 (%2)</source>
@@ -6145,6 +6071,18 @@
         <source>Finds files added or removed outside Sailcast.</source>
         <translation>Findet Dateien, die außerhalb von Sailcast hinzugefügt oder entfernt wurden.</translation>
     </message>
+    <message>
+        <source>Files are recognized by this name (date = publication in UTC), for example:</source>
+        <translation>Dateien werden an diesem Namen erkannt (Datum = Veröffentlichung in UTC), zum Beispiel:</translation>
+    </message>
+    <message>
+        <source>File name copied</source>
+        <translation>Dateiname kopiert</translation>
+    </message>
+    <message>
+        <source>Tap to copy the file name</source>
+        <translation>Tippen, um den Dateinamen zu kopieren</translation>
+    </message>
     <message numerus="yes">
         <source>Removing %n entries</source>
         <translation>
@@ -6154,15 +6092,443 @@
     </message>
     <message>
         <source>Playlist and cover</source>
-        <translation>Wiedergabeliste und Cover</translation>
+        <translation>Playlist und Cover</translation>
     </message>
     <message>
         <source>For other players: &lt;podcast&gt;.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.</source>
         <translation>Für andere Player: &lt;Podcast&gt;.m3u8 und folder.jpg im Podcast-Ordner. Eigene Dateien werden nie verändert.</translation>
     </message>
     <message>
+        <source>As set globally (on)</source>
+        <translation>Wie allgemein eingestellt (ein)</translation>
+    </message>
+    <message>
+        <source>As set globally (off)</source>
+        <translation>Wie allgemein eingestellt (aus)</translation>
+    </message>
+    <message>
         <source>On</source>
         <translation>Ein</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+</context>
+<context>
+    <name>PodcastMenu</name>
+    <message>
+        <source>Update</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Mark all as played</source>
+        <translation>Alle als gehört markieren</translation>
+    </message>
+    <message>
+        <source>Podcast settings</source>
+        <translation>Podcast-Einstellungen</translation>
+    </message>
+    <message>
+        <source>Move to folder …</source>
+        <translation>In Ordner verschieben …</translation>
+    </message>
+    <message>
+        <source>Unsubscribe</source>
+        <translation>Abbestellen</translation>
+    </message>
+</context>
+<context>
+    <name>PodcastRowItem</name>
+    <message numerus="yes">
+        <source>%n unplayed</source>
+        <translation>
+            <numerusform>%n ungehört</numerusform>
+            <numerusform>%n ungehört</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>(%n started)</source>
+        <translation>
+            <numerusform>(%n angefangen)</numerusform>
+            <numerusform>(%n angefangen)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 listened</source>
+        <translation>%1 gehört</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 Std. %2 Min.</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
+    </message>
+    <message>
+        <source>%1 downloaded</source>
+        <translation>%1 geladen</translation>
+    </message>
+    <message>
+        <source>ended</source>
+        <translation>beendet</translation>
+    </message>
+    <message>
+        <source>manual update</source>
+        <translation>nur von Hand</translation>
+    </message>
+</context>
+<context>
+    <name>PodcastSettingsPage</name>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation>Telefon (versteckt)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n Ordner</numerusform>
+            <numerusform>%n Ordner</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads</source>
+        <translation>
+            <numerusform>%n Download</numerusform>
+            <numerusform>%n Downloads</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>No downloads</source>
+        <translation>Keine Downloads</translation>
+    </message>
+    <message>
+        <source>Location as set globally</source>
+        <translation>Speicherort wie allgemein eingestellt</translation>
+    </message>
+    <message>
+        <source>Own location for this podcast</source>
+        <translation>Eigener Speicherort für diesen Podcast</translation>
+    </message>
+    <message>
+        <source>Some episodes are in an earlier folder.</source>
+        <translation>Einige Folgen liegen in einem früheren Ordner.</translation>
+    </message>
+    <message>
+        <source>Moving downloads …</source>
+        <translation>Downloads werden verschoben …</translation>
+    </message>
+    <message>
+        <source>Memory card not available</source>
+        <translation>Speicherkarte nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation>Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n Datei ist nicht mehr auf der Speicherkarte</numerusform>
+            <numerusform>%n Dateien sind nicht mehr auf der Speicherkarte</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are gone from the folder</source>
+        <translation>
+            <numerusform>%n Datei ist nicht mehr im Ordner</numerusform>
+            <numerusform>%n Dateien sind nicht mehr im Ordner</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>a download of this podcast is running</source>
+        <translation>ein Download dieses Podcasts läuft</translation>
+    </message>
+    <message>
+        <source>memory card not inserted</source>
+        <translation>Speicherkarte nicht eingesteckt</translation>
+    </message>
+    <message>
+        <source>memory card is read-only</source>
+        <translation>Speicherkarte ist schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>different memory card inserted</source>
+        <translation>andere Speicherkarte eingesteckt</translation>
+    </message>
+    <message>
+        <source>another move is running</source>
+        <translation>ein anderes Verschieben läuft</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>Right after listening</source>
+        <translation>Gleich nach dem Hören</translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n days</source>
+        <translation>
+            <numerusform>Nach %n Tag</numerusform>
+            <numerusform>Nach %n Tagen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Podcast settings</source>
+        <translation>Podcast-Einstellungen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Name in the feed: %1</source>
+        <translation>Name im Feed: %1</translation>
+    </message>
+    <message>
+        <source>Empty: the name from the feed. Only shown on this phone – not synchronized.</source>
+        <translation>Leer: der Name aus dem Feed. Nur auf diesem Telefon – wird nicht synchronisiert.</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Anzeige</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Sortierung</translation>
+    </message>
+    <message>
+        <source>Oldest first for series listened to from the beginning</source>
+        <translation>Älteste zuerst für Serien, die man von Anfang an hört</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>Neueste zuerst</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>Älteste zuerst</translation>
+    </message>
+    <message>
+        <source>Show in New episodes</source>
+        <translation>In Neue Folgen zeigen</translation>
+    </message>
+    <message>
+        <source>Off: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.</source>
+        <translation>Aus: Die Folgen erscheinen nicht in Neue Folgen. Playlist, Downloads und Podcast-Seite bleiben unverändert.</translation>
+    </message>
+    <message>
+        <source>Show in statistics</source>
+        <translation>In der Statistik zeigen</translation>
+    </message>
+    <message>
+        <source>Off: listening time is kept but excluded from statistics, the listening line and the shared web page.</source>
+        <translation>Aus: Die Hörzeit bleibt gespeichert, zählt aber nicht in Statistik, Hörzeile und geteilter Webseite.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Include in &quot;Update&quot;</source>
+        <translation>Bei „Aktualisieren“ einbeziehen</translation>
+    </message>
+    <message>
+        <source>Off: only updated on its own page (pull down → Update). Subscription and listening state still sync.</source>
+        <translation>Aus: nur auf der eigenen Seite aktualisieren (nach unten ziehen → Aktualisieren). Abo und Hörstand werden weiter synchronisiert.</translation>
+    </message>
+    <message>
+        <source>This podcast&apos;s folder is set to &quot;Update only by hand&quot;.</source>
+        <translation>Der Ordner dieses Podcasts steht auf „Nur von Hand aktualisieren“.</translation>
+    </message>
+    <message>
+        <source>Podcast has ended</source>
+        <translation>Podcast ist beendet</translation>
+    </message>
+    <message>
+        <source>Nothing is updated, downloaded or added to the playlist by itself. Episodes, downloads and listening state stay; &quot;Update&quot; on its own page still works. &quot;Delete played&quot; skips this podcast.</source>
+        <translation>Nichts wird von selbst aktualisiert, geladen oder in die Playlist gelegt. Folgen, Downloads und Hörstand bleiben; „Aktualisieren“ auf der eigenen Seite funktioniert weiter. „Gehörte löschen“ überspringt diesen Podcast.</translation>
+    </message>
+    <message>
+        <source>Playback</source>
+        <translation>Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Tempo</translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation>Wie allgemein eingestellt (%1)</translation>
+    </message>
+    <message>
+        <source>Skip the start (intro)</source>
+        <translation>Den Anfang überspringen (Intro)</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Skip the end (outro)</source>
+        <translation>Das Ende überspringen (Outro)</translation>
+    </message>
+    <message>
+        <source>With &quot;Skip the start&quot;, an episode that starts from the beginning starts after the intro. &quot;Skip the end&quot; ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast&apos;s speed.</source>
+        <translation>Mit „Den Anfang überspringen“ beginnt eine Folge, die von vorn startet, nach dem Intro. „Das Ende überspringen“ beendet die Folge früher: Sie gilt als gehört, und die nächste folgt. Bei eigenem Tempo ändert das Tempo auf der Folgenseite das Tempo dieses Podcasts.</translation>
+    </message>
+    <message>
+        <source>Chapters from the show notes</source>
+        <translation>Kapitel aus den Shownotes</translation>
+    </message>
+    <message>
+        <source>Wrong chapters in this podcast? Switch them off here; they are only hidden.</source>
+        <translation>Falsche Kapitel bei diesem Podcast? Hier ausschalten – sie werden nur ausgeblendet.</translation>
+    </message>
+    <message>
+        <source>As set globally (on)</source>
+        <translation>Wie allgemein eingestellt (ein)</translation>
+    </message>
+    <message>
+        <source>As set globally (off)</source>
+        <translation>Wie allgemein eingestellt (aus)</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Ein</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Fassung</translation>
+    </message>
+    <message>
+        <source>The feed offers the episodes also as video. Video is streamed; downloads stay audio.</source>
+        <translation>Der Feed bietet die Folgen auch als Video an. Video wird gestreamt, Downloads bleiben Audio.</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation>Playlist</translation>
+    </message>
+    <message>
+        <source>Add new episodes to the playlist</source>
+        <translation>Neue Folgen zur Playlist hinzufügen</translation>
+    </message>
+    <message>
+        <source>After a feed update, new unplayed episodes are added to the playlist. &quot;To the front&quot; means right after the episode playing; &quot;Sorted in&quot; follows the sorting of the playlist. Added episodes show a circle arrow until you move them.</source>
+        <translation>Nach einem Feed-Update kommen neue, ungehörte Folgen in die Playlist. „An den Anfang“ heißt direkt nach der laufenden Folge, „Einsortiert“ folgt der Sortierung der Playlist. Hinzugefügte Folgen zeigen einen Kreispfeil, bis du sie verschiebst.</translation>
+    </message>
+    <message>
+        <source>To the end</source>
+        <translation>Ans Ende</translation>
+    </message>
+    <message>
+        <source>To the front</source>
+        <translation>An den Anfang</translation>
+    </message>
+    <message>
+        <source>Sorted in</source>
+        <translation>Einsortiert</translation>
+    </message>
+    <message>
+        <source>At most per update</source>
+        <translation>Höchstens pro Update</translation>
+    </message>
+    <message>
+        <source>Of the episodes found in one update the newest ones; the others are not added later.</source>
+        <translation>Von den neuen Folgen eines Updates werden nur die neuesten hinzugefügt; die übrigen werden nicht nachgetragen.</translation>
+    </message>
+    <message>
+        <source>All new episodes</source>
+        <translation>Alle neuen Folgen</translation>
+    </message>
+    <message>
+        <source>1 episode</source>
+        <translation>1 Folge</translation>
+    </message>
+    <message>
+        <source>3 episodes</source>
+        <translation>3 Folgen</translation>
+    </message>
+    <message>
+        <source>5 episodes</source>
+        <translation>5 Folgen</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>Download new episodes</source>
+        <translation>Neue Folgen herunterladen</translation>
+    </message>
+    <message>
+        <source>After a feed update, up to 3 new episodes. Video files are large and are only downloaded on Wi-Fi.</source>
+        <translation>Nach einem Feed-Update bis zu 3 neue Folgen. Bei Video-Podcasts sind die Dateien groß, sie werden nur im WLAN geladen.</translation>
+    </message>
+    <message>
+        <source>After a feed update, up to 3 new episodes</source>
+        <translation>Nach einem Feed-Update bis zu 3 neue Folgen</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Immer</translation>
+    </message>
+    <message>
+        <source>Download episodes …</source>
+        <translation>Folgen herunterladen …</translation>
+    </message>
+    <message>
+        <source>Storage location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads are not at the chosen place – tap to move them</source>
+        <translation>
+            <numerusform>%n Download liegt nicht am gewählten Speicherort – zum Verschieben antippen</numerusform>
+            <numerusform>%n Downloads liegen nicht am gewählten Speicherort – zum Verschieben antippen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Downloads are not at the chosen place; moving is not possible now (%1)</source>
+        <translation>Downloads liegen nicht am gewählten Speicherort; Verschieben ist jetzt nicht möglich (%1)</translation>
     </message>
     <message>
         <source>Clean up</source>
@@ -6173,8 +6539,8 @@
         <translation>Gehörte Downloads löschen</translation>
     </message>
     <message>
-        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page</source>
-        <translation>Mit „Nie“ werden gehörte Downloads dieses Podcasts nicht gelöscht, auch nicht mit „Gehörte löschen“ auf der Downloads-Seite</translation>
+        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page.</source>
+        <translation>Mit „Nie“ werden gehörte Downloads dieses Podcasts nicht gelöscht, auch nicht mit „Gehörte löschen“ auf der Downloads-Seite.</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n downloads (%1)</source>
@@ -6206,16 +6572,20 @@
         <translation>Archiv</translation>
     </message>
     <message>
-        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere (e.g. with rclone)</source>
-        <translation>Kopiert die Folgen, den Feed und das Cover in einen Ordner, den du anderswo sichern kannst (z. B. mit rclone)</translation>
+        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere</source>
+        <translation>Kopiert die Folgen, den Feed und das Cover in einen Ordner, den du anderswo sichern kannst</translation>
+    </message>
+    <message>
+        <source>Another podcast is being copied – wait until it is done</source>
+        <translation>Ein anderer Podcast wird gerade kopiert – bitte warten, bis er fertig ist</translation>
     </message>
     <message>
         <source>Cancel copying</source>
         <translation>Kopieren abbrechen</translation>
     </message>
     <message>
-        <source>Copy podcast to archive folder</source>
-        <translation>Podcast in Archivordner kopieren</translation>
+        <source>Copy podcast to archive folder …</source>
+        <translation>Podcast in Archivordner kopieren …</translation>
     </message>
     <message>
         <source>Archive folder: %1</source>
@@ -6243,7 +6613,7 @@
     </message>
     <message>
         <source>Unsubscribe</source>
-        <translation>Abo beenden</translation>
+        <translation>Abbestellen</translation>
     </message>
 </context>
 <context>
@@ -6422,11 +6792,19 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>The current state is kept on this phone as &quot;Before the last restore&quot; – restoring that one undoes this step. The next sync brings listening states that are newer on the server.</source>
-        <translation>Der aktuelle Stand bleibt auf dem Telefon als „Vor der letzten Wiederherstellung“ – diesen wiederherzustellen macht den Schritt rückgängig. Der nächste Sync holt Hörstände, die am Server neuer sind.</translation>
+        <translation>Der aktuelle Stand bleibt auf dem Telefon als „Vor der letzten Wiederherstellung“ – diesen wiederherzustellen macht den Schritt rückgängig. Der nächste Sync holt Hörstände, die auf dem Server neuer sind.</translation>
     </message>
 </context>
 <context>
     <name>RestoreBackupPage</name>
+    <message>
+        <source>today</source>
+        <translation>heute</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>gestern</translation>
+    </message>
     <message>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
@@ -6440,7 +6818,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Sicherung konnte nicht geladen werden: %1</translation>
     </message>
     <message>
-        <source>Refresh</source>
+        <source>Update</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
@@ -6504,6 +6882,88 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Downloads</source>
         <translation>Downloads</translation>
+    </message>
+</context>
+<context>
+    <name>SailplayBridge</name>
+    <message>
+        <source>Continue listening</source>
+        <translation>Weiterhören</translation>
+    </message>
+    <message>
+        <source>New episodes</source>
+        <translation>Neue Folgen</translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation>Playlist</translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation>Podcasts</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suche</translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <translation>Nichts gefunden</translation>
+    </message>
+    <message>
+        <source>Sailcast is starting</source>
+        <translation>Sailcast startet</translation>
+    </message>
+    <message>
+        <source>No episode started</source>
+        <translation>Keine Folge angefangen</translation>
+    </message>
+    <message>
+        <source>No new episodes</source>
+        <translation>Keine neuen Folgen</translation>
+    </message>
+    <message>
+        <source>The playlist is empty</source>
+        <translation>Die Playlist ist leer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unplayed</source>
+        <translation>
+            <numerusform>%n ungehört</numerusform>
+            <numerusform>%n ungehört</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No podcasts subscribed</source>
+        <translation>Keine Podcasts abonniert</translation>
+    </message>
+    <message>
+        <source>No episodes</source>
+        <translation>Keine Folgen</translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation>Podcast</translation>
+    </message>
+    <message>
+        <source>Episode</source>
+        <translation>Folge</translation>
+    </message>
+    <message>
+        <source>Memory card not available</source>
+        <translation>Speicherkarte nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Gehört</translation>
+    </message>
+    <message>
+        <source>%1 min left</source>
+        <translation>noch %1 Min.</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
     </message>
 </context>
 <context>
@@ -6668,8 +7128,8 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Nichts gefunden</translation>
     </message>
     <message>
-        <source>This build has no Podcast Index key (podcastindex.pri)</source>
-        <translation>Dieser Build enthält keinen Podcast-Index-Schlüssel (podcastindex.pri)</translation>
+        <source>This build has no Podcast Index key</source>
+        <translation>Dieser Build hat keinen Podcast-Index-Schlüssel</translation>
     </message>
     <message>
         <source>Trailers of new and noteworthy shows – chosen by Podnews. ▶ plays the trailer, then the first episode, without subscribing.</source>
@@ -6700,7 +7160,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Mehr Möglichkeiten</translation>
     </message>
     <message>
-        <source>More podcasts similar to your favourites: switch on &quot;Recommendations from my subscriptions&quot; in My interests</source>
+        <source>More podcasts similar to your favorites: switch on &quot;Recommendations from my subscriptions&quot; in My interests</source>
         <translation>Mehr Podcasts wie deine Lieblinge: „Empfehlungen aus meinen Abos“ in Meine Interessen einschalten</translation>
     </message>
     <message>
@@ -6751,12 +7211,16 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Sichern und wiederherstellen</translation>
     </message>
     <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
         <source>Back up automatically</source>
         <translation>Automatisch sichern</translation>
     </message>
     <message>
         <source>Playlist, folders, bookmarks and settings are not on the sync server – a backup keeps them.</source>
-        <translation>Playlist, Ordner, Lesezeichen und Einstellungen liegen nicht am Sync-Server – eine Sicherung bewahrt sie.</translation>
+        <translation>Playlist, Ordner, Lesezeichen und Einstellungen liegen nicht auf dem Sync-Server – eine Sicherung bewahrt sie.</translation>
     </message>
     <message>
         <source>Off</source>
@@ -6775,12 +7239,20 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Auf diesem Telefon</translation>
     </message>
     <message>
-        <source>Folder %1, the newest 5 are kept; checked at every start.</source>
-        <translation>Ordner %1, die neuesten 5 bleiben; geprüft bei jedem Start.</translation>
+        <source>Into the folder %1, the newest 5 are kept. Always made, also without Nextcloud.</source>
+        <translation>In den Ordner %1, die neuesten 5 bleiben erhalten. Wird immer gemacht, auch ohne Nextcloud.</translation>
     </message>
     <message>
         <source>Last backup: %1</source>
         <translation>Letzte Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>heute</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>gestern</translation>
     </message>
     <message>
         <source>never</source>
@@ -6806,6 +7278,18 @@ Neuer Ordner: nach unten ziehen</translation>
         <source>Restore …</source>
         <translation>Wiederherstellen …</translation>
     </message>
+    <message>
+        <source>&quot;Back up now&quot; saves to the phone and the Nextcloud.</source>
+        <translation>„Jetzt sichern“ speichert auf dem Telefon und in der Nextcloud.</translation>
+    </message>
+    <message>
+        <source>&quot;Back up now&quot; saves to the phone.</source>
+        <translation>„Jetzt sichern“ speichert auf dem Telefon.</translation>
+    </message>
+    <message>
+        <source>&quot;Restore …&quot; reads from the phone and, if set up, the Nextcloud.</source>
+        <translation>„Wiederherstellen …“ liest vom Telefon und, falls eingerichtet, aus der Nextcloud.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDownloadsPage</name>
@@ -6819,8 +7303,8 @@ Neuer Ordner: nach unten ziehen</translation>
     <message numerus="yes">
         <source>%n in the Music and Videos folders</source>
         <translation>
-            <numerusform>%n in den Ordnern Musik und Videos</numerusform>
-            <numerusform>%n in den Ordnern Musik und Videos</numerusform>
+            <numerusform>%n im Musik- und Video-Ordner</numerusform>
+            <numerusform>%n im Musik- und Video-Ordner</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -6882,12 +7366,16 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Downloads gehen auf %1 (%2 frei)</translation>
     </message>
     <message>
-        <source>USB drive %1</source>
-        <translation>USB-Speicher %1</translation>
+        <source>The folder picker is not available – please type the path</source>
+        <translation>Die Ordnerauswahl ist nicht verfügbar – bitte den Pfad eintippen</translation>
     </message>
     <message>
-        <source>Memory card %1</source>
-        <translation>Speicherkarte %1</translation>
+        <source>USB drive</source>
+        <translation>USB-Speicher</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
     </message>
     <message>
         <source>Found, but Sailcast cannot open it. Close Sailcast and start it again.</source>
@@ -7029,7 +7517,11 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Never delete played episodes</source>
-        <translation>Gehörte Folgen nie löschen</translation>
+        <translation>Gehörte Downloads nie löschen</translation>
+    </message>
+    <message>
+        <source>%1 of %2 podcasts</source>
+        <translation>%1 von %2 Podcasts</translation>
     </message>
     <message>
         <source>On: the podcast&apos;s played episodes are never deleted – also not by &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
@@ -7044,12 +7536,20 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Downloads auf dem Telefon</translation>
     </message>
     <message>
-        <source>Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
-        <translation>Archivierte Podcasts und der Archivordner werden nie aufgeräumt. Wenn du einen Download selbst löschst, bleibt die Folge in der Playlist und wird gestreamt.</translation>
+        <source>Archived podcasts and the archive folder are never cleaned up.</source>
+        <translation>Archivierte Podcasts und der Archivordner werden nie aufgeräumt.</translation>
     </message>
     <message>
         <source>Clean up now</source>
         <translation>Jetzt aufräumen</translation>
+    </message>
+    <message>
+        <source>Cleaning up played downloads</source>
+        <translation>Gehörte Downloads werden aufgeräumt</translation>
+    </message>
+    <message>
+        <source>If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
+        <translation>Wenn du einen Download selbst löschst, bleibt die Folge in der Playlist und wird gestreamt.</translation>
     </message>
     <message>
         <source>Storage</source>
@@ -7084,10 +7584,6 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Musik-Ordner</translation>
     </message>
     <message>
-        <source>Memory card</source>
-        <translation>Speicherkarte</translation>
-    </message>
-    <message>
         <source>Exceptions: not in the Music folder</source>
         <translation>Ausnahmen: nicht im Musik-Ordner</translation>
     </message>
@@ -7120,7 +7616,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Playlist and cover for other players</source>
-        <translation>Wiedergabeliste und Cover für andere Player</translation>
+        <translation>Playlist und Cover für andere Player</translation>
     </message>
     <message>
         <source>In visible podcast folders (Music folder, memory card, archive folder): &lt;podcast&gt;.m3u8 and folder.jpg. Files of your own are never changed. Also in each podcast&apos;s settings.</source>
@@ -7140,7 +7636,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>A different memory card is inserted</source>
-        <translation>Eine andere Speicherkarte steckt</translation>
+        <translation>Eine andere Speicherkarte ist eingesteckt</translation>
     </message>
     <message>
         <source>The memory card is read-only</source>
@@ -7151,8 +7647,16 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Die Speicherkarte antwortet nicht</translation>
     </message>
     <message>
+        <source>No memory card is inserted</source>
+        <translation>Keine Speicherkarte eingesteckt</translation>
+    </message>
+    <message>
+        <source>The inserted medium is not recognized as a memory card</source>
+        <translation>Das eingesteckte Medium wird nicht als Speicherkarte erkannt</translation>
+    </message>
+    <message>
         <source>Can be changed while the memory card is inserted</source>
-        <translation>Änderbar, wenn die Speicherkarte steckt</translation>
+        <translation>Änderbar, wenn die Speicherkarte eingesteckt ist</translation>
     </message>
     <message>
         <source>Decide about this card …</source>
@@ -7197,12 +7701,24 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Archivordner</translation>
     </message>
     <message>
-        <source>Copies kept for good, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder&quot;). Inside Music, may be the downloads folder above; never cleaned up. Empty: %1</source>
-        <translation>Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren“). Innerhalb von Music, darf der Download-Ordner oben sein; wird nie aufgeräumt. Leer: %1</translation>
+        <source>Choose folder …</source>
+        <translation>Ordner wählen …</translation>
     </message>
     <message>
-        <source>Cloud archive address</source>
-        <translation>Adresse des Cloud-Archivs</translation>
+        <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;), and downloads kept with &quot;Keep&quot;. Never cleaned up. Downloads set to &quot;Music folder&quot; always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1</source>
+        <translation>Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“), dazu mit „Behalten“ gesicherte Downloads. Wird nie aufgeräumt. Downloads mit „Musik-Ordner“ kommen immer nach %1, nicht hierher. Innerhalb des Musik-Ordners oder auf der Speicherkarte, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1</translation>
+    </message>
+    <message>
+        <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1</source>
+        <translation>Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“). Wird nie aufgeräumt. Innerhalb des Musik-Ordners, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1</translation>
+    </message>
+    <message>
+        <source>On the memory card: without the card the archive copies cannot be reached.</source>
+        <translation>Auf der Speicherkarte: Ohne die Karte sind die Archiv-Kopien nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Cloud storage address</source>
+        <translation>Adresse des Cloud-Speichers</translation>
     </message>
     <message>
         <source>Played when an episode is gone from the phone and its original address, e.g. &quot;rclone serve http&quot;.</source>
@@ -7248,7 +7764,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Podcasts: Hörübersicht</translation>
     </message>
     <message>
-        <source>A line under the header, tap for the listening statistics. Off: they are in the pull-down menu.</source>
+        <source>A line under the header, tap for the listening statistics. Off: they are in the pulldown menu.</source>
         <translation>Eine Zeile unter dem Seitenkopf, antippen öffnet die Hörstatistik. Aus: sie ist im Pulldown-Menü.</translation>
     </message>
     <message>
@@ -7256,7 +7772,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Entdecken als Ringseite</translation>
     </message>
     <message>
-        <source>Swipe to Discover. Off: it is in the Podcasts pull-down menu.</source>
+        <source>Swipe to Discover. Off: it is in the Podcasts pulldown menu.</source>
         <translation>Zu Entdecken wischen. Aus: im Pulldown-Menü der Podcasts.</translation>
     </message>
     <message>
@@ -7264,7 +7780,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Downloads als Ringseite</translation>
     </message>
     <message>
-        <source>Swipe from New episodes to Downloads. Off: it is in the pull-down menus.</source>
+        <source>Swipe from New episodes to Downloads. Off: it is in the pulldown menus.</source>
         <translation>Von Neue Folgen zu den Downloads wischen. Aus: in den Pulldown-Menüs.</translation>
     </message>
     <message>
@@ -7279,16 +7795,20 @@ Neuer Ordner: nach unten ziehen</translation>
 <context>
     <name>SettingsPage</name>
     <message>
-        <source>never</source>
-        <translation>nie</translation>
-    </message>
-    <message>
         <source>today</source>
         <translation>heute</translation>
     </message>
     <message>
         <source>yesterday</source>
         <translation>gestern</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation>nie</translation>
+    </message>
+    <message>
+        <source>Sleep %1–%2</source>
+        <translation>Einschlafen %1–%2</translation>
     </message>
     <message>
         <source>Podcasts</source>
@@ -7303,15 +7823,15 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Neue Folgen</translation>
     </message>
     <message>
-        <source>lock screen: skip</source>
-        <translation>Sperrbildschirm: springen</translation>
+        <source>Lock screen: skip</source>
+        <translation>Sperrbildschirm: Springen</translation>
     </message>
     <message>
-        <source>lock screen: episodes</source>
+        <source>Lock screen: episodes</source>
         <translation>Sperrbildschirm: Folgen</translation>
     </message>
     <message>
-        <source>lock screen: chapters</source>
+        <source>Lock screen: chapters</source>
         <translation>Sperrbildschirm: Kapitel</translation>
     </message>
     <message>
@@ -7324,7 +7844,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Sleep timer</source>
-        <translation>Sleep-Timer</translation>
+        <translation>Einschlaf-Timer</translation>
     </message>
     <message>
         <source>Bookmark</source>
@@ -7335,19 +7855,31 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Weiter</translation>
     </message>
     <message>
-        <source>never delete</source>
-        <translation>nie löschen</translation>
+        <source>Never delete</source>
+        <translation>Nie löschen</translation>
     </message>
     <message>
-        <source>delete right after listening</source>
-        <translation>gleich nach dem Hören löschen</translation>
+        <source>Delete right after listening</source>
+        <translation>Nach dem Hören löschen</translation>
     </message>
     <message numerus="yes">
-        <source>delete after %n days</source>
+        <source>Delete after %n days</source>
         <translation>
-            <numerusform>nach %n Tag löschen</numerusform>
-            <numerusform>nach %n Tagen löschen</numerusform>
+            <numerusform>Nach %n Tag löschen</numerusform>
+            <numerusform>Nach %n Tagen löschen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation>Musik-Ordner</translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation>Speicherkarte</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Telefon</translation>
     </message>
     <message>
         <source>About Sailcast</source>
@@ -7374,36 +7906,32 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Synchronisierung</translation>
     </message>
     <message>
-        <source>Keeps subscriptions and listening progress the same on all your devices</source>
-        <translation>Hält Abos und Hörstand auf allen Geräten gleich</translation>
+        <source>Keeps subscriptions and listening state the same on all your devices</source>
+        <translation>Hält Abos und Hörstand auf allen deinen Geräten gleich</translation>
     </message>
     <message>
         <source>synchronizing …</source>
         <translation>synchronisiere …</translation>
     </message>
     <message>
-        <source>last sync %1</source>
+        <source>Last sync %1</source>
         <translation>zuletzt %1</translation>
-    </message>
-    <message>
-        <source>update on start</source>
-        <translation>Update beim Start</translation>
     </message>
     <message>
         <source>Playback and playlist</source>
         <translation>Wiedergabe und Playlist</translation>
     </message>
     <message>
-        <source>skip %1/%2 s</source>
+        <source>Skip %1/%2 s</source>
         <translation>Sprung %1/%2 s</translation>
     </message>
     <message>
-        <source>add as next</source>
-        <translation>als Nächstes einreihen</translation>
+        <source>Add as next</source>
+        <translation>Als Nächstes einreihen</translation>
     </message>
     <message>
-        <source>add to the end</source>
-        <translation>ans Ende einreihen</translation>
+        <source>Add to the end</source>
+        <translation>Ans Ende einreihen</translation>
     </message>
     <message>
         <source>Downloads and storage</source>
@@ -7414,35 +7942,39 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>nur WLAN</translation>
     </message>
     <message>
-        <source>new episodes automatically</source>
-        <translation>neue Folgen automatisch</translation>
+        <source>New episodes automatically</source>
+        <translation>Neue Folgen automatisch</translation>
     </message>
     <message>
         <source>Import and export</source>
         <translation>Import und Export</translation>
     </message>
     <message>
-        <source>OPML · gpodder-sailfish · archive folders · share</source>
-        <translation>OPML · gpodder-sailfish · Archivordner · teilen</translation>
+        <source>OPML · gpodder-sailfish · Archive folder</source>
+        <translation>OPML · gpodder-sailfish · Archivordner</translation>
     </message>
     <message>
         <source>Backup and restore</source>
         <translation>Sichern und wiederherstellen</translation>
     </message>
     <message>
-        <source>off</source>
-        <translation>aus</translation>
+        <source>Off</source>
+        <translation>Aus</translation>
     </message>
     <message>
-        <source>daily</source>
-        <translation>täglich</translation>
+        <source>Daily</source>
+        <translation>Täglich</translation>
     </message>
     <message>
-        <source>weekly</source>
-        <translation>wöchentlich</translation>
+        <source>Weekly</source>
+        <translation>Wöchentlich</translation>
     </message>
     <message>
-        <source>last %1</source>
+        <source>Phone and Nextcloud</source>
+        <translation>Telefon und Nextcloud</translation>
+    </message>
+    <message>
+        <source>Last %1</source>
         <translation>zuletzt %1</translation>
     </message>
     <message>
@@ -7453,8 +7985,54 @@ Neuer Ordner: nach unten ziehen</translation>
 <context>
     <name>SettingsPlaybackPage</name>
     <message>
+        <source>From and Until are the same: the timer never starts by itself.</source>
+        <translation>Von und Bis gleich: Der Timer startet nie von selbst.</translation>
+    </message>
+    <message>
+        <source>Almost all day (%1)</source>
+        <translation>Fast ganztägig (%1)</translation>
+    </message>
+    <message>
+        <source>Same day, %1</source>
+        <translation>Am selben Tag, %1</translation>
+    </message>
+    <message>
+        <source>Overnight, %1</source>
+        <translation>Über Nacht, %1</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 Std.</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 Std. %2 Min.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h</source>
+        <translation>
+            <numerusform>%n Std.</numerusform>
+            <numerusform>%n Std.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min</source>
+        <translation>
+            <numerusform>%n Min.</numerusform>
+            <numerusform>%n Min.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Playback and playlist</source>
         <translation>Wiedergabe und Playlist</translation>
+    </message>
+    <message>
+        <source>Playback</source>
+        <translation>Wiedergabe</translation>
     </message>
     <message>
         <source>Speed</source>
@@ -7505,7 +8083,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Where the playlist button puts an episode. Several taps in a row reverse the order with &quot;Next&quot;.</source>
-        <translation>Wohin der Playlist-Knopf eine Folge setzt. Mehrere Tipps hintereinander kehren die Reihenfolge bei „Als Nächstes“ um.</translation>
+        <translation>Wohin der Playlist-Knopf eine Folge setzt. Tippst du mehrmals hintereinander, kehrt sich die Reihenfolge bei „Als Nächstes“ um.</translation>
     </message>
     <message>
         <source>To the end of the playlist</source>
@@ -7545,7 +8123,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;End of episode&quot; of the sleep timer.</source>
-        <translation>Nach der letzten Folge verschwindet die Player-Leiste; jede gestartete Folge bringt sie zurück. Auch bei „Ende der Folge“ des Einschlaf-Timers.</translation>
+        <translation>Nach der letzten Folge verschwindet die Player-Leiste; jede gestartete Folge bringt sie zurück. Auch bei „Folgenende“ des Einschlaf-Timers.</translation>
     </message>
     <message>
         <source>Finer points</source>
@@ -7559,20 +8137,73 @@ Neuer Ordner: nach unten ziehen</translation>
         <source>With less than this left when you pause, switch or close the app, the episode counts as played.</source>
         <translation>Bleibt beim Pausieren, Wechseln oder Schließen weniger übrig, gilt die Folge als gehört.</translation>
     </message>
-    <message numerus="yes">
-        <source>%n min</source>
-        <translation>
-            <numerusform>%n Min.</numerusform>
-            <numerusform>%n Min.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Press and hold to skip</source>
         <translation>Sprung beim Gedrückthalten</translation>
     </message>
     <message>
         <source>Repeated every half second while held, in the player and on the episode page.</source>
-        <translation>Wiederholt sich jede halbe Sekunde, solange gedrückt – im Player und auf der Episodenseite.</translation>
+        <translation>Wiederholt sich jede halbe Sekunde, solange gedrückt – im Player und auf der Folgenseite.</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Kapitel</translation>
+    </message>
+    <message>
+        <source>Chapters from the show notes</source>
+        <translation>Kapitel aus den Shownotes</translation>
+    </message>
+    <message>
+        <source>Many podcasts list their chapters only as time stamps in the show notes. Sailcast shows them as chapters. Chapters of the feed always come first. Each podcast can override this in its own settings.</source>
+        <translation>Viele Podcasts nennen ihre Kapitel nur als Zeitangaben in den Shownotes. Sailcast zeigt sie als Kapitel. Kapitel aus dem Feed haben immer Vorrang. Jeder Podcast kann das in seinen eigenen Einstellungen anders festlegen.</translation>
+    </message>
+    <message>
+        <source>Sleep timer</source>
+        <translation>Einschlaf-Timer</translation>
+    </message>
+    <message>
+        <source>Start the sleep timer by itself</source>
+        <translation>Einschlaf-Timer von selbst starten</translation>
+    </message>
+    <message>
+        <source>When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.</source>
+        <translation>Wenn du im Zeitfenster auf Play drückst und kein Einschlaf-Timer läuft, startet er mit der eingestellten Dauer. Stoppst du ihn von Hand, bleibt er bis zum Ende des Zeitfensters aus.</translation>
+    </message>
+    <message>
+        <source>Off until %1 (stopped by hand)</source>
+        <translation>Aus bis %1 (von Hand gestoppt)</translation>
+    </message>
+    <message>
+        <source>On again</source>
+        <translation>Wieder an</translation>
+    </message>
+    <message>
+        <source>Time window</source>
+        <translation>Zeitfenster</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Von</translation>
+    </message>
+    <message>
+        <source>Until</source>
+        <translation>Bis</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>Dauer</translation>
+    </message>
+    <message>
+        <source>The last duration you chose in the player.</source>
+        <translation>Die zuletzt im Player gewählte Dauer.</translation>
+    </message>
+    <message>
+        <source>Extend it by pressing play</source>
+        <translation>Per Abspielen verlängern</translation>
+    </message>
+    <message>
+        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;End of episode&quot;.</source>
+        <translation>Startest du die Wiedergabe innerhalb von 10 Minuten nach Ablauf des Einschlaf-Timers, läuft er noch einmal für dieselbe Zeit. Nicht, wenn du ihn von Hand gestoppt hast, und nicht bei „Folgenende“.</translation>
     </message>
     <message>
         <source>Lock screen and cover</source>
@@ -7584,7 +8215,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Also the headset buttons. &quot;Previous chapter&quot;: a second press goes to the one before; without chapters it skips back.</source>
-        <translation>Auch die Headset-Tasten. „Voriges Kapitel“: ein zweiter Druck geht zum Kapitel davor; ohne Kapitel springt es zurück.</translation>
+        <translation>Gilt auch für die Headset-Tasten. Bei „Voriges Kapitel“ führt ein zweiter Druck zum Kapitel davor; hat die Folge keine Kapitel, springt die Taste zurück.</translation>
     </message>
     <message>
         <source>Previous chapter</source>
@@ -7596,7 +8227,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Without chapters &quot;Chapter, then episode&quot; skips forward instead of going to the next episode.</source>
-        <translation>Ohne Kapitel springt „Kapitel, dann Folge“ vor statt zur nächsten Folge.</translation>
+        <translation>Hat die Folge keine Kapitel, springt die Taste vor, statt zur nächsten Folge zu wechseln.</translation>
     </message>
     <message>
         <source>Chapter, then episode</source>
@@ -7616,11 +8247,11 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Next: chapter, then episode</source>
-        <translation>Weiter: Kapitel, dann Folge</translation>
+        <translation>Nächstes Kapitel, dann nächste Folge</translation>
     </message>
     <message>
         <source>Sleep timer (15 min)</source>
-        <translation>Sleep-Timer (15 Min.)</translation>
+        <translation>Einschlaf-Timer (15 Min.)</translation>
     </message>
     <message>
         <source>Set a bookmark</source>
@@ -7632,6 +8263,18 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>never</source>
         <translation>nie</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>heute</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>gestern</translation>
+    </message>
+    <message>
+        <source>Removing the account and unsent changes</source>
+        <translation>Konto und nicht gesendete Änderungen werden entfernt</translation>
     </message>
     <message>
         <source>Server type changed – the previous account was removed</source>
@@ -7662,11 +8305,11 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Sync und Update zusammen</translation>
     </message>
     <message>
-        <source>&quot;Update&quot; in the pull-down menu first synchronizes, then updates the feeds.</source>
+        <source>&quot;Update&quot; in the pulldown menu first synchronizes, then updates the feeds.</source>
         <translation>„Aktualisieren“ im Pulldown-Menü synchronisiert zuerst und aktualisiert dann die Feeds.</translation>
     </message>
     <message>
-        <source>Two entries in the pull-down menu: &quot;Synchronize&quot; and &quot;Update&quot; (feeds only).</source>
+        <source>Two entries in the pulldown menu: &quot;Synchronize&quot; and &quot;Update&quot; (feeds only).</source>
         <translation>Zwei Einträge im Pulldown-Menü: „Synchronisieren“ und „Aktualisieren“ (nur Feeds).</translation>
     </message>
     <message>
@@ -7696,6 +8339,10 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Sign in with the browser</source>
         <translation>Im Browser anmelden</translation>
+    </message>
+    <message>
+        <source>Enter the server address first</source>
+        <translation>Gib zuerst die Serveradresse ein</translation>
     </message>
     <message>
         <source>Waiting for the login in the browser …</source>
@@ -7744,6 +8391,10 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Last sync: %1</source>
         <translation>Letzte Synchronisierung: %1</translation>
+    </message>
+    <message>
+        <source>Enter server, user name and password to save</source>
+        <translation>Gib Server, Benutzernamen und Passwort zum Speichern ein</translation>
     </message>
     <message>
         <source>Save and synchronize</source>
@@ -7797,7 +8448,7 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Datei teilen</translation>
     </message>
     <message>
-        <source>Downloading... %1 %</source>
+        <source>Downloading … %1 %</source>
         <translation>Lädt herunter … %1 %</translation>
     </message>
     <message>
@@ -8251,11 +8902,11 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Längster Hörtag</translation>
     </message>
     <message>
-        <source>Most listened podcast</source>
+        <source>Most listened-to podcast</source>
         <translation>Meistgehörter Podcast</translation>
     </message>
     <message>
-        <source>Favourite weekday</source>
+        <source>Favorite weekday</source>
         <translation>Lieblingswochentag</translation>
     </message>
     <message>
@@ -8527,7 +9178,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Unsubscribe?</source>
-        <translation>Abo beenden?</translation>
+        <translation>Abbestellen?</translation>
     </message>
     <message numerus="yes">
         <source>%n downloaded episodes (%1) will be deleted.</source>
@@ -8573,11 +9224,11 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Delete downloads and unsubscribe</source>
-        <translation>Downloads löschen und Abo beenden</translation>
+        <translation>Downloads löschen und abbestellen</translation>
     </message>
     <message>
         <source>Keep downloads and unsubscribe</source>
-        <translation>Downloads behalten und Abo beenden</translation>
+        <translation>Downloads behalten und abbestellen</translation>
     </message>
     <message>
         <source>Memory card files stay on the card.</source>
@@ -8596,8 +9247,16 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Dateien vom Telefon werden nach %1 verschoben. Dateien auf der Speicherkarte bleiben auf der Karte.</translation>
     </message>
     <message>
+        <source>Files already in %1 stay there; the others are moved there.</source>
+        <translation>Dateien, die schon in %1 liegen, bleiben dort; die übrigen werden dorthin verschoben.</translation>
+    </message>
+    <message>
         <source>The files are moved to %1.</source>
         <translation>Die Dateien werden nach %1 verschoben.</translation>
+    </message>
+    <message>
+        <source>Videos stay in the Videos folder.</source>
+        <translation>Videos bleiben im Videos-Ordner.</translation>
     </message>
 </context>
 <context>
@@ -8627,6 +9286,24 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Close episode</source>
         <translation>Folge schließen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sleep timer started again: %n min</source>
+        <translation>
+            <numerusform>Einschlaf-Timer erneut gestartet: %n Min.</numerusform>
+            <numerusform>Einschlaf-Timer erneut gestartet: %n Min.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Sleep timer started: %n min</source>
+        <translation>
+            <numerusform>Einschlaf-Timer gestartet: %n Min.</numerusform>
+            <numerusform>Einschlaf-Timer gestartet: %n Min.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No automatic sleep timer until %1</source>
+        <translation>Kein automatischer Einschlaf-Timer bis %1</translation>
     </message>
     <message>
         <source>Open</source>
@@ -8674,11 +9351,15 @@ Neuer Ordner: nach unten ziehen</translation>
         <source>Share episode</source>
         <translation>Folge teilen</translation>
     </message>
+    <message>
+        <source>Automatic sleep timer on again</source>
+        <translation>Automatischer Einschlaf-Timer wieder an</translation>
+    </message>
     <message numerus="yes">
         <source>Sleep timer: %n min</source>
         <translation>
-            <numerusform>Sleep-Timer: %n Min.</numerusform>
-            <numerusform>Sleep-Timer: %n Min.</numerusform>
+            <numerusform>Einschlaf-Timer: %n Min.</numerusform>
+            <numerusform>Einschlaf-Timer: %n Min.</numerusform>
         </translation>
     </message>
     <message>
@@ -8694,12 +9375,16 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Protokoll teilen</translation>
     </message>
     <message>
+        <source>This episode cannot be played right now</source>
+        <translation>Diese Folge kann gerade nicht abgespielt werden</translation>
+    </message>
+    <message>
         <source>Nothing to add in the shared content</source>
         <translation>Im geteilten Inhalt ist nichts zum Hinzufügen</translation>
     </message>
     <message>
         <source>Unsubscribing %1</source>
-        <translation>Abo von %1 wird beendet</translation>
+        <translation>%1 wird abbestellt</translation>
     </message>
     <message>
         <source>Episode in the player</source>
@@ -8715,7 +9400,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
-        <translation>Abo beenden nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
+        <translation>Abbestellen nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
     </message>
     <message>
         <source>Marking all of %1 as played</source>
@@ -8729,13 +9414,19 @@ Neuer Ordner: nach unten ziehen</translation>
         <source>Marking %1 as played</source>
         <translation>Markiere %1 als gehört</translation>
     </message>
-    <message>
-        <source>Download %1 episodes over the mobile connection? (about %2 MB)</source>
-        <translation>%1 Folgen über die Mobilverbindung laden? (etwa %2 MB)</translation>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data? (about %1 MB)</source>
+        <translation>
+            <numerusform>%n Folge über das Mobilnetz laden? (etwa %1 MB)</numerusform>
+            <numerusform>%n Folgen über das Mobilnetz laden? (etwa %1 MB)</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>Download %1 episodes over the mobile connection?</source>
-        <translation>%1 Folgen über die Mobilverbindung laden?</translation>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data?</source>
+        <translation>
+            <numerusform>%n Folge über das Mobilnetz laden?</numerusform>
+            <numerusform>%n Folgen über das Mobilnetz laden?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Marking older episodes as played</source>
@@ -8774,12 +9465,12 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Lädt die Audio-Fassung – das Video wird nur gestreamt</translation>
     </message>
     <message>
-        <source>Download this video over the mobile connection? (about %1 MB)</source>
-        <translation>Dieses Video über die Mobilverbindung herunterladen? (etwa %1 MB)</translation>
+        <source>Download this video over mobile data? (about %1 MB)</source>
+        <translation>Dieses Video über mobile Daten herunterladen? (etwa %1 MB)</translation>
     </message>
     <message>
-        <source>Download this video over the mobile connection?</source>
-        <translation>Dieses Video über die Mobilverbindung herunterladen?</translation>
+        <source>Download this video over mobile data?</source>
+        <translation>Dieses Video über mobile Daten herunterladen?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is on the memory card, which is not available</source>
@@ -8798,12 +9489,12 @@ Neuer Ordner: nach unten ziehen</translation>
         <translation>Abspielen</translation>
     </message>
     <message>
-        <source>Play the video over the mobile connection? (about %1 MB)</source>
-        <translation>Das Video über die Mobilverbindung abspielen? (etwa %1 MB)</translation>
+        <source>Play the video over mobile data? (about %1 MB)</source>
+        <translation>Das Video über mobile Daten abspielen? (etwa %1 MB)</translation>
     </message>
     <message>
-        <source>Play the video over the mobile connection?</source>
-        <translation>Das Video über die Mobilverbindung abspielen?</translation>
+        <source>Play the video over mobile data?</source>
+        <translation>Das Video über mobile Daten abspielen?</translation>
     </message>
     <message>
         <source>Sound only (about %1 MB)</source>
@@ -8823,7 +9514,7 @@ Neuer Ordner: nach unten ziehen</translation>
     </message>
     <message>
         <source>Player bar: tap for the episode page, ⏭ for the next episode, ˄ expands it: seeking, sleep timer, chapters, up next</source>
-        <translation>Player-Leiste: tippen = Episodenseite, ⏭ = nächste Folge, ˄ klappt auf: Spulen, Sleep-Timer, Kapitel, Als Nächstes</translation>
+        <translation>Player-Leiste: tippen = Folgenseite, ⏭ = nächste Folge, ˄ klappt auf: Spulen, Einschlaf-Timer, Kapitel, Als Nächstes</translation>
     </message>
     <message>
         <source>Removing %1 …</source>

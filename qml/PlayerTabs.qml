@@ -226,7 +226,7 @@ Column {
                 x: Theme.horizontalPageMargin
                 y: Theme.paddingMedium
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                text: TimeFormat.linkTimestamps(tabs.notes, tabs.player.duration / 1000)
+                text: TimeFormat.linkTimestamps(tabs.notes, tabs.player.duration)
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall

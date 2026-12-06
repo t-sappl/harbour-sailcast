@@ -453,6 +453,13 @@ Page {
                 visible: (page.stats.count || 0) > 0 || (page.stats.free !== undefined && page.stats.free >= 0)
                 // Three tiles, one row: number and size together
                 tiles: {
+                    // (415, Thomas 4 Dec) With a memory card set up (chosen, or
+                    // downloads on one) the tile says it counts the phone only:
+                    // the tap deletes the played ones on the phone, the ones on
+                    // the card have their own button below. Without a card the
+                    // old words stay.
+                    var withCard = (page.stats.cardState || "none") !== "none" || (page.stats.onCard || 0) > 0
+                    var playedHere = (page.stats.played || 0) > 0 && !page.selectMode
                     var list = [
                         { value: (page.stats.count || 0) + " · " + TimeFormat.size(page.stats.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                           label: qsTr("total incl. kept") },
@@ -461,8 +468,9 @@ Page {
                         { value: (page.stats.played || 0) > 0
                                  ? (page.stats.played + " · " + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")))
                                  : "–",
-                          label: (page.stats.played || 0) > 0 && !page.selectMode ? qsTr("Delete played") : qsTr("already played"),
-                          tappable: (page.stats.played || 0) > 0 && !page.selectMode,
+                          label: playedHere ? (withCard ? qsTr("Delete played on the phone") : qsTr("Delete played"))
+                                            : (withCard ? qsTr("already played on the phone") : qsTr("already played")),
+                          tappable: playedHere,
                           destructive: true }
                     ]
                     if ((page.stats.free !== undefined && page.stats.free >= 0)) {

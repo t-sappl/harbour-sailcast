@@ -47,6 +47,12 @@ struct ParsedEpisode
     QString imageUrl;       // episode image (itunes:image), may be empty
     QString chaptersUrl;    // podcast:chapters (JSON), loaded later
     QList<ParsedChapter> chapters; // Podlove Simple Chapters in the feed
+    // (1.7) Chapters from the show notes, filled by the parse worker when the
+    // feed has none of its own and names no podcast:chapters file. Not part
+    // of the episode hash. notesParsed = the parser looked (the result may be
+    // empty); false for feeds that did not go through the worker.
+    QList<ParsedChapter> notesChapters;
+    bool notesParsed = false;
     int season = 0;         // itunes:season / podcast:season, 0 = none (83)
     int episodeNumber = 0;  // itunes:episode / podcast:episode, 0 = none (83)
     QString type;           // itunes:episodeType "trailer" or "bonus"; empty = "full" (193)

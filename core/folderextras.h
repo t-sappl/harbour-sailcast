@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QList>
 #include <QObject>
 #include <QSet>
 #include <QString>
@@ -62,9 +63,23 @@ public:
     // Folders outside the download folder that hold audio files of the podcast
     QStringList externalFolders(qint64 podcastId) const;
     // Writes, renews or removes the playlists and covers of one podcast
+    // (all in one go: finishes a started job first)
     void update(qint64 podcastId);
+    // (410) The same in small steps, one folder per step (a card needs
+    // 100-350 ms per folder for the fsync): beginUpdate() reads the
+    // database and the files, every updateStep() writes one folder (the
+    // last one also keeps the remembered folders); true = more to do
+    bool beginUpdate(qint64 podcastId);
+    bool updateStep();
+    bool updateBusy() const { return m_job.active; }
+    void finishUpdate();
+    // (410, review) Drops a started job (a move began: its file list is out of date)
+    void abortUpdate() { m_job = Job(); }
+    qint64 updatePodcastId() const { return m_job.podcastId; }
     // All podcasts with external files or remembered folders
     void updateAll();
+    // (408) The podcasts updateAll() goes through (for doing them in steps)
+    QList<qint64> podcastIdsForUpdateAll() const;
     // (382) Setting debug.timing: also the playlists left as they were
     void setTimingLog(bool on) { m_timingLog = on; }
 
@@ -104,6 +119,22 @@ private:
         QString title;
         QString fileName;
     };
+    // (410) A podcast being done in steps
+    struct Job
+    {
+        bool active = false;
+        qint64 podcastId = 0;
+        bool enabled = false;
+        QStringList folders;
+        QHash<QString, QList<Entry> > byFolder;
+        QStringList keep;
+        int next = 0;
+        int episodes = 0;
+        qint64 dbMs = 0;
+        qint64 statMs = 0;
+        qint64 writeMs = 0;
+    };
+    Job m_job;
     void updateFolder(qint64 podcastId, const QString &folder, const QList<Entry> &entries, bool enabled);
     bool writePlaylist(const QString &folder, const QList<Entry> &entries, const QString &podcastTitle);
     bool removeOwnPlaylist(const QString &folder);

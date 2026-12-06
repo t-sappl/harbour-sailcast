@@ -119,8 +119,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: page.info.hasListening ? qsTr("Darker = heard more. Tap: more, less, never, normal.")
-                                             : qsTr("Nothing heard yet – tap what interests you: more, less, never, normal.")
+                text: page.info.hasListening ? qsTr("Darker = listened to more. Tap: more, less, never, normal.")
+                                             : qsTr("Nothing listened to yet – tap what interests you: more, less, never, normal.")
             }
             Item { width: 1; height: Theme.paddingSmall }
             Grid {
@@ -223,7 +223,7 @@ Page {
 
             TextSwitch {
                 text: qsTr("Recommendations from my subscriptions")
-                description: qsTr("Sends the addresses of your 10 most listened podcasts to fyyd to find similar ones.")
+                description: qsTr("Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.")
                 checked: page.info.fromSubscriptions === true
                 automaticCheck: false
                 onClicked: core.setRecommendFromSubscriptions(!checked)

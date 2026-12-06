@@ -156,20 +156,23 @@ Page {
 
             ImportExportItem {
                 title: qsTr("gpodder-sailfish")
-                description: qsTr("Subscriptions, played episodes and positions from its file \"Database\" – copy it to Downloads first (~/.local/share/org.gpodder/gpodder_sailfish/).")
-                onClicked: page.pick("gpodder", ["Database", "*.db", "*.sqlite"])
+                description: qsTr("Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.")
+                // (406) gpodder-sailfish names its file Database.minidb (or
+                // database.minidb); "Database*" and "database*" also find the
+                // old names without an extension
+                onClicked: page.pick("gpodder", ["*.minidb", "Database*", "database*", "*.db", "*.sqlite"])
             }
 
             // (327, Gemini) The archive folders on a page of their own: the list
             // (one row per podcast) pushed Export far down
             ImportExportItem {
-                title: qsTr("Archive folders")
+                title: qsTr("Import from the archive folder")
                 // (328, Gemini) The count as a value next to the title, like
                 // "Never delete for 0 of 83"
                 value: page.archiveFolders.length > 0 ? qsTr("%n podcasts", "", page.archiveFolders.length) : ""
                 description: page.archiveFolders.length > 0
-                             ? qsTr("Takes over the episodes, files and listening state of an archived podcast – without network.")
-                             : qsTr("No archived podcasts in %1").arg(core.archiveDirectory())
+                             ? qsTr("Podcasts copied to the archive folder: episodes, files and listening state – without a network.")
+                             : qsTr("Greyed out: no archived podcasts in %1").arg(core.archiveDirectory())
                 enabled: page.archiveFolders.length > 0
                 onClicked: pageStack.push(Qt.resolvedUrl("ArchiveFoldersPage.qml"))
             }

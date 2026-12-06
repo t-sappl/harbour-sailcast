@@ -2,6 +2,7 @@
 #include "database.h"
 
 #include <limits>
+#include "shownoteschapters.h"
 #include "sqltext.h"
 #include "urlmask.h"
 
@@ -31,7 +32,7 @@ namespace {
 // Must be raised with every new SchemaV* step (130: was left at 8 in 123 -
 // a migrated database was refused as "from a newer Sailcast" on the next
 // start; tools/sqlcheck.py checks it now)
-const int SchemaVersion = 17;
+const int SchemaVersion = 18;
 
 // Schema version 1. Text columns are NOT NULL with '' as default so that
 // the code never has to tell NULL and empty apart (exception: last_error,
@@ -306,6 +307,14 @@ const char *const SchemaV17[] = {
     nullptr
 };
 
+// Schema version 18: chapters from the show notes (1.7). A backup of
+// schema 18 cannot be restored by 1.6.
+const char *const SchemaV18[] = {
+    "ALTER TABLE episodes ADD COLUMN chapters_source INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE episodes ADD COLUMN notes_checked INTEGER NOT NULL DEFAULT 0",
+    nullptr
+};
+
 // Same rule as gPodder's is_finished(): within the last 10 seconds or 99 %
 bool isFinishedPosition(int position, int total)
 {
@@ -442,6 +451,7 @@ bool Database::open(const QString &path)
 
 void Database::close()
 {
+    m_notesShown.clear();   // (1.7)
     if (QSqlDatabase::contains(m_connection)) {
         {
             QSqlDatabase db = QSqlDatabase::database(m_connection, false);
@@ -731,7 +741,20 @@ bool Database::migrate()
             return fail(QStringLiteral("migrate v17"), db.lastError().text());
         }
     }
-    // Future steps: if (version < 18) { ... PRAGMA user_version = 18 ... }
+    if (version < 18) {
+        db.transaction();
+        for (int i = 0; SchemaV18[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV18[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 18"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v18"), db.lastError().text());
+        }
+    }
+    // Future steps: if (version < 19) { ... PRAGMA user_version = 19 ... }
     return true;
 }
 
@@ -1159,6 +1182,7 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
         db.rollback();
         return fail(QStringLiteral("mergePodcasts"), db.lastError().text());
     }
+    m_notesShown.clear();   // (1.7) the settings were copied by SQL, not by setSetting
     // The old subscription goes (episodes left there go with it) and is
     // removed on the sync server
     removePodcast(from, true);
@@ -1394,7 +1418,8 @@ static const char *const EpisodeColumns =
         " e.mime_type, e.link, e.chapters_url, e.file_size, e.position_updated, e.download_state,"
         " e.download_path, e.archive_file,"
         " (SELECT COUNT(*) FROM bookmarks b WHERE b.episode_id = e.id),"
-        " e.season, e.episode_number, p.provisional, e.episode_type, e.downloaded_at, p.cover_url"
+        " e.season, e.episode_number, p.provisional, e.episode_type, e.downloaded_at, p.cover_url,"
+        " e.chapters_source"
         " FROM episodes e JOIN podcasts p ON p.id = e.podcast_id";
 
 static EpisodeRow episodeFromQuery(const QSqlQuery &q)
@@ -1430,6 +1455,7 @@ static EpisodeRow episodeFromQuery(const QSqlQuery &q)
     row.type = q.value(27).toString();
     row.downloadedAt = q.value(28).toLongLong();
     row.podcastCoverUrl = q.value(29).toString();
+    row.chaptersFromNotes = q.value(30).toInt() == 1;
     return row;
 }
 
@@ -1571,7 +1597,9 @@ QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter 
         return result;
     }
     while (q.next()) {
-        result.append(episodeFromQuery(q));
+        EpisodeRow row = episodeFromQuery(q);
+        applyNotesVisibility(row);
+        result.append(row);
     }
     return result;
 }
@@ -1618,7 +1646,8 @@ QList<QPair<EpisodeRow, QString>> Database::searchDescriptions(const QString &se
         return result;
     }
     while (q.next()) {
-        const EpisodeRow row = episodeFromQuery(q);
+        EpisodeRow row = episodeFromQuery(q);
+        applyNotesVisibility(row);
         result.append(qMakePair(row, q.value(q.record().count() - 1).toString()));
     }
     return result;
@@ -1638,14 +1667,49 @@ EpisodeRow Database::episode(qint64 id) const
     q.prepare(QString::fromLatin1(EpisodeColumns) + QStringLiteral(" WHERE e.id = ?"));
     q.addBindValue(id);
     if (q.exec() && q.next()) {
-        return episodeFromQuery(q);
+        EpisodeRow row = episodeFromQuery(q);
+        applyNotesVisibility(row);
+        return row;
     }
     return EpisodeRow();
+}
+
+bool Database::notesChaptersShown(qint64 podcastId) const
+{
+    const QHash<qint64, bool>::const_iterator cached = m_notesShown.constFind(podcastId);
+    if (cached != m_notesShown.constEnd()) {
+        return cached.value();
+    }
+    const QString own = setting(QStringLiteral("podcast.%1.notesChapters").arg(podcastId));
+    const bool shown = own == QLatin1String("on") ? true
+            : own == QLatin1String("off") ? false
+            : setting(QStringLiteral("playback.notesChapters"), QStringLiteral("1")) != QLatin1String("0");
+    m_notesShown.insert(podcastId, shown);
+    return shown;
+}
+
+// (1.7) Chapters from the show notes of a podcast that has them switched off
+// are not shown: no count in the lists, no chapters, no "parsed" note
+void Database::applyNotesVisibility(EpisodeRow &row) const
+{
+    if (row.chaptersFromNotes && !notesChaptersShown(row.podcastId)) {
+        row.chapterCount = 0;
+        row.chaptersFromNotes = false;
+    }
 }
 
 QList<ParsedChapter> Database::chapters(qint64 episodeId) const
 {
     QList<ParsedChapter> result;
+    {
+        QSqlQuery source(handle());
+        source.prepare(QStringLiteral("SELECT podcast_id, chapters_source FROM episodes WHERE id = ?"));
+        source.addBindValue(episodeId);
+        if (source.exec() && source.next() && source.value(1).toInt() == 1
+                && !notesChaptersShown(source.value(0).toLongLong())) {
+            return result;
+        }
+    }
     QSqlQuery q(handle());
     q.setForwardOnly(true);
     q.prepare(QStringLiteral("SELECT start_ms, title, href, image FROM chapters"
@@ -2123,18 +2187,36 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
         }
     }
 
+    // (1.7) Episodes whose chapters come from the show notes: a podcast:chapters
+    // URL that appears later replaces them (the file is loaded afterwards)
+    QSet<qint64> notesSourced;
+    {
+        QSqlQuery q(db);
+        q.setForwardOnly(true);
+        q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND chapters_source = 1"));
+        q.addBindValue(podcastId);
+        if (q.exec()) {
+            while (q.next()) {
+                notesSourced.insert(q.value(0).toLongLong());
+            }
+        }
+    }
+
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral(
             "INSERT INTO episodes (podcast_id, guid, url, title, description, description_html, link,"
             " mime_type, file_size, published, duration, image_url, chapters_url, chapter_count,"
-            " meta_hash, is_new, added, season, episode_number, episode_type)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+            " meta_hash, is_new, added, season, episode_number, episode_type,"
+            " chapters_source, notes_checked)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     QSqlQuery update(db);
     update.prepare(QStringLiteral(
             "UPDATE episodes SET url = ?, title = ?, description = ?, description_html = ?, link = ?,"
             " mime_type = ?, file_size = ?, published = ?,"
             " duration = CASE WHEN ? > 0 THEN ? ELSE duration END,"
             " image_url = ?, chapters_url = ?, chapter_count = CASE WHEN ? THEN chapter_count ELSE ? END,"
+            " chapters_source = CASE WHEN ? THEN chapters_source ELSE ? END,"
+            " notes_checked = CASE WHEN ? THEN notes_checked ELSE ? END,"
             " meta_hash = ?, season = ?, episode_number = ?, episode_type = ? WHERE id = ?"));
     QSqlQuery deleteChapters(db);
     deleteChapters.prepare(QStringLiteral("DELETE FROM chapters WHERE episode_id = ?"));
@@ -2159,6 +2241,12 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
         const QString hash = metaHash(e);
         qint64 episodeId = -1;
         bool writeChapters = false;
+        // (1.7) Own chapters of the feed win; else the ones from the show
+        // notes (only when the parse worker looked at this episode)
+        const bool fromNotes = e.chapters.isEmpty() && e.notesParsed;
+        const QList<ParsedChapter> &chaptersToStore = fromNotes ? e.notesChapters : e.chapters;
+        const int sourceToStore = (fromNotes && !chaptersToStore.isEmpty()) ? 1 : 0;
+        const int checkedToStore = e.notesParsed ? int(ShownotesChapters::RulesVersion) : 0;
 
         if (existing.contains(e.guid)) {
             const QPair<qint64, QString> stored = existing.value(e.guid);
@@ -2180,9 +2268,14 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             update.addBindValue(sqlText(e.chaptersUrl));
             // Chapters loaded from podcast:chapters (JSON) are kept as long
             // as the feed only names the JSON file and has no own chapters
-            const bool keepChapters = e.chapters.isEmpty() && !e.chaptersUrl.isEmpty();
+            const bool keepChapters = e.chapters.isEmpty() && !e.chaptersUrl.isEmpty()
+                    && !notesSourced.contains(episodeId);
             update.addBindValue(keepChapters ? 1 : 0);
-            update.addBindValue(e.chapters.size());
+            update.addBindValue(chaptersToStore.size());
+            update.addBindValue(keepChapters ? 1 : 0);
+            update.addBindValue(sourceToStore);
+            update.addBindValue(keepChapters ? 1 : 0);
+            update.addBindValue(checkedToStore);
             update.addBindValue(sqlText(hash));
             update.addBindValue(e.season);
             update.addBindValue(e.episodeNumber);
@@ -2193,7 +2286,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
                 db.rollback();
                 return -1;
             }
-            writeChapters = !(e.chapters.isEmpty() && !e.chaptersUrl.isEmpty());
+            writeChapters = !keepChapters;
         } else {
             const bool isNew = !state.neverUpdated || (e.published == newestPublished && e.published > 0)
                     || (newestPublished == 0 && i == 0);
@@ -2210,20 +2303,22 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             insert.addBindValue(e.duration);
             insert.addBindValue(sqlText(e.imageUrl));
             insert.addBindValue(sqlText(e.chaptersUrl));
-            insert.addBindValue(e.chapters.size());
+            insert.addBindValue(chaptersToStore.size());
             insert.addBindValue(sqlText(hash));
             insert.addBindValue(isNew ? 1 : 0);
             insert.addBindValue(timestamp);
             insert.addBindValue(e.season);
             insert.addBindValue(e.episodeNumber);
             insert.addBindValue(sqlText(e.type));
+            insert.addBindValue(sourceToStore);
+            insert.addBindValue(checkedToStore);
             if (!insert.exec()) {
                 fail(QStringLiteral("applyFeed insert"), insert.lastError().text());
                 db.rollback();
                 return -1;
             }
             episodeId = insert.lastInsertId().toLongLong();
-            writeChapters = !e.chapters.isEmpty();
+            writeChapters = !chaptersToStore.isEmpty();
             ++newEpisodes;
         }
 
@@ -2251,8 +2346,8 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
         if (writeChapters) {
             deleteChapters.addBindValue(episodeId);
             deleteChapters.exec();
-            for (int c = 0; c < e.chapters.size(); ++c) {
-                const ParsedChapter &chapter = e.chapters.at(c);
+            for (int c = 0; c < chaptersToStore.size(); ++c) {
+                const ParsedChapter &chapter = chaptersToStore.at(c);
                 insertChapter.addBindValue(episodeId);
                 insertChapter.addBindValue(chapter.startMs);
                 insertChapter.addBindValue(sqlText(chapter.title));
@@ -2294,6 +2389,60 @@ bool Database::recordPlayback(qint64 episodeId, int started, int position, int t
         return fail(QStringLiteral("recordPlayback"), QStringLiteral("no episode with id %1").arg(episodeId));
     }
     queueAction(episodeId, QStringLiteral("play"), qMax(0, started), qMax(0, position), qMax(0, total), timestamp);
+    return true;
+}
+
+// (1.7) Called only with a length the player has confirmed (never with the
+// feed's length or a made-up one, see AppCore::confirmedLength): chapters
+// from the show notes behind it were wrong (a time that is no time stamp of the episode) and go.
+// Fewer than 3 left = the notes held no chapters after all. One cheap SELECT
+// for the usual episode (no chapters from the notes).
+bool Database::trimNotesChapters(qint64 episodeId, int totalSeconds)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT chapters_source, chapter_count FROM episodes WHERE id = ?"));
+    q.addBindValue(episodeId);
+    if (!q.exec() || !q.next() || q.value(0).toInt() != 1 || q.value(1).toInt() <= 0) {
+        return false;
+    }
+    const int stored = q.value(1).toInt();
+    q.finish();
+    const qint64 endMs = qint64(totalSeconds) * 1000;
+    QSqlQuery count(handle());
+    count.prepare(QStringLiteral("SELECT COUNT(*) FROM chapters WHERE episode_id = ? AND start_ms < ?"));
+    count.addBindValue(episodeId);
+    count.addBindValue(endMs);
+    if (!count.exec() || !count.next()) {
+        return false;
+    }
+    const int inside = count.value(0).toInt();
+    count.finish();
+    if (inside >= stored) {
+        return false;
+    }
+    QSqlDatabase db = handle();
+    db.transaction();
+    QSqlQuery remove(db);
+    if (inside >= 3) {
+        remove.prepare(QStringLiteral("DELETE FROM chapters WHERE episode_id = ? AND start_ms >= ?"));
+        remove.addBindValue(episodeId);
+        remove.addBindValue(endMs);
+    } else {
+        remove.prepare(QStringLiteral("DELETE FROM chapters WHERE episode_id = ?"));
+        remove.addBindValue(episodeId);
+    }
+    remove.exec();
+    QSqlQuery update(db);
+    update.prepare(QStringLiteral("UPDATE episodes SET chapter_count = ?, chapters_source = ? WHERE id = ?"));
+    update.addBindValue(inside >= 3 ? inside : 0);
+    update.addBindValue(inside >= 3 ? 1 : 0);
+    update.addBindValue(episodeId);
+    update.exec();
+    if (!db.commit()) {
+        db.rollback();
+        fail(QStringLiteral("trimNotesChapters"), db.lastError().text());
+        return false;
+    }
     return true;
 }
 
@@ -2933,6 +3082,9 @@ QString Database::setting(const QString &key, const QString &defaultValue) const
 
 bool Database::setSetting(const QString &key, const QString &value)
 {
+    if (key.endsWith(QLatin1String("notesChapters"))) {
+        m_notesShown.clear();   // (1.7)
+    }
     QSqlQuery q(handle());
     q.prepare(QStringLiteral("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)"));
     q.addBindValue(sqlText(key));
@@ -2945,6 +3097,7 @@ bool Database::setSetting(const QString &key, const QString &value)
 
 bool Database::removeSettings(const QString &prefix)
 {
+    m_notesShown.clear();   // (1.7)
     QSqlQuery q(handle());
     q.prepare(QStringLiteral("DELETE FROM settings WHERE substr(key, 1, length(?)) = ?"));
     q.addBindValue(sqlText(prefix));
@@ -3345,21 +3498,40 @@ static BookmarkRow bookmarkFromQuery(const QSqlQuery &q)
     return row;
 }
 
-static const char *const BookmarkColumns =
-        "SELECT b.id, b.episode_id, b.position, b.note, b.created, e.title,"
-        " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url),"
-        " COALESCE(NULLIF(e.image_url, ''), p.cover_url), b.title"
-        " FROM bookmarks b JOIN episodes e ON e.id = b.episode_id JOIN podcasts p ON p.id = e.podcast_id";
+// (412) The note as the lists need it: the first 300 characters (a note may
+// be long - an own transcript, a pasted text); the whole one for editing,
+// the archive, exports and the search
+static QString bookmarkSelect(bool fullNotes)
+{
+    const QString note = fullNotes
+            ? QStringLiteral("b.note")
+            : QStringLiteral("CASE WHEN length(b.note) > 300 THEN substr(b.note, 1, 300) || '\u2026' ELSE b.note END");
+    return QStringLiteral("SELECT b.id, b.episode_id, b.position, ") + note + QStringLiteral(", b.created, e.title,"
+            " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url),"
+            " COALESCE(NULLIF(e.image_url, ''), p.cover_url), b.title"
+            " FROM bookmarks b JOIN episodes e ON e.id = b.episode_id JOIN podcasts p ON p.id = e.podcast_id");
+}
 
-QList<BookmarkRow> Database::bookmarks(qint64 episodeId) const
+QString Database::bookmarkNote(qint64 bookmarkId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT note FROM bookmarks WHERE id = ?"));
+    q.addBindValue(bookmarkId);
+    if (q.exec() && q.next()) {
+        return q.value(0).toString();
+    }
+    return QString();
+}
+
+QList<BookmarkRow> Database::bookmarks(qint64 episodeId, bool fullNotes) const
 {
     QList<BookmarkRow> result;
     QSqlQuery q(handle());
     if (episodeId > 0) {
-        q.prepare(QString::fromLatin1(BookmarkColumns) + QStringLiteral(" WHERE b.episode_id = ? ORDER BY b.position, b.id"));
+        q.prepare(bookmarkSelect(fullNotes) + QStringLiteral(" WHERE b.episode_id = ? ORDER BY b.position, b.id"));
         q.addBindValue(episodeId);
     } else {
-        q.prepare(QString::fromLatin1(BookmarkColumns) + QStringLiteral(" ORDER BY b.created DESC, b.id DESC"));
+        q.prepare(bookmarkSelect(fullNotes) + QStringLiteral(" ORDER BY b.created DESC, b.id DESC"));
     }
     if (!q.exec()) {
         fail(QStringLiteral("bookmarks"), q.lastError().text());
@@ -3773,7 +3945,8 @@ bool Database::setChapters(qint64 episodeId, const QList<ParsedChapter> &chapter
         insert.exec();
     }
     QSqlQuery count(db);
-    count.prepare(QStringLiteral("UPDATE episodes SET chapter_count = ? WHERE id = ?"));
+    // (1.7) chapters set here come from the feed side (podcast:chapters)
+    count.prepare(QStringLiteral("UPDATE episodes SET chapter_count = ?, chapters_source = 0 WHERE id = ?"));
     count.addBindValue(chapters.size());
     count.addBindValue(episodeId);
     count.exec();
@@ -3782,6 +3955,109 @@ bool Database::setChapters(qint64 episodeId, const QList<ParsedChapter> &chapter
         return fail(QStringLiteral("setChapters"), db.lastError().text());
     }
     return true;
+}
+
+QString Database::episodeHash(const ParsedEpisode &e)
+{
+    return metaHash(e);
+}
+
+QHash<QString, QString> Database::episodeHashes(qint64 podcastId) const
+{
+    QHash<QString, QString> hashes;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT guid, meta_hash FROM episodes WHERE podcast_id = ?"));
+    q.addBindValue(podcastId);
+    if (q.exec()) {
+        while (q.next()) {
+            hashes.insert(q.value(0).toString(), q.value(1).toString());
+        }
+    }
+    return hashes;
+}
+
+QList<Database::NotesScanRow> Database::episodesForNotesScan(qint64 afterId, int limit, bool *ok) const
+{
+    if (ok) {
+        *ok = false;
+    }
+    QList<NotesScanRow> rows;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral(
+            "SELECT id, description, description_html, duration FROM episodes"
+            " WHERE id > ? AND notes_checked < ? AND chapters_url = ''"
+            " AND (chapter_count = 0 OR chapters_source = 1)"
+            " ORDER BY id LIMIT ?"));
+    q.addBindValue(afterId);
+    q.addBindValue(int(ShownotesChapters::RulesVersion));
+    q.addBindValue(limit);
+    if (q.exec()) {
+        if (ok) {
+            *ok = true;
+        }
+        while (q.next()) {
+            NotesScanRow row;
+            row.id = q.value(0).toLongLong();
+            row.description = q.value(1).toString();
+            row.descriptionHtml = q.value(2).toString();
+            row.duration = q.value(3).toInt();
+            rows.append(row);
+        }
+    }
+    return rows;
+}
+
+int Database::applyNotesChapters(const QList<NotesScanResult> &results)
+{
+    if (results.isEmpty()) {
+        return 0;
+    }
+    QSqlDatabase db = handle();
+    db.transaction();
+    // The guard keeps chapters of the feed / podcast:chapters that arrived
+    // since the rows were read (a feed update between two slices)
+    QSqlQuery mark(db);
+    mark.prepare(QStringLiteral(
+            "UPDATE episodes SET chapter_count = ?, chapters_source = ?, notes_checked = ?"
+            " WHERE id = ? AND chapters_url = '' AND (chapter_count = 0 OR chapters_source = 1)"));
+    QSqlQuery remove(db);
+    remove.prepare(QStringLiteral("DELETE FROM chapters WHERE episode_id = ?"));
+    QSqlQuery insert(db);
+    insert.prepare(QStringLiteral(
+            "INSERT INTO chapters (episode_id, start_ms, title, href, image) VALUES (?, ?, ?, ?, ?)"));
+    int withChapters = 0;
+    for (int i = 0; i < results.size(); ++i) {
+        const NotesScanResult &r = results.at(i);
+        mark.addBindValue(r.chapters.size());
+        mark.addBindValue(r.chapters.isEmpty() ? 0 : 1);
+        mark.addBindValue(int(ShownotesChapters::RulesVersion));
+        mark.addBindValue(r.episodeId);
+        if (!mark.exec() || mark.numRowsAffected() == 0) {
+            continue;
+        }
+        remove.addBindValue(r.episodeId);
+        remove.exec();
+        for (int c = 0; c < r.chapters.size(); ++c) {
+            const ParsedChapter &chapter = r.chapters.at(c);
+            insert.addBindValue(r.episodeId);
+            insert.addBindValue(chapter.startMs);
+            insert.addBindValue(sqlText(chapter.title));
+            insert.addBindValue(sqlText(chapter.href));
+            insert.addBindValue(sqlText(chapter.image));
+            insert.exec();
+        }
+        if (!r.chapters.isEmpty()) {
+            ++withChapters;
+        }
+    }
+    if (!db.commit()) {
+        db.rollback();
+        fail(QStringLiteral("applyNotesChapters"), db.lastError().text());
+        return 0;
+    }
+    return withChapters;
 }
 
 QList<qint64> Database::episodesMissingChapters(qint64 podcastId) const

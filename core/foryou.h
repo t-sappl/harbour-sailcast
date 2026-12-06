@@ -25,6 +25,7 @@ struct ForYouProfile
         QString title;
         QString author;
         QString url;
+        bool hasLogin = false;  // (413) the feed needs a user name: never sent anywhere
         double weight = 0;      // 0.2 (subscribed) + log2(1 + plays) + 1 if played in the last 30 days
         int plays = 0;          // episodes really played (Database::playStats)
         qint64 lastPlayed = 0;

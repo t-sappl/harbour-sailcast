@@ -11,6 +11,7 @@
 #include <QTimer>
 
 #include "netutil.h"
+#include "urlmask.h"
 
 namespace {
 
@@ -489,9 +490,16 @@ QString Fyyd::siteKey(const QString &url)
 }
 
 void Fyyd::lookupThen(const QString &feedUrl, const QString &title, const QString &author,
-                      std::function<void(int, bool)> next, const QString &website)
+                      std::function<void(int, bool)> next, const QString &website, bool sendAddress)
 {
-    const QString address = feedUrl.trimmed();
+    // (415) A private address (a login or a token in it) or a feed with a login
+    // of its own never leaves the phone: fyyd gets title and author only (the
+    // search by title below), as for an address that is empty
+    QString address = feedUrl.trimmed();
+    if (!address.isEmpty() && (!sendAddress || UrlMask::looksPrivate(address))) {
+        qInfo("fyyd: the address looks private - not sent, searching by title and author only");
+        address.clear();
+    }
     if (address.isEmpty() && title.trimmed().isEmpty()) {
         QTimer::singleShot(0, this, [next]() { next(0, false); });
         return;
@@ -577,7 +585,7 @@ void Fyyd::lookupThen(const QString &feedUrl, const QString &title, const QStrin
     QUrlQuery search;
     search.addQueryItem(QStringLiteral("url"), address);
     search.addQueryItem(QStringLiteral("count"), QStringLiteral("10"));
-    get(QStringLiteral("search/podcast"), search, QStringLiteral("lookup %1").arg(address),
+    get(QStringLiteral("search/podcast"), search, QStringLiteral("lookup %1").arg(UrlMask::maskText(address)),
         [address, next, byTitle](const QJsonObject &, const QJsonValue &hits) {
         const QJsonArray array = arrayIn(hits, "podcasts");
         for (int i = 0; i < array.size(); ++i) {
@@ -618,8 +626,10 @@ void Fyyd::similar(int podcastId, int count)
 }
 
 void Fyyd::similarForFeed(const QString &feedUrl, int count, const QString &title, const QString &author,
-                          const QString &website)
+                          const QString &website, bool sendAddress)
 {
+    // The address as asked (the answer names it; the page compares it); what
+    // is sent is decided in lookupThen
     const QString address = feedUrl.trimmed();
     lookupThen(address, title, author, [this, address, count](int id, bool) {
         if (id <= 0) {
@@ -639,7 +649,7 @@ void Fyyd::similarForFeed(const QString &feedUrl, int count, const QString &titl
             }
             emit similarReady(address, id, list);
         });
-    }, website);
+    }, website, sendAddress);
 }
 
 void Fyyd::podcastCollections(int podcastId, int count)

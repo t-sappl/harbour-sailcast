@@ -11,39 +11,46 @@ Dialog {
     property alias password: passwordField.text
     canAccept: passwordField.text.length > 0
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingMedium
-
-        DialogHeader {
-            acceptText: qsTr("Synchronize")
-        }
-
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            color: Theme.highlightColor
-            text: qsTr("Password for %1").arg(dialog.account)
-        }
-
-        PasswordField {
-            id: passwordField
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: dlgColumn.height + Theme.paddingLarge
+        // (413, GUI review) scrollable: landscape, large font, keyboard
+        Column {
+            id: dlgColumn
             width: parent.width
-            focus: true
-            label: qsTr("App password")
-            EnterKey.iconSource: "image://theme/icon-m-enter-accept"
-            EnterKey.enabled: dialog.canAccept
-            EnterKey.onClicked: dialog.accept()
-        }
+            spacing: Theme.paddingMedium
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryColor
-            text: qsTr("Nextcloud: Settings → Security → Create new app password. Stored encrypted with Sailfish Secrets.")
+            DialogHeader {
+                acceptText: qsTr("Synchronize")
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.highlightColor
+                text: qsTr("Password for %1").arg(dialog.account)
+            }
+
+            PasswordField {
+                id: passwordField
+                width: parent.width
+                focus: true
+                label: qsTr("App password")
+                EnterKey.iconSource: "image://theme/icon-m-enter-accept"
+                EnterKey.enabled: dialog.canAccept
+                EnterKey.onClicked: dialog.accept()
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Nextcloud: Settings → Security → Create new app password. Stored encrypted with Sailfish Secrets.")
+            }
         }
+        VerticalScrollDecorator {}
     }
 }

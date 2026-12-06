@@ -28,6 +28,15 @@
 //    at most 10 minutes in; chapters after the end (duration known) dropped
 namespace ShownotesChapters {
 
+// (1.7) Version of the rules above; stored with each episode (notes_checked)
+// so a later change of the rules can run over the library once more
+enum { RulesVersion = 3 };
+
+// The text the app parses for an episode: the HTML show notes, else the
+// plain description (as the CLI does); result as parse()
+QList<ParsedChapter> parseEpisode(const QString &description, const QString &descriptionHtml,
+                                  int durationSeconds);
+
 QList<ParsedChapter> parse(const QString &notes, int durationSeconds = 0, QStringList *log = nullptr);
 
 // The lines the parser looks at (HTML turned into text), for the CLI

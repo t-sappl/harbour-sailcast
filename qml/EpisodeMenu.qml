@@ -178,7 +178,7 @@ ContextMenu {
     // (83, 259) Link, file or download: the share page
     MenuItem {
         visible: menu.known
-        text: qsTr("Share...")
+        text: qsTr("Share …")
         onClicked: pageStack.push(Qt.resolvedUrl("pages/ShareChoicePage.qml"), { episodeId: ep.episodeId })
     }
 }

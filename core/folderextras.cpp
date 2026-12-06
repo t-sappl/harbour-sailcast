@@ -3,6 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -314,7 +315,7 @@ bool FolderExtras::removeOwnExtras(const QString &folder)
     return playlist && cover;
 }
 
-void FolderExtras::updateAll()
+QList<qint64> FolderExtras::podcastIdsForUpdateAll() const
 {
     // Only podcasts with downloads or with folders written to before (one
     // query each, not the podcast list with its sums)
@@ -329,8 +330,14 @@ void FolderExtras::updateAll()
             ids.insert(it.key());
         }
     }
-    for (QSet<qint64>::const_iterator it = ids.constBegin(); it != ids.constEnd(); ++it) {
-        update(*it);
+    return ids.toList();
+}
+
+void FolderExtras::updateAll()
+{
+    const QList<qint64> ids = podcastIdsForUpdateAll();
+    for (int i = 0; i < ids.size(); ++i) {
+        update(ids.at(i));
     }
 }
 
@@ -348,14 +355,37 @@ QSet<qint64> FolderExtras::otherPodcastsFolders(qint64 podcastId, const QString 
 
 void FolderExtras::update(qint64 podcastId)
 {
+    if (beginUpdate(podcastId)) {
+        while (updateStep()) {
+        }
+    }
+}
+
+void FolderExtras::finishUpdate()
+{
+    while (m_job.active) {
+        updateStep();
+    }
+}
+
+bool FolderExtras::beginUpdate(qint64 podcastId)
+{
+    // (408) Where the time goes (setting debug.timing): database, the files
+    // of the episodes (one stat each - on a card), writing
+    finishUpdate();
+    QElapsedTimer clock;
+    clock.start();
     const PodcastRow podcast = m_database->podcast(podcastId);
     if (!podcast.id) {
-        return;
+        return false;
     }
-    const bool enabled = enabledFor(podcastId);
+    Job job;
+    job.podcastId = podcastId;
+    job.enabled = enabledFor(podcastId);
     // The entries per folder, from the files that are there
-    QHash<QString, QList<Entry> > byFolder;
     const QList<EpisodeRow> downloads = m_database->episodes(podcastId, -1, Database::Downloaded);
+    job.episodes = int(downloads.size());
+    job.dbMs = clock.restart();
     for (int i = 0; i < downloads.size(); ++i) {
         const EpisodeRow &e = downloads.at(i);
         if (e.mimeType.startsWith(QLatin1String("video/")) || e.downloadPath.isEmpty()) {
@@ -372,38 +402,72 @@ void FolderExtras::update(qint64 podcastId)
         entry.duration = e.duration;
         entry.title = e.title;
         entry.fileName = info.fileName();
-        byFolder[folder].append(entry);
+        job.byFolder[folder].append(entry);
     }
-    QStringList folders = rememberedFolders(podcastId);
-    for (QHash<QString, QList<Entry> >::const_iterator it = byFolder.constBegin(); it != byFolder.constEnd(); ++it) {
-        if (!folders.contains(it.key())) {
-            folders.append(it.key());
-        }
-    }
-    QStringList keep;
-    for (int i = 0; i < folders.size(); ++i) {
-        const QString &folder = folders.at(i);
-        if (!QFileInfo(folder).isDir()) {
-            // Gone, or on a card that is out: remembered, so that the
-            // playlist is brought up to date when the card is back
-            keep.append(folder);
-            continue;
-        }
-        // (review 375) A folder another podcast writes to (same folder name):
-        // the first one keeps it, no playlists overwriting each other
-        if (!otherPodcastsFolders(podcastId, folder).isEmpty()) {
-            continue;
-        }
-        QList<Entry> entries = byFolder.value(folder);
-        std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) {
-            return a.published != b.published ? a.published < b.published : a.id < b.id;
-        });
-        updateFolder(podcastId, folder, entries, enabled);
-        if (enabled && !entries.isEmpty()) {
-            keep.append(folder);
+    job.statMs = clock.restart();
+    job.folders = rememberedFolders(podcastId);
+    for (QHash<QString, QList<Entry> >::const_iterator it = job.byFolder.constBegin(); it != job.byFolder.constEnd();
+         ++it) {
+        if (!job.folders.contains(it.key())) {
+            job.folders.append(it.key());
         }
     }
-    setRememberedFolders(podcastId, keep);
+    job.active = true;
+    m_job = job;
+    return true;
+}
+
+bool FolderExtras::updateStep()
+{
+    if (!m_job.active) {
+        return false;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    if (m_job.next < m_job.folders.size()) {
+        const QString folder = m_job.folders.at(m_job.next++);
+        do {
+            if (!QFileInfo(folder).isDir()) {
+                // Gone, or on a card that is out: remembered, so that the
+                // playlist is brought up to date when the card is back
+                m_job.keep.append(folder);
+                break;
+            }
+            // (review 375) A folder another podcast writes to (same folder name):
+            // the first one keeps it, no playlists overwriting each other
+            if (!otherPodcastsFolders(m_job.podcastId, folder).isEmpty()) {
+                break;
+            }
+            QList<Entry> entries = m_job.byFolder.value(folder);
+            std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) {
+                return a.published != b.published ? a.published < b.published : a.id < b.id;
+            });
+            updateFolder(m_job.podcastId, folder, entries, m_job.enabled);
+            if (m_job.enabled && !entries.isEmpty()) {
+                m_job.keep.append(folder);
+            }
+        } while (false);
+        m_job.writeMs += clock.elapsed();
+        if (m_timingLog) {
+            qWarning("TIMING folders: podcast %lld: folder %d of %d %lld ms", (long long)m_job.podcastId, m_job.next,
+                     int(m_job.folders.size()), (long long)clock.elapsed());
+        }
+    }
+    if (m_job.next < m_job.folders.size()) {
+        return true;
+    }
+    // The last step: what is remembered (not for a podcast deleted meanwhile)
+    if (m_database->podcast(m_job.podcastId).id) {
+        setRememberedFolders(m_job.podcastId, m_job.keep);
+    }
+    if (m_timingLog) {
+        qWarning("TIMING folders: podcast %lld: database %lld ms, files %lld ms (%d episodes), writing %lld ms "
+                 "(%d folders)",
+                 (long long)m_job.podcastId, (long long)m_job.dbMs, (long long)m_job.statMs, m_job.episodes,
+                 (long long)m_job.writeMs, int(m_job.folders.size()));
+    }
+    m_job = Job();
+    return false;
 }
 
 void FolderExtras::updateFolder(qint64 podcastId, const QString &folder, const QList<Entry> &entries, bool enabled)

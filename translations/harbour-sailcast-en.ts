@@ -802,6 +802,34 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Deleting on the memory card is already running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No played downloads on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card not ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card not recognized</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>another memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>write error on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -830,7 +858,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Archiving failed: %1</source>
+        <source>Copying to the archive folder failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1134,15 +1162,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No played downloads on the memory card</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>This download stays kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No longer kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The new memory card is no longer there – nothing was changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1163,6 +1191,10 @@
     </message>
     <message>
         <source>Please wait until updates and downloads are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please wait until the unsubscribe or move is finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1282,11 +1314,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Most listened podcast</source>
+        <source>Most listened-to podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Favourite weekday</source>
+        <source>Favorite weekday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1500,7 +1532,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – the episodes would be loaded over the mobile connection.</source>
+        <source>No Wi-Fi connection – the episodes would be loaded over mobile data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ArchiveFolderPicker</name>
+    <message>
+        <source>Archive folder</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1514,11 +1553,11 @@
         </translation>
     </message>
     <message>
-        <source>Archive folders</source>
+        <source>Import from the archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Takes over the episodes, files and listening state of an archived podcast – without network.</source>
+        <source>Imports the episodes, files and listening state of an archived podcast – without a network.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1718,6 +1757,14 @@
         <source>e.g. book tip, recipe, good argument</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The pasted text was shortened to the limit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>BookmarkPanel</name>
@@ -1844,6 +1891,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not recognized as a memory card (%1, %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The memory card is not inserted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1865,6 +1920,10 @@
     </message>
     <message>
         <source>Folder, e.g. Podcasts or Audio/Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is the current folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1978,6 +2037,25 @@
 </context>
 <context>
     <name>CoverPage</name>
+    <message numerus="yes">
+        <source>%n new episodes</source>
+        <translation>
+            <numerusform>%n new episode</numerusform>
+            <numerusform>%n new episodes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Updating %1 %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Updating …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
@@ -2044,7 +2122,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – the episodes would be loaded over the mobile connection.</source>
+        <source>No Wi-Fi connection – the episodes would be loaded over mobile data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2101,13 +2179,12 @@
 </context>
 <context>
     <name>DownloadUnplayedDialog</name>
-    <message>
-        <source>1 episode</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 episodes</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -2127,6 +2204,10 @@
     </message>
     <message>
         <source>Downloads the unplayed episodes of the chosen podcasts that are not on the phone yet. Ended podcasts are left out. &quot;Newest&quot; counts the ones that are not on the phone yet. The downloads can be cancelled on the downloads page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch on the podcasts to download.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2158,7 +2239,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – you are asked before the episodes load over the mobile connection.</source>
+        <source>No Wi-Fi connection – you are asked before the episodes load over mobile data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2360,7 +2441,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Delete played on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Delete played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>already played on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2680,7 +2769,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share...</source>
+        <source>Share …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2730,7 +2819,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share...</source>
+        <source>Share …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2739,6 +2828,10 @@
     </message>
     <message>
         <source>Keep in Videos folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep in archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2998,6 +3091,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Speed, timer and skipping work once this episode is playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Rename / note</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3014,6 +3111,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Parsed from the show notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Bookmark chapter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3024,6 +3125,13 @@
 </context>
 <context>
     <name>EpisodesPage</name>
+    <message numerus="yes">
+        <source>Adding %n episodes to the playlist</source>
+        <translation>
+            <numerusform>Adding %n episode to the playlist</numerusform>
+            <numerusform>Adding %n episodes to the playlist</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%n episodes</source>
         <translation>
@@ -3107,10 +3215,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Adding %1 episodes to the playlist</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Mark as played / unplayed …</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3131,7 +3235,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copying to archive …</source>
+        <source>Copying to the archive folder …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3334,6 +3438,10 @@
     </message>
     <message>
         <source>Password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the password, or clear the user name to remove the login</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3890,10 +3998,10 @@
 <context>
     <name>HtmlExportPage</name>
     <message numerus="yes">
-        <source>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over the mobile connection anyway?</source>
+        <source>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?</source>
         <translation>
-            <numerusform>Downloads are set to Wi-Fi only. Load the chapters of %n episode over the mobile connection anyway?</numerusform>
-            <numerusform>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over the mobile connection anyway?</numerusform>
+            <numerusform>Downloads are set to Wi-Fi only. Load the chapters of %n episode over mobile data anyway?</numerusform>
+            <numerusform>Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3981,7 +4089,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Title, date, length and whether you heard it</source>
+        <source>Title, date, length and whether you played it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4146,19 +4254,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Subscriptions, played episodes and positions from its file &quot;Database&quot; – copy it to Downloads first (~/.local/share/org.gpodder/gpodder_sailfish/).</source>
+        <source>Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Archive folders</source>
+        <source>Import from the archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Takes over the episodes, files and listening state of an archived podcast – without network.</source>
+        <source>Podcasts copied to the archive folder: episodes, files and listening state – without a network.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No archived podcasts in %1</source>
+        <source>Greyed out: no archived podcasts in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4292,11 +4400,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Darker = heard more. Tap: more, less, never, normal.</source>
+        <source>Darker = listened to more. Tap: more, less, never, normal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Nothing heard yet – tap what interests you: more, less, never, normal.</source>
+        <source>Nothing listened to yet – tap what interests you: more, less, never, normal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4320,7 +4428,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sends the addresses of your 10 most listened podcasts to fyyd to find similar ones.</source>
+        <source>Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4338,6 +4446,13 @@
         <translation>
             <numerusform>Keep %n download?</numerusform>
             <numerusform>Keep %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads go to the archive folder; the others stay where they are.</source>
+        <translation>
+            <numerusform>%n download goes to the archive folder; the others stay where they are.</numerusform>
+            <numerusform>%n downloads go to the archive folder; the others stay where they are.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4408,7 +4523,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The file goes to the archive folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The file goes from the phone to the Music folder, visible to other apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They go to the archive folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4420,7 +4543,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>It is played and may be deleted at the next clean-up.</source>
+        <source>It has been played and may be deleted at the next clean-up.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4432,7 +4555,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>It is played, so the clean-up can delete it right away.</source>
+        <source>It has been played, so the clean-up can delete it right away.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4701,11 +4824,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognised.</source>
+        <source>You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognized.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&quot;Replace names&quot; in the pull-down menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.</source>
+        <source>&quot;Replace names&quot; in the pulldown menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4747,13 +4870,12 @@
 </context>
 <context>
     <name>MarkAllPlayedDialog</name>
-    <message>
-        <source>1 episode</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 episodes</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
     </message>
     <message>
         <source>Mark as played</source>
@@ -4796,7 +4918,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Everything is played</source>
+        <source>Everything has been played</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4875,7 +4997,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No episode is played yet.</source>
+        <source>No episode has been played yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4894,7 +5016,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloads are set to Wi-Fi only. Download this episode over the mobile connection anyway?</source>
+        <source>Downloads are set to Wi-Fi only. Download this episode over mobile data anyway?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4966,6 +5088,30 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Another move is running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads are running – try again when they are finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving is not possible right now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is nothing to move.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not enough space on the card: %1 needed, %2 free</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4989,6 +5135,13 @@
         <translation>
             <numerusform>%n playing or downloading stays where it is.</numerusform>
             <numerusform>%n playing or downloading stay where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads</source>
+        <translation>
+            <numerusform>%n download</numerusform>
+            <numerusform>%n downloads</numerusform>
         </translation>
     </message>
     <message>
@@ -5021,14 +5174,6 @@
     </message>
     <message>
         <source>To the phone: %1 (%2 free)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 download</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5246,6 +5391,10 @@
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The move continues in the background when you leave this page.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>NewCardDialog</name>
@@ -5388,12 +5537,43 @@
 </context>
 <context>
     <name>PlayerBar</name>
+    <message numerus="yes">
+        <source>☾ %n min</source>
+        <translation>
+            <numerusform>☾ %n min</numerusform>
+            <numerusform>☾ %n min</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>End of episode</source>
+        <source>Start by itself …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: never (From = Until)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: off until %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: %1–%2, %3 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>☾ Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5505,6 +5685,22 @@
         </translation>
     </message>
     <message>
+        <source>Start by itself …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: never (From = Until)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: off until %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto-start: %1–%2, %3 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Previous chapter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5541,11 +5737,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>End of episode</source>
+        <source>Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5755,6 +5955,167 @@
     </message>
 </context>
 <context>
+    <name>PodcastFilesPage</name>
+    <message numerus="yes">
+        <source>%n in %1</source>
+        <translation>
+            <numerusform>%n in %1</numerusform>
+            <numerusform>%n in %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>Removing %n entry</numerusform>
+            <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Storage location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For new downloads, visible to other apps. Without the card nothing is downloaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For new downloads: %1 (video episodes: Videos/Podcasts), visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; in the podcast settings to &quot;Never&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; in the podcast settings to &quot;Never&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shared by all podcasts. Change in Settings → Downloads.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloaded files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the phone: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the Music folder: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available – downloads of this podcast wait for it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – nothing can be downloaded to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder path copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>earlier folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to copy the folder path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some episodes are in an earlier folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast, also in earlier folders.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finds files added or removed outside Sailcast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files are recognized by this name (date = publication in UTC), for example:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File name copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to copy the file name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playlist and cover</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For other players: &lt;podcast&gt;.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (on)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (off)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PodcastMenu</name>
     <message>
         <source>Update</source>
@@ -5828,6 +6189,34 @@
 <context>
     <name>PodcastSettingsPage</name>
     <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n folder</numerusform>
+            <numerusform>%n folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads</source>
+        <translation>
+            <numerusform>%n download</numerusform>
+            <numerusform>%n downloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are no longer on the memory card</source>
+        <translation>
+            <numerusform>%n file is no longer on the memory card</numerusform>
+            <numerusform>%n files are no longer on the memory card</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are gone from the folder</source>
+        <translation>
+            <numerusform>%n file is gone from the folder</numerusform>
+            <numerusform>%n files are gone from the folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>After %n days</source>
         <translation>
             <numerusform>After %n day</numerusform>
@@ -5835,17 +6224,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n in %1</source>
+        <source>%n downloads are not at the chosen place – tap to move them</source>
         <translation>
-            <numerusform>%n in %1</numerusform>
-            <numerusform>%n in %1</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Removing %n entries</source>
-        <translation>
-            <numerusform>Removing %n entry</numerusform>
-            <numerusform>Removing %n entries</numerusform>
+            <numerusform>%n download is not at the chosen place – tap to move it</numerusform>
+            <numerusform>%n downloads are not at the chosen place – tap to move them</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5882,6 +6264,62 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location as set globally</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Own location for this podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some episodes are in an earlier folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving downloads …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a download of this podcast is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>different memory card inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Never</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5906,7 +6344,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Folder</source>
+        <source>Display</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5914,7 +6352,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Oldest first for series heard from the beginning</source>
+        <source>Oldest first for series listened to from the beginning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5923,6 +6361,98 @@
     </message>
     <message>
         <source>Oldest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in New episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off: listening time is kept but excluded from statistics, the listening line and the shared web page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Include in &quot;Update&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off: only updated on its own page (pull down → Update). Subscription and listening state still sync.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This podcast&apos;s folder is set to &quot;Update only by hand&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast has ended</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is updated, downloaded or added to the playlist by itself. Episodes, downloads and listening state stay; &quot;Update&quot; on its own page still works. &quot;Delete played&quot; skips this podcast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip the start (intro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip the end (outro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With &quot;Skip the start&quot;, an episode that starts from the beginning starts after the intro. &quot;Skip the end&quot; ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast&apos;s speed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chapters from the show notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wrong chapters in this podcast? Switch them off here; they are only hidden.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (on)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (off)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5942,74 +6472,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Include in &quot;Update&quot;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Off: the podcast is only updated on its own page (pull down → Update), with automatic download and playlist as usual. Subscription and listening state are still synchronized. A folder set to &quot;Update only by hand&quot; does the same for all podcasts in it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show in New episodes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Off: the podcast&apos;s episodes stay out of the page New episodes (both views). Playlist, downloads and the podcast page work as usual.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show in statistics</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Off: its listening time is kept but not counted in the statistics, the listening line and the shared web page.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Podcast has ended</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>For a podcast that has ended: no more automatic updates, no automatic downloads and no adding to the playlist. &quot;Update&quot; on its own page still works. Episodes, downloads and the listening state are kept; &quot;Delete played downloads&quot; leaves its downloads alone.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Playback</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>As set globally (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Skip intro</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Skip the end (outro)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An episode that starts from the beginning starts after the intro. The outro ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast&apos;s speed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Playlist</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6018,7 +6480,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>After a feed update, new unplayed episodes are added to the playlist. &quot;To the front&quot; means right after the episode playing; &quot;Sorted in&quot; follows the sorting of the playlist. The circle arrow at the handle stays until you move the episode.</source>
+        <source>After a feed update, new unplayed episodes are added to the playlist. &quot;To the front&quot; means right after the episode playing; &quot;Sorted in&quot; follows the sorting of the playlist. Added episodes show a circle arrow until you move them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6066,7 +6528,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>After a feed update, up to 3 new episodes – this is a video podcast, its files are large (loaded only on Wi-Fi)</source>
+        <source>After a feed update, up to 3 new episodes. Video files are large and are only downloaded on Wi-Fi.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6074,35 +6536,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>As set globally (on)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>As set globally (off)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Always</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Download location</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>For new downloads, visible to other apps. Without the card nothing is downloaded.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>For new downloads. Music/Podcasts/&lt;podcast&gt; (video episodes: Videos/Podcasts/&lt;podcast&gt;) is visible to other apps, also the music player. To keep the episodes there, set &quot;Delete played downloads&quot; below to &quot;Never&quot;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Folder on the memory card</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Shared by all podcasts. Change in Settings → Downloads.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6110,79 +6544,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Files</source>
+        <source>Storage location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>On the phone: %1 (%2)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 GB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>In the Music folder: %1 (%2)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>On the memory card: %1 (%2)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>card not available</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Memory card not available – downloads of this podcast wait for it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The memory card is read-only – nothing can be downloaded to it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Folder path copied</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>earlier folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tap to copy the folder path</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Some episodes are in an earlier folder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rescan folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Finds files added or removed outside Sailcast, also in earlier folders.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Finds files added or removed outside Sailcast.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Playlist and cover</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>For other players: &lt;podcast&gt;.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>On</source>
+        <source>Downloads are not at the chosen place; moving is not possible now (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6194,7 +6560,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page</source>
+        <source>With &quot;Never&quot;, played downloads of this podcast are not deleted, not even by &quot;Delete played&quot; on the downloads page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6206,7 +6572,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere (e.g. with rclone)</source>
+        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another podcast is being copied – wait until it is done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6214,7 +6584,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy podcast to archive folder</source>
+        <source>Copy podcast to archive folder …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6426,6 +6796,14 @@ New folder: pull down</source>
 <context>
     <name>RestoreBackupPage</name>
     <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6438,7 +6816,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Refresh</source>
+        <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6501,6 +6879,88 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SailplayBridge</name>
+    <message numerus="yes">
+        <source>%n unplayed</source>
+        <translation>
+            <numerusform>%n unplayed</numerusform>
+            <numerusform>%n unplayed</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Continue listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast is starting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No episode started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The playlist is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No podcasts subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6666,7 +7126,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This build has no Podcast Index key (podcastindex.pri)</source>
+        <source>This build has no Podcast Index key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6698,7 +7158,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>More podcasts similar to your favourites: switch on &quot;Recommendations from my subscriptions&quot; in My interests</source>
+        <source>More podcasts similar to your favorites: switch on &quot;Recommendations from my subscriptions&quot; in My interests</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6749,6 +7209,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Back up automatically</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6773,11 +7237,19 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Folder %1, the newest 5 are kept; checked at every start.</source>
+        <source>Into the folder %1, the newest 5 are kept. Always made, also without Nextcloud.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Last backup: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6802,6 +7274,18 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Restore …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Back up now&quot; saves to the phone and the Nextcloud.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Back up now&quot; saves to the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Restore …&quot; reads from the phone and, if set up, the Nextcloud.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6915,11 +7399,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>USB drive %1</source>
+        <source>The folder picker is not available – please type the path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Memory card %1</source>
+        <source>USB drive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7051,6 +7539,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 of %2 podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>On: the podcast&apos;s played episodes are never deleted – also not by &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7063,11 +7555,19 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
+        <source>Archived podcasts and the archive folder are never cleaned up.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clean up now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cleaning up played downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7100,10 +7600,6 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Music folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7163,6 +7659,14 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The inserted medium is not recognized as a memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Can be changed while the memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7195,11 +7699,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copies kept for good, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder&quot;). Inside Music, may be the downloads folder above; never cleaned up. Empty: %1</source>
+        <source>Choose folder …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cloud archive address</source>
+        <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;), and downloads kept with &quot;Keep&quot;. Never cleaned up. Downloads set to &quot;Music folder&quot; always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card: without the card the archive copies cannot be reached.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cloud storage address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7246,7 +7762,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A line under the header, tap for the listening statistics. Off: they are in the pull-down menu.</source>
+        <source>A line under the header, tap for the listening statistics. Off: they are in the pulldown menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7254,7 +7770,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Swipe to Discover. Off: it is in the Podcasts pull-down menu.</source>
+        <source>Swipe to Discover. Off: it is in the Podcasts pulldown menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7262,7 +7778,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Swipe from New episodes to Downloads. Off: it is in the pull-down menus.</source>
+        <source>Swipe from New episodes to Downloads. Off: it is in the pulldown menus.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7277,15 +7793,11 @@ New folder: pull down</source>
 <context>
     <name>SettingsPage</name>
     <message numerus="yes">
-        <source>delete after %n days</source>
+        <source>Delete after %n days</source>
         <translation>
-            <numerusform>delete after %n day</numerusform>
-            <numerusform>delete after %n days</numerusform>
+            <numerusform>Delete after %n day</numerusform>
+            <numerusform>Delete after %n days</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>never</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>today</source>
@@ -7293,6 +7805,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleep %1–%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7308,15 +7828,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>lock screen: skip</source>
+        <source>Lock screen: skip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>lock screen: episodes</source>
+        <source>Lock screen: episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>lock screen: chapters</source>
+        <source>Lock screen: chapters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7340,11 +7860,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>never delete</source>
+        <source>Never delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>delete right after listening</source>
+        <source>Delete right after listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7372,7 +7904,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keeps subscriptions and listening progress the same on all your devices</source>
+        <source>Keeps subscriptions and listening state the same on all your devices</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7380,11 +7912,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>last sync %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>update on start</source>
+        <source>Last sync %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7392,15 +7920,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>skip %1/%2 s</source>
+        <source>Skip %1/%2 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>add as next</source>
+        <source>Add as next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>add to the end</source>
+        <source>Add to the end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7412,7 +7940,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>new episodes automatically</source>
+        <source>New episodes automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7420,7 +7948,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OPML · gpodder-sailfish · archive folders · share</source>
+        <source>OPML · gpodder-sailfish · Archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7428,19 +7956,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>off</source>
+        <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>daily</source>
+        <source>Daily</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>weekly</source>
+        <source>Weekly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>last %1</source>
+        <source>Phone and Nextcloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7451,10 +7983,10 @@ New folder: pull down</source>
 <context>
     <name>SettingsPlaybackPage</name>
     <message numerus="yes">
-        <source>%n s</source>
+        <source>%n h</source>
         <translation>
-            <numerusform>%n s</numerusform>
-            <numerusform>%n s</numerusform>
+            <numerusform>%n h</numerusform>
+            <numerusform>%n h</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7464,8 +7996,47 @@ New folder: pull down</source>
             <numerusform>%n min</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n s</source>
+        <translation>
+            <numerusform>%n s</numerusform>
+            <numerusform>%n s</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From and Until are the same: the timer never starts by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Almost all day (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same day, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overnight, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Playback and playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playback</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7573,6 +8144,66 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Chapters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chapters from the show notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Many podcasts list their chapters only as time stamps in the show notes. Sailcast shows them as chapters. Chapters of the feed always come first. Each podcast can override this in its own settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleep timer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start the sleep timer by itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off until %1 (stopped by hand)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Until</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last duration you chose in the player.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Extend it by pressing play</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;End of episode&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Lock screen and cover</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7632,6 +8263,18 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removing the account and unsent changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Server type changed – the previous account was removed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7660,11 +8303,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&quot;Update&quot; in the pull-down menu first synchronizes, then updates the feeds.</source>
+        <source>&quot;Update&quot; in the pulldown menu first synchronizes, then updates the feeds.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Two entries in the pull-down menu: &quot;Synchronize&quot; and &quot;Update&quot; (feeds only).</source>
+        <source>Two entries in the pulldown menu: &quot;Synchronize&quot; and &quot;Update&quot; (feeds only).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7693,6 +8336,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Sign in with the browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the server address first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7741,6 +8388,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Last sync: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter server, user name and password to save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7795,7 +8446,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloading... %1 %</source>
+        <source>Downloading … %1 %</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8263,11 +8914,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Most listened podcast</source>
+        <source>Most listened-to podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Favourite weekday</source>
+        <source>Favorite weekday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8594,7 +9245,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Files already in %1 stay there; the others are moved there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The files are moved to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos stay in the Videos folder.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8619,6 +9278,20 @@ New folder: pull down</source>
 <context>
     <name>harbour-sailcast</name>
     <message numerus="yes">
+        <source>Sleep timer started again: %n min</source>
+        <translation>
+            <numerusform>Sleep timer started again: %n min</numerusform>
+            <numerusform>Sleep timer started again: %n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Sleep timer started: %n min</source>
+        <translation>
+            <numerusform>Sleep timer started: %n min</numerusform>
+            <numerusform>Sleep timer started: %n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n podcasts have files that are no longer on the memory card</source>
         <translation>
             <numerusform>%n podcast has files that are no longer on the memory card</numerusform>
@@ -8639,12 +9312,30 @@ New folder: pull down</source>
             <numerusform>Sleep timer: %n min</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data? (about %1 MB)</source>
+        <translation>
+            <numerusform>Download %n episode over mobile data? (about %1 MB)</numerusform>
+            <numerusform>Download %n episodes over mobile data? (about %1 MB)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data?</source>
+        <translation>
+            <numerusform>Download %n episode over mobile data?</numerusform>
+            <numerusform>Download %n episodes over mobile data?</numerusform>
+        </translation>
+    </message>
     <message>
         <source>The file is on the memory card, which is not available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Close episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No automatic sleep timer until %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8680,6 +9371,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Automatic sleep timer on again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The episode is not downloaded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8689,6 +9384,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Share log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This episode cannot be played right now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8728,14 +9427,6 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Download %1 episodes over the mobile connection? (about %2 MB)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Download %1 episodes over the mobile connection?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Marking older episodes as played</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8772,11 +9463,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Download this video over the mobile connection? (about %1 MB)</source>
+        <source>Download this video over mobile data? (about %1 MB)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Download this video over the mobile connection?</source>
+        <source>Download this video over mobile data?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8796,11 +9487,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Play the video over the mobile connection? (about %1 MB)</source>
+        <source>Play the video over mobile data? (about %1 MB)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Play the video over the mobile connection?</source>
+        <source>Play the video over mobile data?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -1375,7 +1375,7 @@ Page {
                      && (!core.searchAvailable || page.error.length > 0 || page.searchedTerm.length > 0)
             text: !core.searchAvailable ? qsTr("Search not available – enter a feed address")
                 : (page.error.length > 0 ? qsTr("Search failed") : qsTr("Nothing found"))
-            hintText: !core.searchAvailable ? qsTr("This build has no Podcast Index key (podcastindex.pri)")
+            hintText: !core.searchAvailable ? qsTr("This build has no Podcast Index key")
                 : page.error
         }
 
@@ -1531,7 +1531,7 @@ Page {
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeSmall
                         color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
-                        text: qsTr("More podcasts similar to your favourites: switch on \"Recommendations from my subscriptions\" in My interests") + " \u203a"
+                        text: qsTr("More podcasts similar to your favorites: switch on \"Recommendations from my subscriptions\" in My interests") + " \u203a"
                     }
                 }
                 MouseArea {

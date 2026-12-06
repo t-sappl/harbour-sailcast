@@ -157,6 +157,9 @@ public:
     Q_INVOKABLE double placeBytes(const QString &place) const { return double(m_placeBytes.value(place)); }
 
     Q_INVOKABLE void reload();
+    // (412, code review) A drag that ends without a new order (removed): the
+    // reloads held back during the drag run again
+    Q_INVOKABLE void endDrag();
     // (302) Lets go of the kept rows (chip changed, page left, list emptied)
     Q_INVOKABLE void clearKept();
     // (306) Grouped "All unplayed": a group shows its newest GroupRows

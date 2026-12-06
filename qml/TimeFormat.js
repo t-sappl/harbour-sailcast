@@ -71,13 +71,13 @@ function size(bytes, megabytePattern, gigabytePattern) {
 }
 
 // (398) Free space in the Downloads tile: from 10 GB without decimals
-// ("185 GB", "6.9 GB")
+// ("185 GB", "6.9 GB"). (416, test W9) Number and unit with a no-break
+// space (U+00A0): "Karte 6,2 | GB" broke between them
 function sizeShort(bytes, megabytePattern, gigabytePattern) {
     var gb = (bytes || 0) / (1024 * 1024 * 1024)
-    if (gb >= 10) {
-        return gigabytePattern.arg(Number(Math.floor(gb)).toLocaleString(Qt.locale(), "f", 0))
-    }
-    return size(bytes, megabytePattern, gigabytePattern)
+    var text = gb >= 10 ? gigabytePattern.arg(Number(Math.floor(gb)).toLocaleString(Qt.locale(), "f", 0))
+                        : size(bytes, megabytePattern, gigabytePattern)
+    return text.replace(/ /g, "\u00a0")
 }
 
 // (256) Time stamps in show notes ("12:34", "1:02:03") as links
@@ -110,4 +110,17 @@ function linkTimestamps(html, lengthSeconds) {
         })
     }
     return parts.join("")
+}
+
+// (412) One rule for dates with a time everywhere: "today 19:19",
+// "yesterday 08:12", "Monday 21:05" within the last week, older ones only
+// the date. The caller passes the translated words.
+function dateTime(ms, today, yesterday, never) {
+    if (!(ms > 0)) {
+        return never
+    }
+    var now = new Date()
+    var startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime()
+    var label = day(ms, today, yesterday)
+    return ms >= startOfWeek ? label + " " + Qt.formatTime(new Date(ms), Qt.DefaultLocaleShortDate) : label
 }

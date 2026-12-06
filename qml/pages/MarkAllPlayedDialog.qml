@@ -47,7 +47,7 @@ Dialog {
 
     // "1 episode" also without plural forms
     function countText(n) {
-        return n === 1 ? qsTr("1 episode") : qsTr("%1 episodes").arg(n)
+        return qsTr("%n episodes", "", n)
     }
 
     readonly property var selected: {
@@ -158,7 +158,7 @@ Dialog {
 
         ViewPlaceholder {
             enabled: page.entries.length === 0
-            text: page.keepNewest ? qsTr("Only the newest episodes are unplayed") : qsTr("Everything is played")
+            text: page.keepNewest ? qsTr("Only the newest episodes are unplayed") : qsTr("Everything has been played")
         }
 
         VerticalScrollDecorator {}

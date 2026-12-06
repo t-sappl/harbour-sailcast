@@ -14,38 +14,45 @@ Dialog {
 
     canAccept: nameField.text.trim().length > 0
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingMedium
-
-        DialogHeader {
-            title: dialog.title
-            acceptText: qsTr("Save")
-        }
-
-        TextField {
-            id: nameField
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: dlgColumn.height + Theme.paddingLarge
+        // (413, GUI review) scrollable: landscape, large font, keyboard
+        Column {
+            id: dlgColumn
             width: parent.width
-            text: dialog.initialName
-            focus: true
-            label: qsTr("Folder name")
-            placeholderText: qsTr("e.g. History")
-            // Without word prediction: with it, the word being typed only
-            // reaches "text" when it is committed, so "Save" stayed disabled
-            // until tapping elsewhere (48, same fix as in Sailfeed)
-            inputMethodHints: Qt.ImhNoPredictiveText
-            EnterKey.iconSource: "image://theme/icon-m-enter-accept"
-            EnterKey.enabled: dialog.canAccept
-            EnterKey.onClicked: dialog.accept()
-        }
+            spacing: Theme.paddingMedium
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryHighlightColor
-            text: qsTr("Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.")
+            DialogHeader {
+                title: dialog.title
+                acceptText: qsTr("Save")
+            }
+
+            TextField {
+                id: nameField
+                width: parent.width
+                text: dialog.initialName
+                focus: true
+                label: qsTr("Folder name")
+                placeholderText: qsTr("e.g. History")
+                // Without word prediction: with it, the word being typed only
+                // reaches "text" when it is committed, so "Save" stayed disabled
+                // until tapping elsewhere (48, same fix as in Sailfeed)
+                inputMethodHints: Qt.ImhNoPredictiveText
+                EnterKey.iconSource: "image://theme/icon-m-enter-accept"
+                EnterKey.enabled: dialog.canAccept
+                EnterKey.onClicked: dialog.accept()
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.")
+            }
         }
+        VerticalScrollDecorator {}
     }
 }

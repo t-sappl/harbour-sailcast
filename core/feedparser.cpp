@@ -633,6 +633,19 @@ QByteArray sanitize(const QByteArray &data)
 
 ParsedFeed parse(const QByteArray &data, QString *error)
 {
+    // (413, code review) a DOCTYPE with entity declarations can expand to
+    // gigabytes (Qt 5.6 has no limit): such a feed is not read at all
+    {
+        const QByteArray head = data.left(65536);
+        const int doctype = head.indexOf("<!DOCTYPE");
+        if (doctype >= 0 && head.indexOf("<!ENTITY", doctype) >= 0) {
+            ParsedFeed rejected;
+            if (error) {
+                *error = QStringLiteral("Feed rejected: entity declarations");
+            }
+            return rejected;
+        }
+    }
     QString firstError;
     ParsedFeed feed = parseOnce(data, &firstError);
     if (firstError.isEmpty()) {

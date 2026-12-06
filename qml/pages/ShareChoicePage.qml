@@ -4,7 +4,7 @@ import Sailfish.Silica 1.0
 import "../"
 import "../TimeFormat.js" as TimeFormat
 
-// (258, 259) "Share..." of an episode, from the row menu and the episode
+// (258, 259) "Share …" of an episode, from the row menu and the episode
 // page: the link, the link from a position (episode page), the file - or,
 // when it is not downloaded, an offer to download it first. The share itself
 // is started from the app window after this page has closed (25).
@@ -145,7 +145,7 @@ Page {
                     Label {
                         width: parent.width
                         text: page.downloaded ? qsTr("Share file")
-                              : (page.downloading ? qsTr("Downloading... %1 %").arg(Math.round(page.downloadProgress * 100))
+                              : (page.downloading ? qsTr("Downloading … %1 %").arg(Math.round(page.downloadProgress * 100))
                                                   : qsTr("Download the episode"))
                         color: page.downloaded ? (parent.parent.highlighted ? Theme.highlightColor : Theme.primaryColor)
                                                : Theme.highlightColor

@@ -51,6 +51,14 @@ g++ -std=gnu++11 -fsyntax-only -Wall -Wextra -DQT_NO_DEBUG -I$B -I$B/QtCore -I$B
 
 `src/harbour-sailcast.cpp` (QtQuick, sailfishapp) and `src/secretstore.cpp` (Sailfish Secrets) cannot be checked this way. For `networkaccess.h`, a stub `QQmlNetworkAccessManagerFactory` header (abstract class with `create(QObject*)`) is enough.
 
+## Sleep timer logic – `sleeptest.js`
+
+Runs the time-window, "stopped by hand" and extension functions of `qml/SleepTimer.qml` in Node with a fake clock and a fake settings store (edges of a window over midnight, whole day, dismissal until the window ends, extension within 10 minutes, change of the clock):
+
+```
+node tools/sleeptest.js
+```
+
 ## QML syntax – `qmlcheck.c`
 
 ```
@@ -92,3 +100,21 @@ A property set on an instance of one of our own QML components (`PodcastTile { s
 ```
 python3 tools/propcheck.py .
 ```
+
+## Archive / Music folder checks on the device – `check-archiv.sh`
+
+(416b) Reads the database and the file system after a test step and prints OK / FEHLER: every download has its file, kept ones too, archive folders with audio have `episodes.json`, Music downloads lie in the saved folder name; where the downloads lie. `sh check-archiv.sh <episode> <part of the path> …` also checks that an episode lies in a path containing that part (`none` = no download). Needs `sqlite3` on the device; `DB` and `MUSIC` can be set for another place.
+
+```
+sh tools/check-archiv.sh
+sh tools/check-archiv.sh 12875 /ArchivTest/
+```
+
+## Qt tests for the classification – `tests/`
+
+(After 416b, written by Claude Code.) Logic tests for `isKept`, `movePlans`, `Archiver` folder names and `cleanup` with a temporary HOME and the memory card as a folder; not part of the RPM, built with desktop Qt (modules testlib gui qml network sql), not with the Sailfish SDK Qt. See `tests/README.md`.
+
+```
+cd tests && qmake-qt5 && make check
+```
+

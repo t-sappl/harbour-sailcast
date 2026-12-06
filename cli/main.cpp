@@ -248,7 +248,7 @@ int cmdExportHtml(Database &db, const QString &path)
             if ((f < 0 ? known : p.folderId != id) || p.provisional) {
                 continue;
             }
-            if (!p.authUser.isEmpty() || UrlMask::maskText(p.url) != p.url) {
+            if (!p.authUser.isEmpty() || UrlMask::looksPrivate(p.url)) {
                 ++skipped;
                 continue;
             }
@@ -1830,7 +1830,7 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("sailcast-cli"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("1.6"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("1.7"));
 
     const QString defaultDb = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
             + QStringLiteral("/sailcast-cli/sailcast.db");

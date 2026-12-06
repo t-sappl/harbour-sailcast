@@ -21,7 +21,7 @@ Page {
         header: Column {
             width: parent ? parent.width : page.width
             PageHeader {
-                title: qsTr("Archive folders")
+                title: qsTr("Import from the archive folder")
             }
             Label {
                 x: Theme.horizontalPageMargin
@@ -29,7 +29,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Takes over the episodes, files and listening state of an archived podcast – without network.")
+                text: qsTr("Imports the episodes, files and listening state of an archived podcast – without a network.")
             }
             Item { width: 1; height: Theme.paddingMedium }
         }

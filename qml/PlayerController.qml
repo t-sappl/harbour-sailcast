@@ -511,6 +511,10 @@ Item {
     // (390, SD step 5) The file of the episode in the player is on a memory
     // card that went away: the window offers "Close episode"
     signal cardUnavailable()
+    // (409) The user asked for playback (buttons, cover, lock screen, headset):
+    // not a next episode, not a continuation, not the car's episode choice
+    // (remoteRequest). The sleep timer may start by itself on it.
+    signal userPlay()
     // (390, PLAYER-CLOSE-DESIGN §8) Before the episode is closed: the window
     // stops the sleep timer and folds the bar (the video page goes with
     // isCurrent)
@@ -523,6 +527,10 @@ Item {
     // does nothing when another episode was loaded since it was offered
     property int _loadCount: 0
     property bool _cardRefused: false
+    // (1.6.1, Sailplay) The play request comes from the car screen: nothing
+    // is asked on the phone (no stream question, no mobile-data video
+    // dialog) - the load is refused with a message, as in the background
+    property bool remoteRequest: false
 
     // For the sleep timer (fades the volume out); (241) the VideoView
     // attaches its output to it
@@ -1268,8 +1276,8 @@ Item {
                 console.warn("Player: episode " + id + " is on the missing memory card - not streamed on mobile data in the playlist")
                 return false
             } else if (_cardStreamOk !== id) {
-                if (Qt.application.state !== Qt.ApplicationActive) {
-                    // No question in the background (headset, lock screen)
+                if (remoteRequest || Qt.application.state !== Qt.ApplicationActive) {
+                    // No question in the background (headset, lock screen, car)
                     _cardRefused = true
                     console.warn("Player: episode " + id + " is on the missing memory card - no question in the background")
                     error(qsTr("The file is on the memory card, which is not available"))
@@ -1319,9 +1327,13 @@ Item {
                                             || ("" + (data.mimeType || "")).indexOf("video/") === 0)
         if (autoPlay && videoStream && _mobileVideoOk !== id && !core.onWifi()) {
             var mode = core.setting("video.mobile", "ask")
-            if (mode === "never" || (mode === "ask" && Qt.application.state !== Qt.ApplicationActive)) {
+            if (mode === "never" || (mode === "ask" && (remoteRequest || Qt.application.state !== Qt.ApplicationActive))) {
                 if (data.videoVersion === true && data.sources.length > 1) {
                     // The audio version instead (no question in the background)
+                    // (1.6.1) kept for a later retry of this episode, which must not ask either
+                    if (remoteRequest) {
+                        _audioOnly = id
+                    }
                     data.sources = data.sources.slice(1)
                     data.videoVersion = false
                     appWindow.showMessage(qsTr("No Wi-Fi: playing the audio version"))
@@ -1453,7 +1465,7 @@ Item {
                     seek(0)
                 }
                 toggle()
-                return
+                return true
             }
         } else {
             _setQueueMode(fromPlaylist === true)
@@ -1463,7 +1475,12 @@ Item {
         _nextFinish = null
         _nextFinishId = -1
         var data = core.episode(id)
-        _load(id, _startFor(data), true)
+        // (1.6.1) true when the episode was loaded (the car screen asks)
+        var loaded = _load(id, _startFor(data), true) === true
+        if (loaded) {
+            _userPlay()     // (409)
+        }
+        return loaded
     }
 
     // Plays an episode from a given second (chapters)
@@ -1479,14 +1496,18 @@ Item {
             seek(seconds)
             if (stuck) {
                 _restart()
+                _userPlay()     // (409)
             } else if (!_playingState) {
                 player.play()
+                _userPlay()     // (409)
             }
             return
         }
         _nextFinish = null      // (390, review) as in playOrToggle
         _nextFinishId = -1
-        _load(id, seconds, true)
+        if (_load(id, seconds, true) === true) {
+            _userPlay()     // (409)
+        }
     }
 
     // reason: as for pause() ("mpris" for the lock screen's play/pause)
@@ -1522,6 +1543,12 @@ Item {
         return longPause && back > 0 ? back : 0
     }
 
+    function _userPlay() {
+        if (!remoteRequest) {
+            userPlay()
+        }
+    }
+
     function resume() {
         if (!hasEpisode || playing) {
             return
@@ -1530,6 +1557,7 @@ Item {
         // the media player is in "playing" already)
         if (stuck) {
             _restart()
+            _userPlay()     // (409, review) after the start, not before: nothing may have started
             return
         }
         // (243) The video output changed while paused: load again here
@@ -1543,6 +1571,7 @@ Item {
                 _pendingSeek = Math.max(0, baseV - rewind * 1000)
             }
             _restart("output")
+            _userPlay()     // (409)
             return
         }
         var longPause = _pausedAt > 0 && Date.now() - _pausedAt > 5 * 60000
@@ -1556,7 +1585,9 @@ Item {
                 _setQueueMode(true)
                 _nextFinish = null      // (390b, review) an older ⏭ question does not apply
                 _nextFinishId = -1
-                _load(following, _startFor(core.episode(following)), true)
+                if (_load(following, _startFor(core.episode(following)), true) === true) {
+                    _userPlay()     // (409) only when it loaded
+                }
             }
             return
         }
@@ -1574,7 +1605,9 @@ Item {
             _playedEnd = false
             _nextFinish = null      // (390b, review) as above
             _nextFinishId = -1
-            _load(episodeId, from, true)
+            if (_load(episodeId, from, true) === true) {
+                _userPlay()     // (409)
+            }
         } else {
             var back = _rewindSeconds(longPause)
             var lostMs = _lostPositionMs()
@@ -1586,6 +1619,7 @@ Item {
                 _pausedPosition = -1
                 _pendingSeek = Math.max(0, lostMs - back * 1000)
                 _restart()
+                _userPlay()     // (409)
                 return
             }
             _pausedPosition = -1
@@ -1603,6 +1637,7 @@ Item {
                 seek(Math.max(0, position - back))
             }
             player.play()
+            _userPlay()     // (409)
         }
     }
 
@@ -1921,6 +1956,7 @@ Item {
     property int _eosReloads: 0
     // (320) The position that was saved last (seconds): nothing to write, nothing to stamp, when it is the same
     property int _lastSavedPos: -1
+    property int _trimmedFor: -1       // (1.7) episode whose chapters from the show notes were checked against the real length
     // (320) The episode that just ended: save() leaves it alone
     property int _playedId: -1
     // (320) When this player last wrote the position (or the stored stamp it
@@ -1978,6 +2014,11 @@ Item {
                              + " s - saved as a position, not as finished")
             }
             core.recordPlayback(episodeId, _startedAt, position, total)
+            // (1.7) Only a length the player confirmed: chapters from the show notes behind it go
+            if (!feedOnly && _trimmedFor !== episodeId) {
+                _trimmedFor = episodeId
+                core.confirmedLength(episodeId, _playerSeconds)
+            }
             _lastSaveSec = Math.floor(Date.now() / 1000)
             _lastSavedPos = position
             _playedBefore = false

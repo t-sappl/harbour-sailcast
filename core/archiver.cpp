@@ -154,7 +154,8 @@ QString Archiver::folderFor(qint64 podcastId) const
 // --- Archive ----------------------------------------------------------------
 
 // The folder name is chosen once and kept, even if the title changes
-QString Archiver::chooseFolderName(const PodcastRow &podcast) const
+// (416) `root`: where the folder will be (the archive or the Music root)
+QString Archiver::chooseFolderName(const PodcastRow &podcast, const QString &root) const
 {
     QString folderName = FileNames::safe(podcast.title, 80);
     if (m_database->isArchiveFolderUsed(folderName, podcast.id)) {
@@ -162,21 +163,55 @@ QString Archiver::chooseFolderName(const PodcastRow &podcast) const
     }
     // (210) Music is shared: a folder of that name from another app (no
     // episodes.json of Sailcast's archive in it) is not used
-    const QString existing = QDir(m_root).absoluteFilePath(folderName);
-    if (!m_root.isEmpty() && QDir(existing).exists()
-            && !QFile::exists(existing + QLatin1Char('/') + QLatin1String(MetadataFile))) {
+    if (foreignFolder(root, folderName)) {
         folderName += QStringLiteral(" (Sailcast)");
     }
     return folderName;
 }
 
+bool Archiver::foreignFolder(const QString &root, const QString &name)
+{
+    if (root.isEmpty() || name.isEmpty()) {
+        return false;
+    }
+    const QString existing = QDir(root).absoluteFilePath(name);
+    return QDir(existing).exists() && !QFile::exists(existing + QLatin1Char('/') + QLatin1String(MetadataFile));
+}
+
+bool Archiver::separateRoots() const
+{
+    return !m_musicRoot.isEmpty() && !m_root.isEmpty()
+            && QDir::cleanPath(m_musicRoot) != QDir::cleanPath(m_root);
+}
+
 QString Archiver::folderNameFor(const PodcastRow &podcast) const
+{
+    // (416) With an own archive folder: the name of the Music folder (only
+    // looked at). (416b) The name once used stays first (the folder that made
+    // the choice may be gone later, e.g. removed when empty); else the archive
+    // name, unless a folder of that name in the Music root is not Sailcast's
+    // (then chosen there, as a first download would)
+    if (separateRoots()) {
+        const QString stored = m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcast.id));
+        if (!stored.isEmpty()) {
+            return stored;
+        }
+        if (!podcast.archiveFolder.isEmpty()) {
+            return foreignFolder(musicRoot(), podcast.archiveFolder)
+                    ? chooseFolderName(podcast, musicRoot()) : podcast.archiveFolder;
+        }
+        return chooseFolderName(podcast, musicRoot());
+    }
+    return cardFolderNameFor(podcast);
+}
+
+QString Archiver::cardFolderNameFor(const PodcastRow &podcast) const
 {
     if (!podcast.archiveFolder.isEmpty()) {
         return podcast.archiveFolder;
     }
     const QString stored = m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcast.id));
-    return stored.isEmpty() ? chooseFolderName(podcast) : stored;
+    return stored.isEmpty() ? chooseFolderName(podcast, separateRoots() ? musicRoot() : m_root) : stored;
 }
 
 QString Archiver::ensureFolderName(const PodcastRow &podcast)
@@ -184,9 +219,11 @@ QString Archiver::ensureFolderName(const PodcastRow &podcast)
     QString folderName = podcast.archiveFolder;
     if (folderName.isEmpty()) {
         // (289) The name a "Download in Music" already uses stays
+        // (416, review) also with an own archive folder: the archive name
+        // is the name of the folder on the memory card
         folderName = m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcast.id));
         if (folderName.isEmpty()) {
-            folderName = chooseFolderName(podcast);
+            folderName = chooseFolderName(podcast, m_root);
         }
         m_database->setArchiveFolder(podcast.id, folderName);
     }
@@ -196,7 +233,30 @@ QString Archiver::ensureFolderName(const PodcastRow &podcast)
 // (289) The folder of "Downloads in Music": the name is kept in a setting of
 // its own - the podcast is not an archive then (no episodes.json, no "Archive
 // folder" line, not offered for import)
+// (416, Thomas 5 Dec; review) With an own archive folder the Music folder is
+// apart: the same name as before (archive name, else the kept one), only a
+// folder of another app in the Music root makes it choose there
 QString Archiver::musicFolderName(const PodcastRow &podcast)
+{
+    if (!separateRoots()) {
+        return cardFolderName(podcast);
+    }
+    // (416b, device test 5 Dec) Saved at the first use, as the card folder is:
+    // the name does not change with the folders around it. The card name is
+    // not touched (archive name first, see cardFolderName)
+    const QString key = QStringLiteral("podcast.%1.musicFolder").arg(podcast.id);
+    QString folderName = m_database->setting(key);
+    if (folderName.isEmpty()) {
+        folderName = folderNameFor(podcast);
+        m_database->setSetting(key, folderName);
+    }
+    return folderName;
+}
+
+// (380, 416 review) The folder name on the memory card: exactly the rule
+// before 416 (archive name, else kept, else chosen and kept) - the card
+// folder of a podcast never changes with the archive setting
+QString Archiver::cardFolderName(const PodcastRow &podcast)
 {
     if (!podcast.archiveFolder.isEmpty()) {
         return podcast.archiveFolder;
@@ -204,7 +264,7 @@ QString Archiver::musicFolderName(const PodcastRow &podcast)
     const QString key = QStringLiteral("podcast.%1.musicFolder").arg(podcast.id);
     QString folderName = m_database->setting(key);
     if (folderName.isEmpty()) {
-        folderName = chooseFolderName(podcast);
+        folderName = chooseFolderName(podcast, separateRoots() ? musicRoot() : m_root);
         m_database->setSetting(key, folderName);
     }
     return folderName;
@@ -231,9 +291,14 @@ QString Archiver::rootFor(const EpisodeRow &e) const
     return !m_videoRoot.isEmpty() && e.mimeType.startsWith(QLatin1String("video/")) ? m_videoRoot : m_root;
 }
 
+QString Archiver::musicRootFor(const EpisodeRow &e) const
+{
+    return !m_videoRoot.isEmpty() && e.mimeType.startsWith(QLatin1String("video/")) ? m_videoRoot : musicRoot();
+}
+
 QString Archiver::musicTarget(qint64 episodeId)
 {
-    if (m_root.isEmpty()) {
+    if (musicRoot().isEmpty()) {
         return QString();
     }
     const EpisodeRow e = m_database->episode(episodeId);
@@ -241,14 +306,14 @@ QString Archiver::musicTarget(qint64 episodeId)
     if (!e.id || !podcast.id) {
         return QString();
     }
-    const QString folder = QDir(rootFor(e)).absoluteFilePath(musicFolderName(podcast));
+    const QString folder = QDir(musicRootFor(e)).absoluteFilePath(musicFolderName(podcast));     // (416)
     const QString target = folder + QLatin1Char('/') + FileNames::forEpisode(e);
     return QFile::exists(target) ? QString() : target;
 }
 
 QString Archiver::musicPath(qint64 episodeId)
 {
-    if (m_root.isEmpty()) {
+    if (musicRoot().isEmpty()) {
         return QString();
     }
     const EpisodeRow e = m_database->episode(episodeId);
@@ -256,7 +321,7 @@ QString Archiver::musicPath(qint64 episodeId)
     if (!e.id || !podcast.id) {
         return QString();
     }
-    return QDir(rootFor(e)).absoluteFilePath(musicFolderName(podcast)) + QLatin1Char('/') + FileNames::forEpisode(e);
+    return QDir(musicRootFor(e)).absoluteFilePath(musicFolderName(podcast)) + QLatin1Char('/') + FileNames::forEpisode(e);     // (416)
 }
 
 bool Archiver::relocate(qint64 episodeId, const QString &target)
@@ -641,7 +706,8 @@ bool Archiver::writeMetadata(qint64 podcastId, QString *error)
         o.insert(QStringLiteral("chapters_url"), e.chaptersUrl);
         o.insert(QStringLiteral("description"), m_database->episodeDescription(e.id, false));
         o.insert(QStringLiteral("description_html"), m_database->episodeDescription(e.id, true));
-        if (e.chapterCount > 0) {
+        // (1.7) Chapters from the show notes are not exported: a restored library parses them again
+        if (e.chapterCount > 0 && !e.chaptersFromNotes) {
             QJsonArray chapters;
             const QList<ParsedChapter> list = m_database->chapters(e.id);
             for (int c = 0; c < list.size(); ++c) {
@@ -663,7 +729,7 @@ bool Archiver::writeMetadata(qint64 podcastId, QString *error)
         o.insert(QStringLiteral("position_updated"), static_cast<double>(e.positionUpdated));
         o.insert(QStringLiteral("last_played"), static_cast<double>(e.lastPlayed));
         // Bookmarks (49): position, note, created - only if there are any
-        const QList<BookmarkRow> bookmarks = m_database->bookmarks(e.id);
+        const QList<BookmarkRow> bookmarks = m_database->bookmarks(e.id, true);    // (412) whole notes
         if (!bookmarks.isEmpty()) {
             QJsonArray marks;
             for (int b = 0; b < bookmarks.size(); ++b) {
@@ -809,7 +875,13 @@ ArchiveImportResult Archiver::importFolder(const QString &folder)
         if (episodeId < 0) {
             continue;
         }
-        const QString fileName = o.value(QStringLiteral("file")).toString();
+        QString fileName = o.value(QStringLiteral("file")).toString();
+        // (413, code review) A plain file name only: an episodes.json from
+        // somewhere else must not point the episode at files outside the folder
+        if (fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\')) || fileName == QLatin1String("..")
+                || fileName == QLatin1String(".")) {
+            fileName.clear();
+        }
         // (334) A video may lie in the folder of the same name under the Videos root
         QString fileDir = dir;
         if (!fileName.isEmpty() && !QFile::exists(dir + QLatin1Char('/') + fileName) && !m_videoRoot.isEmpty()) {

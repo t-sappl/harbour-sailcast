@@ -65,7 +65,7 @@ Page {
             // its pull-down menu
             TextSwitch {
                 text: qsTr("Podcasts: listening summary")
-                description: qsTr("A line under the header, tap for the listening statistics. Off: they are in the pull-down menu.")
+                description: qsTr("A line under the header, tap for the listening statistics. Off: they are in the pulldown menu.")
                 checked: core.setting("ui.statsLine", "1") === "1"
                 automaticCheck: false
                 onClicked: {
@@ -76,7 +76,7 @@ Page {
 
             TextSwitch {
                 text: qsTr("Discover as a ring page")
-                description: qsTr("Swipe to Discover. Off: it is in the Podcasts pull-down menu.")
+                description: qsTr("Swipe to Discover. Off: it is in the Podcasts pulldown menu.")
                 // (229) On by default
                 checked: core.setting("ui.discoverRing", "1") === "1"
                 automaticCheck: false
@@ -88,7 +88,7 @@ Page {
 
             TextSwitch {
                 text: qsTr("Downloads as a ring page")
-                description: qsTr("Swipe from New episodes to Downloads. Off: it is in the pull-down menus.")
+                description: qsTr("Swipe from New episodes to Downloads. Off: it is in the pulldown menus.")
                 checked: core.setting("ui.downloadsRing", "0") === "1"
                 automaticCheck: false
                 onClicked: {

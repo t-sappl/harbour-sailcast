@@ -21,6 +21,13 @@ Page {
     Connections {
         target: page
         onStatusChanged: {
+            if (page.status === PageStatus.Active) {
+                page._misplacedSoon()
+            }
+            if (page.status === PageStatus.Active && page._revisionStale) {
+                page._revisionStale = false
+                page.locationRevision++
+            }
             if (page.status === PageStatus.Active && page._dataStale) {
                 page._dataStale = false
                 appWindow.timed("PodcastSettingsPage (back)", function() { page.podcast = core.podcast(page.podcastId) })
@@ -33,10 +40,7 @@ Page {
 
     property int podcastId: 0
     property string podcastTitle: ""
-    // (398) Opened from the storage page ("Location settings"): scrolled to the location
-    property bool showLocation: false
-    // (398) Move downloads: what can be moved, the running move
-    readonly property var moveInfo: locationRevision >= 0 ? core.moveInfo(podcastId) : ({})
+    // (398) The running move (its settings are on the page "Files" since 405)
     property var move: core.moveStatus
     readonly property bool moving: move.running === true && (move.podcasts || []).indexOf(podcastId) >= 0
     // (398b) What "Keep downloads …" and "Stop keeping …" would take
@@ -115,21 +119,6 @@ Page {
         if (status === PageStatus.Deactivating) {
             saveName()
         }
-        // (398b, Thomas 25 Nov) Back from the confirmation with the move
-        // running: its progress in view (the page stood too high)
-        if (status === PageStatus.Active && moving) {
-            showMoveTimer.restart()
-        }
-    }
-    onMovingChanged: if (moving && status === PageStatus.Active) showMoveTimer.restart()
-    function showMoveSection() {
-        if (!page.moving) {
-            return
-        }
-        var top = moveSection.mapToItem(column, 0, 0).y
-        if (top < flick.contentY || top + moveSection.height > flick.contentY + flick.height) {
-            flick.contentY = Math.max(0, Math.min(top - Theme.paddingLarge, flick.contentHeight - flick.height))
-        }
     }
 
     // (275) Auto-Add to the playlist: "" = off, "end" or "top"; limit per update
@@ -137,6 +126,11 @@ Page {
     readonly property string autoAddLimit: core.setting(key("autoAddLimit"), "3")
     readonly property string autoDownload: core.setting(key("autoDownload"), "")
     readonly property bool globalAutoDownload: core.setting("downloads.auto", "0") === "1"
+    // (405) The podcast's folder is set to "Update only by hand": it is then left
+    // out of "Update" whatever the switch below says (hint under the switch)
+    readonly property bool folderByHand: (podcast.folderId || 0) > 0 && core.folderManualUpdate(podcast.folderId)
+    // (1.7) Chapters from the show notes: the global switch (Settings -> Playback)
+    readonly property bool globalNotesChapters: core.setting("playback.notesChapters", "1") !== "0"
     // (211) Download location; (392) "podcast.<id>.location": "phone",
     // "music", "card", empty = global (before 392: "podcast.<id>.inMusic")
     readonly property string ownLocation: {
@@ -150,8 +144,6 @@ Page {
     }
     readonly property string globalLocation: locationRevision >= 0 ? core.locationOf(0) : "phone"
     readonly property string location: ownLocation !== "" ? ownLocation : globalLocation
-    // (401b) The folder on the card (changed in Settings -> Downloads)
-    readonly property string cardFolderName: locationRevision >= 0 ? core.cardFolder() : ""
     // (401b) The folders the downloads lie in (several: an earlier card folder, ...)
     readonly property var folders: locationRevision >= 0 ? core.podcastFolders(podcastId) : []
     readonly property bool hasEarlierFolder: {
@@ -162,53 +154,129 @@ Page {
         }
         return false
     }
-    readonly property bool globalInMusic: globalLocation === "music"
-    // (401d) The section "Files": with a visible folder (Music folder, memory
-    // card) also without downloads ("Playlist and cover" can be set before
-    // the first one)
-    readonly property bool filesVisible: {
-        locationRevision
-        return core.podcastHasExternalFiles(podcastId) || folders.length > 0
-               || (podcast.downloadedCount || 0) > 0 || (vanished.removed || 0) > 0
-    }
-    // (401d) "Rescan folder": with files or entries; (401e) also without
-    // downloads in the Music folder and on the memory card - files put in by
-    // hand are linked by the naming scheme
-    readonly property bool rescanVisible: {
-        locationRevision
-        return folders.length > 0 || (podcast.downloadedCount || 0) > 0
-               || (vanished.removed || 0) > 0 || location === "music" || location === "card"
-    }
-    // (401d) A path as short as it helps: the memory card without its mount
-    // point, the home folder as "~" (a tap on the row copies the full path)
-    function shortPath(path) {
-        var card = /^\/run\/media\/[^\/]+\/[^\/]+\/(.+)$/.exec(path)
-        if (card) {
-            return card[1]
-        }
-        var home = /^\/home\/[^\/]+\/(.+)$/.exec(path)
-        return home ? "~/" + home[1] : path
-    }
     // (392) Where the files of this podcast lie, and the card's state
     readonly property var storage: locationRevision >= 0 ? core.podcastStorage(podcastId) : ({})
     property var vanished: core.vanishedFor(podcastId)
-    readonly property bool cardOffered: locationRevision >= 0
-                                        && (location === "card" || core.cardChoice().used === true
-                                            || core.removableCards().length > 0)
     function locationName(value) {
         return value === "music" ? qsTr("Music folder")
              : value === "card" ? qsTr("Memory card") : qsTr("Phone (hidden)")
     }
-    // (375) Playlist and cover for other players ("podcast.<id>.playlist":
-    // "1", "0", empty = global)
-    readonly property string playlistSetting: core.setting(key("playlist"), "")
-    readonly property bool globalPlaylist: core.setting("folders.playlist", "1") === "1"
+    // (405) The row "Files" (the page "Files" has the rest): a short value,
+    // the numbers and notes below it, a warning on a line of its own
+    readonly property int filesCount: (storage.phoneCount || 0) + (storage.musicCount || 0) + (storage.cardCount || 0)
+    readonly property real filesBytes: (storage.phoneBytes || 0) + (storage.musicBytes || 0) + (storage.cardBytes || 0)
+    // (412) Inside parentheses: "(after 7 days)", not "(After 7 days)"
+    function lcFirst(text) {
+        return text.length > 0 ? text.charAt(0).toLowerCase() + text.slice(1) : text
+    }
+
+    readonly property string filesValue: folders.length > 1 ? qsTr("%n folders", "", folders.length)
+                                                            : locationName(location)
+    readonly property string filesInfo: {
+        var lines = []
+        lines.push(filesCount > 0
+                   ? qsTr("%n downloads", "", filesCount) + " · "
+                     + TimeFormat.size(filesBytes, qsTr("%1 MB"), qsTr("%1 GB"))
+                   : qsTr("No downloads"))
+        lines.push(ownLocation === "" ? qsTr("Location as set globally") : qsTr("Own location for this podcast"))
+        if (hasEarlierFolder) {
+            lines.push(qsTr("Some episodes are in an earlier folder."))
+        }
+        if (moving) {
+            lines.push(qsTr("Moving downloads …"))
+        }
+        return lines.join("\n")
+    }
+    readonly property string filesWarning: {
+        var lines = []
+        // (storage.cardMissing is about the card, not about this podcast: only
+        // for one that is set to the card or has files there)
+        var usesCard = location === "card" || (storage.cardCount || 0) > 0
+        if (storage.cardMissing === true && usesCard) {
+            lines.push(qsTr("Memory card not available"))
+        } else if (location === "card" && storage.cardReadOnly === true) {
+            lines.push(qsTr("Memory card is read-only"))
+        }
+        if ((cardNotice.missing || 0) > 0 && !(storage.cardMissing === true && usesCard)) {
+            lines.push(qsTr("%n files are no longer on the memory card", "", cardNotice.missing))
+        }
+        if ((vanished.removed || 0) > 0) {
+            lines.push(qsTr("%n files are gone from the folder", "", vanished.removed))
+        }
+        return lines.join("\n")
+    }
+    function misplacedReason(code) {
+        return code === "downloading" ? qsTr("a download of this podcast is running")
+             : code === "cardMissing" ? qsTr("memory card not inserted")
+             : code === "cardReadOnly" ? qsTr("memory card is read-only")
+             : code === "cardOther" ? qsTr("different memory card inserted")
+             : qsTr("another move is running")
+    }
+    // (410) Every page pushed from here: the scroll position is kept (back from
+    // "Files" the page landed somewhere else: the texts of the row changed)
+    function keptPush(url, props) {
+        scrollKeeper.remember()
+        return props === undefined ? pageStack.push(url) : pageStack.push(url, props)
+    }
+    readonly property Flickable pageFlick: flick
+    ScrollKeeper {
+        id: scrollKeeper
+        flick: page.pageFlick
+        page: page
+        name: "podcast settings"
+    }
+
+    // (410, Thomas 1 Dez) Downloads not at the place chosen for this podcast
+    // (location or card folder changed, not moved yet): a line on this page,
+    // not only on the page "Files". Read a little after the page is shown (the
+    // plan costs 70-85 ms), again after a change and when a move ends.
+    property var misplaced: []
+    readonly property var misplacedInfo: {
+        var count = 0, bytes = 0, blocked = ""
+        for (var i = 0; i < misplaced.length; i++) {
+            if (misplaced[i].count > 0) {
+                if ((misplaced[i].blocked || "") === "") {
+                    count += misplaced[i].count
+                    bytes += misplaced[i].bytes
+                } else if (blocked === "") {
+                    blocked = misplaced[i].blocked
+                }
+            }
+        }
+        return { count: count, bytes: bytes, blocked: blocked }
+    }
+    function _readMisplaced() {
+        misplaced = moving ? [] : core.misplacedDownloads(podcastId)
+    }
+    Timer {
+        id: misplacedTimer
+        interval: 500
+        onTriggered: page._readMisplaced()
+    }
+    function _misplacedSoon() {
+        if (status === PageStatus.Active) {
+            misplacedTimer.restart()
+        }
+    }
+    onMovingChanged: { if (!moving) { _misplacedSoon() } else { misplaced = [] } }
+
     // (217) Re-evaluates the "move downloads" button
     property int locationRevision: 0
+    // (405, review) Only while the page is shown (the page "Files" lies over it
+    // and has the same figures); once when it comes back
+    property bool _revisionStale: false
     Connections {
         target: core
-        onSettingsChanged: page.locationRevision++
-        onDataSettled: page.locationRevision++
+        onSettingsChanged: page._bumpRevision()
+        onDataSettled: page._bumpRevision()
+    }
+    function _bumpRevision() {
+        if (status === PageStatus.Active) {
+            _misplacedSoon()
+            locationRevision++
+        } else {
+            _revisionStale = true
+        }
     }
 
     // Delete played downloads (117): -2 = as set globally (stored as "")
@@ -245,22 +313,6 @@ Page {
         id: flick
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
-        // (398b) The running move in view (after the layout of the new state)
-        Timer {
-            id: showMoveTimer
-            interval: 50
-            onTriggered: page.showMoveSection()
-        }
-        // (398) "Location settings" from the storage page: the location at the top
-        Timer {
-            running: page.showLocation && page.status === PageStatus.Active
-            interval: 50
-            onTriggered: {
-                page.showLocation = false
-                flick.contentY = Math.max(0, Math.min(locationBox.mapToItem(column, 0, 0).y - Theme.paddingLarge,
-                                                      flick.contentHeight - flick.height))
-            }
-        }
 
         Column {
             id: column
@@ -305,7 +357,7 @@ Page {
                       : qsTr("Empty: the name from the feed. Only shown on this phone – not synchronized.")
             }
 
-            SectionHeader { text: qsTr("Folder") }
+            SectionHeader { text: qsTr("Display") }
 
             FolderComboBox {
                 folderId: core.podcast(page.podcastId).folderId || 0
@@ -318,7 +370,7 @@ Page {
 
             ComboBox {
                 label: qsTr("Order")
-                description: qsTr("Oldest first for series heard from the beginning")
+                description: qsTr("Oldest first for series listened to from the beginning")
                 currentIndex: core.setting("podcast." + page.podcastId + ".oldestFirst", "0") === "1" ? 1 : 0
                 menu: ContextMenu {
                     MenuItem {
@@ -332,50 +384,13 @@ Page {
                 }
             }
 
-            // (244) The feed offers a video version (podcast:alternateEnclosure)
-            ComboBox {
-                visible: core.podcastHasVideoVersion(page.podcastId)
-                label: qsTr("Version")
-                description: qsTr("The feed offers the episodes also as video. Video is streamed; downloads stay audio.")
-                currentIndex: core.setting("podcast." + page.podcastId + ".version", "") === "video" ? 1 : 0
-                menu: ContextMenu {
-                    MenuItem {
-                        text: qsTr("Audio")
-                        onClicked: {
-                            core.setSetting("podcast." + page.podcastId + ".version", "")
-                            // (245) The episode playing switches at once
-                            appWindow.player.reloadVersion(page.podcastId)
-                        }
-                    }
-                    MenuItem {
-                        text: qsTr("Video")
-                        onClicked: {
-                            core.setSetting("podcast." + page.podcastId + ".version", "video")
-                            appWindow.player.reloadVersion(page.podcastId)
-                        }
-                    }
-                }
-            }
-
-            SectionHeader { text: qsTr("Update") }
-
-            TextSwitch {
-                text: qsTr("Include in \"Update\"")
-                description: qsTr("Off: the podcast is only updated on its own page (pull down → Update), with automatic download and playlist as usual. Subscription and listening state are still synchronized. A folder set to \"Update only by hand\" does the same for all podcasts in it.")
-                checked: !core.podcast(page.podcastId).manualUpdate
-                automaticCheck: false
-                onClicked: {
-                    checked = !checked
-                    core.setManualUpdate(page.podcastId, !checked)
-                }
-            }
-
+            // (412) Moved here from "Update": they say what is shown, not what is updated
             // (302) Hidden podcasts: setting home.hiddenPodcasts
             TextSwitch {
                 // (323, blind test) Positive, not "Don't show" (switching it off
                 // was a double negative); what is stored stays "hidden"
                 text: qsTr("Show in New episodes")
-                description: qsTr("Off: the podcast's episodes stay out of the page New episodes (both views). Playlist, downloads and the podcast page work as usual.")
+                description: qsTr("Off: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.")
                 checked: !core.hiddenFromNew(page.podcastId)
                 automaticCheck: false
                 onClicked: {
@@ -388,7 +403,7 @@ Page {
             // "hidden" (stats.hiddenPodcasts)
             TextSwitch {
                 text: qsTr("Show in statistics")
-                description: qsTr("Off: its listening time is kept but not counted in the statistics, the listening line and the shared web page.")
+                description: qsTr("Off: listening time is kept but excluded from statistics, the listening line and the shared web page.")
                 checked: !core.hiddenFromStats(page.podcastId)
                 automaticCheck: false
                 onClicked: {
@@ -397,11 +412,25 @@ Page {
                 }
             }
 
+            SectionHeader { text: qsTr("Update") }
+
+            TextSwitch {
+                text: qsTr("Include in \"Update\"")
+                description: qsTr("Off: only updated on its own page (pull down → Update). Subscription and listening state still sync.")
+                             + (page.folderByHand ? "\n" + qsTr("This podcast's folder is set to \"Update only by hand\".") : "")
+                checked: !core.podcast(page.podcastId).manualUpdate
+                automaticCheck: false
+                onClicked: {
+                    checked = !checked
+                    core.setManualUpdate(page.podcastId, !checked)
+                }
+            }
+
             // (255) Was "Stop updates (archived)" in the Archive section:
             // "archived" now only means the folder with copies
             TextSwitch {
                 text: qsTr("Podcast has ended")
-                description: qsTr("For a podcast that has ended: no more automatic updates, no automatic downloads and no adding to the playlist. \"Update\" on its own page still works. Episodes, downloads and the listening state are kept; \"Delete played downloads\" leaves its downloads alone.")
+                description: qsTr("Nothing is updated, downloaded or added to the playlist by itself. Episodes, downloads and listening state stay; \"Update\" on its own page still works. \"Delete played\" skips this podcast.")
                 checked: page.podcast.archived === true
                 automaticCheck: false
                 // (390b, review) The page refreshes up to 150 ms later
@@ -433,7 +462,7 @@ Page {
             }
 
             ComboBox {
-                label: qsTr("Skip intro")
+                label: qsTr("Skip the start (intro)")
                 currentIndex: page.indexOf(page.skipTimes, page.number("skipIntro"))
                 menu: ContextMenu {
                     Repeater {
@@ -469,7 +498,56 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("An episode that starts from the beginning starts after the intro. The outro ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast's speed.")
+                text: qsTr("With \"Skip the start\", an episode that starts from the beginning starts after the intro. \"Skip the end\" ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast's speed.")
+            }
+
+            // (1.7) Chapters read from the time stamps in the show notes
+            ComboBox {
+                label: qsTr("Chapters from the show notes")
+                description: qsTr("Wrong chapters in this podcast? Switch them off here; they are only hidden.")
+                currentIndex: {
+                    var own = core.setting("podcast." + page.podcastId + ".notesChapters", "")
+                    return own === "on" ? 1 : own === "off" ? 2 : 0
+                }
+                menu: ContextMenu {
+                    MenuItem {
+                        text: page.globalNotesChapters ? qsTr("As set globally (on)") : qsTr("As set globally (off)")
+                        onClicked: core.setNotesChapters(page.podcastId, "")
+                    }
+                    MenuItem {
+                        text: qsTr("On")
+                        onClicked: core.setNotesChapters(page.podcastId, "on")
+                    }
+                    MenuItem {
+                        text: qsTr("Off")
+                        onClicked: core.setNotesChapters(page.podcastId, "off")
+                    }
+                }
+            }
+
+            // (244) The feed offers a video version (podcast:alternateEnclosure)
+            ComboBox {
+                visible: core.podcastHasVideoVersion(page.podcastId)
+                label: qsTr("Version")
+                description: qsTr("The feed offers the episodes also as video. Video is streamed; downloads stay audio.")
+                currentIndex: core.setting("podcast." + page.podcastId + ".version", "") === "video" ? 1 : 0
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("Audio")
+                        onClicked: {
+                            core.setSetting("podcast." + page.podcastId + ".version", "")
+                            // (245) The episode playing switches at once
+                            appWindow.player.reloadVersion(page.podcastId)
+                        }
+                    }
+                    MenuItem {
+                        text: qsTr("Video")
+                        onClicked: {
+                            core.setSetting("podcast." + page.podcastId + ".version", "video")
+                            appWindow.player.reloadVersion(page.podcastId)
+                        }
+                    }
+                }
             }
 
             SectionHeader { text: qsTr("Playlist") }
@@ -477,7 +555,7 @@ Page {
             ComboBox {
                 label: qsTr("Add new episodes to the playlist")
                 // (323, blind test) Shorter: one paragraph of terms was too much
-                description: qsTr("After a feed update, new unplayed episodes are added to the playlist. \"To the front\" means right after the episode playing; \"Sorted in\" follows the sorting of the playlist. The circle arrow at the handle stays until you move the episode.")
+                description: qsTr("After a feed update, new unplayed episodes are added to the playlist. \"To the front\" means right after the episode playing; \"Sorted in\" follows the sorting of the playlist. Added episodes show a circle arrow until you move them.")
                 currentIndex: page.autoAdd === "end" ? 1 : (page.autoAdd === "top" ? 2 : (page.autoAdd === "sorted" ? 3 : 0))
                 menu: ContextMenu {
                     MenuItem {
@@ -530,7 +608,7 @@ Page {
                 label: qsTr("Download new episodes")
                 // (245) Video podcasts: the files are large
                 description: core.podcast(page.podcastId).video === true
-                             ? qsTr("After a feed update, up to 3 new episodes – this is a video podcast, its files are large (loaded only on Wi-Fi)")
+                             ? qsTr("After a feed update, up to 3 new episodes. Video files are large and are only downloaded on Wi-Fi.")
                              : qsTr("After a feed update, up to 3 new episodes")
                 currentIndex: page.autoDownload === "1" ? 1 : (page.autoDownload === "0" ? 2 : 0)
                 menu: ContextMenu {
@@ -549,256 +627,69 @@ Page {
                 }
             }
 
-            // (211) Download location per podcast, as the global choice;
-            // (392) with the memory card
-            ComboBox {
-                id: locationBox
-                // (398, 17.1) Not while its downloads are being moved
-                enabled: !page.moving
-                label: qsTr("Download location")
-                description: page.location === "card"
-                             ? qsTr("For new downloads, visible to other apps. Without the card nothing is downloaded.")
-                             : qsTr("For new downloads. Music/Podcasts/<podcast> (video episodes: Videos/Podcasts/<podcast>) is visible to other apps, also the music player. To keep the episodes there, set \"Delete played downloads\" below to \"Never\".")
-                currentIndex: page.ownLocation === "phone" ? 1
-                            : page.ownLocation === "music" ? 2
-                            : page.ownLocation === "card" ? 3 : 0
-                menu: ContextMenu {
-                    MenuItem {
-                        text: qsTr("As set globally (%1)").arg(page.locationName(page.globalLocation))
-                        onClicked: core.setPodcastLocation(page.podcastId, "")
-                    }
-                    MenuItem {
-                        text: qsTr("Phone (hidden)")
-                        onClicked: core.setPodcastLocation(page.podcastId, "phone")
-                    }
-                    MenuItem {
-                        text: qsTr("Music folder")
-                        onClicked: core.setPodcastLocation(page.podcastId, "music")
-                    }
-                    MenuItem {
-                        visible: page.cardOffered
-                        text: qsTr("Memory card")
-                        onClicked: core.setPodcastLocation(page.podcastId, "card")
-                    }
-                }
-            }
-
-            // (401d, Thomas 27 Nov) The folder on the memory card is one for
-            // all podcasts: only shown here, with a jump to where it is changed
-            // (Settings -> Downloads: the same dialog, lock and move as before)
-            ValueButton {
-                // (401f, test 4.359) Only for a podcast on the card or with files there,
-                // not for every podcast that merely follows a global "Memory card"
-                visible: page.location === "card" || (page.storage.cardCount || 0) > 0
-                label: qsTr("Folder on the memory card")
-                value: page.cardFolderName
-                description: qsTr("Shared by all podcasts. Change in Settings → Downloads.")
-                onClicked: pageStack.push(Qt.resolvedUrl("SettingsDownloadsPage.qml"), { toCardFolder: true })
-                PageArrow {}
-            }
-
             // (143) All episodes at once - all or only the unplayed ones
             ActionPill {
                 kind: "secondary"
                 x: Theme.horizontalPageMargin
                 // (159) with a choice of episodes
                 text: qsTr("Download episodes …")
-                onClicked: pageStack.push(Qt.resolvedUrl("DownloadAllDialog.qml"),
+                onClicked: page.keptPush(Qt.resolvedUrl("DownloadAllDialog.qml"),
                                           { podcastId: page.podcastId,
                                             podcastTitle: page.podcast.title || page.podcastTitle })
             }
 
-            // (401d, Thomas 27 Nov) The files of this podcast: where they lie,
-            // what is in an earlier folder, move, rescan, playlist and cover
-            SectionHeader {
-                visible: page.filesVisible
-                text: qsTr("Files")
+            // (405, Thomas 30 Nov) Where the downloads lie and what can be done
+            // with the files: download location, memory card folder, move,
+            // rescan, playlist and cover - on a page of its own (this page was
+            // over three screens long)
+            ValueButton {
+                label: qsTr("Storage location")
+                value: page.filesValue
+                description: page.filesInfo
+                onClicked: page.keptPush(Qt.resolvedUrl("PodcastFilesPage.qml"),
+                                          { podcastId: page.podcastId,
+                                            podcastTitle: page.podcast.title || page.podcastTitle })
+                PageArrow {}
             }
-
-            // (392) Where the downloads of this podcast are now
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                visible: text.length > 0
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.primaryColor
-                text: {
-                    var st = page.storage
-                    var parts = []
-                    if ((st.phoneCount || 0) > 0) {
-                        parts.push(qsTr("On the phone: %1 (%2)").arg(st.phoneCount)
-                                   .arg(TimeFormat.size(st.phoneBytes, qsTr("%1 MB"), qsTr("%1 GB"))))
-                    }
-                    if ((st.musicCount || 0) > 0) {
-                        parts.push(qsTr("In the Music folder: %1 (%2)").arg(st.musicCount)
-                                   .arg(TimeFormat.size(st.musicBytes, qsTr("%1 MB"), qsTr("%1 GB"))))
-                    }
-                    if ((st.cardCount || 0) > 0) {
-                        parts.push(qsTr("On the memory card: %1 (%2)").arg(st.cardCount)
-                                   .arg(TimeFormat.size(st.cardBytes, qsTr("%1 MB"), qsTr("%1 GB")))
-                                   + (st.cardMissing ? " – " + qsTr("card not available") : ""))
-                    }
-                    if (page.location === "card" && st.cardMissing) {
-                        parts.push(qsTr("Memory card not available – downloads of this podcast wait for it"))
-                    } else if (page.location === "card" && st.cardReadOnly) {
-                        parts.push(qsTr("The memory card is read-only – nothing can be downloaded to it"))
-                    }
-                    return parts.join("\n")
+            // (410) Downloads not at the chosen place: tap = the move dialog
+            BackgroundItem {
+                id: misplacedRow
+                visible: page.misplacedInfo.count > 0 || page.misplacedInfo.blocked !== ""
+                enabled: page.misplacedInfo.count > 0
+                width: parent.width
+                height: Math.max(Theme.itemSizeExtraSmall, misplacedLabel.height + Theme.paddingMedium * 2)
+                onClicked: page.keptPush(Qt.resolvedUrl("MoveDownloadsDialog.qml"),
+                                         { podcastId: page.podcastId, entries: page.misplaced })
+                Label {
+                    id: misplacedLabel
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    anchors.verticalCenter: parent.verticalCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: misplacedRow.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    text: page.misplacedInfo.count > 0
+                          ? "⚠ " + qsTr("%n downloads are not at the chosen place – tap to move them", "", page.misplacedInfo.count)
+                          : "⚠ " + qsTr("Downloads are not at the chosen place; moving is not possible now (%1)")
+                            .arg(page.misplacedReason(page.misplacedInfo.blocked))
                 }
             }
-
-            // (374) Where the files lie: the real folder, a tap copies the path;
-            // (401b, Thomas 27 Nov) one row per folder when the files lie in
-            // several ("3 in …/Podcasts/X"), an earlier card folder marked
-            Repeater {
-                model: page.folders
-                BackgroundItem {
-                    id: folderItem
-                    width: column.width
-                    height: folderColumn.height + 2 * Theme.paddingSmall
-                    onClicked: {
-                        Clipboard.text = modelData.path
-                        appWindow.showMessage(qsTr("Folder path copied"))
-                    }
-                    Column {
-                        id: folderColumn
-                        x: Theme.horizontalPageMargin
-                        width: parent.width - 2 * Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        Label {
-                            width: parent.width
-                            text: page.folders.length > 1
-                                  ? qsTr("%n in %1", "", modelData.count).arg(page.shortPath(modelData.path))
-                                    + (modelData.earlier === true ? " · " + qsTr("earlier folder") : "")
-                                  : page.shortPath(modelData.path)
-                            wrapMode: Text.WrapAnywhere
-                            font.pixelSize: Theme.fontSizeExtraSmall
-                            color: folderItem.highlighted ? Theme.highlightColor : Theme.secondaryColor
-                        }
-                    }
-                }
-            }
-            // (401e) The hint once under the folders (there can be several)
+            // A warning (card missing, files gone) stays in view without opening the page
             Label {
-                visible: page.folders.length > 0
+                visible: page.filesWarning !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryColor
-                text: qsTr("Tap to copy the folder path")
-            }
-            Item { width: 1; height: Theme.paddingMedium; visible: page.hasEarlierFolder }
-            // (401b) Files left in an earlier card folder: the move below takes them
-            // (401e) in the grey of the note about the episode in the player
-            Label {
-                visible: page.hasEarlierFolder
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryColor
-                text: qsTr("Some episodes are in an earlier folder.")
-            }
-
-            // (217) Existing downloads in the other place: move them.
-            // (398) Also to and from the memory card, in a worker: a line
-            // what is not in place, the button (or why it cannot start), the
-            // progress with "Stop" while it runs
-            MoveSection {
-                id: moveSection
-                podcastId: page.podcastId
-                info: page.moveInfo
-                move: page.move
-            }
-            Item { width: 1; height: Theme.paddingMedium; visible: page.rescanVisible }
-
-            // (392) Files added or removed outside Sailcast; (401d) also without
-            // downloads in the Music folder (see rescanVisible)
-            ActionPill {
-                kind: "secondary"
-                x: Theme.horizontalPageMargin
-                visible: page.rescanVisible
-                text: qsTr("Rescan folder")
-                onClicked: core.rescanFolder(page.podcastId)
-            }
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                visible: page.rescanVisible
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryColor
-                text: page.location === "card"
-                      ? qsTr("Finds files added or removed outside Sailcast, also in earlier folders.")
-                      : qsTr("Finds files added or removed outside Sailcast.")
-            }
-            VanishedNotice {
-                podcastId: page.podcastId
-                showTitle: false
-                removed: page.vanished.removed || 0
-                onRescanClicked: core.rescanFolder(page.podcastId)
-                onDismissClicked: core.dismissVanished(page.podcastId)
-            }
-
-            // (388, SD step 4) Files of this podcast are no longer on the memory card
-            CardMissingNotice {
-                podcastId: page.podcastId
-                showTitle: false
-                missing: page.cardNotice.missing || 0
-                total: page.cardNotice.total || 0
-                folderMissing: page.cardNotice.folderMissing === true
-                onRescanClicked: core.rescanCardEntries(page.podcastId)
-                onRemoveClicked: remorse.execute(qsTr("Removing %n entries", "", missing),
-                                                 function() { core.removeMissingCardEntries(page.podcastId) }, 5000)
-            }
-
-            // (375) Playlist and cover for other players, as the global switch;
-            // only for podcasts with files outside the app's own folder
-            Item {
-                width: 1
-                height: Theme.paddingLarge
-                visible: { page.locationRevision; return core.podcastHasExternalFiles(page.podcastId) }
-            }
-            ComboBox {
-                visible: {
-                    page.locationRevision
-                    return core.podcastHasExternalFiles(page.podcastId)
-                }
-                label: qsTr("Playlist and cover")
-                description: qsTr("For other players: <podcast>.m3u8 and folder.jpg in the podcast folder. Files of your own are never changed.")
-                currentIndex: page.playlistSetting === "1" ? 1 : (page.playlistSetting === "0" ? 2 : 0)
-                menu: ContextMenu {
-                    MenuItem {
-                        text: page.globalPlaylist ? qsTr("As set globally (on)") : qsTr("As set globally (off)")
-                        onClicked: {
-                            core.setSetting(page.key("playlist"), "")
-                            core.refreshFolderExtras(page.podcastId)
-                        }
-                    }
-                    MenuItem {
-                        text: qsTr("On")
-                        onClicked: {
-                            core.setSetting(page.key("playlist"), "1")
-                            core.refreshFolderExtras(page.podcastId)
-                        }
-                    }
-                    MenuItem {
-                        text: qsTr("Off")
-                        onClicked: {
-                            core.setSetting(page.key("playlist"), "0")
-                            core.refreshFolderExtras(page.podcastId)
-                        }
-                    }
-                }
+                color: Theme.errorColor
+                text: page.filesWarning
             }
 
             SectionHeader { text: qsTr("Clean up") }
 
             ComboBox {
                 label: qsTr("Delete played downloads")
-                description: qsTr("With \"Never\", played downloads of this podcast are not deleted, not even by \"Delete played\" on the downloads page")
+                description: qsTr("With \"Never\", played downloads of this podcast are not deleted, not even by \"Delete played\" on the downloads page.")
                 currentIndex: {
                     var i = page.cleanupOptions.indexOf(page.cleanupDays === "" ? -2 : parseInt(page.cleanupDays))
                     return i >= 0 ? i : 0
@@ -807,7 +698,7 @@ Page {
                     Repeater {
                         model: page.cleanupOptions
                         MenuItem {
-                            text: modelData === -2 ? qsTr("As set globally (%1)").arg(page.cleanupText(page.globalCleanupDays))
+                            text: modelData === -2 ? qsTr("As set globally (%1)").arg(page.lcFirst(page.cleanupText(page.globalCleanupDays)))
                                                    : page.cleanupText(modelData)
                             onClicked: core.setSetting(page.key("cleanupDays"), modelData === -2 ? "" : String(modelData))
                         }
@@ -846,7 +737,7 @@ Page {
                 visible: (page.podcast.downloadedCount || 0) > 0 && page.keepCounts.keep > 0
                 text: qsTr("Keep downloads …")
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"), { podcastId: page.podcastId })
+                    var dialog = page.keptPush(Qt.resolvedUrl("KeepConfirmDialog.qml"), { podcastId: page.podcastId })
                     dialog.accepted.connect(function() { core.keepPodcastDownloads(page.podcastId) })
                 }
             }
@@ -857,7 +748,7 @@ Page {
                 visible: page.keepCounts.stop > 0
                 text: qsTr("Stop keeping %n downloads …", "", page.keepCounts.stop)
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"),
+                    var dialog = page.keptPush(Qt.resolvedUrl("KeepConfirmDialog.qml"),
                                                 { podcastId: page.podcastId, stop: true })
                     dialog.accepted.connect(function() { core.stopKeepingPodcast(page.podcastId) })
                 }
@@ -876,20 +767,31 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Copies the episodes, feed and cover into a folder you can back up elsewhere (e.g. with rclone)")
+                text: qsTr("Copies the episodes, feed and cover into a folder you can back up elsewhere")
+            }
+
+            // (413, GUI review) the reason while the pill is not there
+            Label {
+                visible: !page.archiving && core.archivingPodcastId !== 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Another podcast is being copied – wait until it is done")
             }
 
             ActionPill {
                 kind: page.archiving ? "destructive" : "secondary"
                 x: Theme.horizontalPageMargin
                 visible: page.archiving || core.archivingPodcastId === 0
-                text: page.archiving ? qsTr("Cancel copying") : qsTr("Copy podcast to archive folder")
+                text: page.archiving ? qsTr("Cancel copying") : qsTr("Copy podcast to archive folder …")
                 onClicked: {
                     if (page.archiving) {
                         core.cancelArchive()
                         return
                     }
-                    var dialog = pageStack.push(Qt.resolvedUrl("ArchiveDialog.qml"), { podcast: page.podcast })
+                    var dialog = page.keptPush(Qt.resolvedUrl("ArchiveDialog.qml"), { podcast: page.podcast })
                     dialog.accepted.connect(function() { core.archivePodcast(page.podcastId) })
                 }
             }
@@ -919,7 +821,7 @@ Page {
                          || /HTTP 40[13]/.test(page.podcast.lastError || "")
                 text: (page.podcast.authUser || "").length > 0 ? qsTr("Change login") : qsTr("Login")
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("FeedLoginDialog.qml"),
+                    var dialog = page.keptPush(Qt.resolvedUrl("FeedLoginDialog.qml"),
                                                 { podcastId: page.podcastId, podcastTitle: page.podcast.title || "",
                                                   user: page.podcast.authUser || "" })
                     dialog.accepted.connect(function() {

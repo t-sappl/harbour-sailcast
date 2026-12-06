@@ -95,6 +95,26 @@ Dialog {
                 text: qsTr("Playing or downloading episodes are skipped. You can leave this page.")
             }
             // Warnings
+            // (413) why "Move" is grey
+            Label {
+                readonly property string reason: {
+                    var b = dialog.info.blocked || ""
+                    if (b === "moving" || b === "otherMove") return qsTr("Another move is running.")
+                    if (b === "downloading") return qsTr("Downloads are running – try again when they are finished.")
+                    if (b === "cardMissing") return qsTr("The memory card is not available.")
+                    if (b === "cardReadOnly") return qsTr("The memory card is read-only.")
+                    if (b !== "") return qsTr("Moving is not possible right now.")
+                    if (dialog.count <= 0) return qsTr("There is nothing to move.")
+                    return ""
+                }
+                visible: reason !== ""
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.errorColor
+                text: reason
+            }
             Label {
                 visible: !dialog.enough
                 x: Theme.horizontalPageMargin

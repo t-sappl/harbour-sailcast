@@ -2,6 +2,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../TimeFormat.js" as TimeFormat
 
 // Settings → Backup (83, own page since 88): automatic database backup into
 // Downloads and the Nextcloud of the sync account, "Back up now",
@@ -24,7 +25,7 @@ Page {
     // What to do once the password is there: "backup" or "restore"
     property string pendingAction: ""
 
-    readonly property bool needsPassword: core.syncConfigured && nextcloud
+    readonly property bool needsPassword: settingsVersion >= 0 && core.syncConfigured && nextcloud
                                           && core.setting("backup.nextcloud", "1") === "1"
 
     Connections {
@@ -85,6 +86,8 @@ Page {
                 title: qsTr("Backup and restore")
             }
 
+            SectionHeader { text: qsTr("Automatic") }
+
             ComboBox {
                 label: qsTr("Back up automatically")
                 description: qsTr("Playlist, folders, bookmarks and settings are not on the sync server – a backup keeps them.")
@@ -118,9 +121,8 @@ Page {
                 text: {
                     var dummy = page.settingsVersion
                     var last = core.lastBackup()
-                    return qsTr("Folder %1, the newest 5 are kept; checked at every start.").arg(core.backupDirectory())
-                            + "\n" + qsTr("Last backup: %1").arg(last > 0 ? Qt.formatDateTime(new Date(last), Qt.DefaultLocaleShortDate)
-                                                                    : qsTr("never"))
+                    return qsTr("Into the folder %1, the newest 5 are kept. Always made, also without Nextcloud.").arg(core.backupDirectory())
+                            + "\n" + qsTr("Last backup: %1").arg(TimeFormat.dateTime(last, qsTr("today"), qsTr("yesterday"), qsTr("never")))
                 }
             }
 
@@ -137,8 +139,7 @@ Page {
                     var dummy = page.settingsVersion
                     var last = core.lastNextcloudBackup()
                     return qsTr("Into the folder \"Sailcast-Backups\" of the sync account, the newest 5 are kept.")
-                            + "\n" + qsTr("Last backup: %1").arg(last > 0 ? Qt.formatDateTime(new Date(last), Qt.DefaultLocaleShortDate)
-                                                                    : qsTr("never"))
+                            + "\n" + qsTr("Last backup: %1").arg(TimeFormat.dateTime(last, qsTr("today"), qsTr("yesterday"), qsTr("never")))
                 }
                 checked: core.setting("backup.nextcloud", "1") === "1"
                 automaticCheck: false
@@ -154,7 +155,7 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingMedium
                 ActionPill {
-                    kind: "primary"
+                    kind: "secondary"
                     text: qsTr("Back up now")
                     enabled: page.pendingAction.length === 0
                     onClicked: page.start("backup")
@@ -166,6 +167,18 @@ Page {
                     enabled: page.pendingAction.length === 0
                     onClicked: page.start("restore")
                 }
+            }
+
+            Item { width: 1; height: Theme.paddingMedium }    // (412) Silica Label has no topPadding (see 304)
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: (page.needsPassword ? qsTr("\"Back up now\" saves to the phone and the Nextcloud.")
+                                          : qsTr("\"Back up now\" saves to the phone."))
+                      + " " + qsTr("\"Restore …\" reads from the phone and, if set up, the Nextcloud.")
             }
         }
 

@@ -127,8 +127,12 @@ public:
     // Similar podcasts - by fyyd id, or by feed address (looked up first;
     // title and author find the podcast when fyyd has another address, 128)
     void similar(int podcastId, int count = 10);
+    // (415) sendAddress false: the address stays here, fyyd gets title and
+    // author only (a feed with a login of its own); an address that looks
+    // private (token, login in it) is never sent, whatever the caller says
     void similarForFeed(const QString &feedUrl, int count = 10, const QString &title = QString(),
-                        const QString &author = QString(), const QString &website = QString());
+                        const QString &author = QString(), const QString &website = QString(),
+                        bool sendAddress = true);
     // A web page without scheme, "www." and trailing slash (157)
     static QString siteKey(const QString &url);
     // Collections that contain a podcast
@@ -184,8 +188,11 @@ private:
     // - id 0 if fyyd does not know it
     // website (157): the podcast's web page - a hit with the same page counts
     // too (found by title, or by a full-text search for the title)
+    // (415) The address is not sent when sendAddress is false or it looks
+    // private (UrlMask::looksPrivate): fyyd then gets title and author only
     void lookupThen(const QString &feedUrl, const QString &title, const QString &author,
-                    std::function<void(int, bool)> next, const QString &website = QString());
+                    std::function<void(int, bool)> next, const QString &website = QString(),
+                    bool sendAddress = true);
 
     QNetworkAccessManager *m_network;
     QSet<QNetworkReply *> m_replies;

@@ -157,6 +157,16 @@ Column {
         text: qsTr("Stop")
         onClicked: core.stopMove()
     }
+    // (405, Thomas 30 Nov) Swiping back is not "stop"
+    Label {
+        visible: section.moving
+        x: Theme.horizontalPageMargin
+        width: section.width - 2 * Theme.horizontalPageMargin
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: qsTr("The move continues in the background when you leave this page.")
+    }
 
     Item { width: 1; height: Theme.paddingSmall }
 }

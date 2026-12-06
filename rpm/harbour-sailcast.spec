@@ -2,10 +2,9 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.6
+Version:    1.7
 Release:    1
-License:    GPLv3+
-URL:        https://github.com/t-sappl/harbour-sailcast
+License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
 
 # Unversioned on purpose: Harbour only allows unversioned Requires
@@ -40,27 +39,25 @@ BuildRequires:  qt5-qttools-linguist
 %description
 Sailcast is a podcast player for Sailfish OS with a native C++ core and
 gpodder.net-compatible synchronization of subscriptions and playback state.
-
-%if 0%{?_chum}
-Title: Sailcast
+%if "%{?vendor}" == "chum"
+PackageName: Sailcast
+PackagerName: Thomas Sappl
 DeveloperName: Thomas Sappl
 Type: desktop-application
 Categories:
  - Audio
  - Music
-PackageIcon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
+Icon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
 Screenshots:
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/new-episodes.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/episode-page.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/player-bar.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/discover.png
-Links:
+Url:
  Homepage: https://github.com/t-sappl/harbour-sailcast
  Bugtracker: https://github.com/t-sappl/harbour-sailcast/issues
 Custom:
  Repo: https://github.com/t-sappl/harbour-sailcast
-AIRating: V
-AINote: Developed by Thomas Sappl together with Claude (Anthropic) - analysis, design, code, reviews and tests.
 %endif
 
 %prep
@@ -86,6 +83,17 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sun Dec 06 2026 Thomas Sappl <sailcast@proton.me> - 1.7-1
+- Chapters from the show notes; sleep timer that starts by itself in
+  a time window ("On again" after stopping it) and can be extended by
+  pressing play; car screen with Sailplay (wireless CarPlay for
+  Sailfish OS) and progress bar on remote controls; cover with the new
+  episodes and an update button; own page "Storage location" in
+  the podcast settings; Music folder and archive folder apart.
+  Fixes: encrypted memory cards (recognized, "Delete played" works),
+  restore of another phone's backup, positions from older gpodder
+  files, pages keep their place, clearer texts (German, French).
+
 * Sun Nov 29 2026 Thomas Sappl <sailcast@proton.me> - 1.6-1
 - Memory card as a download location (per podcast or for all, own
   folder on the card, a different card is never used without asking,

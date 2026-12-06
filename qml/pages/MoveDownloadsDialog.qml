@@ -132,7 +132,7 @@ Dialog {
 
     // (246) "1 download" (no English .ts, so no %n plural form)
     function countText(n) {
-        return n === 1 ? qsTr("1 download") : qsTr("%1 downloads").arg(n)
+        return qsTr("%n downloads", "", n)
     }
     function targetText(entry) {
         // (401b) Within the card: the folder; from elsewhere: the card and its folder

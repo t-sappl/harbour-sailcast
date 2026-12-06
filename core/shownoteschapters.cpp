@@ -112,8 +112,9 @@ QVector<Candidate> longestRising(const QVector<Candidate> &list)
 // again), named ones from a table of the usual Latin-1 and typographic ones
 QString decodeEntities(const QString &text)
 {
-    static QHash<QString, uint> named;
-    if (named.isEmpty()) {
+    // (1.7) built once, thread-safe (feed workers and the library scan parse at the same time)
+    static const QHash<QString, uint> named = []() {
+        QHash<QString, uint> table_;
         const struct { const char *name; uint code; } table[] = {
             {"nbsp", 0x20}, {"amp", '&'}, {"lt", '<'}, {"gt", '>'}, {"quot", '"'}, {"apos", '\''},
             {"ndash", 0x2013}, {"mdash", 0x2014}, {"bull", 0x2022}, {"middot", 0xB7}, {"hellip", 0x2026},
@@ -128,9 +129,10 @@ QString decodeEntities(const QString &text)
             {"ensp", 0x2002}, {"emsp", 0x2003}, {"rarr", 0x2192}, {"larr", 0x2190},
         };
         for (const auto &e : table) {
-            named.insert(QString::fromLatin1(e.name), e.code);
+            table_.insert(QString::fromLatin1(e.name), e.code);
         }
-    }
+        return table_;
+    }();
     static const QRegularExpression entity(QStringLiteral("&(#[xX][0-9a-fA-F]{1,6}|#\\d{1,7}|[a-zA-Z]{2,8});"));
     QString result;
     int last = 0;
@@ -308,6 +310,13 @@ QList<ParsedChapter> parse(const QString &notes, int durationSeconds, QStringLis
                         .arg(useEnds ? QStringLiteral("end") : QStringLiteral("start")));
     }
     return result;
+}
+
+
+QList<ParsedChapter> parseEpisode(const QString &description, const QString &descriptionHtml,
+                                  int durationSeconds)
+{
+    return parse(descriptionHtml.isEmpty() ? description : descriptionHtml, durationSeconds);
 }
 
 }

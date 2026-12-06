@@ -351,7 +351,8 @@ Page {
             }
             // (335, Gemini 16 Nov) A choice page, no blind cycling in the pulley
             MenuItem {
-                visible: core.podcastCount > 0
+                // (410) Not in "New": the pulldown menu stays short there
+                visible: core.podcastCount > 0 && !page.viewNew
                 text: qsTr("Filter by download …")
                 onClicked: pageStack.push(Qt.resolvedUrl("DownloadFilterPage.qml"))
             }
@@ -537,8 +538,12 @@ Page {
                 // (318) Only what was set aside looks set aside: a row that
                 // left "New" through ➕ (in the playlist, maybe loading) stays
                 // bright with its ✓ and ring (it looked like "Set aside")
+                // (410) Also not what is playing or was started from here
+                // (saving the position clears the flag): bright until the page is left
                 setAside: page.viewNew && model.isNew !== true && model.played !== true
                           && model.queued !== true && model.downloading !== true
+                          && model.position <= 0
+                          && model.episodeId !== appWindow.player.episodeId
                 showPodcastTitle: !page.grouped
                 showArt: !page.grouped
                 textIndent: rowColumn.coverSize + Theme.paddingMedium

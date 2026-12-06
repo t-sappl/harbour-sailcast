@@ -24,6 +24,10 @@ CONFIG(store): DEFINES += SAILCAST_STORE
 
 include(core/core.pri)
 
+# Sailplay SDK v1 (provider side, copied from Sailplay - see
+# sailplay-sdk/README.md): Sailcast in the car with Sailplay
+include(sailplay-sdk/sailplay-sdk.pri)
+
 SOURCES += src/harbour-sailcast.cpp \
     src/appcore.cpp \
     src/applog.cpp \
@@ -31,6 +35,7 @@ SOURCES += src/harbour-sailcast.cpp \
     src/episodelistmodel.cpp \
     src/imagecache.cpp \
     src/podcastlistmodel.cpp \
+    src/sailplaybridge.cpp \
     src/secretstore.cpp
 
 HEADERS += \
@@ -42,6 +47,7 @@ HEADERS += \
     src/imagefingerprint.h \
     src/networkaccess.h \
     src/podcastlistmodel.h \
+    src/sailplaybridge.h \
     src/rowlistmodel.h \
     src/secretstore.h
 
@@ -53,6 +59,7 @@ INSTALLS += changelog
 # Listed only so that Qt Creator shows them in the project tree.
 # Installation is handled by CONFIG += sailfishapp (the whole qml/ folder).
 OTHER_FILES += rpm/harbour-sailcast.spec \
+    sailplay-sdk/README.md \
     podcastindex.pri.example \
     harbour-sailcast.desktop \
     qml/harbour-sailcast.qml \
@@ -84,6 +91,7 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/VideoIcon.qml \
     qml/pages/MarkAllPlayedDialog.qml \
     qml/ActionPill.qml \
+    qml/ScrollKeeper.qml \
     qml/CardMissingNotice.qml \
     qml/VanishedNotice.qml \
     qml/FoldHeader.qml \
@@ -178,6 +186,7 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/PodcastRowItem.qml \
     qml/pages/AboutPage.qml \
     qml/ToolbarButton.qml \
+    qml/pages/PodcastFilesPage.qml \
     qml/pages/PodcastSettingsPage.qml \
     translations/*.ts
 

@@ -173,6 +173,9 @@ void Podnews::onFinished(QNetworkReply *reply, bool retried)
 QList<PodnewsTrailer> Podnews::parse(const QByteArray &data)
 {
     QList<PodnewsTrailer> list;
+    if (data.size() > 20 * 1024 * 1024 || data.left(65536).contains("<!ENTITY")) {
+        return list;    // (413) entity expansion / size
+    }
     QXmlStreamReader xml(numericEntities(data));
     PodnewsTrailer item;
     QString content;

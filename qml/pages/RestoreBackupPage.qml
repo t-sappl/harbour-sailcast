@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../TimeFormat.js" as TimeFormat
 
 // Restore a database backup (93, after Sailfeed's restore page): the copies
 // on this phone (Downloads/Sailcast-Backups, newest first; the state before
@@ -32,7 +33,7 @@ Page {
     }
 
     function dateText(ms) {
-        return ms > 0 ? Qt.formatDateTime(new Date(ms), Qt.DefaultLocaleShortDate) : ""
+        return ms > 0 ? TimeFormat.dateTime(ms, qsTr("today"), qsTr("yesterday"), "") : ""
     }
 
     function sizeText(bytes) {
@@ -82,7 +83,7 @@ Page {
         PullDownMenu {
             busy: page.cloudBusy
             MenuItem {
-                text: qsTr("Refresh")
+                text: qsTr("Update")
                 onClicked: page.refresh()
             }
         }
@@ -112,6 +113,7 @@ Page {
                     id: localItem
                     width: column.width
                     height: Theme.itemSizeMedium
+                    enabled: page.fetching.length === 0   // (413) not a second restore while one loads
                     onClicked: page.ask(page.localTitle(modelData), modelData.path, "")
                     Column {
                         x: Theme.horizontalPageMargin

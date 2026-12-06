@@ -13,12 +13,31 @@ Dialog {
     readonly property bool hidesPlayerBar: true
 
     property string blocked: core.cardFolderBlocked()
-    readonly property var folderCheck: core.checkCardFolder(pathField.text)
+    // (407) Kind and device of a medium that is not recognized as a card (text of the lock)
+    property var unrecognized: core.unrecognizedMedium()
+    property int cardRevision: 0    // (407, review) the folder check depends on the card mount, too
+
+    // (407) Read again when a card comes or goes and when the dialog becomes
+    // active (back from the folder picker); before, only once at the start
+    function refreshBlocked() {
+        blocked = core.cardFolderBlocked()
+        unrecognized = core.unrecognizedMedium()
+        cardRevision++
+    }
+
+    Connections {
+        target: core
+        onRemovableCardsChanged: dialog.refreshBlocked()
+    }
+    readonly property var folderCheck: cardRevision >= 0 ? core.checkCardFolder(pathField.text) : ({})
 
     canAccept: blocked === "" && folderCheck.ok === true
 
     // (401b) Back from the folder picker (chosen or not): the player bar may come again
-    onStatusChanged: if (status === PageStatus.Active) appWindow.cardPickerOpen = false
+    onStatusChanged: if (status === PageStatus.Active) {
+        appWindow.cardPickerOpen = false
+        refreshBlocked()
+    }
     Component.onDestruction: appWindow.cardPickerOpen = false
 
     onAccepted: {
@@ -52,6 +71,11 @@ Dialog {
         case "cardOther": return qsTr("A different memory card is inserted")
         case "cardReadOnly": return qsTr("The memory card is read-only")
         case "cardNotReady": return qsTr("The memory card does not answer")
+        case "cardNone": return qsTr("No memory card is inserted")
+        case "cardUnrecognized":
+            // (407) Kind and device as the log shows them
+            return qsTr("Not recognized as a memory card (%1, %2)")
+                .arg(unrecognized.kind || "?").arg(unrecognized.device || "?")
         }
         return code === "" ? "" : qsTr("The memory card is not inserted")
     }
@@ -122,6 +146,17 @@ Dialog {
                 text: dialog.folderCheck.ok === true || dialog.folderCheck.error === "unchanged"
                       ? (dialog.folderCheck.path || "") + "/<podcast>"
                       : dialog.errorText(dialog.folderCheck.error)
+            }
+
+            // (413, GUI review) why "Save" is grey
+            Label {
+                visible: dialog.folderCheck.error === "unchanged"
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("This is the current folder.")
             }
 
             Button {

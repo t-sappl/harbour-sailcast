@@ -131,8 +131,19 @@ ApplicationWindow {
     SleepTimer {
         id: sleepTimerInstance
         mediaPlayer: playerController.mediaPlayer
+        controller: playerController
         fadeOut: true
         onExpired: playerController.pause("sleep timer")
+        // (409) Started by itself / switched off for the window: said, never silent
+        onAutoStarted: appWindow.showMessage(why === "extend"
+                                             ? qsTr("Sleep timer started again: %n min", "", minutes)
+                                             : qsTr("Sleep timer started: %n min", "", minutes))
+        onAutoDismissed: appWindow.showMessage(qsTr("No automatic sleep timer until %1")
+                                               .arg(Qt.formatTime(until, Qt.DefaultLocaleShortDate)))
+    }
+    Connections {
+        target: playerController
+        onUserPlay: sleepTimerInstance.noteExplicitPlay()
     }
 
     // Lock screen and headset controls; a Loader so that a missing
@@ -258,11 +269,12 @@ ApplicationWindow {
             // shown already (Settings -> Downloads, the podcast's settings)
             var current = pageStack.currentPage
             var here = current && (current.objectName === "settingsDownloadsPage"
-                                   || (current.objectName === "podcastSettingsPage" && current.podcastId === movedId))
+                                   || ((current.objectName === "podcastSettingsPage" || current.objectName === "podcastFilesPage")
+                                       && current.podcastId === movedId))
             if (movedId > 0 && !here) {
                 messageBanner.show(text, qsTr("Open"), function() {
-                    pageStack.push(Qt.resolvedUrl("pages/PodcastSettingsPage.qml"),
-                                   { podcastId: movedId, showLocation: true })
+                    // (405) The page "Files" of the podcast: location, move, rescan
+                    pageStack.push(Qt.resolvedUrl("pages/PodcastFilesPage.qml"), { podcastId: movedId })
                 })
             } else {
                 messageBanner.show(text)
@@ -339,6 +351,22 @@ ApplicationWindow {
         episodeShare.title = qsTr("Share episode")
         episodeShare.resources = [{ "type": "text/x-url", "linkTitle": link.title, "status": link.url }]
         episodeShare.trigger()
+    }
+
+    // (412) "By itself …" line of the sleep selector (bar and landscape panel):
+    // Settings → Playback and playlist, scrolled to the sleep timer. Tapped
+    // once = the line may disappear later for those who do not use it.
+    function openSleepSettings() {
+        core.setSetting("sleep.autoSeen", "1")
+        pageStack.push(Qt.resolvedUrl("pages/SettingsPlaybackPage.qml"), { scrollToSleep: true })
+    }
+
+    // (417) "On again" in the sleep choices (bar, landscape panel) and on the
+    // settings page: started now (its own banner) or said
+    function resumeSleepAuto() {
+        if (!sleepTimerInstance.resumeAuto()) {
+            showMessage(qsTr("Automatic sleep timer on again"))
+        }
     }
 
     // Sleep timer with an own duration (121): hours and minutes in the
@@ -420,6 +448,54 @@ ApplicationWindow {
         path: "/ui"
         iface: "harbour_sailcast.ui"
         function openUrl(urls) { appWindow.openPodcastLinks(urls) }
+    }
+
+    // Sailplay (car screen, see src/sailplaybridge.h): an episode chosen in
+    // the car plays here; the car's player itself goes through MPRIS
+    Connections {
+        target: sailplay
+        onPlayRequested: {
+            // Choosing the episode that is playing does not pause it
+            if (episodeId === playerController.episodeId && playerController.playing) {
+                return
+            }
+            // (1.6.1) From the car nothing is asked on the phone: a question
+            // (stream a card file over mobile data, play a video over mobile
+            // data) becomes a refusal, and the car is told why (its status
+            // line shows the text)
+            appWindow._sailplayRefusal = ""
+            playerController.remoteRequest = true
+            var started = false
+            try {
+                started = playerController.playOrToggle(episodeId, fromPlaylist) === true
+            } catch (e) {
+                console.warn("Sailplay: play request failed: " + e)
+                started = false
+            } finally {
+                playerController.remoteRequest = false
+            }
+            if (!started) {
+                sailplay.refusePlay(appWindow._sailplayRefusal !== ""
+                                    ? appWindow._sailplayRefusal
+                                    : qsTr("This episode cannot be played right now"))
+            }
+        }
+    }
+    // The reason of a refusal while a car request is handled
+    property string _sailplayRefusal: ""
+    Connections {
+        target: playerController
+        onError: if (playerController.remoteRequest) appWindow._sailplayRefusal = message
+        onCardUnavailable: if (playerController.remoteRequest)
+            appWindow._sailplayRefusal = qsTr("The file is on the memory card, which is not available")
+    }
+    Connections {
+        target: playerController
+        onEpisodeIdChanged: appWindow._sailplayPlayback()
+        onPlayingChanged: appWindow._sailplayPlayback()
+    }
+    function _sailplayPlayback() {
+        sailplay.setPlayback(playerController.episodeId, playerController.playing)
     }
 
     // podcast://host/feed -> https://host/feed; pcast://https://host/feed
@@ -666,13 +742,15 @@ ApplicationWindow {
             // The podcast's pages go first (lowest of them and above)
             var lowest = null
             var p = pageStack.find(function(pg) {
-                return (pg.objectName === "episodesPage" || pg.objectName === "podcastSettingsPage")
+                return (pg.objectName === "episodesPage" || pg.objectName === "podcastSettingsPage"
+                        || pg.objectName === "podcastFilesPage")
                        && pg.podcastId === id
             })
             while (p) {
                 lowest = p
                 var below = pageStack.previousPage(p)
-                p = below && (below.objectName === "episodesPage" || below.objectName === "podcastSettingsPage")
+                p = below && (below.objectName === "episodesPage" || below.objectName === "podcastSettingsPage"
+                              || below.objectName === "podcastFilesPage")
                     && below.podcastId === id ? below : null
             }
             if (lowest) {
@@ -738,8 +816,8 @@ ApplicationWindow {
         var dialog = pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"))
         var megabytes = Math.round(bytes / 1048576)
         dialog.message = megabytes > 0
-                ? qsTr("Download %1 episodes over the mobile connection? (about %2 MB)").arg(ids.length).arg(megabytes)
-                : qsTr("Download %1 episodes over the mobile connection?").arg(ids.length)
+                ? qsTr("Download %n episodes over mobile data? (about %1 MB)", "", ids.length).arg(megabytes)
+                : qsTr("Download %n episodes over mobile data?", "", ids.length)
         dialog.accepted.connect(function() { core.downloadEpisodes(ids) })
     }
 
@@ -752,7 +830,7 @@ ApplicationWindow {
     // Name (50) and note of a bookmark
     function editBookmark(bookmark) {
         var dialog = pageStack.push(Qt.resolvedUrl("pages/BookmarkNoteDialog.qml"),
-                                    { bookmarkTitle: bookmark.title || "", note: bookmark.note || "",
+                                    { bookmarkTitle: bookmark.title || "", note: core.bookmarkNote(bookmark.bookmarkId),    // (412) the whole note, the lists have 300 characters
                                       timeText: TimeFormat.clock(bookmark.position || 0) })
         var id = bookmark.bookmarkId
         dialog.accepted.connect(function() { core.editBookmark(id, dialog.bookmarkTitle, dialog.note) })
@@ -888,17 +966,16 @@ ApplicationWindow {
             showMessage(qsTr("Downloads the audio version – the video is only streamed"))
         }
         if (core.downloadAllowed() && !(video && !core.onWifi())) {
-            core.noteDownloadByUser(episodeId)
-            core.download(episodeId)
+            core.downloadByUser(episodeId)
             return
         }
         var dialog = pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"))
         if (video && !core.onWifi()) {
             dialog.message = e.fileSize > 0
-                    ? qsTr("Download this video over the mobile connection? (about %1 MB)").arg(Math.round(e.fileSize / 1048576))
-                    : qsTr("Download this video over the mobile connection?")
+                    ? qsTr("Download this video over mobile data? (about %1 MB)").arg(Math.round(e.fileSize / 1048576))
+                    : qsTr("Download this video over mobile data?")
         }
-        dialog.accepted.connect(function() { core.noteDownloadByUser(episodeId); core.download(episodeId) })
+        dialog.accepted.connect(function() { core.downloadByUser(episodeId) })
     }
 
     // (245) Before streaming a video without Wi-Fi ("video.mobile" = ask)
@@ -923,8 +1000,8 @@ ApplicationWindow {
         var dialog = pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"))
         dialog.acceptLabel = qsTr("Play")
         dialog.message = megabytes > 0
-                ? qsTr("Play the video over the mobile connection? (about %1 MB)").arg(megabytes)
-                : qsTr("Play the video over the mobile connection?")
+                ? qsTr("Play the video over mobile data? (about %1 MB)").arg(megabytes)
+                : qsTr("Play the video over mobile data?")
         if (audioMegabytes !== undefined && audioMegabytes >= 0 && onAudio) {
             dialog.alternateLabel = audioMegabytes > 0
                     ? qsTr("Sound only (about %1 MB)").arg(audioMegabytes)

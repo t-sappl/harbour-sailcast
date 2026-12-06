@@ -261,7 +261,7 @@ Page {
         if (removeId > 0) {
             // (288) Not written: the rows moved while the finger passed over
             // them went back (a cancelled removal used to keep the new order)
-            queue.reload()
+            queue.endDrag()     // (412, code review) reload() alone left the drag flag set: no more updates
         } else {
             queue.commitQueueOrder(movedId)
         }
@@ -405,7 +405,9 @@ Page {
 
             // --- Playlist ---
             SectionHeader {
-                visible: nowPlaying.count > 0 || continuing.count > 0 || queue.count > 0
+                // (413, GUI review) not directly below the page header of the same name
+                visible: (nowPlaying.count > 0 || page.tileCount > 0)
+                         && (nowPlaying.count > 0 || continuing.count > 0 || queue.count > 0)
                 text: qsTr("Playlist")
             }
 

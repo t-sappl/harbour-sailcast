@@ -40,6 +40,7 @@ HEADERS += \
     $$PWD/netutil.h \
     $$PWD/opml.h \
     $$PWD/podcastindex.h \
+    $$PWD/notesscan.h \
     $$PWD/podnews.h \
     $$PWD/releasenotes.h \
     $$PWD/removablemedia.h \
@@ -73,6 +74,7 @@ SOURCES += \
     $$PWD/gpodderimport.cpp \
     $$PWD/opml.cpp \
     $$PWD/podcastindex.cpp \
+    $$PWD/notesscan.cpp \
     $$PWD/podnews.cpp \
     $$PWD/releasenotes.cpp \
     $$PWD/removablemedia.cpp \

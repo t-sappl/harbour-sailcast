@@ -149,8 +149,8 @@ Page {
                 color: Theme.secondaryColor
                 text: qsTr("Only for finding errors: Sailcast notes what the player and the updates did. It stays on this phone – nothing is sent unless you share it.")
                       + " " + qsTr("You can switch it off on the About page.")
-                      + "\n" + qsTr("You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognised.")
-                      + "\n" + qsTr("\"Replace names\" in the pull-down menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.")
+                      + "\n" + qsTr("You can edit the text before you share or save it. Passwords and tokens in web addresses and e-mail addresses are masked as far as they can be recognized.")
+                      + "\n" + qsTr("\"Replace names\" in the pulldown menu turns the names of your podcasts and episodes into numbers – the log still shows what happened, but not what you listen to.")
             }
 
             // (357, Thomas 18 Nov) E-mail first (tap copies), then the links;
@@ -168,6 +168,7 @@ Page {
             }
 
             BackgroundItem {
+                id: mailItem
                 width: parent.width
                 height: mailColumn.height + 2 * Theme.paddingSmall
                 onClicked: {
@@ -183,7 +184,7 @@ Page {
                         width: parent.width
                         truncationMode: TruncationMode.Fade
                         font.pixelSize: Theme.fontSizeSmall
-                        color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                        color: mailItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                         text: qsTr("E-mail: %1").arg(page.mailAddress)
                     }
                     Label {

@@ -193,7 +193,9 @@ public:
     // (209) Removes ".part" files left by failed downloads that were never
     // tried again: older than `days`, not of a running download - in the
     // download folder and below `archiveRoot`; returns how many
-    int removeStaleParts(const QString &archiveRoot, int days = 7);
+    // (416) musicNames: also the folders named "podcast.<id>.musicFolder"
+    // (the Music root apart from an own archive folder)
+    int removeStaleParts(const QString &archiveRoot, int days = 7, bool musicNames = false);
     // (245) A second root whose kept files (archive name) stay, as in the
     // archive root: ~/Videos/Podcasts for video files
     void setVideoRoot(const QString &root) { m_videoRoot = root; }
@@ -255,6 +257,19 @@ public:
     qint64 cardFileSize(qint64 episodeId) const { return m_cardSizes.value(episodeId, -1); }
     // (390, review) The entry is in a card notice: its file was not found on the card
     bool cardEntryMissing(qint64 episodeId) const;
+    // (415) Why "Delete played" on the card kept files or did nothing (the
+    // reason of the first file that was kept); 0 = nothing was kept
+    enum CardDeleteReason {
+        CardDeleteOk = 0,
+        CardDeleteNotReady,         // the card is not there (any more) or does not answer
+        CardDeleteNotRecognized,    // no UUID remembered or readable: could be another card
+        CardDeleteOtherCard,        // another card under the same folder name
+        CardDeleteReadOnly,         // mounted read-only
+        CardDeleteWriteError,       // the file could not be removed (I/O error, no permission)
+        CardDeleteRunning,          // the last run is not finished
+        CardDeleteNoFile            // none of the files lies on a card
+    };
+    static QString cardDeleteReasonName(int reason);    // English, for the log
     // Deletes these files on the card in a worker and removes the empty
     // podcast folders below <card>/Podcasts (never anything else); the
     // entries go after the worker is done. cardFilesDeleted() follows.
@@ -289,8 +304,9 @@ signals:
     // (388) "Rescan" is done: files linked again, files still missing;
     // (401e) and the files of episodes without a download that were linked
     void rescanFinished(qint64 podcastId, int found, int stillMissing, int linked);
-    // (388) "Delete played" on the card is done
-    void cardFilesDeleted(int deleted, int failed, qint64 bytes);
+    // (388) "Delete played" on the card is done; (415) reason: CardDeleteReason
+    // of the first file that was kept (CardDeleteOk when none was)
+    void cardFilesDeleted(int deleted, int failed, qint64 bytes, int reason);
     void progress(qint64 episodeId, qint64 received, qint64 total);
     // An interrupted download continues at `offset` bytes (server sent 206)
     void resumed(qint64 episodeId, qint64 offset);
@@ -307,7 +323,7 @@ private slots:
     void onCardsRescanned(int generation, const QList<qint64> &ids, const QStringList &newPaths,
                           const QList<qint64> &linkIds, const QStringList &linkPaths);
     void onCardFilesDeleted(int generation, const QList<qint64> &ids, const QStringList &paths,
-                            int failed, qint64 bytes);
+                            int failed, qint64 bytes, int reason);
     // (389) A worker closed the file of a card download and put it in place
     void onCardFinished(qint64 episodeId, int result, const QString &target, qint64 closeMs, qint64 renameMs);
 

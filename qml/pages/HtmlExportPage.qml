@@ -92,7 +92,7 @@ Page {
         }
         var dialog = pageStack.push(Qt.resolvedUrl("MobileDataDialog.qml"), {
             acceptLabel: qsTr("Load"),
-            message: qsTr("Downloads are set to Wi-Fi only. Load the chapters of %n episodes over the mobile connection anyway?", "", page.chaptersToLoad)
+            message: qsTr("Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?", "", page.chaptersToLoad)
         })
         dialog.accepted.connect(go)
     }
@@ -249,7 +249,7 @@ Page {
                 label: qsTr("Episodes")
                 description: currentIndex === 2
                              ? qsTr("All %n episodes: 5 shown, the others folded under \"More episodes\". Makes the file bigger.", "", page.preview.episodesAll)
-                             : qsTr("Title, date, length and whether you heard it")
+                             : qsTr("Title, date, length and whether you played it")
                 currentIndex: parseInt(core.setting("htmlExport.episodes", "1"))
                 menu: ContextMenu {
                     MenuItem { text: qsTr("None") }

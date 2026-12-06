@@ -13,6 +13,7 @@
 
 #include "database.h"
 #include "feedparser.h"
+#include "shownoteschapters.h"
 #include "netutil.h"
 
 namespace {
@@ -47,6 +48,19 @@ public:
     void run() override
     {
         m_job->parsed = FeedParser::parse(m_job->body, &m_job->parseError);
+        // (1.7) Chapters from the show notes, here in the worker: episodes
+        // without chapters of their own and without a podcast:chapters file.
+        // Cheap for old episodes too - applyFeed only uses the result of
+        // episodes it writes (new or changed ones)
+        for (int i = 0; i < m_job->parsed.episodes.size(); ++i) {
+            ParsedEpisode &episode = m_job->parsed.episodes[i];
+            if (episode.chapters.isEmpty() && episode.chaptersUrl.isEmpty()
+                    && m_job->knownHashes.value(episode.guid) != Database::episodeHash(episode)) {
+                episode.notesChapters = ShownotesChapters::parseEpisode(
+                        episode.description, episode.descriptionHtml, episode.duration);
+                episode.notesParsed = true;
+            }
+        }
         m_job->body.clear();
         QMetaObject::invokeMethod(m_updater, "onParsed", Qt::QueuedConnection,
                                   Q_ARG(int, m_job->id));
@@ -208,7 +222,13 @@ void FeedUpdater::sendRequest(const JobPtr &job)
     stall->setSingleShot(true);
     stall->setInterval(StallTimeoutMs);
     connect(stall, &QTimer::timeout, reply, &QNetworkReply::abort);
-    connect(reply, &QNetworkReply::downloadProgress, stall, [stall](qint64, qint64) { stall->start(); });
+    // (413, code review) a feed of more than 50 MB is not a feed (memory)
+    connect(reply, &QNetworkReply::downloadProgress, stall, [stall, reply](qint64 received, qint64 total) {
+        stall->start();
+        if (received > 50 * 1024 * 1024 || total > 50 * 1024 * 1024) {
+            reply->abort();
+        }
+    });
     stall->start();
 
     connect(reply, &QNetworkReply::finished, this, [this, jobId, reply]() {
@@ -296,6 +316,7 @@ void FeedUpdater::onReplyFinished(int jobId, QNetworkReply *reply)
     }
     job->responseEtag = QString::fromLatin1(reply->rawHeader("ETag"));
     job->responseLastModified = QString::fromLatin1(reply->rawHeader("Last-Modified"));
+    job->knownHashes = m_database->episodeHashes(job->podcastId);
     m_parsers.start(new ParseTask(this, job));   // the pool deletes the task
 }
 
@@ -329,6 +350,13 @@ void FeedUpdater::onParsed(int jobId)
     if (!newUrl.isEmpty() && !job->authUser.isEmpty() && job->authSecure
             && QUrl(newUrl).scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) != 0) {
         qWarning() << "Feed with login moved to plain http, address kept:" << job->podcastId;
+        newUrl.clear();
+    }
+    // (412, code review) Nor to another host: the stored login would go there
+    // from the next update on. The user can change the address by hand.
+    if (!newUrl.isEmpty() && !job->authUser.isEmpty()
+            && QUrl(newUrl).host().compare(job->url.host(), Qt::CaseInsensitive) != 0) {
+        qWarning() << "Feed with login moved to another host, address kept:" << job->podcastId;
         newUrl.clear();
     }
     QString etag = job->responseEtag;

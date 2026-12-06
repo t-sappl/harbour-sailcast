@@ -474,27 +474,60 @@ public:
         QList<qint64> ids;
         QStringList paths;
         int failed = 0;
+        int firstReason = DownloadManager::CardDeleteOk;    // (415) of the first file that stays
+        int logged = 0;
         qint64 bytes = 0;
         QHash<QString, QString> mounts;     // card id -> mount point
-        QHash<QString, bool> usable;        // card id -> answered at the last look
+        QHash<QString, int> cardReason;     // card id -> why not (0 = usable at the last look)
         QSet<QString> folders;
+        // (415) A file that stays: the reason in the log (the file name only,
+        // the first 20) and the first reason for the message
+        const auto keep = [&](const CardEntry &e, int reason, int error) {
+            ++failed;
+            if (firstReason == DownloadManager::CardDeleteOk) {
+                firstReason = reason;
+            }
+            if (logged < 20) {
+                ++logged;
+                const QString why = DownloadManager::cardDeleteReasonName(reason)
+                        + (error ? QStringLiteral(" (errno %1)").arg(error) : QString());
+                qInfo("Downloads: card delete: %s stays - %s", qPrintable(QFileInfo(e.path).fileName()),
+                      qPrintable(why));
+            }
+        };
         for (int i = 0; i < m_entries.size(); ++i) {
             const CardEntry &e = m_entries.at(i);
             if (i % 25 == 0) {
-                usable.clear();
+                cardReason.clear();
             }
-            if (!usable.contains(e.cardId)) {
+            if (!cardReason.contains(e.cardId)) {
+                // (415) Safety net: no remembered UUID = it could be another
+                // card under the same folder name; the reason is named, not
+                // counted silently (build 414: 7 files, 0 deleted, no line)
                 QString mount;
-                const bool ok = !e.uuid.isEmpty()
-                        && RemovableMedia::state(e.cardId, e.uuid, &mount) == RemovableMedia::Mounted
-                        && RemovableMedia::usableNow(e.cardId, e.uuid);
-                usable.insert(e.cardId, ok);
-                if (ok) {
+                int why = DownloadManager::CardDeleteOk;
+                if (e.uuid.isEmpty()) {
+                    why = DownloadManager::CardDeleteNotRecognized;
+                } else {
+                    const RemovableMedia::State state = RemovableMedia::state(e.cardId, e.uuid, &mount);
+                    if (state == RemovableMedia::Unverified) {
+                        why = DownloadManager::CardDeleteNotRecognized;
+                    } else if (state == RemovableMedia::OtherCard) {
+                        why = DownloadManager::CardDeleteOtherCard;
+                    } else if (state != RemovableMedia::Mounted) {
+                        why = DownloadManager::CardDeleteNotReady;
+                    } else if (!RemovableMedia::usableNow(e.cardId, e.uuid)) {
+                        why = RemovableMedia::cardFor(mount).readOnly ? DownloadManager::CardDeleteReadOnly
+                                                                      : DownloadManager::CardDeleteNotReady;
+                    }
+                }
+                cardReason.insert(e.cardId, why);
+                if (why == DownloadManager::CardDeleteOk) {
                     mounts.insert(e.cardId, mount);
                 }
             }
-            if (!usable.value(e.cardId)) {
-                ++failed;
+            if (cardReason.value(e.cardId) != DownloadManager::CardDeleteOk) {
+                keep(e, cardReason.value(e.cardId), 0);
                 continue;
             }
             const QFileInfo info(e.path);
@@ -503,8 +536,13 @@ public:
             // other error (EIO, EACCES, read-only) keeps the entry, and "not
             // found" is believed only while the card still answers as the card
             bool gone = ::unlink(QFile::encodeName(e.path).constData()) == 0;
-            if (!gone && errno == ENOENT) {
+            const int error = gone ? 0 : errno;
+            if (!gone && error == ENOENT) {
                 gone = RemovableMedia::usableNow(e.cardId, e.uuid);
+                if (!gone) {
+                    keep(e, DownloadManager::CardDeleteNotReady, 0);
+                    continue;
+                }
             }
             if (gone) {
                 ids.append(e.id);
@@ -512,8 +550,12 @@ public:
                 bytes += qMax<qint64>(0, size);
                 folders.insert(info.absolutePath() + QLatin1Char('\t') + e.cardId);
             } else {
-                ++failed;
+                keep(e, error == EROFS ? DownloadManager::CardDeleteReadOnly : DownloadManager::CardDeleteWriteError,
+                     error);
             }
+        }
+        if (failed > logged) {
+            qInfo("Downloads: card delete: %d more files stay", failed - logged);
         }
         for (QSet<QString>::const_iterator it = folders.constBegin(); it != folders.constEnd(); ++it) {
             const QStringList parts = it->split(QLatin1Char('\t'));
@@ -530,7 +572,7 @@ public:
         if (m_shared->target) {
             QMetaObject::invokeMethod(m_shared->target, "onCardFilesDeleted", Qt::QueuedConnection,
                                       Q_ARG(int, m_generation), Q_ARG(QList<qint64>, ids), Q_ARG(QStringList, paths),
-                                      Q_ARG(int, failed), Q_ARG(qint64, bytes));
+                                      Q_ARG(int, failed), Q_ARG(qint64, bytes), Q_ARG(int, firstReason));
         }
     }
 private:
@@ -755,11 +797,16 @@ DownloadManager::~DownloadManager()
             qWarning("Downloads: a card does not finish a file - not waiting for it");
         }
     }
-    for (QHash<qint64, JobPtr>::iterator it = m_active.begin(); it != m_active.end(); ++it) {
-        if (it.value()->reply) {
-            it.value()->reply->abort();
+    // (412, code review) abort() reports "finished" at once and onFinished()
+    // takes the job out of m_active: not while this loop walks it. A copy of
+    // the list, and the reply no longer talks to us.
+    const QList<JobPtr> jobs = m_active.values();
+    for (const JobPtr &job : jobs) {
+        if (job->reply) {
+            job->reply->disconnect(this);
+            job->reply->abort();
         }
-        closeFile(it.value());
+        closeFile(job);
     }
 }
 
@@ -1508,7 +1555,7 @@ void DownloadManager::done(const JobPtr &job)
     QMetaObject::invokeMethod(this, "pump", Qt::QueuedConnection);
 }
 
-int DownloadManager::removeStaleParts(const QString &archiveRoot, int days)
+int DownloadManager::removeStaleParts(const QString &archiveRoot, int days, bool musicNames)
 {
     QSet<QString> running;
     for (QHash<qint64, JobPtr>::const_iterator it = m_active.constBegin(); it != m_active.constEnd(); ++it) {
@@ -1542,14 +1589,24 @@ int DownloadManager::removeStaleParts(const QString &archiveRoot, int days)
     if (!archiveRoot.isEmpty() && !isCardPath(archiveRoot) && QDir(archiveRoot).exists()) {
         const QList<PodcastRow> podcasts = m_database->podcasts();
         for (int p = 0; p < podcasts.size(); ++p) {
-            if (podcasts.at(p).archiveFolder.isEmpty()) {
-                continue;
+            // (416) The folder of "Music folder" downloads has a name of its
+            // own when the archive folder is another one: both are looked at
+            QStringList names;
+            if (!podcasts.at(p).archiveFolder.isEmpty()) {
+                names.append(podcasts.at(p).archiveFolder);
             }
-            const QDir folder(QDir(archiveRoot).absoluteFilePath(podcasts.at(p).archiveFolder));
-            if (!folder.exists()) {
-                continue;
+            const QString musicName = musicNames
+                    ? m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcasts.at(p).id)) : QString();
+            if (!musicName.isEmpty() && !names.contains(musicName)) {
+                names.append(musicName);
             }
-            const QFileInfoList parts = folder.entryInfoList(pattern, QDir::Files);
+            QFileInfoList parts;
+            for (int n = 0; n < names.size(); ++n) {
+                const QDir folder(QDir(archiveRoot).absoluteFilePath(names.at(n)));
+                if (folder.exists()) {
+                    parts += folder.entryInfoList(pattern, QDir::Files);
+                }
+            }
             if (parts.isEmpty()) {
                 continue;
             }
@@ -2176,16 +2233,55 @@ int DownloadManager::removeMissingCardEntries(qint64 podcastId)
     return int(cleared.size());
 }
 
+QString DownloadManager::cardDeleteReasonName(int reason)
+{
+    switch (reason) {
+    case CardDeleteNotReady: return QStringLiteral("card not ready or not there");
+    case CardDeleteNotRecognized: return QStringLiteral("card not recognized (no UUID)");
+    case CardDeleteOtherCard: return QStringLiteral("another card under the same name");
+    case CardDeleteReadOnly: return QStringLiteral("card is read-only");
+    case CardDeleteWriteError: return QStringLiteral("file could not be removed");
+    case CardDeleteRunning: return QStringLiteral("the last run is still going");
+    case CardDeleteNoFile: return QStringLiteral("no file on a card");
+    default: break;
+    }
+    return QStringLiteral("none");
+}
+
 void DownloadManager::deleteCardFiles(const QList<qint64> &episodeIds)
 {
-    if (!m_cards || !m_verifyShared || m_cardDeleting) {
-        emit cardFilesDeleted(0, int(episodeIds.size()), 0);
+    // (415) Every early end says why (log and message): build 414 answered
+    // "0 deleted, 7 not deleted" without a word
+    if (!m_cards || !m_verifyShared) {
+        qWarning("Downloads: card delete: no card watcher - nothing started");
+        emit cardFilesDeleted(0, int(episodeIds.size()), 0, CardDeleteNotReady);
+        return;
+    }
+    if (m_cardDeleting) {
+        qInfo("Downloads: card delete: the last run is still going - nothing started");
+        emit cardFilesDeleted(0, int(episodeIds.size()), 0, CardDeleteRunning);
         return;
     }
     const QList<CardEntry> list = cardEntriesOf(episodeIds, nullptr);
     if (list.isEmpty()) {
-        emit cardFilesDeleted(0, int(episodeIds.size()), 0);
+        // A file on a card that is not ready now, or none on a card at all
+        int onCard = 0;
+        for (int i = 0; i < episodeIds.size(); ++i) {
+            const EpisodeRow e = m_database->episode(episodeIds.at(i));
+            if (e.id && e.downloaded && !m_active.contains(e.id)
+                    && m_cards->pathState(e.downloadPath) != RemovableMedia::NotOnCard) {
+                ++onCard;
+            }
+        }
+        const int reason = onCard > 0 ? CardDeleteNotReady : CardDeleteNoFile;
+        qInfo("Downloads: card delete: nothing started - %s (%d of %d files on a card)",
+              qPrintable(cardDeleteReasonName(reason)), onCard, int(episodeIds.size()));
+        emit cardFilesDeleted(0, int(episodeIds.size()), 0, reason);
         return;
+    }
+    if (list.size() < episodeIds.size()) {
+        qInfo("Downloads: card delete: %d of %d files are not on a card that is ready now and stay",
+              int(episodeIds.size() - list.size()), int(episodeIds.size()));
     }
     if (!m_verifyPool) {
         m_verifyPool = new QThreadPool;
@@ -2222,7 +2318,7 @@ void DownloadManager::removeCardFilesInBackground(const QList<CardEntry> &entrie
 }
 
 void DownloadManager::onCardFilesDeleted(int generation, const QList<qint64> &ids, const QStringList &paths,
-                                         int failed, qint64 bytes)
+                                         int failed, qint64 bytes, int reason)
 {
     Q_UNUSED(generation)    // the files are gone either way: the entries must follow
     m_cardDeleting = false;
@@ -2234,12 +2330,13 @@ void DownloadManager::onCardFilesDeleted(int generation, const QList<qint64> &id
             m_cardSizes.remove(e.id);
         }
     }
-    qInfo("Downloads: %d played files deleted on the memory card (%lld KB), %d not deleted",
-          int(cleared.size()), (long long)(bytes / 1024), failed);
+    qInfo("Downloads: %d played files deleted on the memory card (%lld KB), %d not deleted%s%s",
+          int(cleared.size()), (long long)(bytes / 1024), failed, failed > 0 ? " - first reason: " : "",
+          failed > 0 ? qPrintable(cardDeleteReasonName(reason)) : "");
     if (!cleared.isEmpty()) {
         emit entriesCleared(cleared);
     }
-    emit cardFilesDeleted(int(cleared.size()), failed, bytes);
+    emit cardFilesDeleted(int(cleared.size()), failed, bytes, reason);
 }
 
 CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qint64 keepEpisodeId,

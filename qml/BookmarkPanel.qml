@@ -129,6 +129,7 @@ DockedPanel {
             width: parent.width
             placeholderText: qsTr("Note (optional)")
             label: qsTr("Note")
+            maximumLength: 10000    // (412) as in the note dialog
             EnterKey.iconSource: "image://theme/icon-m-enter-accept"
             EnterKey.onClicked: bookmarkPanel.open = false
         }

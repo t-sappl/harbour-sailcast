@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../TimeFormat.js" as TimeFormat
 import "../"
 
 // Settings → Synchronization (88): sync account (password in Sailfish
@@ -27,7 +28,7 @@ Page {
         if (!seconds) {
             return qsTr("never")
         }
-        return Qt.formatDateTime(new Date(seconds * 1000), Qt.DefaultLocaleShortDate)
+        return TimeFormat.dateTime(seconds * 1000, qsTr("today"), qsTr("yesterday"), qsTr("never"))
     }
 
     function indexOf(list, value, fallback) {
@@ -44,8 +45,20 @@ Page {
     property int _shownBackend: indexOf(backends, core.setting("sync.backend", "nextcloud"), 0)
     function backendChosen(index) {
         if (index === _shownBackend) {
+            remorse.cancel()    // back to the type in use: nothing is removed
             return
         }
+        if (core.syncConfigured) {
+            // (413, code review) the account, the password and unsent changes
+            // go at once: a few seconds to take it back
+            remorse.execute(qsTr("Removing the account and unsent changes"), function() {
+                page.applyBackend(index)
+            }, 6000)
+            return
+        }
+        applyBackend(index)
+    }
+    function applyBackend(index) {
         _shownBackend = index
         core.cancelBrowserLogin()
         if (core.syncConfigured) {
@@ -53,6 +66,7 @@ Page {
             secretStore.remove("sync-password")
             appWindow.showMessage(qsTr("Server type changed – the previous account was removed"))
         }
+        backendBox.currentIndex = index
         serverField.text = ""
         userField.text = ""
         passwordField.text = ""
@@ -110,6 +124,8 @@ Page {
 
     RemorsePopup {
         id: remorse
+        // Cancelled: the box shows the type that is still in use again
+        onCanceled: backendBox.currentIndex = page._shownBackend
     }
 
     SilicaFlickable {
@@ -151,8 +167,8 @@ Page {
             TextSwitch {
                 visible: core.syncConfigured
                 text: qsTr("Sync and update together")
-                description: checked ? qsTr("\"Update\" in the pull-down menu first synchronizes, then updates the feeds.")
-                                     : qsTr("Two entries in the pull-down menu: \"Synchronize\" and \"Update\" (feeds only).")
+                description: checked ? qsTr("\"Update\" in the pulldown menu first synchronizes, then updates the feeds.")
+                                     : qsTr("Two entries in the pulldown menu: \"Synchronize\" and \"Update\" (feeds only).")
                 checked: appWindow.syncWithUpdate
                 automaticCheck: false
                 onClicked: {
@@ -196,12 +212,23 @@ Page {
 
             // Nextcloud: sign in in the browser, no app password to type (44)
             ActionPill {
-                kind: "primary"
+                // (413) With a set up account "Synchronize now" is the main action
+                kind: core.syncConfigured && !page.accountDirty ? "secondary" : "primary"
                 x: Theme.horizontalPageMargin
                 visible: page.nextcloud && !core.browserLoginActive
                 text: qsTr("Sign in with the browser")
                 enabled: serverField.text.trim().length > 0 && !core.syncing
                 onClicked: core.startBrowserLogin(serverField.text)
+            }
+            // (413, GUI review) why the pill above is grey
+            Label {
+                visible: page.nextcloud && !core.browserLoginActive && serverField.text.trim().length === 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Enter the server address first")
             }
             Row {
                 visible: page.nextcloud && core.browserLoginActive
@@ -220,6 +247,7 @@ Page {
                 }
             }
             ActionPill {
+                x: Theme.horizontalPageMargin
                 kind: "secondary"
                 visible: page.nextcloud && core.browserLoginActive
                 text: qsTr("Cancel")
@@ -262,7 +290,7 @@ Page {
                 label: qsTr("Device")
                 value: page.settingsVersion >= 0 && core.setting("sync.device", "sailcast")
                        + (core.setting("sync.deviceExisting", "0") === "1" ? "" : " " + qsTr("(new)"))
-                description: qsTr("Enter server, user name and password first")
+                description: enabled ? "" : qsTr("Enter server, user name and password first")
                 enabled: serverField.text.trim().length > 0 && userField.text.trim().length > 0
                          && passwordField.text.length > 0
                 onClicked: pageStack.push(Qt.resolvedUrl("GpodderDeviceDialog.qml"),
@@ -295,6 +323,17 @@ Page {
             }
 
             Item { width: 1; height: Theme.paddingSmall }
+
+            Label {
+                visible: page.accountDirty && !core.syncing && !core.browserLoginActive && (serverField.text.trim().length === 0
+                         || userField.text.trim().length === 0 || passwordField.text.length === 0)
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Enter server, user name and password to save")
+            }
 
             Flow {
                 x: Theme.horizontalPageMargin

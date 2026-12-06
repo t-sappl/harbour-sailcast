@@ -31,7 +31,31 @@ Rectangle {
     }
     // The button is raised while the bubble shows, so no neighbour paints
     // over it
-    onShownChanged: if (attached && parent) parent.z = shown ? 100 : 0
+    onShownChanged: {
+        if (attached && parent) parent.z = shown ? 100 : 0
+        if (shown) place()
+    }
+    onNameChanged: if (shown) place()
+
+    // (413, GUI review) Centred above the button, but never beyond the screen
+    // edges ("x" buttons at the right edge, the grid toggle at the left)
+    function place() {
+        if (!parent) {
+            return
+        }
+        var centred = (parent.width - width) / 2
+        var edge = Theme.paddingSmall
+        // The current page: it carries the rotation (landscape); pageStack itself stays in the portrait frame
+        var ref = (typeof pageStack === "undefined" || !pageStack) ? null : pageStack.currentPage
+        if (!ref) {
+            x = centred
+            return
+        }
+        var at = parent.mapToItem(ref, 0, 0).x
+        var screenWidth = ref.width
+        x = Math.max(edge - at, Math.min(centred, screenWidth - width - edge - at))
+    }
+    onWidthChanged: if (shown) place()
 
     Connections {
         target: bubble.attached ? bubble.parent : null
@@ -40,7 +64,13 @@ Rectangle {
             bubble._held = true
             bubble.shown = true
         }
-        onPressedChanged: if (!bubble.parent.pressed) bubble.shown = false
+        onPressedChanged: {
+            if (bubble.parent.pressed) {
+                bubble._held = false    // (413) a new press: no flag of an earlier hold
+            } else {
+                bubble.shown = false
+            }
+        }
         onCanceled: {
             bubble._held = false
             bubble.shown = false
@@ -48,7 +78,6 @@ Rectangle {
     }
 
     visible: shown && name.length > 0
-    anchors.horizontalCenter: parent.horizontalCenter
     y: -height - Theme.paddingSmall
     z: 10
     width: label.width + 2 * Theme.paddingMedium

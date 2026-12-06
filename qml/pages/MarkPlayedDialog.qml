@@ -270,7 +270,7 @@ Dialog {
 
         ViewPlaceholder {
             enabled: dialog.shown.length === 0
-            text: dialog.unplayMode ? qsTr("No episode is played yet.") : qsTr("All episodes are played already.")
+            text: dialog.unplayMode ? qsTr("No episode has been played yet.") : qsTr("All episodes are played already.")
         }
 
         VerticalScrollDecorator {}

@@ -18,6 +18,43 @@ Rectangle {
     property bool shown: false
     property color barColor: Theme.highlightDimmerColor
     property bool sleepChoicesOpen: false
+    // (413, GUI review) the running duration is marked, as in the player bar
+    property int lastSleepMinutes: 30
+    onSleepChoicesOpenChanged: if (sleepChoicesOpen) lastSleepMinutes = parseInt(core.setting("player.sleepMinutes", "30"))
+    // (412) "By itself …" line, rules as in the player bar
+    property int settingsRev: 0
+    Connections {
+        target: core
+        onSettingsChanged: panel.settingsRev++
+    }
+    readonly property bool sleepAutoOn: settingsRev >= 0 && core.setting("sleep.auto", "0") === "1"
+    readonly property real sleepDismissedUntil: settingsRev >= 0 && sleepChoicesOpen ? appWindow.sleepTimer._dismissedUntil() : 0
+    readonly property bool sleepLinkShown: settingsRev >= 0
+                                           && (core.setting("sleep.autoSeen", "0") !== "1" || sleepAutoOn || sleepDismissedUntil > 0)
+    // (417) "On again", as in the player bar
+    readonly property bool sleepResumeShown: settingsRev >= 0 && sleepChoicesOpen
+                                             && appWindow.sleepTimer.canResumeAuto(sleepDismissedUntil)
+    function clockText(minutes) {
+        var h = Math.floor(minutes / 60)
+        var m = minutes % 60
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+    }
+    readonly property string sleepLinkText: {
+        if (settingsRev < 0 || !sleepAutoOn) {
+            return qsTr("Start by itself …")
+        }
+        if (appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
+            return qsTr("Auto-start: never (From = Until)")
+        }
+        if (sleepDismissedUntil > 0) {
+            var d = new Date(sleepDismissedUntil)
+            return qsTr("Auto-start: off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
+        }
+        var sleepTimer = appWindow.sleepTimer
+        return qsTr("Auto-start: %1–%2, %3 min").arg(clockText(sleepTimer._windowFrom()))
+                                               .arg(clockText(sleepTimer._windowTo()))
+                                               .arg(sleepTimer.autoMinutes())
+    }
 
     readonly property var player: appWindow.player
 
@@ -253,7 +290,13 @@ Rectangle {
                         _held = true
                         bookmarkBubble.shown = true
                     }
-                    onPressedChanged: if (!pressed) bookmarkBubble.shown = false
+                    onPressedChanged: {
+                        if (pressed) {
+                            _held = false   // (413) a new press: no flag of an earlier hold
+                        } else {
+                            bookmarkBubble.shown = false
+                        }
+                    }
                     onCanceled: {
                         _held = false
                         bookmarkBubble.shown = false
@@ -288,7 +331,13 @@ Rectangle {
                         _held = true
                         sleepBubble.shown = true
                     }
-                    onPressedChanged: if (!pressed) sleepBubble.shown = false
+                    onPressedChanged: {
+                        if (pressed) {
+                            _held = false   // (413) a new press: no flag of an earlier hold
+                        } else {
+                            sleepBubble.shown = false
+                        }
+                    }
                     onCanceled: {
                         _held = false
                         sleepBubble.shown = false
@@ -348,15 +397,20 @@ Rectangle {
                 Repeater {
                     model: panel.sleepOptions.concat([-1, -2, 0])
                     BackgroundItem {
+                        id: optionItem
                         width: optionLabel.implicitWidth + 2 * Theme.paddingLarge
                         height: Theme.itemSizeExtraSmall
+                        readonly property bool current: (modelData > 0 && appWindow.sleepTimer.active
+                                                         && modelData === panel.lastSleepMinutes)
+                                                        || (modelData === -1 && player.stopAtEnd)
                         Label {
                             id: optionLabel
                             anchors.centerIn: parent
                             text: modelData > 0 ? qsTr("%n min", "", modelData)
                                                 : (modelData === -2 ? qsTr("Other …")
-                                                   : (modelData < 0 ? qsTr("End of episode") : qsTr("Off")))
-                            color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
+                                                   : (modelData < 0 ? qsTr("Episode end") : qsTr("Off")))
+                            font.bold: optionItem.current
+                            color: (optionItem.current || parent.highlighted) ? Theme.highlightColor : Theme.primaryColor
                         }
                         onClicked: {
                             if (modelData === -2) {
@@ -364,15 +418,62 @@ Rectangle {
                                 appWindow.chooseSleepTime()
                                 return
                             }
+                            var wasOn = appWindow.sleepTimer.active || player.stopAtEnd     // (409)
                             appWindow.sleepTimer.cancel()
                             player.stopAtEnd = false
                             if (modelData > 0) {
+                                core.setSetting("player.sleepMinutes", "" + modelData)
+                                panel.lastSleepMinutes = modelData
                                 appWindow.sleepTimer.start(modelData)
                             } else if (modelData < 0) {
                                 player.stopAtEnd = true
+                            } else {
+                                appWindow.sleepTimer.noteDismissed(wasOn)    // (409) "Off"
                             }
                             panel.sleepChoicesOpen = false
                         }
+                    }
+                }
+            }
+
+            // (412) Link only (no switch): same line as in the player bar
+            BackgroundItem {
+                id: sleepAutoLink
+                visible: panel.sleepChoicesOpen && panel.sleepLinkShown
+                width: parent.width
+                height: visible ? Theme.itemSizeExtraSmall : 0
+                onClicked: {
+                    panel.sleepChoicesOpen = false
+                    appWindow.openSleepSettings()
+                }
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                           - (panelSleepResume.visible ? panelSleepResume.width + Theme.paddingMedium : 0)
+                    anchors.verticalCenter: parent.verticalCenter
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: sleepAutoLink.highlighted ? Theme.highlightColor : Theme.secondaryColor
+                    text: panel.sleepLinkText
+                }
+                // (417) as in the player bar
+                BackgroundItem {
+                    id: panelSleepResume
+                    visible: panel.sleepResumeShown
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.paddingLarge - Theme.paddingMedium
+                    height: parent.height
+                    width: panelSleepResumeLabel.implicitWidth + 2 * Theme.paddingMedium
+                    onClicked: {
+                        panel.sleepChoicesOpen = false
+                        appWindow.resumeSleepAuto()
+                    }
+                    Label {
+                        id: panelSleepResumeLabel
+                        anchors.centerIn: parent
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: panelSleepResume.highlighted ? Theme.primaryColor : Theme.highlightColor
+                        text: qsTr("On again")
                     }
                 }
             }

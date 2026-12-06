@@ -224,7 +224,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
-                text: qsTr("No Wi-Fi connection – the episodes would be loaded over the mobile connection.")
+                text: qsTr("No Wi-Fi connection – the episodes would be loaded over mobile data.")
             }
             Item { width: 1; height: Theme.paddingSmall }
         }
@@ -238,9 +238,12 @@ Dialog {
             readonly property int state_: dialog.groupState(section)
             onClicked: dialog.toggleGroup(section)
             Label {
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.horizontalPageMargin
                 anchors.right: groupMark.left
                 anchors.rightMargin: Theme.paddingMedium
                 anchors.verticalCenter: parent.verticalCenter
+                truncationMode: TruncationMode.Fade
                 text: section
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeSmall

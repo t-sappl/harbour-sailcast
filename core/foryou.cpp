@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "foryou.h"
+#include "urlmask.h"
 
 #include <algorithm>
 #include <cmath>
@@ -372,6 +373,7 @@ ForYouProfile ForYou::profile() const
         p.title = row.title;
         p.author = row.author;
         p.url = row.url;
+        p.hasLogin = !row.authUser.isEmpty();
         p.plays = s.plays;
         p.lastPlayed = s.lastPlayed;
         p.categories = categories;
@@ -574,13 +576,20 @@ void ForYou::start()
         }
     }
     if (m_useSubscriptions) {
-        for (int i = 0; i < m_profile.podcasts.size() && i < SimilarPodcasts; ++i) {
-            const ForYouProfile::Podcast &p = m_profile.podcasts.at(i);
+        // (413, code review) Feeds with a login or a personal link are not sent to fyyd
+        QList<ForYouProfile::Podcast> shareable;
+        for (int i = 0; i < m_profile.podcasts.size(); ++i) {
+            if (!m_profile.podcasts.at(i).hasLogin && !UrlMask::looksPrivate(m_profile.podcasts.at(i).url)) {
+                shareable.append(m_profile.podcasts.at(i));
+            }
+        }
+        for (int i = 0; i < shareable.size() && i < SimilarPodcasts; ++i) {
+            const ForYouProfile::Podcast &p = shareable.at(i);
             request();
             m_fyyd->similarForFeed(p.url, 20, p.title, p.author);
         }
-        for (int i = 0; i < m_profile.podcasts.size() && i < CollectionPodcasts; ++i) {
-            const ForYouProfile::Podcast &p = m_profile.podcasts.at(i);
+        for (int i = 0; i < shareable.size() && i < CollectionPodcasts; ++i) {
+            const ForYouProfile::Podcast &p = shareable.at(i);
             request();
             m_fyyd->podcastCollectionsForFeed(p.url, CollectionsPerPodcast, p.title, p.author);
         }

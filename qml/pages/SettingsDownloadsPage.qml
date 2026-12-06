@@ -169,19 +169,61 @@ Page {
                .arg(TimeFormat.size(c.bytesFree || 0, qsTr("%1 MB"), qsTr("%1 GB")))
     }
 
+    // (410) Every page pushed from here: the scroll position is kept
+    // (back from the folder picker the page landed too far up)
+    function keptPush(url, props) {
+        scrollKeeper.remember()
+        return props === undefined ? pageStack.push(url) : pageStack.push(url, props)
+    }
+
     function offerMove() {
         // (399, review) page.misplaced is fresh here (settings signal or Active)
         var list = page.misplaced
         for (var i = 0; i < list.length; i++) {
             if ((list[i].blocked || "") === "") {
-                pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
+                page.keptPush(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
                 return
             }
         }
     }
 
+    // (406) Back from the folder picker of the archive folder (chosen or not):
+    // the player bar may come again
+    Component.onDestruction: appWindow.cardPickerOpen = false
+
+    // (406, Forum wish) The archive folder chosen with the folder picker of
+    // Sailfish OS, as the folder on the memory card; the text field stays.
+    // Loaded only now: a phone without the picker keeps the text field.
+    // (412) The field shows this; it is set after the picker and after typing
+    // (assigning archiveField.text from the picker handler pulled the page
+    // to the field - back at a fixed position 1298 in the log)
+    property string archiveDir: core.archiveDirectory()
+
+    function chooseArchiveFolder() {
+        archiveField.focus = false
+        var component = Qt.createComponent(Qt.resolvedUrl("ArchiveFolderPicker.qml"))
+        if (component.status !== Component.Ready) {
+            console.warn("Archive folder picker not available: " + component.errorString())
+            appWindow.showMessage(qsTr("The folder picker is not available – please type the path"))
+            return
+        }
+        appWindow.cardPickerOpen = true
+        var picker = page.keptPush(component)
+        picker.picked.connect(function(folder) {
+            var path = String(folder)
+            if (path.indexOf("file://") === 0) {
+                path = decodeURIComponent(path.substring(7))
+            }
+            // Same way as the text field (message if it cannot be written to)
+            if (core.setArchiveDirectory(path)) {
+                page.archiveDir = core.archiveDirectory()
+            }
+        })
+    }
+
     onStatusChanged: {
         if (status === PageStatus.Active) {
+            appWindow.cardPickerOpen = false
             // (399) Counted once, after the animation (see stats)
             if (_statsDirty) {
                 _refreshStats("active")
@@ -213,6 +255,7 @@ Page {
     // the card downloads go to (broke, formatted, replaced): only removable here
     readonly property int formerCardCount: (revision + cardRevision) >= 0 ? core.formerCardEntries() : 0
     RemorsePopup { id: formerRemorse }
+    RemorsePopup { id: cleanupRemorse }
     // card id -> "running" or a result code of core.cardWriteTested (a copy
     // is assigned: a var object does not notify changes inside)
     property var writeResults: ({})
@@ -244,7 +287,10 @@ Page {
     }
 
     function cardTitle(card) {
-        return card.kind === "usb" ? qsTr("USB drive %1").arg(card.name) : qsTr("Memory card %1").arg(card.name)
+        // (412) Without the name (a long UUID, shown twice and cut off); the
+        // name only when several cards are there and must be told apart
+        var base = card.kind === "usb" ? qsTr("USB drive") : qsTr("Memory card")
+        return page.cards.length > 1 && card.name ? base + " " + card.name : base
     }
 
     function cardDetails(card) {
@@ -328,6 +374,13 @@ Page {
         running: page.toCardFolder
         onTriggered: settingsFlick.contentY = Math.max(0, Math.min(cardFolderRow.y - Theme.paddingLarge,
                                                        settingsFlick.contentHeight - settingsFlick.height))
+    }
+
+    ScrollKeeper {
+        id: scrollKeeper
+        flick: settingsFlick
+        page: page
+        name: "settings downloads"
     }
 
     SilicaFlickable {
@@ -433,8 +486,8 @@ Page {
             ValueButton {
                 visible: page.globalCleanup >= 0
                 label: qsTr("Never delete played episodes")
-                value: page.choiceText(page.keepChoice)
-                onClicked: pageStack.push(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
+                value: qsTr("%1 of %2 podcasts").arg(page.keepChoice.on || 0).arg(page.keepChoice.total || 0)
+                onClicked: page.keptPush(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
                     title: qsTr("Never delete played episodes"),
                     hint: qsTr("On: the podcast's played episodes are never deleted – also not by \"Delete played\" on the downloads page. Off: as set above."),
                     settingName: "cleanupDays", onValue: "-1", offValue: "",
@@ -453,7 +506,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Archived podcasts and the archive folder are never cleaned up. If you delete a download yourself, the episode stays in the playlist and is streamed.")
+                text: qsTr("Archived podcasts and the archive folder are never cleaned up.")
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -463,7 +516,18 @@ Page {
                 x: Theme.horizontalPageMargin
                 visible: page.cleanupOptions[cleanupBox.currentIndex] >= 0
                 text: qsTr("Clean up now")
-                onClicked: core.cleanupDownloads(-1)
+                // (413, GUI review) a few seconds to take it back, as on the Downloads page
+                onClicked: cleanupRemorse.execute(qsTr("Cleaning up played downloads"), function() { core.cleanupDownloads(-1) })
+            }
+
+            // (412) Belongs to the whole section, not to "Never delete"
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("If you delete a download yourself, the episode stays in the playlist and is streamed.")
             }
 
 
@@ -478,7 +542,7 @@ Page {
                 id: placesRow
                 width: parent.width
                 height: Math.max(Theme.itemSizeSmall, placesColumn.height + 2 * Theme.paddingMedium)
-                onClicked: pageStack.push(Qt.resolvedUrl("StoragePage.qml"))
+                onClicked: page.keptPush(Qt.resolvedUrl("StoragePage.qml"))
                 Column {
                     id: placesColumn
                     x: Theme.horizontalPageMargin
@@ -538,7 +602,7 @@ Page {
                 label: page.globalInMusic ? qsTr("Exceptions: not in the Music folder") : qsTr("Exceptions: in the Music folder")
                 value: page.musicExceptionsText(page.musicChoice)
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
+                    var dialog = page.keptPush(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
                         title: qsTr("Downloads in the Music folder"),
                         hint: qsTr("On: new downloads of the podcast go to Music/Podcasts/<podcast>. Existing downloads can be moved afterwards."),
                         settingName: "inMusic", onValue: "1", offValue: "0",
@@ -579,7 +643,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 text: qsTr("Move %n downloads (%1) …", "", page.misplacedTotal.count)
                       .arg(TimeFormat.size(page.misplacedTotal.bytes, qsTr("%1 MB"), qsTr("%1 GB")))
-                onClicked: pageStack.push(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
+                onClicked: page.keptPush(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
             }
 
             // (375) For other players: a playlist (.m3u8) and folder.jpg in
@@ -618,9 +682,11 @@ Page {
                            : page.cardFolderBlocked === "cardOther" ? qsTr("A different memory card is inserted")
                            : page.cardFolderBlocked === "cardReadOnly" ? qsTr("The memory card is read-only")
                            : page.cardFolderBlocked === "cardNotReady" ? qsTr("The memory card does not answer")
+                           : page.cardFolderBlocked === "cardNone" ? qsTr("No memory card is inserted")
+                           : page.cardFolderBlocked === "cardUnrecognized" ? qsTr("The inserted medium is not recognized as a memory card")
                            : qsTr("Can be changed while the memory card is inserted")
                 onClicked: {
-                    var dialog = pageStack.push(Qt.resolvedUrl("CardFolderDialog.qml"))
+                    var dialog = page.keptPush(Qt.resolvedUrl("CardFolderDialog.qml"))
                     // Downloads in the old folder: the usual move dialog
                     dialog.accepted.connect(function() { page.pendingMove = true })
                 }
@@ -739,7 +805,7 @@ Page {
             TextField {
                 id: archiveField
                 width: parent.width
-                text: core.archiveDirectory()
+                // Binding below: the text stays tied to archiveDir also after typing
                 label: qsTr("Archive folder")
                 placeholderText: core.defaultArchiveDirectory()
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
@@ -748,9 +814,25 @@ Page {
                 onActiveFocusChanged: {
                     if (!activeFocus && text !== core.archiveDirectory()) {
                         core.setArchiveDirectory(text)
-                        text = core.archiveDirectory()
+                        page.archiveDir = core.archiveDirectory()
+                        if (text !== page.archiveDir) {
+                            text = page.archiveDir      // rejected or tidied: show what is kept (the Binding stays)
+                        }
                     }
                 }
+            }
+
+            Binding {
+                target: archiveField
+                property: "text"
+                value: page.archiveDir
+            }
+
+            // (410) As the other buttons of the page (was a grey stock Button)
+            ActionPill {
+                x: Theme.horizontalPageMargin
+                text: qsTr("Choose folder …")
+                onClicked: page.chooseArchiveFolder()
             }
 
             Label {
@@ -759,7 +841,24 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Copies kept for good, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder\"). Inside Music, may be the downloads folder above; never cleaned up. Empty: %1").arg(core.defaultArchiveDirectory())
+                // (416, Thomas 5 Dec) Only the permanent copies: "Music folder"
+                // downloads stay in Music/Podcasts whatever is set here
+                // (416, review) The sentence about "Music folder" downloads only
+                // with an own archive folder (else it is the same folder)
+                text: page.archiveDir.length > 0 && core.archiveSeparate()
+                      ? qsTr("Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"), and downloads kept with \"Keep\". Never cleaned up. Downloads set to \"Music folder\" always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1").arg(core.defaultArchiveDirectory())
+                      : qsTr("Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1").arg(core.defaultArchiveDirectory())
+            }
+            // (416) An archive folder on the memory card is allowed (it stays
+            // in the phone): said once what it means
+            Label {
+                visible: page.archiveDir.length > 0 && core.archiveOnCard()
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.highlightColor
+                text: qsTr("On the memory card: without the card the archive copies cannot be reached.")
             }
 
             // (328, Gemini) More room before the next field: the text above
@@ -770,7 +869,7 @@ Page {
                 id: archiveUrlField
                 width: parent.width
                 text: core.setting("archive.url", "")
-                label: qsTr("Cloud archive address")
+                label: qsTr("Cloud storage address")
                 placeholderText: "http://127.0.0.1:8080/"
                 inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 EnterKey.iconSource: "image://theme/icon-m-enter-close"

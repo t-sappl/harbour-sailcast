@@ -164,7 +164,11 @@ Page {
                          : qsTr("The files are already in %1 and stay there.").arg(page.keepFolder))
                       : (page.onCard + page.cardAway > 0
                          ? qsTr("Phone files move to %1. Memory card files stay on the card.").arg(page.keepFolder)
-                         : qsTr("The files are moved to %1.").arg(page.keepFolder))
+                         // (412, review 368) Some files already there, the others move
+                         : (page.inPlace > 0
+                            ? qsTr("Files already in %1 stay there; the others are moved there.").arg(page.keepFolder)
+                            : qsTr("The files are moved to %1.").arg(page.keepFolder)))
+                      + ((page.info.videosCount || 0) > 0 ? " " + qsTr("Videos stay in the Videos folder.") : "")
             }
         }
         VerticalScrollDecorator {}

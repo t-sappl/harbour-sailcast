@@ -528,15 +528,11 @@ private:
             return;
         }
         if (answer != DownloadMover::Accept) {
-            if (m_shared->stop.load() == MoveSummary::Unsubscribed) {
-                // (Opus review) The podcast is being removed: its card files go
-                // (the removal looked for this one under the old name)
-                if (!cardGone(item.targetCard, item.targetUuid, item.targetMount)) {
-                    ::unlink(native(target).constData());
-                }
-            } else {
-                renameBack(item, target);
-            }
+            // (412, code review) Never unlink here: the stop is for the whole job
+            // (one podcast of several was unsubscribed), the file may belong to
+            // another podcast or be a kept one - and it is the only copy. Back to
+            // the old name; the removal deletes what is the unsubscribed podcast's.
+            renameBack(item, target);
             releaseHold(index);     // only now: the file has its old name (or is gone)
             countRefused(answer);
             return;

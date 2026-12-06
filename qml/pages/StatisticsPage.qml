@@ -337,7 +337,7 @@ Page {
                     onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: topRank.podcastId })
                     DetailItem {
                         id: topItem
-                        label: qsTr("Most listened podcast")
+                        label: qsTr("Most listened-to podcast")
                         // (316) Children of a BackgroundItem sit in its contentItem:
                         // "parent.topRank" was undefined, the value stayed empty
                         value: topPodcast.topRank ? topPodcast.topRank.title + " · " + page.dur(topPodcast.topRank.seconds) : ""
@@ -345,7 +345,7 @@ Page {
                 }
                 DetailItem {
                     visible: (page.stats.favouriteWeekday || "").length > 0
-                    label: qsTr("Favourite weekday")
+                    label: qsTr("Favorite weekday")
                     value: page.stats.favouriteWeekday || ""
                 }
 

@@ -110,6 +110,7 @@ private:
         QString responseLastModified;
         ParsedFeed parsed;
         QString parseError;
+        QHash<QString, QString> knownHashes;   // (1.7) guid -> stored hash, for the parse worker
     };
     typedef QSharedPointer<Job> JobPtr;
 

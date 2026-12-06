@@ -362,7 +362,7 @@ Page {
             // while it is open: its text changed every second while
             // playing, and the pulley got stuck on a second pull
             MenuItem {
-                text: qsTr("Share...")
+                text: qsTr("Share …")
                 onClicked: pageStack.push(Qt.resolvedUrl("ShareChoicePage.qml"),
                                           { episodeId: page.episodeId, position: page.sharePosition })
             }
@@ -372,6 +372,7 @@ Page {
                 // (392) On the memory card: marked, the file stays on the card
                 text: page.episode.onCard === true ? qsTr("Keep on memory card")
                       : ("" + (page.episode.mimeType || "")).indexOf("video/") === 0 ? qsTr("Keep in Videos folder")
+                      : core.archiveSeparate() ? qsTr("Keep in archive folder")     // (416)
                       : qsTr("Keep in Music folder")
                 onClicked: {
                     // (398b, Thomas 25 Nov) First what keeping means.
@@ -943,12 +944,15 @@ Page {
                             } else if (modelData === -2) {
                                 appWindow.chooseSleepTime()
                             } else {
+                                var wasOn = appWindow.sleepTimer.active || page.player.stopAtEnd     // (409)
                                 appWindow.sleepTimer.cancel()
                                 page.player.stopAtEnd = false
                                 if (modelData > 0) {
                                     appWindow.sleepTimer.start(modelData)
                                 } else if (modelData < 0) {
                                     page.player.stopAtEnd = true
+                                } else {
+                                    appWindow.sleepTimer.noteDismissed(wasOn)    // (409) "Off"
                                 }
                             }
                             page.choices = ""
@@ -1025,6 +1029,18 @@ Page {
                         page.next()
                     }
                 }
+            }
+
+            // (413, GUI review) why the buttons above and the speed and timer buttons are dimmed
+            Label {
+                visible: !page.isCurrent
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Speed, timer and skipping work once this episode is playing")
             }
         }
 
@@ -1194,6 +1210,17 @@ Page {
                     font.pixelSize: Theme.fontSizeSmall
                     color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                 }
+            }
+
+            // (1.7) Where the chapters come from, when it is not the feed
+            Label {
+                visible: page.curTab === "chapters" && page.episode.chaptersFromNotes === true
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                text: qsTr("Parsed from the show notes")
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
             }
 
             // Chapters

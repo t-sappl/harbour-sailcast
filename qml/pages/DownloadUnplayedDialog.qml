@@ -55,7 +55,7 @@ Dialog {
 
     // "1 episode" also without plural forms
     function countText(n) {
-        return n === 1 ? qsTr("1 episode") : qsTr("%1 episodes").arg(n)
+        return qsTr("%n episodes", "", n)
     }
 
     function sizeText(bytes) {
@@ -112,6 +112,17 @@ Dialog {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
                 text: qsTr("Downloads the unplayed episodes of the chosen podcasts that are not on the phone yet. Ended podcasts are left out. \"Newest\" counts the ones that are not on the phone yet. The downloads can be cancelled on the downloads page.")
+            }
+
+            // (413, GUI review) why "Download" is grey at the start
+            Label {
+                visible: page.selected.count === 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Switch on the podcasts to download.")
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -200,7 +211,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("No Wi-Fi connection – you are asked before the episodes load over the mobile connection.")
+                text: qsTr("No Wi-Fi connection – you are asked before the episodes load over mobile data.")
             }
 
             Item { width: 1; height: Theme.paddingLarge }

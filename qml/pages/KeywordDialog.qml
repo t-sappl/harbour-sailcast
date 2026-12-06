@@ -77,7 +77,9 @@ Dialog {
                 placeholderText: qsTr("e.g. classical")
                 text: dialog.oldForms.join(", ")
                 inputMethodHints: Qt.ImhNoPredictiveText
-                onActiveFocusChanged: {
+                // (413, GUI review) only a real edit counts, not the focus that
+                // the Enter key of the word field moves here
+                onTextChanged: {
                     if (activeFocus) {
                         dialog.formsEdited = true
                     }

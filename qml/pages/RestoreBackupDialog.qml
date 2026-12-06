@@ -10,38 +10,45 @@ Dialog {
 
     property string sourceTitle: ""
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingLarge
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: dlgColumn.height + Theme.paddingLarge
+        // (413, GUI review) scrollable: landscape, large font, keyboard
+        Column {
+            id: dlgColumn
+            width: parent.width
+            spacing: Theme.paddingLarge
 
-        DialogHeader {
-            acceptText: qsTr("Restore")
-        }
+            DialogHeader {
+                acceptText: qsTr("Restore")
+            }
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeLarge
-            color: Theme.highlightColor
-            text: dialog.sourceTitle
-        }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeLarge
+                color: Theme.highlightColor
+                text: dialog.sourceTitle
+            }
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            color: Theme.highlightColor
-            text: qsTr("Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.")
-        }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.highlightColor
+                text: qsTr("Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.")
+            }
 
-        Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.secondaryHighlightColor
-            text: qsTr("The current state is kept on this phone as \"Before the last restore\" – restoring that one undoes this step. The next sync brings listening states that are newer on the server.")
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("The current state is kept on this phone as \"Before the last restore\" – restoring that one undoes this step. The next sync brings listening states that are newer on the server.")
+            }
         }
+        VerticalScrollDecorator {}
     }
 }

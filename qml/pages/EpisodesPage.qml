@@ -223,7 +223,7 @@ Page {
                 // (248) With the number, and a countdown (a podcast can have
                 // hundreds of unplayed episodes)
                 text: qsTr("Add unplayed to the playlist (%1)").arg(page.podcast ? core.queuePodcastCount(page.podcastId) : 0)
-                onClicked: remorse.execute(qsTr("Adding %1 episodes to the playlist").arg(core.queuePodcastCount(page.podcastId)),
+                onClicked: remorse.execute(qsTr("Adding %n episodes to the playlist", "", core.queuePodcastCount(page.podcastId)),
                                            function() { core.queuePodcast(page.podcastId) })
             }
             MenuItem {
@@ -269,7 +269,7 @@ Page {
 
             PageHeader {
                 title: page.podcast.title || ""
-                description: page.archiving ? qsTr("Copying to archive …") : (page.podcast.author || "")
+                description: page.archiving ? qsTr("Copying to the archive folder …") : (page.podcast.author || "")
             }
 
             // (245) Video podcast: under the header, right-aligned as its
@@ -464,7 +464,6 @@ Page {
                 }
                 ActionPill {
                     kind: "primary"
-                    x: Theme.horizontalPageMargin
                     text: qsTr("Subscribe")
                     onClicked: appWindow.subscribeWithFolder(page.podcast.url || "", page.podcast.title || "")
                 }

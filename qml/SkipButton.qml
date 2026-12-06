@@ -39,6 +39,11 @@ BackgroundItem {
         repeatTimer.start()
     }
     onPressedChanged: {
+        // (413, code review) a new press starts without the flag of an earlier
+        // hold that ended without a click (finger moved away)
+        if (pressed) {
+            _held = false
+        }
         if (!pressed) {
             repeatTimer.stop()
             _holdTotal = 0

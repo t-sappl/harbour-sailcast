@@ -181,10 +181,18 @@ GpodderImportResult importFrom(QSqlDatabase &source, Database *database)
         if (find.exec() && find.next()) {
             const qint64 episodeId = find.value(0).toLongLong();
             find.finish();
+            // (417, datatest finding) An older gPodder file has no
+            // current_position_updated: its position counts as newer only
+            // than a position Sailcast never stored a time for (the last
+            // playback, else 1 s after the epoch) - never over a known time
+            qint64 positionTime = positionUpdated;
+            if (positionTime <= 0 && position > 0) {
+                positionTime = lastPlayback > 0 ? lastPlayback : 1;
+            }
             merge.addBindValue(played ? 1 : 0);
-            merge.addBindValue(positionUpdated);
+            merge.addBindValue(positionTime);
             merge.addBindValue(storedPosition);
-            merge.addBindValue(positionUpdated);
+            merge.addBindValue(positionTime);
             merge.addBindValue(lastPlayback);
             merge.addBindValue(episodeId);
             if (!merge.exec()) {

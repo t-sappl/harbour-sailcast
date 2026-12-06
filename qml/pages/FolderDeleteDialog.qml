@@ -28,24 +28,31 @@ Dialog {
     }
     property alias withPodcasts: podcastSwitch.checked
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingMedium
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: dlgColumn.height + Theme.paddingLarge
+        // (413, GUI review) scrollable: landscape, large font, keyboard
+        Column {
+            id: dlgColumn
+            width: parent.width
+            spacing: Theme.paddingMedium
 
-        DialogHeader {
-            title: qsTr("Delete folder %1?").arg(dialog.folderName)
-            acceptText: qsTr("Delete")
-        }
+            DialogHeader {
+                title: qsTr("Delete folder %1?").arg(dialog.folderName)
+                acceptText: qsTr("Delete")
+            }
 
-        TextSwitch {
-            id: podcastSwitch
-            visible: dialog.podcastCount > 0
-            text: qsTr("Also unsubscribe its %n podcasts", "", dialog.podcastCount)
-            description: !checked ? qsTr("The podcasts are kept and move to \"Other podcasts\".")
-                       : dialog.downloads.count > 0
-                         ? qsTr("The podcasts, their episodes and bookmarks are removed, and %n downloaded episodes (%1) are deleted. To keep downloads, unsubscribe a podcast on its own first – there they can be moved to the archive.", "", dialog.downloads.count)
-                           .arg(TimeFormat.size(dialog.downloads.bytes, qsTr("%1 MB"), qsTr("%1 GB")))
-                         : qsTr("The podcasts, their episodes, downloads and bookmarks are removed.")
+            TextSwitch {
+                id: podcastSwitch
+                visible: dialog.podcastCount > 0
+                text: qsTr("Also unsubscribe its %n podcasts", "", dialog.podcastCount)
+                description: !checked ? qsTr("The podcasts are kept and move to \"Other podcasts\".")
+                           : dialog.downloads.count > 0
+                             ? qsTr("The podcasts, their episodes and bookmarks are removed, and %n downloaded episodes (%1) are deleted. To keep downloads, unsubscribe a podcast on its own first – there they can be moved to the archive.", "", dialog.downloads.count)
+                               .arg(TimeFormat.size(dialog.downloads.bytes, qsTr("%1 MB"), qsTr("%1 GB")))
+                             : qsTr("The podcasts, their episodes, downloads and bookmarks are removed.")
+            }
         }
+        VerticalScrollDecorator {}
     }
 }
