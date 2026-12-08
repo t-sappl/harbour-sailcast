@@ -26,6 +26,7 @@ HEADERS += \
     $$PWD/logscrub.h \
     $$PWD/downloadmanager.h \
     $$PWD/downloadmover.h \
+    $$PWD/emptyfolders.h \
     $$PWD/episodeaction.h \
     $$PWD/feedparser.h \
     $$PWD/feedprobe.h \
@@ -36,6 +37,7 @@ HEADERS += \
     $$PWD/folderextras.h \
     $$PWD/foryou.h \
     $$PWD/fyyd.h \
+    $$PWD/gpodderfiles.h \
     $$PWD/gpodderimport.h \
     $$PWD/netutil.h \
     $$PWD/opml.h \
@@ -63,6 +65,7 @@ SOURCES += \
     $$PWD/logscrub.cpp \
     $$PWD/downloadmanager.cpp \
     $$PWD/downloadmover.cpp \
+    $$PWD/emptyfolders.cpp \
     $$PWD/feedparser.cpp \
     $$PWD/feedprobe.cpp \
     $$PWD/feedupdater.cpp \
@@ -71,6 +74,7 @@ SOURCES += \
     $$PWD/folderextras.cpp \
     $$PWD/foryou.cpp \
     $$PWD/fyyd.cpp \
+    $$PWD/gpodderfiles.cpp \
     $$PWD/gpodderimport.cpp \
     $$PWD/opml.cpp \
     $$PWD/podcastindex.cpp \

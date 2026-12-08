@@ -31,6 +31,13 @@ struct MoveItem
     // touches a card). Asked first (check), renamed, then the database
     // (commit); a refused commit renames the file back.
     bool cardRename = false;
+    // (419) A file of another program taken over for an episode that has no
+    // download yet (gPodder): "adopt" = the episode is not downloaded and the
+    // source is not Sailcast's own (the GUI thread checks that instead of the
+    // usual "episode still has this file"); "keepSource" = a copy that leaves
+    // the source where it is (never unlinked, its folder never cleaned up)
+    bool adopt = false;
+    bool keepSource = false;
     qint64 bytes = 0;       // expected size (progress, space check before the start)
     // The card of the source / target; empty = not on a card
     QString sourceCard;

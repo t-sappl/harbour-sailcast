@@ -161,12 +161,12 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingSmall
                 Chip {
-                    text: qsTr("Only unplayed")
+                    text: qsTr("Unplayed only")
                     on: dialog.unplayedOnly
                     onClicked: dialog.unplayedOnly = true
                 }
                 Chip {
-                    text: qsTr("All")
+                    text: qsTr("All episodes")
                     on: !dialog.unplayedOnly
                     onClicked: dialog.unplayedOnly = false
                 }
@@ -180,12 +180,12 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingSmall
                 Chip {
-                    text: qsTr("All")
+                    text: qsTr("Select all")
                     on: dialog.shown.length > 0 && dialog.chosen.length === dialog.shown.length
                     onClicked: dialog.selectAll(true)
                 }
                 Chip {
-                    text: qsTr("None")
+                    text: qsTr("Select none")
                     on: dialog.chosen.length === 0
                     onClicked: dialog.selectAll(false)
                 }
@@ -267,7 +267,7 @@ Dialog {
             description: {
                 var parts = []
                 if (modelData.published > 0) {
-                    parts.push(Qt.formatDate(new Date(modelData.published), Qt.DefaultLocaleShortDate))
+                    parts.push(TimeFormat.shortDate(modelData.published))
                 }
                 if (modelData.duration > 0) {
                     parts.push(TimeFormat.length(modelData.duration, qsTr("%1 h %2 min"), qsTr("%1 min")))

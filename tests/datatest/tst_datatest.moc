@@ -21,8 +21,8 @@ QT_BEGIN_MOC_NAMESPACE
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
 struct qt_meta_stringdata_DataTest_t {
-    QByteArrayData data[38];
-    char stringdata0[1239];
+    QByteArrayData data[58];
+    char stringdata0[1890];
 };
 #define QT_MOC_LITERAL(idx, ofs, len) \
     Q_STATIC_BYTE_ARRAY_DATA_HEADER_INITIALIZER_WITH_OFFSET(len, \
@@ -63,12 +63,32 @@ QT_MOC_LITERAL(28, 862, 47), // "gpodder_olderWithoutPositionT..."
 QT_MOC_LITERAL(29, 910, 29), // "gpodder_twiceDoesNotDuplicate"
 QT_MOC_LITERAL(30, 940, 27), // "gpodder_notGpodderOrMissing"
 QT_MOC_LITERAL(31, 968, 30), // "gpodder_sourceFileIsNotChanged"
-QT_MOC_LITERAL(32, 999, 36), // "misplaced_cardChosenDownloads..."
-QT_MOC_LITERAL(33, 1036, 39), // "misplaced_cardMissing_blocked..."
-QT_MOC_LITERAL(34, 1076, 27), // "misplaced_afterTheMove_gone"
-QT_MOC_LITERAL(35, 1104, 42), // "misplaced_playedNothingToCoun..."
-QT_MOC_LITERAL(36, 1147, 47), // "folders_otherPodcastDuringMov..."
-QT_MOC_LITERAL(37, 1195, 43) // "folders_movedPodcastGetsPlayl..."
+QT_MOC_LITERAL(32, 999, 35), // "gfiles_scan_withAndWithoutSub..."
+QT_MOC_LITERAL(33, 1035, 42), // "gfiles_scan_unsafeNamesNeverL..."
+QT_MOC_LITERAL(34, 1078, 37), // "gfiles_scan_noHit_suggestsFol..."
+QT_MOC_LITERAL(35, 1116, 41), // "gfiles_copy_toPhone_sourceSta..."
+QT_MOC_LITERAL(36, 1158, 25), // "gfiles_copy_toMusicFolder"
+QT_MOC_LITERAL(37, 1184, 46), // "gfiles_copy_toCard_andNotFitK..."
+QT_MOC_LITERAL(38, 1231, 44), // "gfiles_move_sameFileSystem_so..."
+QT_MOC_LITERAL(39, 1276, 39), // "gfiles_move_notOfferedAcrossF..."
+QT_MOC_LITERAL(40, 1316, 25), // "gfiles_move_withinTheCard"
+QT_MOC_LITERAL(41, 1342, 25), // "gfiles_archiveFlag_isKept"
+QT_MOC_LITERAL(42, 1368, 23), // "gfiles_keepPlayedSwitch"
+QT_MOC_LITERAL(43, 1392, 37), // "gfiles_sourceOwnedOrShared_ne..."
+QT_MOC_LITERAL(44, 1430, 28), // "gfiles_existingMoveUnchanged"
+QT_MOC_LITERAL(45, 1459, 11), // "ef_classify"
+QT_MOC_LITERAL(46, 1471, 30), // "ef_deleteDownloadRemovesFolder"
+QT_MOC_LITERAL(47, 1502, 22), // "ef_scanCleansAndCounts"
+QT_MOC_LITERAL(48, 1525, 18), // "ef_importEmptyFile"
+QT_MOC_LITERAL(49, 1544, 33), // "gfiles_findBases_depthHiddenL..."
+QT_MOC_LITERAL(50, 1578, 38), // "gfiles_search_placesDuplicate..."
+QT_MOC_LITERAL(51, 1617, 32), // "gfiles_search_unreadableDatabase"
+QT_MOC_LITERAL(52, 1650, 36), // "misplaced_cardChosenDownloads..."
+QT_MOC_LITERAL(53, 1687, 39), // "misplaced_cardMissing_blocked..."
+QT_MOC_LITERAL(54, 1727, 27), // "misplaced_afterTheMove_gone"
+QT_MOC_LITERAL(55, 1755, 42), // "misplaced_playedNothingToCoun..."
+QT_MOC_LITERAL(56, 1798, 47), // "folders_otherPodcastDuringMov..."
+QT_MOC_LITERAL(57, 1846, 43) // "folders_movedPodcastGetsPlayl..."
 
     },
     "DataTest\0init\0\0cleanup\0"
@@ -100,6 +120,24 @@ QT_MOC_LITERAL(37, 1195, 43) // "folders_movedPodcastGetsPlayl..."
     "gpodder_twiceDoesNotDuplicate\0"
     "gpodder_notGpodderOrMissing\0"
     "gpodder_sourceFileIsNotChanged\0"
+    "gfiles_scan_withAndWithoutSubfolder\0"
+    "gfiles_scan_unsafeNamesNeverLeaveTheFolder\0"
+    "gfiles_scan_noHit_suggestsFolderBelow\0"
+    "gfiles_copy_toPhone_sourceStays_resumable\0"
+    "gfiles_copy_toMusicFolder\0"
+    "gfiles_copy_toCard_andNotFitKeepsNewestUnheard\0"
+    "gfiles_move_sameFileSystem_sourceFolderStays\0"
+    "gfiles_move_notOfferedAcrossFileSystems\0"
+    "gfiles_move_withinTheCard\0"
+    "gfiles_archiveFlag_isKept\0"
+    "gfiles_keepPlayedSwitch\0"
+    "gfiles_sourceOwnedOrShared_neverTaken\0"
+    "gfiles_existingMoveUnchanged\0ef_classify\0"
+    "ef_deleteDownloadRemovesFolder\0"
+    "ef_scanCleansAndCounts\0ef_importEmptyFile\0"
+    "gfiles_findBases_depthHiddenLinks\0"
+    "gfiles_search_placesDuplicatesNotFound\0"
+    "gfiles_search_unreadableDatabase\0"
     "misplaced_cardChosenDownloadsOnPhone\0"
     "misplaced_cardMissing_blockedNotMovable\0"
     "misplaced_afterTheMove_gone\0"
@@ -115,7 +153,7 @@ static const uint qt_meta_data_DataTest[] = {
        8,       // revision
        0,       // classname
        0,    0, // classinfo
-      36,   14, // methods
+      56,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
@@ -123,44 +161,84 @@ static const uint qt_meta_data_DataTest[] = {
        0,       // signalCount
 
  // slots: name, argc, parameters, tag, flags
-       1,    0,  194,    2, 0x08 /* Private */,
-       3,    0,  195,    2, 0x08 /* Private */,
-       4,    0,  196,    2, 0x08 /* Private */,
-       5,    0,  197,    2, 0x08 /* Private */,
-       6,    0,  198,    2, 0x08 /* Private */,
-       7,    0,  199,    2, 0x08 /* Private */,
-       8,    0,  200,    2, 0x08 /* Private */,
-       9,    0,  201,    2, 0x08 /* Private */,
-      10,    0,  202,    2, 0x08 /* Private */,
-      11,    0,  203,    2, 0x08 /* Private */,
-      12,    0,  204,    2, 0x08 /* Private */,
-      13,    0,  205,    2, 0x08 /* Private */,
-      14,    0,  206,    2, 0x08 /* Private */,
-      15,    0,  207,    2, 0x08 /* Private */,
-      16,    0,  208,    2, 0x08 /* Private */,
-      17,    0,  209,    2, 0x08 /* Private */,
-      18,    0,  210,    2, 0x08 /* Private */,
-      19,    0,  211,    2, 0x08 /* Private */,
-      20,    0,  212,    2, 0x08 /* Private */,
-      21,    0,  213,    2, 0x08 /* Private */,
-      22,    0,  214,    2, 0x08 /* Private */,
-      23,    0,  215,    2, 0x08 /* Private */,
-      24,    0,  216,    2, 0x08 /* Private */,
-      25,    0,  217,    2, 0x08 /* Private */,
-      26,    0,  218,    2, 0x08 /* Private */,
-      27,    0,  219,    2, 0x08 /* Private */,
-      28,    0,  220,    2, 0x08 /* Private */,
-      29,    0,  221,    2, 0x08 /* Private */,
-      30,    0,  222,    2, 0x08 /* Private */,
-      31,    0,  223,    2, 0x08 /* Private */,
-      32,    0,  224,    2, 0x08 /* Private */,
-      33,    0,  225,    2, 0x08 /* Private */,
-      34,    0,  226,    2, 0x08 /* Private */,
-      35,    0,  227,    2, 0x08 /* Private */,
-      36,    0,  228,    2, 0x08 /* Private */,
-      37,    0,  229,    2, 0x08 /* Private */,
+       1,    0,  294,    2, 0x08 /* Private */,
+       3,    0,  295,    2, 0x08 /* Private */,
+       4,    0,  296,    2, 0x08 /* Private */,
+       5,    0,  297,    2, 0x08 /* Private */,
+       6,    0,  298,    2, 0x08 /* Private */,
+       7,    0,  299,    2, 0x08 /* Private */,
+       8,    0,  300,    2, 0x08 /* Private */,
+       9,    0,  301,    2, 0x08 /* Private */,
+      10,    0,  302,    2, 0x08 /* Private */,
+      11,    0,  303,    2, 0x08 /* Private */,
+      12,    0,  304,    2, 0x08 /* Private */,
+      13,    0,  305,    2, 0x08 /* Private */,
+      14,    0,  306,    2, 0x08 /* Private */,
+      15,    0,  307,    2, 0x08 /* Private */,
+      16,    0,  308,    2, 0x08 /* Private */,
+      17,    0,  309,    2, 0x08 /* Private */,
+      18,    0,  310,    2, 0x08 /* Private */,
+      19,    0,  311,    2, 0x08 /* Private */,
+      20,    0,  312,    2, 0x08 /* Private */,
+      21,    0,  313,    2, 0x08 /* Private */,
+      22,    0,  314,    2, 0x08 /* Private */,
+      23,    0,  315,    2, 0x08 /* Private */,
+      24,    0,  316,    2, 0x08 /* Private */,
+      25,    0,  317,    2, 0x08 /* Private */,
+      26,    0,  318,    2, 0x08 /* Private */,
+      27,    0,  319,    2, 0x08 /* Private */,
+      28,    0,  320,    2, 0x08 /* Private */,
+      29,    0,  321,    2, 0x08 /* Private */,
+      30,    0,  322,    2, 0x08 /* Private */,
+      31,    0,  323,    2, 0x08 /* Private */,
+      32,    0,  324,    2, 0x08 /* Private */,
+      33,    0,  325,    2, 0x08 /* Private */,
+      34,    0,  326,    2, 0x08 /* Private */,
+      35,    0,  327,    2, 0x08 /* Private */,
+      36,    0,  328,    2, 0x08 /* Private */,
+      37,    0,  329,    2, 0x08 /* Private */,
+      38,    0,  330,    2, 0x08 /* Private */,
+      39,    0,  331,    2, 0x08 /* Private */,
+      40,    0,  332,    2, 0x08 /* Private */,
+      41,    0,  333,    2, 0x08 /* Private */,
+      42,    0,  334,    2, 0x08 /* Private */,
+      43,    0,  335,    2, 0x08 /* Private */,
+      44,    0,  336,    2, 0x08 /* Private */,
+      45,    0,  337,    2, 0x08 /* Private */,
+      46,    0,  338,    2, 0x08 /* Private */,
+      47,    0,  339,    2, 0x08 /* Private */,
+      48,    0,  340,    2, 0x08 /* Private */,
+      49,    0,  341,    2, 0x08 /* Private */,
+      50,    0,  342,    2, 0x08 /* Private */,
+      51,    0,  343,    2, 0x08 /* Private */,
+      52,    0,  344,    2, 0x08 /* Private */,
+      53,    0,  345,    2, 0x08 /* Private */,
+      54,    0,  346,    2, 0x08 /* Private */,
+      55,    0,  347,    2, 0x08 /* Private */,
+      56,    0,  348,    2, 0x08 /* Private */,
+      57,    0,  349,    2, 0x08 /* Private */,
 
  // slots: parameters
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
+    QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
@@ -237,12 +315,32 @@ void DataTest::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, vo
         case 27: _t->gpodder_twiceDoesNotDuplicate(); break;
         case 28: _t->gpodder_notGpodderOrMissing(); break;
         case 29: _t->gpodder_sourceFileIsNotChanged(); break;
-        case 30: _t->misplaced_cardChosenDownloadsOnPhone(); break;
-        case 31: _t->misplaced_cardMissing_blockedNotMovable(); break;
-        case 32: _t->misplaced_afterTheMove_gone(); break;
-        case 33: _t->misplaced_playedNothingToCountWhenAtTarget(); break;
-        case 34: _t->folders_otherPodcastDuringMove_writtenAfterMove(); break;
-        case 35: _t->folders_movedPodcastGetsPlaylistInNewFolder(); break;
+        case 30: _t->gfiles_scan_withAndWithoutSubfolder(); break;
+        case 31: _t->gfiles_scan_unsafeNamesNeverLeaveTheFolder(); break;
+        case 32: _t->gfiles_scan_noHit_suggestsFolderBelow(); break;
+        case 33: _t->gfiles_copy_toPhone_sourceStays_resumable(); break;
+        case 34: _t->gfiles_copy_toMusicFolder(); break;
+        case 35: _t->gfiles_copy_toCard_andNotFitKeepsNewestUnheard(); break;
+        case 36: _t->gfiles_move_sameFileSystem_sourceFolderStays(); break;
+        case 37: _t->gfiles_move_notOfferedAcrossFileSystems(); break;
+        case 38: _t->gfiles_move_withinTheCard(); break;
+        case 39: _t->gfiles_archiveFlag_isKept(); break;
+        case 40: _t->gfiles_keepPlayedSwitch(); break;
+        case 41: _t->gfiles_sourceOwnedOrShared_neverTaken(); break;
+        case 42: _t->gfiles_existingMoveUnchanged(); break;
+        case 43: _t->ef_classify(); break;
+        case 44: _t->ef_deleteDownloadRemovesFolder(); break;
+        case 45: _t->ef_scanCleansAndCounts(); break;
+        case 46: _t->ef_importEmptyFile(); break;
+        case 47: _t->gfiles_findBases_depthHiddenLinks(); break;
+        case 48: _t->gfiles_search_placesDuplicatesNotFound(); break;
+        case 49: _t->gfiles_search_unreadableDatabase(); break;
+        case 50: _t->misplaced_cardChosenDownloadsOnPhone(); break;
+        case 51: _t->misplaced_cardMissing_blockedNotMovable(); break;
+        case 52: _t->misplaced_afterTheMove_gone(); break;
+        case 53: _t->misplaced_playedNothingToCountWhenAtTarget(); break;
+        case 54: _t->folders_otherPodcastDuringMove_writtenAfterMove(); break;
+        case 55: _t->folders_movedPodcastGetsPlaylistInNewFolder(); break;
         default: ;
         }
     }
@@ -278,13 +376,13 @@ int DataTest::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 36)
+        if (_id < 56)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 36;
+        _id -= 56;
     } else if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 36)
+        if (_id < 56)
             *reinterpret_cast<int*>(_a[0]) = -1;
-        _id -= 36;
+        _id -= 56;
     }
     return _id;
 }

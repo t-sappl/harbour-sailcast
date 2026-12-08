@@ -68,10 +68,11 @@ Page {
     function dur(seconds) {
         var m = Math.round(seconds / 60)
         if (seconds > 0 && m < 1) m = 1
-        if (m < 60) return qsTr("%1 min").arg(m)
+        // (426) No-break spaces: a value does not break between number and unit
+        if (m < 60) return qsTr("%1 min").arg(m).replace(/ /g, "\u00a0")
         var h = Math.floor(m / 60)
         var r = m % 60
-        return r === 0 ? qsTr("%1 h").arg(h) : qsTr("%1 h %2 min").arg(h).arg(r)
+        return (r === 0 ? qsTr("%1 h").arg(h) : qsTr("%1 h %2 min").arg(h).arg(r)).replace(/ /g, "\u00a0")
     }
     // Short value for a tile: "52 h", "1.5 h", "25 min"
     // (333, code review) Round first, then choose the form: 9.96 h was
@@ -224,6 +225,24 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     readonly property real cell: width / 53
                     height: cell * 7
+                    // (426) Which month names are shown: from the left, one only
+                    // when the one before it has ended (at a large font or
+                    // with long names the names ran into each other)
+                    readonly property var shownMonths: {
+                        var months = page.stats.heatMonths || []
+                        var shown = []
+                        var lastEnd = -1000000
+                        for (var i = 0; i < months.length; i++) {
+                            var x = months[i].week * cell
+                            var ok = months[i].week < 50 && x >= lastEnd
+                                     && (i !== 0 || (months[1] || { week: 53 }).week > 3)
+                            shown.push(ok)
+                            if (ok) {
+                                lastEnd = x + months[i].label.length * Theme.fontSizeTiny * 0.62 + Theme.paddingSmall
+                            }
+                        }
+                        return shown
+                    }
                     Repeater {
                         model: page.stats.heat || []
                         Rectangle {
@@ -243,8 +262,8 @@ Page {
                     Repeater {
                         model: page.stats.heatMonths || []
                         Label {
-                            // Not the month names that would run into the next one
-                            visible: modelData.week < 50 && (index === 0 ? ((page.stats.heatMonths || [])[1] || { week: 53 }).week > 3 : true)
+                            // Not the month names that would run into the previous one
+                            visible: heatArea.shownMonths[index] === true
                             x: modelData.week * heatArea.cell
                             y: Theme.paddingSmall
                             font.pixelSize: Theme.fontSizeTiny
@@ -255,17 +274,17 @@ Page {
                 }
 
                 // --- Series (322: all time, not the chosen period) and rhythm (the period)
-                SectionHeader { text: qsTr("Streak (all time)") }
+                SectionHeader { text: qsTr("Days in a row (all time)") }
                 StatTiles {
                     tiles: [
-                        { value: "" + (page.stats.currentStreak || 0), label: qsTr("days in a row (current)") },
-                        { value: "" + (page.stats.longestStreak || 0), label: qsTr("days in a row (record, all time)") }
+                        { value: "" + (page.stats.currentStreak || 0), label: qsTr("current") },
+                        { value: "" + (page.stats.longestStreak || 0), label: qsTr("record") }
                     ]
                 }
                 SectionHeader { text: qsTr("Rhythm") }
                 StatTiles {
                     tiles: [
-                        { value: "" + (page.stats.activePercent || 0) + " %", label: qsTr("days with listening") },
+                        { value: "" + (page.stats.activePercent || 0) + " %", label: qsTr("listening days") },
                         { value: page.dur(page.stats.perActiveDay || 0), label: qsTr("per listening day") }
                     ]
                 }
@@ -320,30 +339,26 @@ Page {
 
                 // --- Records
                 SectionHeader { text: qsTr("Records") }
-                DetailItem {
+                // (426) NameValueRow instead of DetailItem: at a large font or in
+                // French the value goes under the label instead of breaking inside it
+                NameValueRow {
                     visible: (page.stats.bestDaySeconds || 0) > 0
                     label: qsTr("Longest listening day")
                     value: page.dur(page.stats.bestDaySeconds || 0) + " · " + (page.stats.bestDay || "")
                 }
                 // (314) The most listened podcast (Thomas: "most listened
                 // episode" was in fact the longest one heard); tap opens it
-                BackgroundItem {
+                NameValueRow {
                     id: topPodcast
                     readonly property var topRank: (page.stats.ranking || [])[0] || null
                     visible: topRank !== null && topRank.seconds > 0
-                    width: parent.width
-                    height: topItem.height
-                    enabled: visible && topRank.exists === true
+                    label: qsTr("Most listened-to podcast")
+                    value: topRank ? topRank.title + " · " + page.dur(topRank.seconds) : ""
+                    // (427) was a BackgroundItem around the row (gap above, value cut at a large font)
+                    clickable: visible && topRank.exists === true
                     onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: topRank.podcastId })
-                    DetailItem {
-                        id: topItem
-                        label: qsTr("Most listened-to podcast")
-                        // (316) Children of a BackgroundItem sit in its contentItem:
-                        // "parent.topRank" was undefined, the value stayed empty
-                        value: topPodcast.topRank ? topPodcast.topRank.title + " · " + page.dur(topPodcast.topRank.seconds) : ""
-                    }
                 }
-                DetailItem {
+                NameValueRow {
                     visible: (page.stats.favouriteWeekday || "").length > 0
                     label: qsTr("Favorite weekday")
                     value: page.stats.favouriteWeekday || ""
@@ -356,7 +371,7 @@ Page {
                 }
                 Repeater {
                     model: (page.stats.folders || []).length > 1 ? page.stats.folders : []
-                    DetailItem {
+                    NameValueRow {
                         label: modelData.label
                         value: page.dur(modelData.seconds)
                     }
@@ -459,9 +474,11 @@ Page {
                             anchors.right: rankTime.left
                             anchors.rightMargin: Theme.paddingMedium
                             y: Theme.paddingMedium + Theme.paddingSmall
-                            text: modelData.title
+                            // (425) A podcast that is not subscribed any more has no page to open: said, and quieter
+                            text: modelData.title + (modelData.exists ? "" : " · " + qsTr("not subscribed"))
                             truncationMode: TruncationMode.Fade
-                            color: row.highlighted ? Theme.highlightColor : Theme.primaryColor
+                            color: row.highlighted ? Theme.highlightColor
+                                                   : (modelData.exists ? Theme.primaryColor : Theme.secondaryColor)
                         }
                         Label {
                             id: rankTime
@@ -496,7 +513,7 @@ Page {
                         var d = new Date(Math.floor(first / 10000), Math.floor(first / 100) % 100 - 1, first % 100)
                         var t = qsTr("Recorded since %1").arg(Qt.formatDate(d, qsTr("d MMM yyyy")))
                         return (page.stats.noTime || 0) > 0
-                               ? t + " · " + qsTr("plus %n episodes marked as played without a time", "", page.stats.noTime)
+                               ? t + " · " + qsTr("plus %n episodes marked as played without listening time", "", page.stats.noTime)
                                : t
                     }
                 }

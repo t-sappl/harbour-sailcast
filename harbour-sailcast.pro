@@ -36,7 +36,8 @@ SOURCES += src/harbour-sailcast.cpp \
     src/imagecache.cpp \
     src/podcastlistmodel.cpp \
     src/sailplaybridge.cpp \
-    src/secretstore.cpp
+    src/secretstore.cpp \
+    src/stallwatch.cpp
 
 HEADERS += \
     src/appcore.h \
@@ -49,7 +50,8 @@ HEADERS += \
     src/podcastlistmodel.h \
     src/sailplaybridge.h \
     src/rowlistmodel.h \
-    src/secretstore.h
+    src/secretstore.h \
+    src/stallwatch.h
 
 # (347) The changelog, shown by version on the About page
 changelog.files = CHANGELOG.md CHANGELOG.de.md CHANGELOG.fr.md
@@ -121,6 +123,8 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/FeedLoginDialog.qml \
     qml/pages/HomePage.qml \
     qml/pages/ImportExportItem.qml \
+    qml/pages/GpodderFilesPage.qml \
+    qml/pages/GpodderFolderPicker.qml \
     qml/pages/ImportExportPage.qml \
     qml/pages/HtmlExportPage.qml \
     qml/pages/MobileDataDialog.qml \

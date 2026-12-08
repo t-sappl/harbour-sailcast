@@ -405,6 +405,20 @@
 <context>
     <name>AppCore</name>
     <message numerus="yes">
+        <source>%n listening states</source>
+        <translation>
+            <numerusform>%n listening state</numerusform>
+            <numerusform>%n listening states</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n subscription changes</source>
+        <translation>
+            <numerusform>%n subscription change</numerusform>
+            <numerusform>%n subscription changes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Rescan: %n files linked to episodes</source>
         <translation>
             <numerusform>Rescan: %n file linked to an episode</numerusform>
@@ -601,6 +615,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n gPodder downloads taken over</source>
+        <translation>
+            <numerusform>%n gPodder download taken over</numerusform>
+            <numerusform>%n gPodder downloads taken over</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n episodes kept in %1</source>
         <translation>
             <numerusform>%n episode kept in %1</numerusform>
@@ -699,6 +720,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n gPodder files could not be kept</source>
+        <translation>
+            <numerusform>%n gPodder file could not be kept</numerusform>
+            <numerusform>%n gPodder files could not be kept</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Database taken over: %n podcasts</source>
         <translation>
             <numerusform>Database taken over: %n podcast</numerusform>
@@ -782,7 +810,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Synchronized: %1 listening states, %2 subscription changes</source>
+        <source>Synchronized: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1098,6 +1126,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 gPodder downloads taken over, %2 not</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&quot;%1&quot; is in the player and was not moved</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1187,6 +1219,22 @@
     </message>
     <message>
         <source>Please wait until updates and the sync are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file is empty. gPodder&apos;s database is called Database.minidb (capital D).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a valid gPodder database. The file is usually called Database.minidb (capital D).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1639,7 +1687,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>played – deleted by clean-up</source>
+        <source>played – will be deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2090,15 +2138,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Only unplayed</source>
+        <source>Unplayed only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All</source>
+        <source>All episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>None</source>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2441,14 +2493,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete played on the phone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete played</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>already played on the phone</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2482,6 +2526,14 @@
     </message>
     <message>
         <source>free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete played on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3003,7 +3055,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Load</source>
+        <source>Download​</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3043,10 +3095,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Mark</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3071,7 +3119,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>End of episode</source>
+        <source>Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3111,7 +3159,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Parsed from the show notes</source>
+        <source>From the show notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3767,6 +3815,270 @@
     </message>
 </context>
 <context>
+    <name>GpodderFilesPage</name>
+    <message numerus="yes">
+        <source>%n podcasts</source>
+        <translation>
+            <numerusform>%n podcast</numerusform>
+            <numerusform>%n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads in gPodder</source>
+        <translation>
+            <numerusform>%n download in gPodder</numerusform>
+            <numerusform>%n downloads in gPodder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n from podcasts that are not in Sailcast (import the database first)</source>
+        <translation>
+            <numerusform>%n from a podcast that is not in Sailcast (import the database first)</numerusform>
+            <numerusform>%n from podcasts that are not in Sailcast (import the database first)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes (%1)</source>
+        <translation>
+            <numerusform>%n episode (%1)</numerusform>
+            <numerusform>%n episodes (%1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them also in a place above</source>
+        <translation>
+            <numerusform>%n of them also in a place above</numerusform>
+            <numerusform>%n of them also in a place above</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files differ in size from gPodder&apos;s record – imported anyway</source>
+        <translation>
+            <numerusform>%n file differs in size from gPodder&apos;s record – imported anyway</numerusform>
+            <numerusform>%n files differ in size from gPodder&apos;s record – imported anyway</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept in gPodder – kept in Sailcast too</source>
+        <translation>
+            <numerusform>%n kept in gPodder – kept in Sailcast too</numerusform>
+            <numerusform>%n kept in gPodder – kept in Sailcast too</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n left out (the same file twice, or already used in Sailcast)</source>
+        <translation>
+            <numerusform>%n left out (the same file twice, or already used in Sailcast)</numerusform>
+            <numerusform>%n left out (the same file twice, or already used in Sailcast)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n belong on the memory card, which is not ready</source>
+        <translation>
+            <numerusform>%n belongs on the memory card, which is not ready</numerusform>
+            <numerusform>%n belong on the memory card, which is not ready</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files of 4 GB or more do not fit on the memory card (FAT32)</source>
+        <translation>
+            <numerusform>%n file of 4 GB or more does not fit on the memory card (FAT32)</numerusform>
+            <numerusform>%n files of 4 GB or more do not fit on the memory card (FAT32)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</source>
+        <translation>
+            <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n day (setting “Delete played downloads”, or the podcast’s own).</numerusform>
+            <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n files</source>
+        <translation>
+            <numerusform>Copy %n file</numerusform>
+            <numerusform>Copy %n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder&apos;s own folder, which Sailcast may not read. See below how to bring them here, then search again (pull down).</source>
+        <translation>
+            <numerusform>%n episode is not in Downloads, Music, Videos or on the memory card – most likely still in gPodder&apos;s own folder, which Sailcast may not read. See below how to bring it here, then search again (pull down).</numerusform>
+            <numerusform>%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder&apos;s own folder, which Sailcast may not read. See below how to bring them here, then search again (pull down).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder picker is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>gPodder import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscriptions and history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Takes over podcasts, played episodes and positions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Database file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None chosen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported today, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Where do I find the database?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Because of the app protection (Sailjail), Sailcast cannot look into gPodder&apos;s folder. Copy its database to Downloads once, in the terminal or with a file manager:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Available after the import.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking in Downloads, Music, Videos and on the memory card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot read it: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All taken over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 already in Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep played ones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marks the played episodes you take over as Keep (never deleted automatically). Files from the download folder move to the Music folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only %1 of %2 fit – the newest unheard ones first. Free some space and search again for the rest.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move instead</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving the files of gPodder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy: needs %1 more space, the files stay here too. Move: hardly any extra space (one file at a time), but they are then no longer in gPodder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy: needs %1 more space, the files stay here too (delete them here to free it).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Taking over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It goes on when you leave this page. What is taken over stays; after a stop, the rest is offered again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files not found?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast may only read Downloads, Music, Videos and the memory card. gPodder keeps its files in its own folder unless you chose another one in its settings (&quot;Downloads directory&quot;). Copy its podcast folders to Downloads first, for example in the terminal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To save space, &quot;mv */&quot; instead of &quot;cp -r */&quot; moves them (gPodder then no longer finds them). Then search again (pull down). Files on another device or a computer: copy them to the phone (USB) first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also search another folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For files deeper than three folders below Downloads, Music, Videos or the card</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>GpodderFolderPicker</name>
+    <message>
+        <source>Folder with the gPodder files</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message numerus="yes">
         <source>%n podcasts hidden</source>
@@ -4250,11 +4562,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>gpodder-sailfish</source>
+        <source>gPodder import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.</source>
+        <source>Subscriptions, listening state and downloaded episode files from the old gPodder app.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4266,7 +4578,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Greyed out: no archived podcasts in %1</source>
+        <source>No archived podcasts in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4350,6 +4662,10 @@
     </message>
     <message>
         <source>Tap: more, less, never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>top category: never</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4640,7 +4956,15 @@
 <context>
     <name>LanguagesPage</name>
     <message>
+        <source>At least one language stays selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Languages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The languages of the podcasts in “For you”, “Trending” and “New”.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7292,10 +7616,10 @@ New folder: pull down</source>
 <context>
     <name>SettingsDownloadsPage</name>
     <message numerus="yes">
-        <source>%n on the phone</source>
+        <source>%n in the Sailcast folder</source>
         <translation>
-            <numerusform>%n on the phone</numerusform>
-            <numerusform>%n on the phone</numerusform>
+            <numerusform>%n in the Sailcast folder</numerusform>
+            <numerusform>%n in the Sailcast folder</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7603,11 +7927,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exceptions: not in the Music folder</source>
+        <source>Podcasts not in the Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exceptions: in the Music folder</source>
+        <source>Podcasts in the Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7708,6 +8032,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Less</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8012,11 +8344,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Same day, %1</source>
+        <source>Same day, %1 long</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Overnight, %1</source>
+        <source>Overnight, %1 long</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8120,11 +8452,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;End of episode&quot; of the sleep timer.</source>
+        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;Episode end&quot; of the sleep timer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Finer points</source>
+        <source>More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8160,7 +8492,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start the sleep timer by itself</source>
+        <source>Start the sleep timer automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8200,7 +8532,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;End of episode&quot;.</source>
+        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;Episode end&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8796,10 +9128,10 @@ New folder: pull down</source>
 <context>
     <name>StatisticsPage</name>
     <message numerus="yes">
-        <source>plus %n episodes marked as played without a time</source>
+        <source>plus %n episodes marked as played without listening time</source>
         <translation>
-            <numerusform>plus %n episode marked as played without a time</numerusform>
-            <numerusform>plus %n episodes marked as played without a time</numerusform>
+            <numerusform>plus %n episode marked as played without listening time</numerusform>
+            <numerusform>plus %n episodes marked as played without listening time</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -8874,15 +9206,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Streak (all time)</source>
+        <source>Days in a row (all time)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>days in a row (current)</source>
+        <source>current</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>days in a row (record, all time)</source>
+        <source>record</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8890,7 +9222,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>days with listening</source>
+        <source>listening days</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8958,6 +9290,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>not subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Recorded since %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9014,10 +9350,17 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n on the phone</source>
+        <source>%n archived</source>
         <translation>
-            <numerusform>%n on the phone</numerusform>
-            <numerusform>%n on the phone</numerusform>
+            <numerusform>%n archived</numerusform>
+            <numerusform>%n archived</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n in the Sailcast folder</source>
+        <translation>
+            <numerusform>%n in the Sailcast folder</numerusform>
+            <numerusform>%n in the Sailcast folder</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -9049,10 +9392,38 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n of %1 downloads are kept</source>
+        <source>%n archive entries without files</source>
         <translation>
-            <numerusform>%n of %1 download is kept</numerusform>
-            <numerusform>%n of %1 downloads are kept</numerusform>
+            <numerusform>%n archive entry without files</numerusform>
+            <numerusform>%n archive entries without files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n archive entries deleted</source>
+        <translation>
+            <numerusform>%n archive entry deleted</numerusform>
+            <numerusform>%n archive entries deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</source>
+        <translation>
+            <numerusform>%n more entry stays: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
+            <numerusform>%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders without episodes stay: other files are in them (a feed, a cover, notes …).</source>
+        <translation>
+            <numerusform>%n folder without episodes stays: other files are in it (a feed, a cover, notes …).</numerusform>
+            <numerusform>%n folders without episodes stay: other files are in them (a feed, a cover, notes …).</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 downloads are kept or archived</source>
+        <translation>
+            <numerusform>%n of %1 download is kept or archived</numerusform>
+            <numerusform>%n of %1 downloads are kept or archived</numerusform>
         </translation>
     </message>
     <message>
@@ -9064,7 +9435,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Phone</source>
+        <source>Sailcast folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9093,10 +9464,6 @@ New folder: pull down</source>
     </message>
     <message>
         <source>By size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Several places</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9141,6 +9508,26 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Free space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Internal storage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folders without episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the file episodes.json is left. Listening state and bookmarks are safe in Sailcast; the file is written again when the folder is needed. It is not deleted by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting archive entries</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9504,6 +9891,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Could not store the password: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>d MMM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>d MMM yyyy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

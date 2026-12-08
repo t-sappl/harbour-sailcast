@@ -45,6 +45,15 @@ Page {
     // (398, review) Only the free space; downloadStats() is heavy
     readonly property real phoneFree: revision >= 0 ? core.phoneFreeBytes() : -1
     property var move: core.moveStatus
+    // (422) Podcast folders without episode files (a look at the folders when the page opens)
+    readonly property var emptyInfo: core.emptyFolders
+    readonly property var archiveNames: emptyInfo.archiveEntries || []
+    readonly property int otherFolders: emptyInfo.otherFolders || 0
+    readonly property int archiveStays: emptyInfo.archiveStays || 0
+    Component.onCompleted: core.scanEmptyFolders(false)
+    RemorsePopup {
+        id: archiveRemorse
+    }
     // (398) What "Move downloads …" in a row's menu would move: podcastId ->
     // entry. (review) Planned when the page opens and when a move ends, not
     // on every data change (a move changes data per file)
@@ -114,6 +123,9 @@ Page {
         if ((row.keptCount || 0) > 0) {
             text += " · " + qsTr("%n kept", "", row.keptCount)
         }
+        if ((row.archivedCount || 0) > 0) {
+            text += " · " + qsTr("%n archived", "", row.archivedCount)
+        }
         return text
     }
     // (398) The place in words: one place "Music folder"; several (398b,
@@ -123,8 +135,8 @@ Page {
         var parts = []
         var names = []
         if ((row.phoneCount || 0) > 0) {
-            parts.push(qsTr("%n on the phone", "", row.phoneCount))
-            names.push(qsTr("Phone"))
+            parts.push(qsTr("%n in the Sailcast folder", "", row.phoneCount))
+            names.push(qsTr("Sailcast folder"))
         }
         if ((row.musicCount || 0) > 0) {
             parts.push(qsTr("%n in the Music folder", "", row.musicCount))
@@ -165,14 +177,14 @@ Page {
 
     // (395) Sorted by size (largest first) or A-Z (the rows come A-Z);
     // (398d, Thomas 26 Nov) a third order: by storage location, in sections
-    // Phone / Music folder / Memory card / Several places (a podcast stands
-    // once, in the section of its place, or "Several places"); the choice is
+    // Phone / Music folder / Memory card (418: a podcast in several places
+    // stands in each of them, with the files of that place); the choice is
     // stored (storage.sort: 0 size, 1 A-Z, 2 location) and set on SortStoragePage
     property int sortMode: parseInt(core.setting("storage.sort", "0"))
     function sortShort(mode) {
         return mode === 1 ? qsTr("A–Z") : mode === 2 ? qsTr("By location") : qsTr("By size")
     }
-    // The section of a row: 0 phone, 1 music, 2 card, 3 several places
+    // The section of a row: 0 phone, 1 music, 2 card, 3 several places (418: told apart only)
     function rowSection(row) {
         var places = ((row.phoneCount || 0) > 0 ? 1 : 0) + ((row.musicCount || 0) > 0 ? 1 : 0)
                      + ((row.cardCount || 0) > 0 ? 1 : 0)
@@ -180,6 +192,28 @@ Page {
             return 3
         }
         return (row.cardCount || 0) > 0 ? 2 : (row.musicCount || 0) > 0 ? 1 : 0
+    }
+    // (418) The row of a podcast in several places, cut to one place (its
+    // files there); "full" keeps the whole row for the line below the title
+    function rowOfPlace(row, place) {
+        var copy = {}
+        for (var key in row) {
+            copy[key] = row[key]
+        }
+        var places = ["phone", "music", "card"]
+        for (var i = 0; i < places.length; ++i) {
+            if (places[i] !== place) {
+                copy[places[i] + "Count"] = 0
+                copy[places[i] + "Bytes"] = 0
+            }
+        }
+        copy.keptCount = 0          // not split by place
+        copy.archivedCount = 0
+        if (place !== "card") {
+            copy.earlierCount = 0
+        }
+        copy.full = row
+        return copy
     }
     readonly property var sortedRows: {
         var list = page.rows.slice()
@@ -192,20 +226,32 @@ Page {
         var result = []
         if (page.sortMode === 2) {
             // (401b) The card's section names its folder
-            var names = [qsTr("Phone"), qsTr("Music folder"),
-                         qsTr("Memory card") + ((page.storage.cardFolder || "") !== "" ? " · " + page.storage.cardFolder : ""),
-                         qsTr("Several places")]
-            for (var s = 0; s < 4; ++s) {
-                var first = true
+            var names = [qsTr("Sailcast folder"), qsTr("Music folder"),
+                         qsTr("Memory card") + ((page.storage.cardFolder || "") !== "" ? " · " + page.storage.cardFolder : "")]
+            var keys = ["phone", "music", "card"]
+            for (var s = 0; s < 3; ++s) {
+                // (418) A podcast with files in several places stands in every one of
+                // them, with the files of that place only: each section adds up to
+                // its line in the list of places above
+                var part = []
                 for (var k = 0; k < list.length; ++k) {
-                    if (list[k].section !== s) {
+                    var full = list[k].row
+                    if ((full[keys[s] + "Count"] || 0) <= 0) {
                         continue
                     }
-                    if (first) {
-                        result.push({ isHeader: true, title: names[s] })
-                        first = false
-                    }
-                    result.push(list[k].row)
+                    var mixed = page.rowSection(full) === 3
+                    part.push({ row: mixed ? page.rowOfPlace(full, keys[s]) : full, index: k })
+                }
+                if (part.length === 0) {
+                    continue
+                }
+                part.sort(function (a, b) {
+                    var x = page.rowBytes(a.row), y = page.rowBytes(b.row)
+                    return y !== x ? y - x : a.index - b.index
+                })
+                result.push({ isHeader: true, title: names[s] })
+                for (var m = 0; m < part.length; ++m) {
+                    result.push(part[m].row)
                 }
             }
             return result
@@ -232,7 +278,7 @@ Page {
             // (398b) at the page margin like the podcast rows (DetailItem put
             // them in the middle)
             NameValueRow {
-                label: qsTr("Phone")
+                label: qsTr("Sailcast folder")
                 value: page.placeDetail("phone")
             }
             NameValueRow {
@@ -346,13 +392,71 @@ Page {
             }
             NameValueRow {
                 visible: page.phoneFree >= 0
-                label: qsTr("Phone")
+                label: qsTr("Internal storage")
                 value: page.size(page.phoneFree)
             }
             NameValueRow {
                 visible: page.cardFreeText !== ""
                 label: page.card.name || qsTr("Memory card")
                 value: page.cardFreeText
+            }
+
+            // (422) Folders of podcasts without episode files. Completely empty
+            // ones are removed by Sailcast itself (after deleting, once a day).
+            // Folders with only episodes.json are archive entries (listening
+            // state, bookmarks): deleted only on request
+            SectionHeader {
+                visible: page.archiveNames.length > 0 || page.otherFolders > 0 || page.archiveStays > 0
+                text: qsTr("Folders without episodes")
+            }
+            Label {
+                visible: page.archiveNames.length > 0
+                x: Theme.horizontalPageMargin
+                width: list.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.highlightColor
+                text: qsTr("%n archive entries without files", "", page.archiveNames.length)
+            }
+            Label {
+                visible: page.archiveNames.length > 0
+                x: Theme.horizontalPageMargin
+                width: list.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: page.archiveNames.slice(0, 8).join(", ")
+                      + (page.archiveNames.length > 8 ? " …" : "")
+                      + "\n" + qsTr("Only the file episodes.json is left. Listening state and bookmarks are safe in Sailcast; the file is written again when the folder is needed. It is not deleted by itself.")
+            }
+            Item { visible: page.archiveNames.length > 0; width: 1; height: Theme.paddingSmall }
+            ActionPill {
+                visible: page.archiveNames.length > 0
+                x: Theme.horizontalPageMargin
+                kind: "secondary"
+                enabled: page.move.running !== true && !archiveRemorse.visible
+                text: qsTr("Delete …")
+                onClicked: archiveRemorse.execute(qsTr("Deleting archive entries"), function() {
+                    var n = core.deleteArchiveEntries()
+                    appWindow.showMessage(qsTr("%n archive entries deleted", "", n))
+                })
+            }
+            Label {
+                visible: page.archiveStays > 0
+                x: Theme.horizontalPageMargin
+                width: list.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.", "", page.archiveStays)
+            }
+            Label {
+                visible: page.otherFolders > 0
+                x: Theme.horizontalPageMargin
+                width: list.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("%n folders without episodes stay: other files are in them (a feed, a cover, notes …).", "", page.otherFolders)
             }
 
             // (398f) Air and a fine line: the entry is no third line of "Free space"
@@ -387,7 +491,7 @@ Page {
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         // (398d) "downloads" as everywhere
-                        text: qsTr("%n of %1 downloads are kept", "", page.storage.kept || 0)
+                        text: qsTr("%n of %1 downloads are kept or archived", "", page.storage.kept || 0)
                               .arg(page.storage.total || 0)
                     }
                 }
@@ -516,11 +620,11 @@ Page {
                     color: Theme.secondaryColor
                     // (398g) In the order "By location" the section header
                     // says the place already; only a podcast in several
-                    // places keeps the line (it stands in "Several places")
+                    // places keeps the line (418: it stands in each of its places)
                     text: {
                         var parts = []
-                        if (!(page.sortMode === 2 && page.rowSection(modelData) !== 3)) {
-                            parts.push(page.rowPlaces(modelData))
+                        if (!(page.sortMode === 2 && !modelData.full)) {
+                            parts.push(page.rowPlaces(modelData.full || modelData))
                         }
                         if (page.rowEarlier(modelData) !== "") {
                             parts.push(page.rowEarlier(modelData))     // (401b)

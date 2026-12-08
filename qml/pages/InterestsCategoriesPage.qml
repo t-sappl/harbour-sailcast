@@ -102,7 +102,8 @@ Page {
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.highlightColor
-                text: row.level !== 0 ? page.levelNames[row.level] : ""
+                // (425) Dimmed because the top category is "never": said, not only dimmed
+                text: row.excluded ? qsTr("top category: never") : (row.level !== 0 ? page.levelNames[row.level] : "")
             }
         }
 

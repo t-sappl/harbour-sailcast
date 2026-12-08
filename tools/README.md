@@ -11,6 +11,8 @@ python3 tools/gen_ts.py .                      # check / write
 python3 tools/gen_ts.py . extra.json           # extra.json: {"English": "Deutsch", "%n x": ["%n Ding", "%n Dinge"]}
 ```
 
+Entries in `extra.json` win over the translation already in the .ts file: to change an existing translation, change it in the extra file too (or remove the key there).
+
 French (since 19.11.2026): `--lang fr` works on `translations/harbour-sailcast-fr.ts`; `--seed other.ts` also takes translations from another file (e.g. a contributor's TS from a pull request; `unfinished` entries are ignored); `--dump-missing` writes the missing sources to `/tmp/missing_fr.json` as a template. The English plural file is only written for German.
 
 ```
@@ -118,3 +120,19 @@ sh tools/check-archiv.sh 12875 /ArchivTest/
 cd tests && qmake-qt5 && make check
 ```
 
+
+## gPodder device test – `gpodder-device-test.sh`
+
+Device test for the page "gpodder-sailfish" (build 422). A BusyBox `sh` script that runs **on the phone** (it needs `sqlite3`, which Sailfish OS has), for example over SSH from the PC; it only reads gPodder's own folder:
+
+```
+ssh -i ~/.ssh/qtc_id defaultuser@jp26 'sh -s -- status' < tools/gpodder-device-test.sh
+ssh -i ~/.ssh/qtc_id defaultuser@jp26 'sh -s -- setup A' < tools/gpodder-device-test.sh
+```
+
+- `status` – the places, whether Sailcast runs, the card, test copies and snapshot.
+- `snapshot` / `restore` – saves Sailcast's database (the app must be closed) and puts it back; `restore` also removes the files Sailcast took over since and the test copies.
+- `setup A|B|C|D|E|F` – A a copy in `~/Downloads/gpodder`, B flat in `~/Music`, C deeper than three levels, D partly missing plus one file cut short, E the same files in Downloads and on the card, F only on the card. Every copy is listed in `~/.cache/gpodder-device-test/created.txt`; `cleanup` removes them.
+- `check [copy|move]` – every gPodder download (state 1) against Sailcast's database: taken over, file there (size), "keep" taken over, and for copy a source is still there, for move none is. Needs gPodder's database in `~/Downloads/Database.minidb` (or `GPODDER_DB=…`).
+
+Folder names that start with "-" are always handled with their full path or after `--`. Not automated: the taps in the app, taking the card out in the middle of a run.

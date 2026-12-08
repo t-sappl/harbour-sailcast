@@ -269,75 +269,75 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="357"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="358"/>
         <source>Already subscribed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="368"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="369"/>
         <source>Feed of this website: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="486"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="487"/>
         <source>Latest episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="451"/>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="530"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="452"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="531"/>
         <source>%1 h %2 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="421"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="422"/>
         <source>Shared episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="451"/>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="530"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="452"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="531"/>
         <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="454"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="455"/>
         <source>from %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="497"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="498"/>
         <source>Tap ▶ to listen without subscribing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="568"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="569"/>
         <source>All episodes (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="588"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="589"/>
         <source>Cannot load the episodes: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="641"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="642"/>
         <source>About this podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="649"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="650"/>
         <source>Categories</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="654"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="655"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="623"/>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="659"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="624"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="660"/>
         <source>Episodes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -415,92 +415,92 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="364"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="365"/>
         <source>The feed found on this website has no episodes with audio – it is not a podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="365"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="366"/>
         <source>The feed has no episodes with audio – it is not a podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="409"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="410"/>
         <source>Less ⌃</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="409"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="410"/>
         <source>More ⌄</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="619"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="620"/>
         <source>Statistics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="624"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="625"/>
         <source>publishing rhythm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="626"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="627"/>
         <source>d MMM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="627"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="628"/>
         <source>expected next episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="664"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="665"/>
         <source>Last update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="670"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="671"/>
         <source>Owner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="675"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="676"/>
         <source>Explicit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="676"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="677"/>
         <source>yes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="689"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="690"/>
         <source>Website</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="696"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="697"/>
         <source>Support the podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="707"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="708"/>
         <source>Source: Podcast Index</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="717"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="718"/>
         <source>Similar podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="733"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="735"/>
         <source>From the same category</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPodcastDialog.qml" line="767"/>
+        <location filename="../qml/pages/AddPodcastDialog.qml" line="769"/>
         <source>Show all (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -508,1333 +508,1390 @@
 <context>
     <name>AppCore</name>
     <message>
-        <location filename="../src/appcore.cpp" line="554"/>
+        <location filename="../src/appcore.cpp" line="565"/>
         <source>Invalid server address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="555"/>
+        <location filename="../src/appcore.cpp" line="566"/>
         <source>No Nextcloud found at this address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="557"/>
+        <location filename="../src/appcore.cpp" line="568"/>
         <source>The login in the browser was not completed in time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="558"/>
+        <location filename="../src/appcore.cpp" line="569"/>
         <source>The server sent an incomplete answer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="559"/>
+        <location filename="../src/appcore.cpp" line="570"/>
         <source>Login failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="586"/>
+        <location filename="../src/appcore.cpp" line="597"/>
         <source>Backup saved in the Nextcloud</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="589"/>
+        <location filename="../src/appcore.cpp" line="600"/>
         <source>Backup to the Nextcloud failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="609"/>
+        <location filename="../src/appcore.cpp" line="620"/>
         <source>Devices could not be loaded: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="619"/>
+        <location filename="../src/appcore.cpp" line="630"/>
         <source>The devices could not be grouped: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="1491"/>
+        <location filename="../src/appcore.cpp" line="1512"/>
         <source>%n new episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1491"/>
+        <location filename="../src/appcore.cpp" line="1512"/>
         <source>No new episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="1502"/>
+        <location filename="../src/appcore.cpp" line="1523"/>
         <source>%n feeds failed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="894"/>
-        <source>Synchronized: %1 listening states, %2 subscription changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/appcore.cpp" line="886"/>
+        <location filename="../src/appcore.cpp" line="897"/>
         <source>Removed by the sync: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="905"/>
+        <location filename="../src/appcore.cpp" line="918"/>
         <source>Sync failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1051"/>
+        <location filename="../src/appcore.cpp" line="1064"/>
         <source>Download failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1593"/>
+        <location filename="../src/appcore.cpp" line="1614"/>
         <source>Cannot subscribe: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1866"/>
+        <location filename="../src/appcore.cpp" line="1887"/>
         <source>d MMM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1896"/>
-        <location filename="../src/appcore.cpp" line="10610"/>
+        <location filename="../src/appcore.cpp" line="1917"/>
+        <location filename="../src/appcore.cpp" line="11505"/>
         <source>No category</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1914"/>
+        <location filename="../src/appcore.cpp" line="1935"/>
         <source>Gone podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2055"/>
+        <location filename="../src/appcore.cpp" line="2076"/>
         <source>irregular</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2057"/>
+        <location filename="../src/appcore.cpp" line="2078"/>
         <source>daily</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2059"/>
+        <location filename="../src/appcore.cpp" line="2080"/>
         <source>weekly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2059"/>
+        <location filename="../src/appcore.cpp" line="2080"/>
         <source>weekly, %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2061"/>
+        <location filename="../src/appcore.cpp" line="2082"/>
         <source>every 2 weeks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2061"/>
+        <location filename="../src/appcore.cpp" line="2082"/>
         <source>every 2 weeks, %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2063"/>
+        <location filename="../src/appcore.cpp" line="2084"/>
         <source>monthly</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="2065"/>
+        <location filename="../src/appcore.cpp" line="2086"/>
         <source>every %n weeks</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="2067"/>
+        <location filename="../src/appcore.cpp" line="2088"/>
         <source>every %n days</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2447"/>
+        <location filename="../src/appcore.cpp" line="2468"/>
         <source>Cannot unsubscribe: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2403"/>
+        <location filename="../src/appcore.cpp" line="2424"/>
         <source>Unsubscribed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2552"/>
+        <location filename="../src/appcore.cpp" line="2573"/>
         <source>Similar to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2555"/>
-        <location filename="../src/appcore.cpp" line="2738"/>
+        <location filename="../src/appcore.cpp" line="2576"/>
+        <location filename="../src/appcore.cpp" line="2759"/>
         <source>Keyword &quot;%1&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="2558"/>
+        <location filename="../src/appcore.cpp" line="2579"/>
         <source>In %n collections with %1</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2563"/>
-        <location filename="../src/appcore.cpp" line="2746"/>
+        <location filename="../src/appcore.cpp" line="2584"/>
+        <location filename="../src/appcore.cpp" line="2767"/>
         <source>Because you listen to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2567"/>
+        <location filename="../src/appcore.cpp" line="2588"/>
         <source>Trending</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3360"/>
+        <location filename="../src/appcore.cpp" line="3381"/>
         <source>None of the feeds this page names loads.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3361"/>
+        <location filename="../src/appcore.cpp" line="3382"/>
         <source>This address is not a podcast feed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3364"/>
+        <location filename="../src/appcore.cpp" line="3385"/>
         <source>Nothing found at this address (HTTP %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3365"/>
+        <location filename="../src/appcore.cpp" line="3386"/>
         <source>The server answered with an error (HTTP %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3368"/>
+        <location filename="../src/appcore.cpp" line="3389"/>
         <source>Not reachable: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3371"/>
+        <location filename="../src/appcore.cpp" line="3392"/>
         <source>No answer from the server</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3374"/>
+        <location filename="../src/appcore.cpp" line="3395"/>
         <source>Not a web address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3486"/>
+        <location filename="../src/appcore.cpp" line="3507"/>
         <source>Please wait until the sync is finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4084"/>
+        <location filename="../src/appcore.cpp" line="4105"/>
         <source>Duplicate subscription merged: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="4178"/>
-        <location filename="../src/appcore.cpp" line="4190"/>
-        <location filename="../src/appcore.cpp" line="5135"/>
-        <location filename="../src/appcore.cpp" line="11230"/>
-        <location filename="../src/appcore.cpp" line="11513"/>
+        <location filename="../src/appcore.cpp" line="4199"/>
+        <location filename="../src/appcore.cpp" line="4211"/>
+        <location filename="../src/appcore.cpp" line="5160"/>
+        <location filename="../src/appcore.cpp" line="12128"/>
+        <location filename="../src/appcore.cpp" line="12411"/>
         <source>%n episodes marked as played</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4316"/>
+        <location filename="../src/appcore.cpp" line="4337"/>
         <source>Not enough space: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4318"/>
+        <location filename="../src/appcore.cpp" line="4339"/>
         <source>Not enough space: %1 MB free (%2 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="4598"/>
+        <location filename="../src/appcore.cpp" line="4619"/>
         <source>%n interrupted downloads continue</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4708"/>
+        <location filename="../src/appcore.cpp" line="4729"/>
         <source>The file is part of the archive and stays</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4713"/>
+        <location filename="../src/appcore.cpp" line="4734"/>
         <source>Not while this episode is loaded in the player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4730"/>
+        <location filename="../src/appcore.cpp" line="4751"/>
         <source>The file could not be deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4983"/>
-        <location filename="../src/appcore.cpp" line="6385"/>
+        <location filename="../src/appcore.cpp" line="5008"/>
+        <location filename="../src/appcore.cpp" line="6451"/>
         <source>Cannot save the episode: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="4505"/>
+        <location filename="../src/appcore.cpp" line="4526"/>
         <source>%n downloads started</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="5162"/>
+        <location filename="../src/appcore.cpp" line="5187"/>
         <source>%n episodes marked as unplayed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5250"/>
+        <location filename="../src/appcore.cpp" line="5275"/>
         <source>All unplayed episodes are in the playlist already</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="5210"/>
-        <location filename="../src/appcore.cpp" line="5249"/>
-        <location filename="../src/appcore.cpp" line="6407"/>
+        <location filename="../src/appcore.cpp" line="5235"/>
+        <location filename="../src/appcore.cpp" line="5274"/>
+        <location filename="../src/appcore.cpp" line="6473"/>
         <source>%n episodes added to the playlist</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="1494"/>
+        <location filename="../src/appcore.cpp" line="1515"/>
         <source>%n new episodes, all in podcasts not shown in New</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="1496"/>
+        <location filename="../src/appcore.cpp" line="1517"/>
         <source>%n of them in podcasts not shown in New</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="1506"/>
+        <location filename="../src/appcore.cpp" line="1527"/>
         <source>and %n more</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="2217"/>
+        <location filename="../src/appcore.cpp" line="2238"/>
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3902"/>
+        <location filename="../src/appcore.cpp" line="3923"/>
         <source>Podcast no longer there</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="4783"/>
+        <location filename="../src/appcore.cpp" line="4808"/>
         <source>%n episodes stay: archive or playing now</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6254"/>
+        <location filename="../src/appcore.cpp" line="6305"/>
         <source>%n downloads moved</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6408"/>
+        <location filename="../src/appcore.cpp" line="6474"/>
         <source>No unplayed downloads outside the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6748"/>
+        <location filename="../src/appcore.cpp" line="6817"/>
         <source>podcast set to &quot;Never&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6751"/>
+        <location filename="../src/appcore.cpp" line="6820"/>
         <source>archived podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="971"/>
-        <location filename="../src/appcore.cpp" line="975"/>
-        <location filename="../src/appcore.cpp" line="6767"/>
-        <location filename="../src/appcore.cpp" line="6770"/>
+        <location filename="../src/appcore.cpp" line="984"/>
+        <location filename="../src/appcore.cpp" line="988"/>
+        <location filename="../src/appcore.cpp" line="6836"/>
+        <location filename="../src/appcore.cpp" line="6839"/>
         <source>%n downloads deleted</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="927"/>
+        <location filename="../src/appcore.cpp" line="940"/>
         <source>The memory card changed meanwhile – try again</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="931"/>
-        <location filename="../src/appcore.cpp" line="942"/>
         <location filename="../src/appcore.cpp" line="944"/>
+        <location filename="../src/appcore.cpp" line="955"/>
+        <location filename="../src/appcore.cpp" line="957"/>
         <source>%n files found again</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="934"/>
-        <location filename="../src/appcore.cpp" line="945"/>
+        <location filename="../src/appcore.cpp" line="947"/>
+        <location filename="../src/appcore.cpp" line="958"/>
         <source>%n still missing</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="947"/>
+        <location filename="../src/appcore.cpp" line="960"/>
         <source>No file found again – the entries stay until you remove them</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="972"/>
+        <location filename="../src/appcore.cpp" line="985"/>
         <source>%n could not be deleted</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="976"/>
+        <location filename="../src/appcore.cpp" line="989"/>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1036"/>
+        <location filename="../src/appcore.cpp" line="1049"/>
         <source>Memory card not available – download stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1039"/>
+        <location filename="../src/appcore.cpp" line="1052"/>
         <source>The memory card is read-only – download stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1042"/>
+        <location filename="../src/appcore.cpp" line="1055"/>
         <source>No space left on the memory card – download stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1045"/>
+        <location filename="../src/appcore.cpp" line="1058"/>
         <source>The file is too big for this memory card (FAT32 allows 4 GB per file)</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="2267"/>
+        <location filename="../src/appcore.cpp" line="2288"/>
         <source>%n files stay on the memory card (card not available)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4264"/>
+        <location filename="../src/appcore.cpp" line="4285"/>
         <source>Not enough space on the memory card: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4266"/>
+        <location filename="../src/appcore.cpp" line="4287"/>
         <source>Not enough space on the memory card: %1 MB free (%2 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4351"/>
-        <location filename="../src/appcore.cpp" line="4718"/>
-        <location filename="../src/appcore.cpp" line="6075"/>
+        <location filename="../src/appcore.cpp" line="4372"/>
+        <location filename="../src/appcore.cpp" line="4739"/>
+        <location filename="../src/appcore.cpp" line="6101"/>
+        <location filename="../src/appcore.cpp" line="10664"/>
         <source>Not while downloads are being moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4674"/>
+        <location filename="../src/appcore.cpp" line="4695"/>
         <source>Download cancelled – the episode stays in the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4724"/>
+        <location filename="../src/appcore.cpp" line="4745"/>
         <source>Memory card not available – the download stays</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4949"/>
+        <location filename="../src/appcore.cpp" line="4974"/>
         <source>Already kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4990"/>
+        <location filename="../src/appcore.cpp" line="5015"/>
         <source>Kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4982"/>
-        <location filename="../src/appcore.cpp" line="6384"/>
+        <location filename="../src/appcore.cpp" line="5007"/>
+        <location filename="../src/appcore.cpp" line="6450"/>
         <source>Memory card not available – the episode was not saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5394"/>
+        <location filename="../src/appcore.cpp" line="5420"/>
         <source>No memory card found – download not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5395"/>
+        <location filename="../src/appcore.cpp" line="5421"/>
         <source>Several memory cards are inserted – download not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5508"/>
+        <location filename="../src/appcore.cpp" line="5534"/>
         <source>New memory card – card downloads are paused</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5522"/>
+        <location filename="../src/appcore.cpp" line="5548"/>
         <source>The memory card is read-only – download not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="5528"/>
+        <location filename="../src/appcore.cpp" line="5554"/>
         <source>Memory card not available – download not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6016"/>
+        <location filename="../src/appcore.cpp" line="6042"/>
+        <location filename="../src/appcore.cpp" line="10877"/>
         <source>Another move is running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6231"/>
+        <location filename="../src/appcore.cpp" line="6282"/>
         <source>Card removed: %1 moved, %2 not moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6233"/>
+        <location filename="../src/appcore.cpp" line="6284"/>
         <source>Not enough space: %1 moved, %2 not moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6235"/>
+        <location filename="../src/appcore.cpp" line="6286"/>
         <source>Stopped: %1 moved, %2 not moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6237"/>
+        <location filename="../src/appcore.cpp" line="6288"/>
         <source>Nothing moved (%n playing)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6239"/>
+        <location filename="../src/appcore.cpp" line="6290"/>
         <source>%1 moved, %n failed (original kept)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6241"/>
+        <location filename="../src/appcore.cpp" line="6292"/>
         <source>%1 moved; %n old copies could not be removed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6243"/>
+        <location filename="../src/appcore.cpp" line="6294"/>
         <source>%1 moved, %2 not moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6245"/>
+        <location filename="../src/appcore.cpp" line="6296"/>
         <source>%1 moved, %n skipped (playing)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6250"/>
+        <location filename="../src/appcore.cpp" line="6301"/>
         <source>Moved %n downloads to the Music folder</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6252"/>
+        <location filename="../src/appcore.cpp" line="6303"/>
         <source>Moved %n downloads to the phone</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6381"/>
+        <location filename="../src/appcore.cpp" line="6447"/>
         <source>%n episodes kept in %1</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6387"/>
+        <location filename="../src/appcore.cpp" line="6453"/>
         <source>All downloads are already kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6754"/>
+        <location filename="../src/appcore.cpp" line="6823"/>
         <source>kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6758"/>
+        <location filename="../src/appcore.cpp" line="6827"/>
         <source>memory card not available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6761"/>
+        <location filename="../src/appcore.cpp" line="6830"/>
         <source>in the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6764"/>
+        <location filename="../src/appcore.cpp" line="6833"/>
         <source>playing now</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6770"/>
+        <location filename="../src/appcore.cpp" line="6839"/>
         <source>%n kept</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="7048"/>
+        <location filename="../src/appcore.cpp" line="7117"/>
         <source>%n played downloads deleted</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="7067"/>
+        <location filename="../src/appcore.cpp" line="7136"/>
         <source>%n played downloads deleted · %1 MB</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="7184"/>
+        <location filename="../src/appcore.cpp" line="7253"/>
         <source>Memory card almost full – automatic downloads stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="7996"/>
+        <location filename="../src/appcore.cpp" line="8065"/>
         <source>An archive is already running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="8004"/>
+        <location filename="../src/appcore.cpp" line="8073"/>
         <source>Memory card not available – archive not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="8005"/>
+        <location filename="../src/appcore.cpp" line="8074"/>
         <source>Cannot create the archive folder %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="8082"/>
+        <location filename="../src/appcore.cpp" line="8151"/>
         <source>Archiving cancelled: %n episodes in the archive</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="8084"/>
+        <location filename="../src/appcore.cpp" line="8153"/>
         <source>Archived: %n episodes, %1 failed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="8086"/>
+        <location filename="../src/appcore.cpp" line="8155"/>
         <source>Archived: %n episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="8167"/>
+        <location filename="../src/appcore.cpp" line="8236"/>
         <source>Cannot write to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="8235"/>
+        <location filename="../src/appcore.cpp" line="8304"/>
         <source>Archive imported: %n episodes, %1 files</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="8720"/>
         <location filename="../src/appcore.cpp" line="8789"/>
+        <location filename="../src/appcore.cpp" line="8859"/>
         <source>%n entries removed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="960"/>
-        <location filename="../src/appcore.cpp" line="8801"/>
+        <location filename="../src/appcore.cpp" line="973"/>
+        <location filename="../src/appcore.cpp" line="8871"/>
         <source>No played downloads on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="9157"/>
+        <location filename="../src/appcore.cpp" line="9227"/>
         <source>This download stays kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="9164"/>
+        <location filename="../src/appcore.cpp" line="9234"/>
         <source>No longer kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="9181"/>
+        <location filename="../src/appcore.cpp" line="9251"/>
         <source>%n downloads no longer kept</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="9579"/>
+        <location filename="../src/appcore.cpp" line="9649"/>
         <source>Downloads now go to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="9910"/>
+        <location filename="../src/appcore.cpp" line="9995"/>
         <source>Rescan: %n files found, %1 missing ones removed from Downloads</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="939"/>
-        <location filename="../src/appcore.cpp" line="9912"/>
+        <location filename="../src/appcore.cpp" line="952"/>
+        <location filename="../src/appcore.cpp" line="9997"/>
         <source>Rescan: nothing changed</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="906"/>
+        <source>Synchronized: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="929"/>
+        <location filename="../src/appcore.cpp" line="907"/>
+        <source>%n listening states</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/appcore.cpp" line="909"/>
+        <source>%n subscription changes</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/appcore.cpp" line="942"/>
         <source>Rescan: %n files linked to episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="958"/>
+        <location filename="../src/appcore.cpp" line="971"/>
         <source>Deleting on the memory card is already running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="964"/>
+        <location filename="../src/appcore.cpp" line="977"/>
         <source>memory card not ready</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="965"/>
+        <location filename="../src/appcore.cpp" line="978"/>
         <source>memory card not recognized</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="966"/>
+        <location filename="../src/appcore.cpp" line="979"/>
         <source>another memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="967"/>
+        <location filename="../src/appcore.cpp" line="980"/>
         <source>memory card is read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="968"/>
+        <location filename="../src/appcore.cpp" line="981"/>
         <source>write error on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1073"/>
+        <location filename="../src/appcore.cpp" line="1086"/>
         <source>Copying to the archive folder failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/appcore.cpp" line="6310"/>
+        <source>%n gPodder downloads taken over</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../src/appcore.cpp" line="9525"/>
+        <location filename="../src/appcore.cpp" line="6312"/>
+        <source>%1 gPodder downloads taken over, %2 not</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="9595"/>
         <source>The new memory card is no longer there – nothing was changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="9972"/>
+        <location filename="../src/appcore.cpp" line="10057"/>
         <source>No feeds in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10003"/>
+        <location filename="../src/appcore.cpp" line="10088"/>
         <source>All podcasts of the file are already subscribed</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10032"/>
+        <location filename="../src/appcore.cpp" line="10117"/>
         <source>%n older episodes marked as played</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10039"/>
+        <location filename="../src/appcore.cpp" line="10124"/>
+        <location filename="../src/appcore.cpp" line="10881"/>
         <source>Please wait until updates and the sync are finished</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="10133"/>
+        <source>This file is empty. gPodder&apos;s database is called Database.minidb (capital D).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="10140"/>
+        <source>Not a valid gPodder database. The file is usually called Database.minidb (capital D).</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10052"/>
+        <location filename="../src/appcore.cpp" line="10164"/>
         <source>gPodder: %n podcasts added, %1 episodes, %2 played, %3 in progress</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10060"/>
-        <location filename="../src/appcore.cpp" line="10985"/>
+        <location filename="../src/appcore.cpp" line="10729"/>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="10730"/>
+        <source>Memory card: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/appcore.cpp" line="10926"/>
+        <location filename="../src/appcore.cpp" line="10944"/>
+        <source>%n gPodder files could not be kept</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/appcore.cpp" line="10955"/>
+        <location filename="../src/appcore.cpp" line="11880"/>
         <source>Please wait until updates and downloads are finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10066"/>
-        <location filename="../src/appcore.cpp" line="10991"/>
+        <location filename="../src/appcore.cpp" line="10961"/>
+        <location filename="../src/appcore.cpp" line="11886"/>
         <source>Please wait until the unsubscribe or move is finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10079"/>
+        <location filename="../src/appcore.cpp" line="10974"/>
         <source>not a database file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10126"/>
+        <location filename="../src/appcore.cpp" line="11021"/>
         <source>The previous data is back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10168"/>
+        <location filename="../src/appcore.cpp" line="11063"/>
         <source>Database taken over: %n podcasts</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10211"/>
-        <location filename="../src/appcore.cpp" line="10792"/>
-        <location filename="../src/appcore.cpp" line="10811"/>
+        <location filename="../src/appcore.cpp" line="11106"/>
+        <location filename="../src/appcore.cpp" line="11687"/>
+        <location filename="../src/appcore.cpp" line="11706"/>
         <source>Export failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10384"/>
-        <location filename="../src/appcore.cpp" line="10499"/>
+        <location filename="../src/appcore.cpp" line="11279"/>
+        <location filename="../src/appcore.cpp" line="11394"/>
         <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10500"/>
+        <location filename="../src/appcore.cpp" line="11395"/>
         <source>%1 h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10501"/>
+        <location filename="../src/appcore.cpp" line="11396"/>
         <source>%1 h %2 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10505"/>
+        <location filename="../src/appcore.cpp" line="11400"/>
         <source>Listening statistics (since %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10506"/>
+        <location filename="../src/appcore.cpp" line="11401"/>
         <source>Listening statistics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10508"/>
+        <location filename="../src/appcore.cpp" line="11403"/>
         <source>Total listening time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10511"/>
+        <location filename="../src/appcore.cpp" line="11406"/>
         <source>Time saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10513"/>
+        <location filename="../src/appcore.cpp" line="11408"/>
         <source>Episodes listened to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10515"/>
+        <location filename="../src/appcore.cpp" line="11410"/>
         <source>Per listening day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10519"/>
+        <location filename="../src/appcore.cpp" line="11414"/>
         <source>Listening time: the time actually listened. Time saved: how much less time was needed by playing faster. Episodes: listened to for at least one minute.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10520"/>
+        <location filename="../src/appcore.cpp" line="11415"/>
         <source>Days in a row: consecutive days on which something was listened to.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10521"/>
+        <location filename="../src/appcore.cpp" line="11416"/>
         <source>Top podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10543"/>
+        <location filename="../src/appcore.cpp" line="11438"/>
         <source>Weekdays</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10555"/>
+        <location filename="../src/appcore.cpp" line="11450"/>
         <source>Counts only what was played in Sailcast on this device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10556"/>
+        <location filename="../src/appcore.cpp" line="11451"/>
         <source>Only the podcasts on this page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10565"/>
+        <location filename="../src/appcore.cpp" line="11460"/>
         <source>Days with listening</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10583"/>
+        <location filename="../src/appcore.cpp" line="11478"/>
         <source>Activity in the last year</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10598"/>
+        <location filename="../src/appcore.cpp" line="11493"/>
         <source>Categories</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10641"/>
+        <location filename="../src/appcore.cpp" line="11536"/>
         <source>Records</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10643"/>
+        <location filename="../src/appcore.cpp" line="11538"/>
         <source>Longest listening day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10650"/>
+        <location filename="../src/appcore.cpp" line="11545"/>
         <source>Most listened-to podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10716"/>
-        <location filename="../src/appcore.cpp" line="10733"/>
-        <location filename="../src/appcore.cpp" line="10734"/>
+        <location filename="../src/appcore.cpp" line="11611"/>
+        <location filename="../src/appcore.cpp" line="11628"/>
+        <location filename="../src/appcore.cpp" line="11629"/>
         <source>%n podcasts</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10728"/>
+        <location filename="../src/appcore.cpp" line="11623"/>
         <source>My podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10733"/>
+        <location filename="../src/appcore.cpp" line="11628"/>
         <source>%n folders</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10735"/>
+        <location filename="../src/appcore.cpp" line="11630"/>
         <source>exported %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10737"/>
+        <location filename="../src/appcore.cpp" line="11632"/>
         <source>%n private feeds (with a password or a personal link) are not part of this page.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10739"/>
+        <location filename="../src/appcore.cpp" line="11634"/>
         <source>Tap a folder or a podcast to see details and the latest episodes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10740"/>
+        <location filename="../src/appcore.cpp" line="11635"/>
         <source>Subscribe: opens the podcast in your podcast app, if it supports such links</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10741"/>
+        <location filename="../src/appcore.cpp" line="11636"/>
         <source>Feed address: link to the RSS feed, to paste into any podcast app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10743"/>
+        <location filename="../src/appcore.cpp" line="11638"/>
         <source>Search: looks for the podcast by name on fyyd, Podcast Index, Spotify or Apple Podcasts, where it is listed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10744"/>
+        <location filename="../src/appcore.cpp" line="11639"/>
         <source>Save all as a list (OPML)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10745"/>
+        <location filename="../src/appcore.cpp" line="11640"/>
         <source>Save list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10753"/>
+        <location filename="../src/appcore.cpp" line="11648"/>
         <source>Feed address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10770"/>
+        <location filename="../src/appcore.cpp" line="11665"/>
         <source>Deselect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10771"/>
+        <location filename="../src/appcore.cpp" line="11666"/>
         <source>Save selection as a list</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10797"/>
+        <location filename="../src/appcore.cpp" line="11692"/>
         <source>%n private feeds (with a password or a personal link) were left out</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10747"/>
+        <location filename="../src/appcore.cpp" line="11642"/>
         <source>Category</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="556"/>
+        <location filename="../src/appcore.cpp" line="567"/>
         <source>The server did not start the login – is it a Nextcloud?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="615"/>
+        <location filename="../src/appcore.cpp" line="626"/>
         <source>The devices now share their subscriptions – synchronize to get them</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1048"/>
+        <location filename="../src/appcore.cpp" line="1061"/>
         <source>No space left – download stopped (%1 MB free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="3357"/>
+        <location filename="../src/appcore.cpp" line="3378"/>
         <source>The feed needs a login (HTTP %1) – after subscribing, set it on the podcast page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4390"/>
+        <location filename="../src/appcore.cpp" line="4411"/>
         <source>A file of this episode is already in the Music folder – loading to the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4959"/>
-        <location filename="../src/appcore.cpp" line="4970"/>
+        <location filename="../src/appcore.cpp" line="4984"/>
+        <location filename="../src/appcore.cpp" line="4995"/>
         <source>Kept – never deleted automatically. Undo in the episode menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="4975"/>
+        <location filename="../src/appcore.cpp" line="5000"/>
         <source>Not while this episode is loaded in the player – save it afterwards</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="6248"/>
+        <location filename="../src/appcore.cpp" line="6299"/>
         <source>Moved %n downloads to %1 on the memory card</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="6268"/>
+        <location filename="../src/appcore.cpp" line="6334"/>
         <source>&quot;%1&quot; is in the player and was not moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="7183"/>
+        <location filename="../src/appcore.cpp" line="7252"/>
         <source>Storage almost full – automatic downloads stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/appcore.cpp" line="10002"/>
+        <location filename="../src/appcore.cpp" line="10087"/>
         <source>%n podcasts added – loading the episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10517"/>
+        <location filename="../src/appcore.cpp" line="11412"/>
         <source>Days in a row (record, all time)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10568"/>
+        <location filename="../src/appcore.cpp" line="11463"/>
         <source>Over time, per day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10569"/>
+        <location filename="../src/appcore.cpp" line="11464"/>
         <source>Over time, per week</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10569"/>
+        <location filename="../src/appcore.cpp" line="11464"/>
         <source>Over time, per month</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10599"/>
+        <location filename="../src/appcore.cpp" line="11494"/>
         <source>Each podcast counts only for its first category. Only the podcasts on this page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10655"/>
+        <location filename="../src/appcore.cpp" line="11550"/>
         <source>Favorite weekday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10742"/>
+        <location filename="../src/appcore.cpp" line="11637"/>
         <source>Save list: a file (OPML) that almost every podcast app can import – all podcasts, one folder or the ones you tick</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10748"/>
+        <location filename="../src/appcore.cpp" line="11643"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10749"/>
+        <location filename="../src/appcore.cpp" line="11644"/>
         <source>Episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10750"/>
+        <location filename="../src/appcore.cpp" line="11645"/>
         <source>Rhythm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10751"/>
+        <location filename="../src/appcore.cpp" line="11646"/>
         <source>Listened</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10752"/>
+        <location filename="../src/appcore.cpp" line="11647"/>
         <source>Subscribe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10754"/>
+        <location filename="../src/appcore.cpp" line="11649"/>
         <source>Website</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10755"/>
+        <location filename="../src/appcore.cpp" line="11650"/>
         <source>Last episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10756"/>
+        <location filename="../src/appcore.cpp" line="11651"/>
         <source>More episodes (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10757"/>
+        <location filename="../src/appcore.cpp" line="11652"/>
         <source>fyyd</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10758"/>
+        <location filename="../src/appcore.cpp" line="11653"/>
         <source>Podcast Index</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10759"/>
+        <location filename="../src/appcore.cpp" line="11654"/>
         <source>Spotify</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10760"/>
+        <location filename="../src/appcore.cpp" line="11655"/>
         <source>Apple Podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10761"/>
+        <location filename="../src/appcore.cpp" line="11656"/>
         <source>Sailcast on GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10762"/>
+        <location filename="../src/appcore.cpp" line="11657"/>
         <source>More about Sailfish OS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10763"/>
+        <location filename="../src/appcore.cpp" line="11658"/>
         <source>Sailcast is a free, open-source podcast app for Sailfish OS, a Linux-based mobile operating system. It sorts podcasts into folders and offers chapters, bookmarks, a playlist and synchronisation with gpodder.net and Nextcloud.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10764"/>
+        <location filename="../src/appcore.cpp" line="11659"/>
         <source>The podcast search uses fyyd and Podcast Index.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10765"/>
+        <location filename="../src/appcore.cpp" line="11660"/>
         <source>Chapters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10766"/>
+        <location filename="../src/appcore.cpp" line="11661"/>
         <source>Bookmarks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10767"/>
+        <location filename="../src/appcore.cpp" line="11662"/>
         <source>Description</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10768"/>
+        <location filename="../src/appcore.cpp" line="11663"/>
         <source>%1 selected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10769"/>
+        <location filename="../src/appcore.cpp" line="11664"/>
         <source>All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10772"/>
+        <location filename="../src/appcore.cpp" line="11667"/>
         <source>Made with Sailcast for Sailfish OS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10773"/>
+        <location filename="../src/appcore.cpp" line="11668"/>
         <source>h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10774"/>
+        <location filename="../src/appcore.cpp" line="11669"/>
         <source>min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10805"/>
-        <location filename="../src/appcore.cpp" line="10912"/>
+        <location filename="../src/appcore.cpp" line="11700"/>
+        <location filename="../src/appcore.cpp" line="11807"/>
         <source>Wait until the podcast is removed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10919"/>
+        <location filename="../src/appcore.cpp" line="11814"/>
         <source>Backup saved – copying it to the Nextcloud …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10086"/>
-        <location filename="../src/appcore.cpp" line="10859"/>
-        <location filename="../src/appcore.cpp" line="10864"/>
-        <location filename="../src/appcore.cpp" line="11004"/>
+        <location filename="../src/appcore.cpp" line="10981"/>
+        <location filename="../src/appcore.cpp" line="11754"/>
+        <location filename="../src/appcore.cpp" line="11759"/>
+        <location filename="../src/appcore.cpp" line="11899"/>
         <source>Backup failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10886"/>
+        <location filename="../src/appcore.cpp" line="11781"/>
         <source>A Nextcloud backup is already running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10899"/>
+        <location filename="../src/appcore.cpp" line="11794"/>
         <source>Nextcloud backup: the password is missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10920"/>
+        <location filename="../src/appcore.cpp" line="11815"/>
         <source>Backup saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10955"/>
-        <location filename="../src/appcore.cpp" line="10966"/>
+        <location filename="../src/appcore.cpp" line="11850"/>
+        <location filename="../src/appcore.cpp" line="11861"/>
         <source>the password is missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="10981"/>
+        <location filename="../src/appcore.cpp" line="11876"/>
         <source>Backup not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="11088"/>
+        <location filename="../src/appcore.cpp" line="11986"/>
         <source>%1 (from %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="1920"/>
-        <location filename="../src/appcore.cpp" line="10746"/>
-        <location filename="../src/appcore.cpp" line="11235"/>
+        <location filename="../src/appcore.cpp" line="1941"/>
+        <location filename="../src/appcore.cpp" line="11641"/>
+        <location filename="../src/appcore.cpp" line="12133"/>
         <source>Other podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/appcore.cpp" line="8221"/>
-        <location filename="../src/appcore.cpp" line="9973"/>
-        <location filename="../src/appcore.cpp" line="10044"/>
-        <location filename="../src/appcore.cpp" line="10079"/>
-        <location filename="../src/appcore.cpp" line="10126"/>
-        <location filename="../src/appcore.cpp" line="10169"/>
+        <location filename="../src/appcore.cpp" line="8290"/>
+        <location filename="../src/appcore.cpp" line="10058"/>
+        <location filename="../src/appcore.cpp" line="10147"/>
+        <location filename="../src/appcore.cpp" line="10974"/>
+        <location filename="../src/appcore.cpp" line="11021"/>
+        <location filename="../src/appcore.cpp" line="11064"/>
         <source>Import failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1988,11 +2045,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AutoDeleteInfoPage.qml" line="54"/>
-        <source>played – deleted by clean-up</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../qml/pages/AutoDeleteInfoPage.qml" line="162"/>
         <source>Played episodes</source>
         <translation type="unfinished"></translation>
@@ -2050,6 +2102,11 @@
     <message>
         <location filename="../qml/pages/AutoDeleteInfoPage.qml" line="73"/>
         <source>Automatic clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AutoDeleteInfoPage.qml" line="54"/>
+        <source>played – will be deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2223,142 +2280,142 @@
 <context>
     <name>CardFolderDialog</name>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="45"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="46"/>
         <source>The folder could not be changed – try again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="52"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="53"/>
         <source>A folder is needed – not the card itself</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="53"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="54"/>
         <source>At most four folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="54"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="55"/>
         <source>Empty folder name between two &quot;/&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="55"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="56"/>
         <source>&quot;.&quot; and &quot;..&quot; are not folder names</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="56"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="57"/>
         <source>A name must not start with &quot;.&quot; (the folder would be hidden)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="57"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="58"/>
         <source>Not allowed on memory cards: \ : * ? &quot; &lt; &gt; |</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="58"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="59"/>
         <source>A name must not start or end with a space or end with &quot;.&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="59"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="60"/>
         <source>The name is too long</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="60"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="61"/>
         <source>Only upper/lower case differs – on memory cards this is the same folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="61"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="62"/>
         <source>This is a system folder of the card – choose another one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="62"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="63"/>
         <source>This is (or contains) the archive or videos folder – choose another one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="69"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="70"/>
         <source>Not while downloads are being moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="70"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="71"/>
         <source>Not while downloads are running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="71"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="72"/>
         <source>A different memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="72"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="73"/>
         <source>The memory card is read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="73"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="74"/>
         <source>The memory card does not answer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="74"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="75"/>
         <source>No memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="77"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="78"/>
         <source>Not recognized as a memory card (%1, %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="80"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="81"/>
         <source>The memory card is not inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="88"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="89"/>
         <source>The folder picker is not available – please type the path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="96"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="97"/>
         <source>Please choose a folder on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="113"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="114"/>
         <source>Folder on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="114"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="115"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="130"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="131"/>
         <source>Folder, e.g. Podcasts or Audio/Podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="159"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="160"/>
         <source>This is the current folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="165"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="167"/>
         <source>Choose folder …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/CardFolderDialog.qml" line="175"/>
+        <location filename="../qml/pages/CardFolderDialog.qml" line="177"/>
         <source>New downloads on the memory card go here, one folder per podcast. Missing folders are created. Other files in it are never touched. Downloads already on the card can be moved afterwards. &quot;Rescan folder&quot; only looks in this folder. The archive folder is a setting of its own.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2554,6 +2611,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../qml/pages/DownloadAllDialog.qml" line="164"/>
+        <source>Unplayed only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadAllDialog.qml" line="169"/>
+        <source>All episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadAllDialog.qml" line="183"/>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DownloadAllDialog.qml" line="188"/>
+        <source>Select none</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../qml/pages/DownloadAllDialog.qml" line="202"/>
         <source>%1 of %2 selected</source>
         <translation type="unfinished"></translation>
@@ -2604,24 +2681,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadAllDialog.qml" line="164"/>
-        <source>Only unplayed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../qml/pages/DownloadAllDialog.qml" line="145"/>
         <source>Download episodes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/DownloadAllDialog.qml" line="169"/>
-        <location filename="../qml/pages/DownloadAllDialog.qml" line="183"/>
-        <source>All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/DownloadAllDialog.qml" line="188"/>
-        <source>None</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2759,56 +2820,58 @@
 <context>
     <name>DownloadsPage</name>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="432"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="435"/>
         <source>Cancel all downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="435"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="438"/>
         <source>Cancelling downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="445"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="448"/>
         <source>Downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/DownloadsPage.qml" line="180"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="320"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="464"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="469"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="482"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="486"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="518"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="532"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="537"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="768"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="804"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="844"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="855"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="323"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="466"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="471"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="484"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="488"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="528"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="533"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="545"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="550"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="786"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="822"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="862"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="873"/>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/DownloadsPage.qml" line="180"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="320"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="464"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="469"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="482"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="486"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="518"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="532"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="537"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="768"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="804"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="844"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="855"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="323"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="466"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="471"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="484"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="488"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="528"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="533"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="545"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="550"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="786"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="822"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="862"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="873"/>
         <source>%1 GB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="397"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="400"/>
         <source>Download settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2872,211 +2935,211 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="852"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="870"/>
         <source>Kept and archived</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="767"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="854"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="785"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="872"/>
         <source>%n episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="866"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="884"/>
         <source>Ended podcasts, kept episodes and copied archives – also their files that are still on the phone. &quot;Delete played&quot; leaves them alone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="881"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="899"/>
         <source>Archive settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="404"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="407"/>
         <source>Where are my podcasts?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="411"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="414"/>
         <source>Hide search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="411"/>
-        <location filename="../qml/pages/DownloadsPage.qml" line="728"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="414"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="741"/>
         <source>Search downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="482"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="484"/>
         <source>Phone %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="486"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="488"/>
         <source>Card %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="488"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="490"/>
         <source>Card read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="490"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="492"/>
         <source>Card not ready</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="492"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="494"/>
         <source>Other card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="494"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="496"/>
         <source>Card not inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="499"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="501"/>
         <source>free</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="766"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="784"/>
         <source>Kept and archived: %1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="319"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="322"/>
         <source>%n selected</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="336"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="339"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="340"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="343"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="841"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="859"/>
         <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="842"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="860"/>
         <source>Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="842"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="860"/>
         <source>Phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="380"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="383"/>
         <source>Invert selection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="385"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="388"/>
         <source>Select all not in the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="390"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="393"/>
         <source>Select all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="417"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="420"/>
         <source>Download unplayed …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="471"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="527"/>
         <source>Delete played on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="472"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="476"/>
         <source>already played on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="517"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="532"/>
         <source>Deleting %n played downloads</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="531"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="544"/>
         <source>Delete played on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="536"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="549"/>
         <source>Deleting %n played downloads on the memory card</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="572"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="585"/>
         <source>Memory card not available · %n episodes on it</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="587"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="600"/>
         <source>Different memory card inserted – card downloads paused</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="591"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="604"/>
         <source>Decide</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/DownloadsPage.qml" line="625"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="638"/>
         <source>Removing %n entries</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="635"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="648"/>
         <source>Running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="667"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="680"/>
         <source>Cancel download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="701"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="714"/>
         <source>waiting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="800"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="818"/>
         <source>Downloaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="853"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="871"/>
         <source>%1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3101,37 +3164,37 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="425"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="428"/>
         <source>Delete several …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="465"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="467"/>
         <source>total incl. kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="471"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="527"/>
         <source>Delete played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="472"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="476"/>
         <source>already played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="916"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="934"/>
         <source>No downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="916"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="934"/>
         <source>No matches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/DownloadsPage.qml" line="918"/>
+        <location filename="../qml/pages/DownloadsPage.qml" line="936"/>
         <source>Download episodes from their menu or page</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3415,7 +3478,7 @@
     </message>
     <message>
         <location filename="../qml/pages/EpisodePage.qml" line="325"/>
-        <location filename="../qml/pages/EpisodePage.qml" line="841"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="843"/>
         <source>Cancel download</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3477,32 +3540,37 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="876"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="842"/>
+        <source>Download​</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EpisodePage.qml" line="878"/>
         <source>Add to end of playlist and download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="906"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="908"/>
         <source>Ends here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="907"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="909"/>
         <source>Sleep timer · stop after this episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1104"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1106"/>
         <source>Rename / note</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="840"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="842"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="851"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="853"/>
         <source>Deleting download</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3514,17 +3582,12 @@
     </message>
     <message>
         <location filename="../qml/pages/EpisodePage.qml" line="937"/>
-        <source>End of episode</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="935"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/EpisodePage.qml" line="903"/>
-        <location filename="../qml/pages/EpisodePage.qml" line="937"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="905"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="939"/>
         <source>%n min</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -3587,7 +3650,7 @@
     </message>
     <message>
         <location filename="../qml/pages/EpisodePage.qml" line="578"/>
-        <location filename="../qml/pages/EpisodePage.qml" line="1427"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1429"/>
         <source>Sound only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3718,102 +3781,98 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="840"/>
-        <source>Load</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="841"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="843"/>
         <source>Delete download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="841"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="843"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="866"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="868"/>
         <source>Playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="873"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="875"/>
         <source>Remove from playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="875"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="877"/>
         <source>Add to playlist as next and download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="876"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="878"/>
         <source>Add to end of playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1043"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="939"/>
+        <source>Episode end</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EpisodePage.qml" line="1045"/>
         <source>Speed, timer and skipping work once this episode is playing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1221"/>
-        <source>Parsed from the show notes</source>
+        <location filename="../qml/pages/EpisodePage.qml" line="1223"/>
+        <source>From the show notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1240"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1242"/>
         <source>Bookmark chapter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1244"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1246"/>
         <source>Play from here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="875"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="877"/>
         <source>Add to playlist as next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="889"/>
-        <source>Mark</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../qml/pages/EpisodePage.qml" line="891"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="893"/>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="906"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="908"/>
         <source>Timer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="936"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="938"/>
         <source>Other …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="977"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="979"/>
         <source>Previous chapter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="997"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="999"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="997"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="999"/>
         <source>Play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1026"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1028"/>
         <source>Next chapter or episode</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3823,12 +3882,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1108"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1110"/>
         <source>Delete bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1135"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1137"/>
         <source>Bookmark %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3838,7 +3897,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EpisodePage.qml" line="1209"/>
+        <location filename="../qml/pages/EpisodePage.qml" line="1211"/>
         <source>Full playlist</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4627,6 +4686,310 @@
     </message>
 </context>
 <context>
+    <name>GpodderFilesPage</name>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="66"/>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="66"/>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="94"/>
+        <source>The folder picker is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="171"/>
+        <source>Search again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="195"/>
+        <source>Takes over podcasts, played episodes and positions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="201"/>
+        <source>None chosen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="226"/>
+        <source>%n podcasts</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="227"/>
+        <source>%n episodes</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="228"/>
+        <source>%1 played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="236"/>
+        <source>Imported today, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="237"/>
+        <source>Imported %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="251"/>
+        <source>Where do I find the database?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="288"/>
+        <source>Available after the import.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="318"/>
+        <source>Cannot read it: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="335"/>
+        <source>%n downloads in gPodder</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="337"/>
+        <source>All taken over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="339"/>
+        <source>%1 already in Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="358"/>
+        <source>Keep played ones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="359"/>
+        <source>Marks the played episodes you take over as Keep (never deleted automatically). Files from the download folder move to the Music folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="350"/>
+        <source>%n from podcasts that are not in Sailcast (import the database first)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="309"/>
+        <source>Looking in Downloads, Music, Videos and on the memory card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="381"/>
+        <source>%n episodes (%1)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="394"/>
+        <source>%n of them also in a place above</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="396"/>
+        <source>%n files differ in size from gPodder&apos;s record – imported anyway</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="398"/>
+        <source>%n kept in gPodder – kept in Sailcast too</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="414"/>
+        <source>%n belong on the memory card, which is not ready</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="416"/>
+        <source>%n files of 4 GB or more do not fit on the memory card (FAT32)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="431"/>
+        <source>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="470"/>
+        <source>Copy: needs %1 more space, the files stay here too (delete them here to free it).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="479"/>
+        <source>Not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="537"/>
+        <source>It goes on when you leave this page. What is taken over stays; after a stop, the rest is offered again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="553"/>
+        <source>Files not found?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="582"/>
+        <source>To save space, &quot;mv */&quot; instead of &quot;cp -r */&quot; moves them (gPodder then no longer finds them). Then search again (pull down). Files on another device or a computer: copy them to the phone (USB) first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="588"/>
+        <source>Also search another folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="591"/>
+        <source>For files deeper than three folders below Downloads, Music, Videos or the card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="400"/>
+        <source>%n left out (the same file twice, or already used in Sailcast)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="187"/>
+        <source>Subscriptions and history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="264"/>
+        <source>Because of the app protection (Sailjail), Sailcast cannot look into gPodder&apos;s folder. Copy its database to Downloads once, in the terminal or with a file manager:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="198"/>
+        <source>Database file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="183"/>
+        <source>gPodder import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="208"/>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="278"/>
+        <source>Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="418"/>
+        <source>Only %1 of %2 fit – the newest unheard ones first. Free some space and search again for the rest.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="442"/>
+        <source>Copy %n files</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="448"/>
+        <source>Move instead</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="454"/>
+        <source>Moving the files of gPodder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="468"/>
+        <source>Copy: needs %1 more space, the files stay here too. Move: hardly any extra space (one file at a time), but they are then no longer in gPodder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="488"/>
+        <source>%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder&apos;s own folder, which Sailcast may not read. See below how to bring them here, then search again (pull down).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="497"/>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="504"/>
+        <source>Taking over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="513"/>
+        <source>File %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="527"/>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/GpodderFilesPage.qml" line="567"/>
+        <source>Sailcast may only read Downloads, Music, Videos and the memory card. gPodder keeps its files in its own folder unless you chose another one in its settings (&quot;Downloads directory&quot;). Copy its podcast folders to Downloads first, for example in the terminal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>GpodderFolderPicker</name>
+    <message>
+        <location filename="../qml/pages/GpodderFolderPicker.qml" line="14"/>
+        <source>Folder with the gPodder files</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="114"/>
@@ -4649,247 +5012,247 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="194"/>
+        <location filename="../qml/pages/HomePage.qml" line="198"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="194"/>
+        <location filename="../qml/pages/HomePage.qml" line="198"/>
         <source>New (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="199"/>
+        <location filename="../qml/pages/HomePage.qml" line="203"/>
         <source>All unplayed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="245"/>
+        <location filename="../qml/pages/HomePage.qml" line="249"/>
         <source>By date</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="245"/>
+        <location filename="../qml/pages/HomePage.qml" line="249"/>
         <source>By podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="274"/>
+        <location filename="../qml/pages/HomePage.qml" line="278"/>
         <source>Only downloaded (%1 of %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="274"/>
+        <location filename="../qml/pages/HomePage.qml" line="278"/>
         <source>Only not downloaded (%1 of %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="294"/>
+        <location filename="../qml/pages/HomePage.qml" line="298"/>
         <source>Show all</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="315"/>
+        <location filename="../qml/pages/HomePage.qml" line="319"/>
         <source>%n podcasts hidden</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="316"/>
+        <location filename="../qml/pages/HomePage.qml" line="320"/>
         <source>All podcasts shown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="318"/>
+        <location filename="../qml/pages/HomePage.qml" line="322"/>
         <source>shown below</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="320"/>
+        <location filename="../qml/pages/HomePage.qml" line="324"/>
         <source>%n new episodes in them</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="321"/>
+        <location filename="../qml/pages/HomePage.qml" line="325"/>
         <source>%n unplayed episodes in them</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="333"/>
+        <location filename="../qml/pages/HomePage.qml" line="337"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="338"/>
+        <location filename="../qml/pages/HomePage.qml" line="342"/>
         <source>Import and export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="344"/>
+        <location filename="../qml/pages/HomePage.qml" line="348"/>
         <source>Bookmarks (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="356"/>
+        <location filename="../qml/pages/HomePage.qml" line="360"/>
         <source>Filter by download …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="364"/>
+        <location filename="../qml/pages/HomePage.qml" line="368"/>
         <source>Fold all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="364"/>
+        <location filename="../qml/pages/HomePage.qml" line="368"/>
         <source>Unfold all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="372"/>
+        <location filename="../qml/pages/HomePage.qml" line="376"/>
         <source>Hide hidden episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="373"/>
+        <location filename="../qml/pages/HomePage.qml" line="377"/>
         <source>Show hidden episodes (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="379"/>
+        <location filename="../qml/pages/HomePage.qml" line="383"/>
         <source>Clear New</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="379"/>
+        <location filename="../qml/pages/HomePage.qml" line="383"/>
         <source>Clear %n shown</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="387"/>
+        <location filename="../qml/pages/HomePage.qml" line="391"/>
         <source>Clearing %n shown episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="391"/>
+        <location filename="../qml/pages/HomePage.qml" line="395"/>
         <source>Clearing %n new episodes (%1 from hidden podcasts)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="461"/>
+        <location filename="../qml/pages/HomePage.qml" line="465"/>
         <source>Open podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="468"/>
+        <location filename="../qml/pages/HomePage.qml" line="472"/>
         <source>Mark all as played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="472"/>
+        <location filename="../qml/pages/HomePage.qml" line="476"/>
         <source>Podcast settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="593"/>
+        <location filename="../qml/pages/HomePage.qml" line="597"/>
         <source>+ %n more on the podcast page</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="594"/>
+        <location filename="../qml/pages/HomePage.qml" line="598"/>
         <source>Show fewer</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="595"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
         <source>%n more new</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="619"/>
+        <location filename="../qml/pages/HomePage.qml" line="623"/>
         <source>Nothing downloaded here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="619"/>
+        <location filename="../qml/pages/HomePage.qml" line="623"/>
         <source>Everything here is downloaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="620"/>
+        <location filename="../qml/pages/HomePage.qml" line="624"/>
         <source>Nothing new</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="623"/>
+        <location filename="../qml/pages/HomePage.qml" line="627"/>
         <source>Tap ✕ above to show all episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="625"/>
+        <location filename="../qml/pages/HomePage.qml" line="629"/>
         <source>Tap the line above to choose the podcasts shown here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="626"/>
+        <location filename="../qml/pages/HomePage.qml" line="630"/>
         <source>Episodes you have set aside or started are in &quot;All unplayed&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="627"/>
+        <location filename="../qml/pages/HomePage.qml" line="631"/>
         <source>No unplayed episodes waiting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="404"/>
+        <location filename="../qml/pages/HomePage.qml" line="408"/>
         <source>Search my podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="395"/>
+        <location filename="../qml/pages/HomePage.qml" line="399"/>
         <source>Clearing %n new episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="411"/>
+        <location filename="../qml/pages/HomePage.qml" line="415"/>
         <source>Synchronize</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="419"/>
+        <location filename="../qml/pages/HomePage.qml" line="423"/>
         <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="595"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
         <source>%n more unplayed</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="617"/>
+        <location filename="../qml/pages/HomePage.qml" line="621"/>
         <source>Database error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="620"/>
+        <location filename="../qml/pages/HomePage.qml" line="624"/>
         <source>All caught up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5149,154 +5512,154 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="86"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="84"/>
         <source>Replacing the database</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="102"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="100"/>
         <source>Share subscriptions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="119"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="117"/>
         <source>Import and export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="159"/>
-        <source>Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.</source>
+        <location filename="../qml/pages/ImportExportPage.qml" line="172"/>
+        <source>No archived podcasts in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="257"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="254"/>
         <source>Clean up and replace</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="270"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="267"/>
         <source>Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. Own backups: Backup and restore.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="126"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="124"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="134"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="132"/>
         <source>Folder for imported podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="135"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="133"/>
         <source>For an OPML file that names no folder; folders named in it are kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="146"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="144"/>
         <source>After an OPML import, all older episodes are marked as played.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="152"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="150"/>
         <source>OPML file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="145"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="143"/>
         <source>Only the newest episode unplayed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="264"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="261"/>
         <source>Of all or chosen podcasts – all episodes, or all but the newest of each</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="158"/>
-        <source>gpodder-sailfish</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="269"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="266"/>
         <source>Sailcast database</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/ImportExportPage.qml" line="172"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="169"/>
         <source>%n podcasts</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="190"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="187"/>
         <source>OPML folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="181"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="178"/>
         <source>Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="169"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="158"/>
+        <source>gPodder import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ImportExportPage.qml" line="159"/>
+        <source>Subscriptions, listening state and downloaded episode files from the old gPodder app.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ImportExportPage.qml" line="166"/>
         <source>Import from the archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="174"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="171"/>
         <source>Podcasts copied to the archive folder: episodes, files and listening state – without a network.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="175"/>
-        <source>Greyed out: no archived podcasts in %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="207"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="204"/>
         <source>The chosen folders as an OPML file in Downloads. Private feed addresses with a key are included.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="208"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="205"/>
         <source>Your subscriptions as an OPML file in Downloads. Private feed addresses with a key are included.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="247"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="244"/>
         <source>Share my podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="248"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="245"/>
         <source>An overview of your podcasts with covers, latest episodes and links – to send on or keep. Podcasts with a login are left out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="219"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="216"/>
         <source>Save OPML file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="263"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="260"/>
         <source>Mark podcasts as played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="224"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="221"/>
         <source>Saved as %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="229"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="226"/>
         <source>Share OPML file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/ImportExportPage.qml" line="153"/>
+        <location filename="../qml/pages/ImportExportPage.qml" line="151"/>
         <source>Adds the podcasts of a subscription list (OPML) from another app.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5334,12 +5697,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/InterestsCategoriesPage.qml" line="111"/>
-        <source>Categories are loading</source>
+        <location filename="../qml/pages/InterestsCategoriesPage.qml" line="106"/>
+        <source>top category: never</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/InterestsCategoriesPage.qml" line="112"/>
+        <source>Categories are loading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/InterestsCategoriesPage.qml" line="113"/>
         <source>They come from fyyd – try again in a moment</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5675,17 +6043,27 @@
 <context>
     <name>LanguagesPage</name>
     <message>
-        <location filename="../qml/pages/LanguagesPage.qml" line="46"/>
+        <location filename="../qml/pages/LanguagesPage.qml" line="22"/>
+        <source>At least one language stays selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LanguagesPage.qml" line="48"/>
         <source>Languages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LanguagesPage.qml" line="49"/>
+        <location filename="../qml/pages/LanguagesPage.qml" line="57"/>
+        <source>The languages of the podcasts in “For you”, “Trending” and “New”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LanguagesPage.qml" line="60"/>
         <source>From my subscriptions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/LanguagesPage.qml" line="50"/>
+        <location filename="../qml/pages/LanguagesPage.qml" line="61"/>
         <source>Every language of at least a fifth of your podcasts.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6746,94 +7124,94 @@
 <context>
     <name>PlayerBar</name>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="499"/>
+        <location filename="../qml/PlayerBar.qml" line="497"/>
         <source>min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="314"/>
+        <location filename="../qml/PlayerBar.qml" line="312"/>
         <source>Start by itself …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="317"/>
+        <location filename="../qml/PlayerBar.qml" line="315"/>
         <source>Auto-start: never (From = Until)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="321"/>
+        <location filename="../qml/PlayerBar.qml" line="319"/>
         <source>Auto-start: off until %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="324"/>
+        <location filename="../qml/PlayerBar.qml" line="322"/>
         <source>Auto-start: %1–%2, %3 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="456"/>
+        <location filename="../qml/PlayerBar.qml" line="454"/>
         <source>Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="566"/>
+        <location filename="../qml/PlayerBar.qml" line="564"/>
         <source>On again</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/PlayerBar.qml" line="666"/>
+        <location filename="../qml/PlayerBar.qml" line="664"/>
         <source>☾ %n min</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="667"/>
+        <location filename="../qml/PlayerBar.qml" line="665"/>
         <source>☾ Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="698"/>
+        <location filename="../qml/PlayerBar.qml" line="706"/>
         <source>Close player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="698"/>
+        <location filename="../qml/PlayerBar.qml" line="706"/>
         <source>Open player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="720"/>
+        <location filename="../qml/PlayerBar.qml" line="728"/>
         <source>Next chapter or episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="740"/>
+        <location filename="../qml/PlayerBar.qml" line="748"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="740"/>
+        <location filename="../qml/PlayerBar.qml" line="748"/>
         <source>Play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="817"/>
+        <location filename="../qml/PlayerBar.qml" line="825"/>
         <source>Speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="862"/>
+        <location filename="../qml/PlayerBar.qml" line="870"/>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="899"/>
+        <location filename="../qml/PlayerBar.qml" line="907"/>
         <source>Sleep timer · stop after this episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerBar.qml" line="965"/>
+        <location filename="../qml/PlayerBar.qml" line="973"/>
         <source>Previous: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6921,95 +7299,95 @@
 <context>
     <name>PlayerPanel</name>
     <message numerus="yes">
-        <location filename="../qml/PlayerPanel.qml" line="325"/>
-        <location filename="../qml/PlayerPanel.qml" line="409"/>
+        <location filename="../qml/PlayerPanel.qml" line="323"/>
+        <location filename="../qml/PlayerPanel.qml" line="407"/>
         <source>%n min</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="315"/>
+        <location filename="../qml/PlayerPanel.qml" line="313"/>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="44"/>
+        <location filename="../qml/PlayerPanel.qml" line="42"/>
         <source>Start by itself …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="47"/>
+        <location filename="../qml/PlayerPanel.qml" line="45"/>
         <source>Auto-start: never (From = Until)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="51"/>
+        <location filename="../qml/PlayerPanel.qml" line="49"/>
         <source>Auto-start: off until %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="54"/>
+        <location filename="../qml/PlayerPanel.qml" line="52"/>
         <source>Auto-start: %1–%2, %3 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="216"/>
+        <location filename="../qml/PlayerPanel.qml" line="214"/>
         <source>Previous chapter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="233"/>
+        <location filename="../qml/PlayerPanel.qml" line="231"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="233"/>
+        <location filename="../qml/PlayerPanel.qml" line="231"/>
         <source>Play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="254"/>
+        <location filename="../qml/PlayerPanel.qml" line="252"/>
         <source>Next chapter or episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="272"/>
+        <location filename="../qml/PlayerPanel.qml" line="270"/>
         <source>Speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="328"/>
+        <location filename="../qml/PlayerPanel.qml" line="326"/>
         <source>Ends here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="355"/>
+        <location filename="../qml/PlayerPanel.qml" line="353"/>
         <source>Sleep timer · stop after this episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="410"/>
+        <location filename="../qml/PlayerPanel.qml" line="408"/>
         <source>Other …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="411"/>
+        <location filename="../qml/PlayerPanel.qml" line="409"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="411"/>
+        <location filename="../qml/PlayerPanel.qml" line="409"/>
         <source>Episode end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="476"/>
+        <location filename="../qml/PlayerPanel.qml" line="474"/>
         <source>On again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/PlayerPanel.qml" line="491"/>
+        <location filename="../qml/PlayerPanel.qml" line="489"/>
         <source>Previous: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8239,49 +8617,49 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="239"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="243"/>
         <source>Sailcast %1 is ready to install</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="240"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="244"/>
         <source>Sailcast %1 is available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="261"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="265"/>
         <source>Remind me at the next version</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/PodcastsPage.qml" line="287"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="291"/>
         <source>%n podcasts not updated</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="308"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="312"/>
         <source>Hide until the next update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="354"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="362"/>
         <source>Show folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="354"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="362"/>
         <source>Hide folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="375"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="383"/>
         <source>Show as list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/PodcastsPage.qml" line="375"/>
+        <location filename="../qml/pages/PodcastsPage.qml" line="383"/>
         <source>Show as grid</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8520,27 +8898,27 @@ New folder: pull down</source>
 <context>
     <name>SearchPage</name>
     <message numerus="yes">
-        <location filename="../qml/pages/SearchPage.qml" line="1212"/>
-        <location filename="../qml/pages/SearchPage.qml" line="1354"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1220"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1362"/>
         <source>%n episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1213"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1221"/>
         <source>subscribed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="938"/>
-        <location filename="../qml/pages/SearchPage.qml" line="940"/>
+        <location filename="../qml/pages/SearchPage.qml" line="943"/>
+        <location filename="../qml/pages/SearchPage.qml" line="945"/>
         <source>For you</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="938"/>
-        <location filename="../qml/pages/SearchPage.qml" line="940"/>
+        <location filename="../qml/pages/SearchPage.qml" line="943"/>
+        <location filename="../qml/pages/SearchPage.qml" line="945"/>
         <source>Trending</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8566,217 +8944,217 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="905"/>
+        <location filename="../qml/pages/SearchPage.qml" line="909"/>
         <source>Browse categories</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="923"/>
+        <location filename="../qml/pages/SearchPage.qml" line="928"/>
         <source>Compact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="923"/>
+        <location filename="../qml/pages/SearchPage.qml" line="928"/>
         <source>Detailed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="939"/>
+        <location filename="../qml/pages/SearchPage.qml" line="944"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1009"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1017"/>
         <source>My interests</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1063"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1071"/>
         <source>Updating the suggestions …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1089"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1097"/>
         <source>Feed with login: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1090"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1098"/>
         <source>Checking %1 …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1091"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1099"/>
         <source>No feed at %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1092"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1100"/>
         <source>No podcast found on this page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1093"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1101"/>
         <source>Apple Podcasts link</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1094"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1102"/>
         <source>Check feed address: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1110"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1118"/>
         <source>no feed with audio or video episodes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1115"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1123"/>
         <source>Its podcast in Podcast Index below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1117"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1125"/>
         <source>Search results for &quot;%1&quot; below – tap to check the address again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1263"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1271"/>
         <source>Or enter the address of a feed or of the podcast&apos;s website, e.g. &quot;cre.fm&quot; or &quot;https://example.com/feed.xml&quot; – it is checked before subscribing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1359"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1367"/>
         <source>subscribed · open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1378"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1386"/>
         <source>This build has no Podcast Index key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1445"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1453"/>
         <source>Tap what you want to hear more of – &quot;For you&quot; follows it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1534"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1542"/>
         <source>More podcasts similar to your favorites: switch on &quot;Recommendations from my subscriptions&quot; in My interests</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1555"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1563"/>
         <source>Don&apos;t show again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1615"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1623"/>
         <source>They grow with what you listen to – or set your interests above.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1138"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1146"/>
         <source>Podcast at this address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1192"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1200"/>
         <source>Shared episode: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1213"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1221"/>
         <source>tap to add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1228"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1236"/>
         <source>Address from the clipboard: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1256"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1264"/>
         <source>Search by title, topic or author, e.g. &quot;Geschichte&quot;, &quot;motorcycle&quot; or &quot;Kurvendiskussion&quot;. Tap a result to see details and the latest episodes, then subscribe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1270"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1278"/>
         <source>An address copied before (e.g. from the browser) is offered right here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1376"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1384"/>
         <source>Search not available – enter a feed address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1401"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1409"/>
         <source>Trailers of new and noteworthy shows – chosen by Podnews. ▶ plays the trailer, then the first episode, without subscribing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1402"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1410"/>
         <source>First episodes of German podcasts new on fyyd – chosen by Hörsuppe. ▶ listens without subscribing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1437"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1445"/>
         <source>What are you interested in?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1464"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1472"/>
         <source>Categories are loading</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1471"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1479"/>
         <source>Languages: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1478"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1486"/>
         <source>More options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1610"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1618"/>
         <source>No suggestions yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1611"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1619"/>
         <source>Podnews cannot be reached</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1612"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1620"/>
         <source>fyyd cannot be reached</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1613"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1621"/>
         <source>Nothing new right now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1614"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1622"/>
         <source>Nothing trending</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1617"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1625"/>
         <source>Trailers of new and noteworthy shows, chosen by Podnews.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1618"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1626"/>
         <source>First episodes of German podcasts new on fyyd, chosen by Hörsuppe.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1619"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1627"/>
         <source>Nothing found in this language right now.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8801,17 +9179,17 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="984"/>
+        <location filename="../qml/pages/SearchPage.qml" line="992"/>
         <source>Tap &quot;My interests&quot; to change what &quot;For you&quot; suggests</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1377"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1385"/>
         <source>Search failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="1377"/>
+        <location filename="../qml/pages/SearchPage.qml" line="1385"/>
         <source>Nothing found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8931,538 +9309,548 @@ New folder: pull down</source>
 <context>
     <name>SettingsDownloadsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="407"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="408"/>
         <source>Only on Wi-Fi</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="442"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="443"/>
         <source>Download new episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="497"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="606"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="498"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="607"/>
         <source>Downloads in the Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="344"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="345"/>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="454"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="455"/>
         <source>Download playlist episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="607"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="608"/>
         <source>On: new downloads of the podcast go to Music/Podcasts/&lt;podcast&gt;. Existing downloads can be moved afterwards.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="151"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="169"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="308"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="152"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="170"/>
         <location filename="../qml/pages/SettingsDownloadsPage.qml" line="309"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="645"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="310"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="646"/>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="151"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="169"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="308"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="152"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="170"/>
         <location filename="../qml/pages/SettingsDownloadsPage.qml" line="309"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="645"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="310"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="646"/>
         <source>%1 GB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="468"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="469"/>
         <source>Delete played downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="433"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="475"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="434"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="476"/>
         <source>Never</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="396"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="397"/>
         <source>Downloads and storage</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="351"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="352"/>
         <source>%n podcasts</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="57"/>
-        <source>%n on the phone</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="61"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="62"/>
         <source>%n in the Music and Videos folders</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="62"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="63"/>
         <source>%n in the Music folder</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="65"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="66"/>
         <source>%n on the card</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="147"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="148"/>
         <source>memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="151"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="152"/>
         <source>%1: %2 free</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="154"/>
         <source>%1 is read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="154"/>
         <source>%1 is not inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="156"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="157"/>
         <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="160"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="161"/>
         <source>Downloads go to %1 – not inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="163"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="164"/>
         <source>Downloads go to %1 – the card does not answer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="166"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="167"/>
         <source>Downloads go to %1 – read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="168"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="169"/>
         <source>Downloads go to %1 (%2 free)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="207"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="208"/>
         <source>The folder picker is not available – please type the path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="298"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="299"/>
         <source>Found, but Sailcast cannot open it. Close Sailcast and start it again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="305"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="306"/>
         <source>not ready</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="307"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="308"/>
         <source>%1 of %2 free</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="312"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="313"/>
         <source>read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="323"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="324"/>
         <source>Testing …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="326"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="327"/>
         <source>Writing works.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="329"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="330"/>
         <source>Writing failed: the card is read-only. It may have been switched to read-only after an error – check it on a computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="332"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="333"/>
         <source>Writing failed: the card is full.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="335"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="336"/>
         <source>Writing failed: the card is not there any more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="338"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="339"/>
         <source>Writing works, but the test file .sailcast-write-test could not be removed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="340"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="341"/>
         <source>Writing failed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="351"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="352"/>
         <source>none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="404"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="405"/>
         <source>Mobile data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="408"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="409"/>
         <source>On mobile data, a download by hand asks first and automatic downloads wait for Wi-Fi.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="419"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="420"/>
         <source>Stream videos without Wi-Fi</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="420"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="421"/>
         <source>&quot;Never&quot;: with an audio version in the feed the sound plays instead.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="425"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="426"/>
         <source>Ask</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="429"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="430"/>
         <source>Always</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="439"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="440"/>
         <source>Automatic downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="443"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="444"/>
         <source>Up to 3 per podcast after a feed update. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="455"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="456"/>
         <source>What you add to the playlist is downloaded, so it plays without a connection. Off: it is streamed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="464"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="465"/>
         <source>Clean up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="469"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="470"/>
         <source>Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="476"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="477"/>
         <source>Right after listening</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="477"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="478"/>
         <source>After %n days</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="489"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="490"/>
         <source>%1 of %2 podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="498"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="499"/>
         <source>Downloads on the phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="518"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="519"/>
         <source>Clean up now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="520"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="521"/>
         <source>Cleaning up played downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="530"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="531"/>
         <source>If you delete a download yourself, the episode stays in the playlist and is streamed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="534"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="535"/>
         <source>Storage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="574"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="575"/>
         <source>Download location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="578"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="579"/>
         <source>New downloads go to Music/Podcasts/&lt;podcast&gt; (videos: Videos/Podcasts), visible to other apps. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="579"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="580"/>
         <source>New downloads stay in Sailcast&apos;s own folder on the phone, hidden from other apps. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="583"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="584"/>
         <source>Phone (hidden)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="587"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="588"/>
         <source>Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="655"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="603"/>
+        <source>Podcasts not in the Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="603"/>
+        <source>Podcasts in the Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="656"/>
         <source>In visible podcast folders (Music folder, memory card, archive folder): &lt;podcast&gt;.m3u8 and folder.jpg. Files of your own are never changed. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="677"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="678"/>
         <source>Folder on the memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="680"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="681"/>
         <source>Not while downloads are being moved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="681"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="682"/>
         <source>Not while downloads are running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="682"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="683"/>
         <source>A different memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="683"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="684"/>
         <source>The memory card is read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="684"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="685"/>
         <source>The memory card does not answer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="685"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="686"/>
         <source>No memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="686"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="687"/>
         <source>The inserted medium is not recognized as a memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="687"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="688"/>
         <source>Can be changed while the memory card is inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="602"/>
-        <source>Exceptions: not in the Music folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="602"/>
-        <source>Exceptions: in the Music folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="628"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="629"/>
         <source>Moving %1 of %2 …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="632"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="633"/>
         <source>podcast %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="638"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="639"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="644"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="645"/>
         <source>Move %n downloads (%1) …</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="654"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="655"/>
         <source>Playlist and cover for other players</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="555"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="556"/>
         <source>Where are my podcasts?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="711"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="712"/>
         <source>Decide about this card …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="768"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="769"/>
         <source>&quot;Test writing&quot; writes a small file to the card and deletes it right away.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="292"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="593"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="669"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="293"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="594"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="670"/>
         <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="58"/>
+        <source>%n in the Sailcast folder</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="292"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="293"/>
         <source>USB drive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="488"/>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="491"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="489"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="492"/>
         <source>Never delete played episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="492"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="493"/>
         <source>On: the podcast&apos;s played episodes are never deleted – also not by &quot;Delete played&quot; on the downloads page. Off: as set above.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="509"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="510"/>
         <source>Archived podcasts and the archive folder are never cleaned up.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="576"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="577"/>
         <source>New downloads go to %1/&lt;podcast&gt; on the memory card. Also in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="751"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="752"/>
         <source>Test writing</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="782"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="783"/>
         <source>%n downloads are on a memory card that is not inserted and no longer used</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="788"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="789"/>
         <source>Remove entries</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="789"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="790"/>
         <source>Removing %n entries</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="799"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="800"/>
         <source>Only the entries are removed, never files. The episodes can be downloaded again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="803"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="804"/>
         <source>Archive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="809"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="810"/>
         <source>Archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="834"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="835"/>
         <source>Choose folder …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="849"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="855"/>
         <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;), and downloads kept with &quot;Keep&quot;. Never cleaned up. Downloads set to &quot;Music folder&quot; always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="850"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="856"/>
         <source>Permanent copies, one folder per podcast with feed and cover (podcast settings: &quot;Copy podcast to archive folder …&quot;). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="861"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="869"/>
+        <source>Less</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="869"/>
+        <source>More</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="881"/>
         <source>On the memory card: without the card the archive copies cannot be reached.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="872"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="892"/>
         <source>Cloud storage address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="890"/>
+        <location filename="../qml/pages/SettingsDownloadsPage.qml" line="910"/>
         <source>Played when an episode is gone from the phone and its original address, e.g. &quot;rclone serve http&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9568,221 +9956,221 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
         <source>Sleep timer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
         <source>Next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="87"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="85"/>
         <source>Bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="104"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="197"/>
         <source>About Sailcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="116"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="114"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="181"/>
         <source>Backup and restore</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
         <source>Daily</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
         <source>Weekly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
         <source>Phone and Nextcloud</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="191"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
         <source>Last %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="198"/>
         <source>Sailcast %1 available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="124"/>
         <source>Pages and navigation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Downloads as a ring page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="128"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
         <source>Start: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Synchronization</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="142"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="140"/>
         <source>synchronizing …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="164"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="162"/>
         <source>Wi-Fi only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Import and export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="72"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="70"/>
         <source>New episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="67"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="65"/>
         <source>Sleep %1–%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="72"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="70"/>
         <source>Podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="72"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="70"/>
         <source>Playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="81"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="79"/>
         <source>Lock screen: skip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
         <source>Lock screen: episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="82"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
         <source>Lock screen: chapters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
         <source>Never delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="91"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="89"/>
         <source>Delete right after listening</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="92"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="90"/>
         <source>Delete after %n days</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
         <source>Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
         <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="97"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="95"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
         <source>Phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
         <source>Keeps subscriptions and listening state the same on all your devices</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="143"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="141"/>
         <source>Last sync %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="148"/>
         <source>Playback and playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="151"/>
         <source>Skip %1/%2 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="152"/>
         <source>Add as next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="152"/>
         <source>Add to the end</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="163"/>
         <source>New episodes automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="174"/>
         <source>OPML · gpodder-sailfish · Archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="160"/>
         <source>Downloads and storage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Skip back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="84"/>
         <source>Skip forward</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9790,350 +10178,350 @@ New folder: pull down</source>
 <context>
     <name>SettingsPlaybackPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="224"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="223"/>
         <source>Speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="298"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="297"/>
         <source>Playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="302"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="301"/>
         <source>Add to the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="304"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="303"/>
         <source>Not while the playlist is kept sorted: the sorting decides the place.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="305"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="304"/>
         <source>Where the playlist button puts an episode. Several taps in a row reverse the order with &quot;Next&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="309"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="308"/>
         <source>To the end of the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="313"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="312"/>
         <source>Next, after the episode playing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="322"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="321"/>
         <source>After an episode outside the playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="327"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="326"/>
         <source>Load the next playlist episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="331"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="330"/>
         <source>Play the next playlist episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="335"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="334"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="284"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="283"/>
         <source>Rewind after a long pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="253"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="271"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="291"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="390"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="252"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="270"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="290"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="369"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="389"/>
         <source>%n s</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="291"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="369"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="290"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="368"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="362"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="361"/>
         <source>Count as played when less remains</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="247"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="593"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="629"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="246"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="592"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="628"/>
         <source>Skip back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="265"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="613"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="633"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="264"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="612"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="632"/>
         <source>Skip forward</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="383"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="382"/>
         <source>Press and hold to skip</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="390"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="168"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="369"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="389"/>
         <source>%n min</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="339"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="150"/>
+        <source>Same day, %1 long</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="150"/>
+        <source>Overnight, %1 long</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="338"/>
         <source>Play the next episode of this podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="406"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="348"/>
+        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;Episode end&quot; of the sleep timer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="357"/>
+        <source>More</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="405"/>
         <source>Many podcasts list their chapters only as time stamps in the show notes. Sailcast shows them as chapters. Chapters of the feed always come first. Each podcast can override this in its own settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="422"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="420"/>
+        <source>Start the sleep timer automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="421"/>
         <source>When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="468"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="467"/>
         <source>Time window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="579"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="567"/>
+        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;Episode end&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="578"/>
         <source>Lock screen and cover</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="584"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="583"/>
         <source>Lock screen: left button</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="589"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="588"/>
         <source>Previous chapter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="600"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="599"/>
         <source>Lock screen: right button</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="609"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="608"/>
         <source>Next episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="621"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="620"/>
         <source>The first one is always play/pause.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="641"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="640"/>
         <source>Set a bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="605"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="604"/>
         <source>Chapter, then episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="167"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="166"/>
         <source>%n h</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="155"/>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="168"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="156"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="167"/>
         <source>%1 h %2 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="143"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="144"/>
         <source>From and Until are the same: the timer never starts by itself.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="147"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="148"/>
         <source>Almost all day (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="149"/>
-        <source>Same day, %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="149"/>
-        <source>Overnight, %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="155"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="156"/>
         <source>%1 h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="155"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="156"/>
         <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="210"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="209"/>
         <source>Playback and playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="213"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="212"/>
         <source>Playback</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="225"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="224"/>
         <source>For all podcasts without their own speed (podcast settings).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="285"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="284"/>
         <source>After more than 5 minutes of pause, playback continues a little earlier.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="323"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="322"/>
         <source>Episodes started on the playlist page are always followed by the next playlist episode. &quot;Load&quot; puts it into the player bar, paused.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="348"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="347"/>
         <source>Close the player when nothing is left to play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="349"/>
-        <source>After the last episode the player bar goes away; starting any episode brings it back. Also at &quot;End of episode&quot; of the sleep timer.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="358"/>
-        <source>Finer points</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="363"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="362"/>
         <source>With less than this left when you pause, switch or close the app, the episode counts as played.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="384"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="383"/>
         <source>Repeated every half second while held, in the player and on the episode page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="402"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="401"/>
         <source>Chapters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="405"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="404"/>
         <source>Chapters from the show notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="417"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="416"/>
         <source>Sleep timer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="421"/>
-        <source>Start the sleep timer by itself</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="446"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="445"/>
         <source>Off until %1 (stopped by hand)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="455"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="454"/>
         <source>On again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="478"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="477"/>
         <source>From</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="479"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="478"/>
         <source>Until</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="543"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="542"/>
         <source>Duration</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="545"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="544"/>
         <source>The last duration you chose in the player.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="567"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="566"/>
         <source>Extend it by pressing play</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="568"/>
-        <source>Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at &quot;End of episode&quot;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="585"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="584"/>
         <source>Also the headset buttons. &quot;Previous chapter&quot;: a second press goes to the one before; without chapters it skips back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="601"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="600"/>
         <source>Without chapters &quot;Chapter, then episode&quot; skips forward instead of going to the next episode.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="620"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="619"/>
         <source>Second button on the cover</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="625"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="624"/>
         <source>Next: chapter, then episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="637"/>
+        <location filename="../qml/pages/SettingsPlaybackPage.qml" line="636"/>
         <source>Sleep timer (15 min)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10805,212 +11193,217 @@ New folder: pull down</source>
 <context>
     <name>StatisticsPage</name>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="71"/>
-        <location filename="../qml/pages/StatisticsPage.qml" line="81"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="72"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="82"/>
         <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="74"/>
-        <location filename="../qml/pages/StatisticsPage.qml" line="83"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="75"/>
         <location filename="../qml/pages/StatisticsPage.qml" line="84"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="85"/>
         <source>%1 h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="74"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="75"/>
         <source>%1 h %2 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="114"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="115"/>
         <source>Reset statistics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="125"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="126"/>
         <source>Listening statistics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="131"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="132"/>
         <source>7 days</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="132"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="133"/>
         <source>30 days</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="133"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="134"/>
         <source>All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="147"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="148"/>
         <source>Nothing recorded yet. Your listening time appears here after you have played an episode.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="156"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="157"/>
         <source>listened</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="157"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="158"/>
         <source>time saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="158"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="159"/>
         <source>episodes listened to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="169"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="170"/>
         <source>Listened: your actual listening time. Time saved: how much less time you needed by playing faster. Episodes: listened to for at least one minute.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="220"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="221"/>
         <source>Activity in the last year</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="261"/>
-        <source>days in a row (current)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="268"/>
-        <source>days with listening</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="269"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="288"/>
         <source>per listening day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="340"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="355"/>
         <source>Most listened-to podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="348"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="363"/>
         <source>Favorite weekday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="174"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="175"/>
         <source>Over time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="146"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="147"/>
         <source>All podcasts with listening time are hidden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="258"/>
-        <source>Streak (all time)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="262"/>
-        <source>days in a row (record, all time)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="265"/>
-        <source>Rhythm</source>
+        <location filename="../qml/pages/StatisticsPage.qml" line="277"/>
+        <source>Days in a row (all time)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/StatisticsPage.qml" line="280"/>
-        <source>Days in a row: days one after the other on which you listened. The current count goes up to yesterday if nothing was played today. Both counts ignore the chosen period.</source>
+        <source>current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StatisticsPage.qml" line="281"/>
+        <source>record</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/StatisticsPage.qml" line="284"/>
+        <source>Rhythm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StatisticsPage.qml" line="287"/>
+        <source>listening days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StatisticsPage.qml" line="299"/>
+        <source>Days in a row: days one after the other on which you listened. The current count goes up to yesterday if nothing was played today. Both counts ignore the chosen period.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StatisticsPage.qml" line="303"/>
         <source>Weekdays</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="322"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="341"/>
         <source>Records</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="325"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="346"/>
         <source>Longest listening day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="355"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="370"/>
         <source>Folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="366"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="381"/>
         <source>Categories</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="371"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="386"/>
         <source>Main category</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="372"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="387"/>
         <source>All categories</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="383"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="398"/>
         <source>The time of a podcast is shared equally between its categories.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="384"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="399"/>
         <source>Each podcast counts only for its first category.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="423"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="438"/>
         <source>Podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="437"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="452"/>
         <source>Hide from statistics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="441"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="456"/>
         <source>Delete listening history of this podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="497"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="478"/>
+        <source>not subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StatisticsPage.qml" line="514"/>
         <source>Recorded since %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StatisticsPage.qml" line="497"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="514"/>
         <source>d MMM yyyy</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StatisticsPage.qml" line="499"/>
-        <source>plus %n episodes marked as played without a time</source>
+        <location filename="../qml/pages/StatisticsPage.qml" line="516"/>
+        <source>plus %n episodes marked as played without listening time</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StatisticsPage.qml" line="522"/>
+        <location filename="../qml/pages/StatisticsPage.qml" line="539"/>
         <source>%n podcasts hidden</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -11058,202 +11451,256 @@ New folder: pull down</source>
 <context>
     <name>StoragePage</name>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="102"/>
+        <location filename="../qml/pages/StoragePage.qml" line="111"/>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="102"/>
+        <location filename="../qml/pages/StoragePage.qml" line="111"/>
         <source>%1 GB</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/StoragePage.qml" line="138"/>
+        <source>%n in the Sailcast folder</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="228"/>
+        <location filename="../qml/pages/StoragePage.qml" line="139"/>
+        <location filename="../qml/pages/StoragePage.qml" line="229"/>
+        <location filename="../qml/pages/StoragePage.qml" line="281"/>
+        <source>Sailcast folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="274"/>
         <source>Where are my podcasts?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="131"/>
-        <location filename="../qml/pages/StoragePage.qml" line="195"/>
-        <location filename="../qml/pages/StoragePage.qml" line="239"/>
+        <location filename="../qml/pages/StoragePage.qml" line="143"/>
+        <location filename="../qml/pages/StoragePage.qml" line="229"/>
+        <location filename="../qml/pages/StoragePage.qml" line="285"/>
         <source>Music folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="135"/>
-        <location filename="../qml/pages/StoragePage.qml" line="196"/>
-        <location filename="../qml/pages/StoragePage.qml" line="244"/>
-        <location filename="../qml/pages/StoragePage.qml" line="354"/>
+        <location filename="../qml/pages/StoragePage.qml" line="147"/>
+        <location filename="../qml/pages/StoragePage.qml" line="230"/>
+        <location filename="../qml/pages/StoragePage.qml" line="290"/>
+        <location filename="../qml/pages/StoragePage.qml" line="400"/>
         <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="340"/>
+        <location filename="../qml/pages/StoragePage.qml" line="386"/>
         <source>Sizes on the memory card partly estimated (not measured yet).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="289"/>
+        <location filename="../qml/pages/StoragePage.qml" line="335"/>
         <source>Different memory card inserted – your downloads are on the previous card (%1 → %2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="108"/>
-        <location filename="../qml/pages/StoragePage.qml" line="113"/>
+        <location filename="../qml/pages/StoragePage.qml" line="117"/>
+        <location filename="../qml/pages/StoragePage.qml" line="122"/>
         <source>%n episodes</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="115"/>
+        <location filename="../qml/pages/StoragePage.qml" line="124"/>
         <source>%n kept</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="126"/>
-        <source>%n on the phone</source>
+        <location filename="../qml/pages/StoragePage.qml" line="127"/>
+        <source>%n archived</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="130"/>
+        <location filename="../qml/pages/StoragePage.qml" line="142"/>
         <source>%n in the Music folder</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="134"/>
+        <location filename="../qml/pages/StoragePage.qml" line="146"/>
         <source>%n on the card</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="141"/>
+        <location filename="../qml/pages/StoragePage.qml" line="153"/>
         <source>%n in an earlier folder</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="160"/>
+        <location filename="../qml/pages/StoragePage.qml" line="172"/>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="265"/>
+        <location filename="../qml/pages/StoragePage.qml" line="311"/>
         <source>Folder: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="273"/>
+        <location filename="../qml/pages/StoragePage.qml" line="319"/>
         <source>%n in earlier folders</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="293"/>
+        <location filename="../qml/pages/StoragePage.qml" line="339"/>
         <source>%1 is not inserted. Its downloads wait for it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="296"/>
+        <location filename="../qml/pages/StoragePage.qml" line="342"/>
         <source>%1 does not answer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="299"/>
+        <location filename="../qml/pages/StoragePage.qml" line="345"/>
         <source>%1 is read-only: nothing can be downloaded to it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="307"/>
+        <location filename="../qml/pages/StoragePage.qml" line="353"/>
         <source>Decide about this card …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="320"/>
+        <location filename="../qml/pages/StoragePage.qml" line="366"/>
         <source>The episode in the player is a file on the memory card. Close it before you take the card out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="327"/>
+        <location filename="../qml/pages/StoragePage.qml" line="373"/>
         <source>Close episode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="127"/>
-        <location filename="../qml/pages/StoragePage.qml" line="195"/>
-        <location filename="../qml/pages/StoragePage.qml" line="235"/>
-        <location filename="../qml/pages/StoragePage.qml" line="349"/>
-        <source>Phone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="151"/>
-        <source>moving %1 of %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="173"/>
-        <source>A–Z</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="173"/>
-        <source>By location</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="173"/>
-        <source>By size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="197"/>
-        <source>Several places</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="345"/>
-        <source>Free space</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/StoragePage.qml" line="381"/>
-        <source>Automatic clean-up</source>
+        <location filename="../qml/pages/StoragePage.qml" line="429"/>
+        <source>Only the file episodes.json is left. Listening state and bookmarks are safe in Sailcast; the file is written again when the folder is needed. It is not deleted by itself.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/StoragePage.qml" line="390"/>
-        <source>%n of %1 downloads are kept</source>
+        <location filename="../qml/pages/StoragePage.qml" line="450"/>
+        <source>%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/StoragePage.qml" line="494"/>
+        <source>%n of %1 downloads are kept or archived</source>
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="420"/>
+        <location filename="../qml/pages/StoragePage.qml" line="163"/>
+        <source>moving %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="185"/>
+        <source>A–Z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="185"/>
+        <source>By location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="185"/>
+        <source>By size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="391"/>
+        <source>Free space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="395"/>
+        <source>Internal storage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="410"/>
+        <source>Folders without episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/StoragePage.qml" line="418"/>
+        <source>%n archive entries without files</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="437"/>
+        <source>Delete …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="438"/>
+        <source>Deleting archive entries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/StoragePage.qml" line="440"/>
+        <source>%n archive entries deleted</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/StoragePage.qml" line="459"/>
+        <source>%n folders without episodes stay: other files are in them (a feed, a cover, notes …).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="485"/>
+        <source>Automatic clean-up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/StoragePage.qml" line="524"/>
         <source>Podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="462"/>
+        <location filename="../qml/pages/StoragePage.qml" line="566"/>
         <source>Location settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="468"/>
+        <location filename="../qml/pages/StoragePage.qml" line="572"/>
         <source>Move downloads …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/StoragePage.qml" line="544"/>
+        <location filename="../qml/pages/StoragePage.qml" line="648"/>
         <source>No downloads</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11673,17 +12120,27 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-sailcast.qml" line="1469"/>
+        <location filename="../qml/harbour-sailcast.qml" line="1399"/>
+        <source>d MMM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-sailcast.qml" line="1399"/>
+        <source>d MMM yyyy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-sailcast.qml" line="1471"/>
         <source>The hints will be shown again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-sailcast.qml" line="1532"/>
+        <location filename="../qml/harbour-sailcast.qml" line="1534"/>
         <source>Player bar: tap for the episode page, ⏭ for the next episode, ˄ expands it: seeking, sleep timer, chapters, up next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/harbour-sailcast.qml" line="1573"/>
+        <location filename="../qml/harbour-sailcast.qml" line="1575"/>
         <source>Removing %1 …</source>
         <translation type="unfinished"></translation>
     </message>

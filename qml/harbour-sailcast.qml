@@ -1395,6 +1395,8 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        // (426) One short date format for all lists
+        TimeFormat.setDatePatterns(qsTr("d MMM"), qsTr("d MMM yyyy"))
         pageStack.push(_startPage(), {}, PageStackAction.Immediate)
         ringPageActivated(pageStack.currentPage)
         playerController.restore()

@@ -895,12 +895,16 @@ Page {
             height: Theme.itemSizeExtraSmall
             BackgroundItem {
                 id: categoriesLine
-                width: categoriesLabel.implicitWidth + 2 * Theme.horizontalPageMargin
+                // (425) Left of the view switch: the two touch areas never overlap
+                width: Math.min(categoriesLabel.implicitWidth + 2 * Theme.horizontalPageMargin,
+                                parent.width - viewLine.width)
                 height: parent.height
                 onClicked: pageStack.push(Qt.resolvedUrl("CategoriesPage.qml"))
                 Label {
                     id: categoriesLabel
                     x: Theme.horizontalPageMargin
+                    width: Math.min(implicitWidth, categoriesLine.width - Theme.horizontalPageMargin - Theme.paddingMedium)
+                    truncationMode: TruncationMode.Fade
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Browse categories") + " \u203a"
                     font.pixelSize: Theme.fontSizeSmall
@@ -908,6 +912,7 @@ Page {
                 }
             }
             BackgroundItem {
+                id: viewLine
                 anchors.right: parent.right
                 width: viewLabel.implicitWidth + 2 * Theme.horizontalPageMargin
                 height: parent.height
@@ -956,6 +961,9 @@ Page {
                     }
                     Label {
                         anchors.centerIn: parent
+                        // (425) The tab is a third of the width: a long word is faded out, it does not run into its neighbour
+                        width: Math.min(implicitWidth, parent.width - 2 * Theme.paddingSmall)
+                        truncationMode: TruncationMode.Fade
                         text: modelData.text
                         color: tabItem.current || tabItem.highlighted ? Theme.highlightColor : Theme.secondaryColor
                     }

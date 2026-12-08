@@ -51,7 +51,7 @@ Page {
         { count: page.now.unplayed || 0, title: qsTr("not played yet"), detail: "", tappable: false },
         { count: page.now.marked || 0, title: qsTr("played, no listening time"),
           detail: qsTr("Only \"Delete played downloads\" removes them."), tappable: false },
-        { count: page.now.played || 0, title: qsTr("played – deleted by clean-up"),
+        { count: page.now.played || 0, title: qsTr("played – will be deleted"),
           detail: page.playedDetail(), tappable: false }
     ]
     // "<b>Lead</b> – rest" - the lead in the primary colour, the rest in the

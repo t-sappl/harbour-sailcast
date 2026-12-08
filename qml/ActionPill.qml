@@ -25,16 +25,30 @@ BackgroundItem {
     readonly property real _maxWidth: _inFlow ? parent.width
                                       : (parent ? parent.width : Screen.width) - 2 * Theme.horizontalPageMargin
 
-    width: Math.min(label.implicitWidth + 2 * Theme.paddingLarge, _maxWidth)
+    // (428) The natural width of the text from a label of its own that never
+    // wraps and is not shown, not from the wrapping label: its implicitWidth
+    // depends on the width it is given, and width -> implicitWidth -> width
+    // ran for 76 s when the page of a podcast was rebuilt (freeze while
+    // archiving, 426/427; the stack of the stall watch shows the layout of
+    // Text/Column in QML). (TextMetrics measured too narrow: "Abbestelle|n")
+    Label {
+        id: measure
+        visible: false
+        font.pixelSize: Theme.fontSizeExtraSmall
+        text: pill.text
+    }
+    width: Math.min(measure.implicitWidth + 2 * Theme.paddingLarge, _maxWidth)
     // The touch target is a full extra-small row; the pill itself is
-    // smaller and centred in it, which leaves air above and below it
-    height: Theme.itemSizeExtraSmall
+    // smaller and centred in it, which leaves air above and below it.
+    // (425) A long label (German, French, the largest font) wraps to a second
+    // line and the pill grows with it, instead of fading out its end
+    height: Math.max(Theme.itemSizeExtraSmall, label.height + 2 * Theme.paddingMedium)
     opacity: enabled ? 1.0 : 0.4
 
     Rectangle {
         anchors.centerIn: parent
         width: parent.width
-        height: Theme.itemSizeExtraSmall * (pill.subtle ? 0.7 : 0.8)
+        height: Math.max(Theme.itemSizeExtraSmall * (pill.subtle ? 0.7 : 0.8), label.height + Theme.paddingMedium)
         radius: height / 2
         color: pill.kind === "primary"
                ? Theme.rgba(Theme.highlightBackgroundColor, pill.highlighted ? 0.6 : 0.4)
@@ -45,8 +59,11 @@ BackgroundItem {
     Label {
         id: label
         anchors.centerIn: parent
-        width: Math.min(implicitWidth, pill.width - 2 * Theme.paddingLarge)
-        truncationMode: TruncationMode.Fade
+        width: pill.width - 2 * Theme.paddingLarge
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         font.pixelSize: Theme.fontSizeExtraSmall
         color: pill.kind === "destructive" ? pill._accent : (pill.subtle ? Theme.secondaryColor : Theme.primaryColor)
         text: pill.text

@@ -53,9 +53,7 @@ Page {
     }
 
     function clockText(minutes) {
-        var h = Math.floor(minutes / 60)
-        var m = minutes % 60
-        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+        return TimeFormat.clockOfDay(minutes)
     }
 
     // (412) "Sleep 22:00–06:00" while the sleep timer starts by itself

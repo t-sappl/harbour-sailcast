@@ -8,6 +8,7 @@
 #include <QSet>
 #include <QSharedPointer>
 #include <QString>
+#include <atomic>
 #include <QThreadPool>
 #include <QStringList>
 #include <QVariantList>
@@ -32,6 +33,7 @@ class Fyyd;
 struct ForYouItem;
 struct FyydPodcast;
 class NextcloudLogin;
+struct GpodderFilesReport;
 class GpodderDevices;
 class WebDavBackup;
 struct PodcastSearchResult;
@@ -84,6 +86,8 @@ class AppCore : public QObject
     Q_PROPERTY(int downloadCount READ downloadCount NOTIFY downloadsChanged)
     Q_PROPERTY(int archivingPodcastId READ archivingPodcastId NOTIFY archivingChanged)
     Q_PROPERTY(QVariantMap moveStatus READ moveStatus NOTIFY moveStatusChanged)    // (398)
+    Q_PROPERTY(QVariantMap gpodderSearch READ gpodderSearch NOTIFY gpodderSearchChanged)   // (421)
+    Q_PROPERTY(QVariantMap emptyFolders READ emptyFolders NOTIFY emptyFoldersChanged)       // (422)
     Q_PROPERTY(bool searchAvailable READ searchAvailable CONSTANT)
     // Counts the changes of "Meine Interessen" (140): Discover computes
     // "Für dich" again when it is shown and the number changed
@@ -845,7 +849,38 @@ public:
     // "import.markOlder" holds the podcasts still waiting for their episodes)
     Q_INVOKABLE void importOpml(const QString &path, int folderId = 0, bool markOlder = false);
     // Database of gpodder-sailfish (copied to a readable place first)
-    Q_INVOKABLE void importGpodder(const QString &path);
+    Q_INVOKABLE bool importGpodder(const QString &path);   // (422) true = imported
+    // (419) The downloaded files of gPodder: what the folder holds (nothing is
+    // changed), and the copy (or, on the same file system, the move) of them
+    // to the places of the podcasts. gpodderDb: the copied database again
+    Q_INVOKABLE QVariantMap gpodderFilesReport(const QString &gpodderDb, const QString &baseFolder);
+    Q_INVOKABLE bool gpodderFilesStart(const QString &gpodderDb, const QString &baseFolder, const QString &mode);
+    // (421) Looks for gPodder's files in Downloads, Music, Videos, on the
+    // cards and in extraFolder (chosen by hand; may be empty): in a worker,
+    // then one report per place (gpodderSearch.locations)
+    Q_INVOKABLE void gpodderFilesSearch(const QString &gpodderDb, const QString &extraFolder);
+    QVariantMap gpodderSearch() const { return m_gpodderSearch; }
+    Q_INVOKABLE void onGpodderBasesFound(int serial, const QStringList &bases);
+    // (422) Podcast folders without episode files. scanEmptyFolders() looks
+    // at the first level of Sailcast's download folder, Music/Podcasts,
+    // Videos/Podcasts, the archive folder (when it is the default one or
+    // named "Podcasts") and the podcasts folder on the card, in a worker;
+    // clean = true also removes the completely empty ones (and, on the
+    // phone, those with only Sailcast's own playlist/cover). The result
+    // (emptyFolders): done, archiveEntries (names of folders with only
+    // episodes.json), otherFolders (no files, but other files: they stay),
+    // removed. Not while a move or a download runs.
+    Q_INVOKABLE void scanEmptyFolders(bool clean);
+    QVariantMap emptyFolders() const { return m_emptyFolders; }
+    // Removes the archive entries without files (after the countdown);
+    // returns how many folders went
+    Q_INVOKABLE int deleteArchiveEntries();
+    Q_INVOKABLE void onEmptyFoldersScanned(int serial, const QVariantMap &result);
+    // (422) The same once a day (after the start and then every 24 hours)
+    void dailyEmptyFolders();
+    // (422) gPodder import: the result of the last one (podcasts, episodes,
+    // played, inProgress, at = seconds since the epoch; empty = never)
+    Q_INVOKABLE QVariantMap gpodderImportInfo() const;
     // Replaces the app database with a copy (e.g. a backup, or the
     // desktop tool's database)
     // keepFolders (93): a backup of this phone - its archive and download
@@ -964,6 +999,8 @@ signals:
     void message(const QString &text);
     // (398) "Move downloads": progress, and the end (banner text, first podcast)
     void moveStatusChanged();
+    void gpodderSearchChanged();
+    void emptyFoldersChanged();     // (422)
     void moveFinished(const QString &text, int podcastId);
     // (320) A podcast went by the sync: its login password in the secret store goes with it
     void podcastForgotten(int podcastId);
@@ -1155,6 +1192,25 @@ private:
     QList<MovePlan> movePlans(qint64 podcastId);
     QVariantMap planMap(const MovePlan &plan) const;
     int decideMove(const MoveItem &item, QString *finalTarget, bool check);
+    // (419) gPodder files: the items of the mover for the files found
+    struct GpodderFilesPlan {
+        QList<MoveItem> items;
+        QList<qint64> keep;         // episodes gPodder had marked "keep"
+        QList<qint64> played;       // (424) the other played ones: kept too when "Keep played ones" is on
+        QSet<qint64> podcasts;
+        qint64 bytes = 0;           // of the items
+        bool canMove = true;        // every item is a rename (same file system / same card)
+        int notFit = 0;             // left out: no room at the target
+        int cardUnavailable = 0;    // left out: a card is not there / not usable
+        int tooBig = 0;             // left out: 4 GB or more for a FAT32 card
+        int skipped = 0;            // left out: videos for a card, no target, onto itself
+        qint64 freePhone = -1;
+        qint64 freeCard = -1;
+    };
+    GpodderFilesPlan gpodderFilesPlan(const GpodderFilesReport &report, bool move);
+    QVariantMap gpodderReportMap(const GpodderFilesReport &report);
+    QString gpodderPlaceName(const QString &folder) const;
+    void keepImported();
     void onMoveFinished(const MoveSummary &summary);
     void onMoveTail();
     void flushMoveTail();
@@ -1182,6 +1238,26 @@ private:
     DownloadMover *m_mover = nullptr;
     QStringList m_moveTargets;
     int m_moveSkippedAtStart = 0;
+    bool m_moveImport = false;          // (419) the running job takes over gPodder files
+    QVariantMap m_gpodderSearch;        // (421) running, error, locations, notFound ...
+    int m_gpodderSearchSerial = 0;
+    QString m_gpodderSearchDb;
+    QString m_gpodderSearchExtra;
+    QStringList m_gpodderSearchRoots;
+    QStringList m_gpodderSearchMounts;
+    std::atomic<bool> m_gpodderCancel{false};   // (421) set when closing
+    QThreadPool m_gpodderPool;
+    QVariantMap m_emptyFolders;         // (422) done, archiveEntries, otherFolders, removed
+    int m_emptyScanSerial = 0;
+    bool m_emptyScanRunning = false;
+    bool m_emptyScanClean = false;
+    bool m_emptyJobClean = false;
+    QStringList m_emptyArchivePhone;    // (422) archive entries without files
+    QStringList m_emptyArchiveCard;
+    QThreadPool m_folderPool;
+    QList<qint64> m_importKeep;         // (419) "keep" of gPodder, done after the job
+    bool m_quietMessages = false;
+    int m_importKeepFailed = 0;         // (419) kept files that could not be kept
     QString m_moveSkippedTitle;     // (401c) the one in the player, named in the banner
     QList<EpisodeRow> deletableDownloadRows(int podcastId) const;
     QStringList categoryLabelsIn(const QStringList &categories, const QList<FyydCategory> &tree) const;

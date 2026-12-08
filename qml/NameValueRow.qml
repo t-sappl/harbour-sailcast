@@ -11,6 +11,11 @@ Item {
     id: row
     property string label
     property string value
+    // (427) Optional tap (the most listened podcast on the statistics page).
+    // A BackgroundItem around the row left a gap above it and cut the value
+    // at a large font
+    property bool clickable: false
+    signal clicked()
 
     width: parent ? parent.width : 0
     height: (stacked ? nameLabel.height + valueLabel.height : Math.max(nameLabel.height, valueLabel.height))
@@ -19,6 +24,19 @@ Item {
     readonly property real usable: Math.max(0, width - 2 * Theme.horizontalPageMargin)
     // From the natural widths (not the shown ones: no binding loop)
     readonly property bool stacked: nameLabel.implicitWidth + Theme.paddingLarge + valueLabel.implicitWidth > usable
+
+    Rectangle {
+        anchors.fill: parent
+        visible: tap.pressed
+        color: Theme.highlightBackgroundColor
+        opacity: Theme.highlightBackgroundOpacity
+    }
+    MouseArea {
+        id: tap
+        anchors.fill: parent
+        enabled: row.clickable
+        onClicked: row.clicked()
+    }
 
     Label {
         id: nameLabel

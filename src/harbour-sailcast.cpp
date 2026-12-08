@@ -18,6 +18,7 @@
 #include "podcastlistmodel.h"
 #include "sailplaybridge.h"
 #include "secretstore.h"
+#include "stallwatch.h"
 
 int main(int argc, char *argv[])
 {
@@ -27,6 +28,9 @@ int main(int argc, char *argv[])
     // when switching to the app overview (Lipstick, 18 Nov) comes from it
     if (qgetenv("SAILCAST_NO_LOG") != "1") {
         AppLog::install(AppCore::versionText());
+        if (AppLog::isEnabled()) {
+            StallWatch::install();     // (428) stack in the log when the GUI thread stands
+        }
     } else {
         qWarning("Sailcast: app log off (SAILCAST_NO_LOG=1)");
     }

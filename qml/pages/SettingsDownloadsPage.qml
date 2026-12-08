@@ -15,6 +15,7 @@ Page {
 
     // (212) Counts of the per-podcast choices, refreshed on changes
     property int revision: 0
+    property bool showArchiveHelp: false     // (426) the long text of the archive section
     Connections {
         target: core
         onSettingsChanged: {
@@ -54,7 +55,7 @@ Page {
         var phone = Math.max(0, (page.stats.count || 0) - music - card)
         var parts = []
         if (phone > 0) {
-            parts.push(qsTr("%n on the phone", "", phone))
+            parts.push(qsTr("%n in the Sailcast folder", "", phone))
         }
         // (397) The count includes the Videos folder: named only when some lie there
         if (music > 0) {
@@ -599,7 +600,7 @@ Page {
             // (212) Choose the podcasts at once instead of in each podcast's
             // settings
             ValueButton {
-                label: page.globalInMusic ? qsTr("Exceptions: not in the Music folder") : qsTr("Exceptions: in the Music folder")
+                label: page.globalInMusic ? qsTr("Podcasts not in the Music folder") : qsTr("Podcasts in the Music folder")
                 value: page.musicExceptionsText(page.musicChoice)
                 onClicked: {
                     var dialog = page.keptPush(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
@@ -835,10 +836,15 @@ Page {
                 onClicked: page.chooseArchiveFolder()
             }
 
+            // (426) Three lines, the rest behind "More": the section was seven
+            // lines of four topics
             Label {
+                id: archiveHelp
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
+                maximumLineCount: page.showArchiveHelp ? 100 : 3
+                elide: Text.ElideRight
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 // (416, Thomas 5 Dec) Only the permanent copies: "Music folder"
@@ -848,6 +854,20 @@ Page {
                 text: page.archiveDir.length > 0 && core.archiveSeparate()
                       ? qsTr("Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"), and downloads kept with \"Keep\". Never cleaned up. Downloads set to \"Music folder\" always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1").arg(core.defaultArchiveDirectory())
                       : qsTr("Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1").arg(core.defaultArchiveDirectory())
+            }
+            BackgroundItem {
+                id: archiveMore
+                visible: archiveHelp.truncated || page.showArchiveHelp
+                width: parent.width
+                height: Theme.itemSizeExtraSmall
+                onClicked: page.showArchiveHelp = !page.showArchiveHelp
+                Label {
+                    x: Theme.horizontalPageMargin
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: archiveMore.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
+                    text: (page.showArchiveHelp ? qsTr("Less") : qsTr("More")) + "\u00a0" + (page.showArchiveHelp ? "▴" : "▾")
+                }
             }
             // (416) An archive folder on the memory card is allowed (it stays
             // in the phone): said once what it means

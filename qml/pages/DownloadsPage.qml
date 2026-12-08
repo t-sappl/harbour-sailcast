@@ -281,6 +281,8 @@ Page {
     // (319) True while a countdown runs: a second tap on the tile would
     // trigger the waiting action at once (no more "Tap to undo")
     property bool remorseBusy: false
+    // (426) With a memory card set up (chosen, or downloads on one) the texts say "on the phone"
+    readonly property bool withCard: (stats.cardState || "none") !== "none" || (stats.onCard || 0) > 0
     RemorsePopup {
         id: remorse
         onTriggered: page.remorseBusy = false
@@ -301,7 +303,8 @@ Page {
             right: parent.right
             rightMargin: appWindow.playerPanelWidth
         }
-        height: visible ? Theme.itemSizeLarge : 0
+        // (425) The bar grows when its buttons wrap (French, largest font)
+        height: visible ? Math.max(Theme.itemSizeLarge, selectButtons.height + 2 * Theme.paddingSmall) : 0
         color: Theme.rgba(Theme.highlightBackgroundColor, 0.2)
         z: 2
 
@@ -458,8 +461,7 @@ Page {
                     // the tap deletes the played ones on the phone, the ones on
                     // the card have their own button below. Without a card the
                     // old words stay.
-                    var withCard = (page.stats.cardState || "none") !== "none" || (page.stats.onCard || 0) > 0
-                    var playedHere = (page.stats.played || 0) > 0 && !page.selectMode
+                    var withCard = page.withCard
                     var list = [
                         { value: (page.stats.count || 0) + " · " + TimeFormat.size(page.stats.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                           label: qsTr("total incl. kept") },
@@ -468,10 +470,10 @@ Page {
                         { value: (page.stats.played || 0) > 0
                                  ? (page.stats.played + " · " + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")))
                                  : "–",
-                          label: playedHere ? (withCard ? qsTr("Delete played on the phone") : qsTr("Delete played"))
-                                            : (withCard ? qsTr("already played on the phone") : qsTr("already played")),
-                          tappable: playedHere,
-                          destructive: true }
+                          // (426) Info only: both delete actions are pills of the
+                          // same kind below (the one on the card was a pill, the one
+                          // on the phone a tile)
+                          label: withCard ? qsTr("already played on the phone") : qsTr("already played") }
                     ]
                     if ((page.stats.free !== undefined && page.stats.free >= 0)) {
                         // (398, decided 25 Nov) Labelled lines "Phone 185 GB" /
@@ -512,15 +514,26 @@ Page {
                         pageStack.push(Qt.resolvedUrl("StoragePage.qml"))
                         return
                     }
-                    if (index !== 1 || page.remorseBusy) return
+                }
+            }
+            // (398) The two "Of the 75: …" lines are gone (the storage page says it)
+            Item { width: 1; height: Theme.paddingSmall }
+
+            // (426) The played ones on the phone: a pill like the one for the card
+            ActionPill {
+                visible: (page.stats.played || 0) > 0 && !page.selectMode
+                kind: "destructive"
+                x: Theme.horizontalPageMargin
+                text: (page.withCard ? qsTr("Delete played on the phone") : qsTr("Delete played")) + " · " + page.stats.played + " · "
+                      + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB"))
+                onClicked: {
+                    if (page.remorseBusy) return
                     page.remorseBusy = true
                     remorse.execute(qsTr("Deleting %n played downloads", "", page.stats.played || 0) + " · "
                                     + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                                     function() { core.cleanupDownloads(0) })
                 }
             }
-            // (398) The two "Of the 75: …" lines are gone (the storage page says it)
-            Item { width: 1; height: Theme.paddingSmall }
 
             // (388, SD step 4) The played ones on the memory card are deleted
             // only on request (never by themselves there), apart from the tile
@@ -758,9 +771,14 @@ Page {
                     }
                 }
                 Label {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.horizontalPageMargin
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
+                    // (425) Right aligned, but bounded on the left: a long French text is faded out, not pushed off the screen
+                    horizontalAlignment: Text.AlignRight
+                    truncationMode: TruncationMode.Fade
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: archivedLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                     text: qsTr("Kept and archived: %1 · %2")

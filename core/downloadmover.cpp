@@ -353,7 +353,9 @@ private:
             m_bytesMoved += qMax<qint64>(0, item.bytes);
             const qint64 renameMs = clock.restart();
             syncFolder(QFileInfo(target).absolutePath());
-            m_phoneFolders.insert(QFileInfo(item.source).absolutePath());
+            if (!item.adopt) {      // (419) never a folder of the other program
+                m_phoneFolders.insert(QFileInfo(item.source).absolutePath());
+            }
             qInfo("Move: %s (rename) - rename %lld ms, folder sync %lld ms", qPrintable(QFileInfo(target).fileName()),
                   (long long)renameMs, (long long)clock.elapsed());
         } else if (answer == DownloadMover::Skip) {
@@ -539,8 +541,10 @@ private:
         }
         ++m_moved;
         m_bytesMoved += qMax<qint64>(0, item.bytes);
-        m_cardFolders.insert(sourceFolder + QLatin1Char('\t') + item.sourceMount + QLatin1Char('\t')
-                             + item.sourceCard + QLatin1Char('\t') + item.sourceUuid);
+        if (!item.adopt) {          // (419) never a folder of the other program
+            m_cardFolders.insert(sourceFolder + QLatin1Char('\t') + item.sourceMount + QLatin1Char('\t')
+                                 + item.sourceCard + QLatin1Char('\t') + item.sourceUuid);
+        }
         qInfo("Move: %s (rename on the card) - rename %lld ms, folder sync %lld ms",
               qPrintable(QFileInfo(target).fileName()), (long long)renameMs, (long long)syncMs);
         if (m_timing) {
@@ -792,14 +796,19 @@ private:
         ++m_moved;
         m_bytesMoved += copied;
         // (14c b) The old file goes only while its card is there as the known one
+        // (419) keepSource: a copy for the episode, the source stays (gPodder)
         bool removed = false;
-        if (cardThere(item.sourceCard, item.sourceUuid, item.sourceMount)) {
+        if (!item.keepSource && cardThere(item.sourceCard, item.sourceUuid, item.sourceMount)) {
             removed = ::unlink(native(item.source).constData()) == 0 || errno == ENOENT;
         }
-        if (!removed) {
+        if (item.keepSource) {
+            // nothing to remove, no folder to clean up
+        } else if (!removed) {
             ++m_oldKept;
             qWarning("Move: the old copy of %s could not be removed (errno %d)",
                      qPrintable(QFileInfo(item.source).fileName()), errno);
+        } else if (item.adopt) {
+            // (427) never a folder of the other program (gPodder moved by copying)
         } else if (item.sourceCard.isEmpty()) {
             m_phoneFolders.insert(QFileInfo(item.source).absolutePath());
         } else {

@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.7
+Version:    1.7.1
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -83,6 +83,14 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Tue Dec 08 2026 Thomas Sappl <sailcast@proton.me> - 1.7.1-1
+- Take over gPodder downloads (copy or move; "Keep played ones");
+  grace period for taken-over files in the automatic clean-up
+- Empty podcast folders are cleaned up; archive entries without files
+  on "Where are my podcasts?"
+- "Delete played" for the phone on the Downloads page
+- System date and time formats; fixes for German, French and large fonts
+
 * Sun Dec 06 2026 Thomas Sappl <sailcast@proton.me> - 1.7-1
 - Chapters from the show notes; sleep timer that starts by itself in
   a time window ("On again" after stopping it) and can be extended by

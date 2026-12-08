@@ -35,9 +35,7 @@ Rectangle {
     readonly property bool sleepResumeShown: settingsRev >= 0 && sleepChoicesOpen
                                              && appWindow.sleepTimer.canResumeAuto(sleepDismissedUntil)
     function clockText(minutes) {
-        var h = Math.floor(minutes / 60)
-        var m = minutes % 60
-        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+        return TimeFormat.clockOfDay(minutes)
     }
     readonly property string sleepLinkText: {
         if (settingsRev < 0 || !sleepAutoOn) {

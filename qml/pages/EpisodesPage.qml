@@ -601,7 +601,7 @@ Page {
                 DetailItem {
                     visible: (page.podcast.newest || 0) > 0
                     label: qsTr("Newest episode")
-                    value: visible ? Qt.formatDate(new Date(page.podcast.newest), Qt.DefaultLocaleShortDate) : ""
+                    value: visible ? TimeFormat.shortDate(page.podcast.newest) : ""
                 }
                 // (401e, Thomas 27 Nov) Where the files lie (the real places, all
                 // of them); without downloads where new ones go - nothing for the

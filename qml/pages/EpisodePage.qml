@@ -778,7 +778,7 @@ Page {
                     case "archived": return qsTr("Podcast archived – never deleted automatically")
                     case "delete":
                         return (info.dueAt || 0) * 1000 > Date.now()
-                               ? qsTr("Deleted at the first start after %1").arg(Qt.formatDate(new Date(info.dueAt * 1000), Qt.DefaultLocaleShortDate))
+                               ? qsTr("Deleted at the first start after %1").arg(TimeFormat.shortDate(info.dueAt * 1000))
                                : qsTr("Deleted at the next clean-up")
                     case "marked": return qsTr("Marked as played – never deleted automatically")
                     case "unplayed": return qsTr("Not played yet – not deleted automatically")
@@ -836,8 +836,10 @@ Page {
                     width: toolbar.cellWidth
                     enabled: !page.downloading || !page.episode.downloaded
                     iconSource: page.episode.downloaded ? "image://theme/icon-m-delete" : "image://theme/icon-m-cloud-download"
+                    // (425) The caption "Download" has an invisible zero width space at its end: its own
+                    // source string, so German can say "Download" here (short) and "Herunterladen" in the menus
                     label: page.downloading ? Math.round(page.downloadProgress * 100) + " %"
-                                            : (page.showHints ? (page.episode.downloaded ? qsTr("Delete") : qsTr("Load")) : "")
+                                            : (page.showHints ? (page.episode.downloaded ? qsTr("Delete") : qsTr("Download​")) : "")
                     HoldNameBubble { id: downloadBubble; attached: true; name: page.downloading ? qsTr("Cancel download") : (page.episode.downloaded ? qsTr("Delete download") : qsTr("Download")) }
                     onClicked: {
                         if (downloadBubble.takeHeld()) return
@@ -886,7 +888,7 @@ Page {
                     // Always the empty star (71: filled after the first
                     // bookmark it looked as if a second tap would undo it); the number of bookmarks below instead
                     bookmarkMark: 0
-                    label: page.showHints ? qsTr("Mark")
+                    label: page.showHints ? qsTr("Bookmark")
                                           : (page.bookmarkList.length > 0 ? "" + page.bookmarkList.length : "")
                     HoldNameBubble { id: bookmarkBubble; attached: true; name: qsTr("Bookmark") }
                     onClicked: {
@@ -934,7 +936,7 @@ Page {
                             text: page.choices === "speed" ? page.speedText(modelData)
                                   : (modelData === 0 ? qsTr("Off")
                                      : (modelData === -2 ? qsTr("Other …")
-                                        : (modelData < 0 ? qsTr("End of episode") : qsTr("%n min", "", modelData))))
+                                        : (modelData < 0 ? qsTr("Episode end") : qsTr("%n min", "", modelData))))
                             font.bold: choiceItem.current
                             color: choiceItem.current || choiceItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                         }
@@ -1218,7 +1220,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                text: qsTr("Parsed from the show notes")
+                text: qsTr("From the show notes")
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
             }

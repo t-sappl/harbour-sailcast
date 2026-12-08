@@ -2456,7 +2456,10 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
         // (274) Asked for by the user: an episode marked as played without
         // ever being played (no time) counts as played too
         // (398d) items: the time is not asked here (it is given as dueAt below)
-        const bool tooRecent = (all || items) ? false : (e.lastPlayed <= 0 || e.lastPlayed > limit);
+        // (424) The days count from the later of "played" and "downloaded or taken over": the
+        // files taken over from another app are played long ago and would go at once
+        const qint64 since = qMax(e.lastPlayed, e.downloadedAt);
+        const bool tooRecent = (all || items) ? false : (e.lastPlayed <= 0 || since > limit);
         if (!e.played || tooRecent) {
             if (!e.played) {
                 note(e, CleanupItem::Unplayed, 0);
@@ -2489,7 +2492,7 @@ CleanupResult DownloadManager::cleanup(int days, const QString &archiveRoot, qin
             if (e.lastPlayed <= 0) {
                 note(e, CleanupItem::MarkedOnly, 0);
             } else {
-                note(e, CleanupItem::Delete, e.lastPlayed + static_cast<qint64>(keepDays) * 86400);
+                note(e, CleanupItem::Delete, qMax(e.lastPlayed, e.downloadedAt) + static_cast<qint64>(keepDays) * 86400);
             }
             continue;
         }

@@ -12,11 +12,11 @@ import QtQuick 2.6
 //
 // (409) Two optional helpers, both off by default (Settings -> Playback):
 //  - time window: an explicit "play" inside the window starts the timer with
-//    the set duration (not when one runs or "End of episode" is on);
+//    the set duration (not when one runs or "Episode end" is on);
 //    stopping the timer by hand inside the window switches the automatic start
 //    off until the window ends (persistent); a manual start lifts that;
 //  - extend: "play" within 10 minutes after the timer RAN OUT (while playing;
-//    not stopped by hand, not "End of episode") starts it again with the same
+//    not stopped by hand, not "Episode end") starts it again with the same
 //    duration.
 // A timer started by hand is never replaced by either.
 Item {
@@ -24,7 +24,7 @@ Item {
 
     // MediaPlayer whose volume is faded out
     property var mediaPlayer: null
-    // (409) The player controller: "End of episode" (stopAtEnd) and playing
+    // (409) The player controller: "Episode end" (stopAtEnd) and playing
     property var controller: null
     property bool fadeOut: true
     property int fadeDurationMs: 30000
@@ -47,7 +47,7 @@ Item {
     property int _expiredMinutes: 0
     readonly property real extendFrameMs: 10 * 60000
 
-    // (409, review) "End of episode" chosen: that ends the extension
+    // (409, review) "Episode end" chosen: that ends the extension
     Connections {
         target: sleepTimer.controller
         ignoreUnknownSignals: true
@@ -214,7 +214,7 @@ Item {
 
     // The timer was stopped by hand (the cross, "Off", the cover button): inside
     // the window no automatic start until the window ends
-    // wasRunning: a timer (or "End of episode") was on - "Off" with nothing on
+    // wasRunning: a timer (or "Episode end") was on - "Off" with nothing on
     // is no stopping
     function noteDismissed(wasRunning) {
         _expiredAt = 0      // (409, review) "Off" after a run-out also ends the extension
@@ -236,7 +236,7 @@ Item {
 
     // (417, Thomas 6 Dez) "On again" after the automatic start was stopped by
     // hand: lifts the "no automatic start until …"; when an episode plays
-    // inside the window and no timer (or "End of episode") is on, the timer
+    // inside the window and no timer (or "Episode end") is on, the timer
     // starts at once with the set duration (banner via autoStarted).
     // Returns true when it started.
     function resumeAuto() {
@@ -259,7 +259,7 @@ Item {
     // episode choice, not a next episode, not a continuation after a call)
     function noteExplicitPlay() {
         if (active || (controller && controller.stopAtEnd)) {
-            return      // a timer by hand (or "End of episode") is never replaced
+            return      // a timer by hand (or "Episode end") is never replaced
         }
         var now = Date.now()
         if (_expiredAt > 0 && now - _expiredAt > extendFrameMs) {

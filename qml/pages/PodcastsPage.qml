@@ -195,7 +195,9 @@ Page {
                 id: overviewLine
                 visible: appWindow.statsLineOn && overviewLabel.text.length > 0
                 width: parent.width
-                height: Theme.itemSizeExtraSmall * 0.75
+                // (428) Two lines when the text does not fit (French, large font:
+                // "10 jours d'affilé…" was cut)
+                height: Math.max(Theme.itemSizeExtraSmall * 0.75, overviewLabel.height + 2 * Theme.paddingSmall)
                 onClicked: pageStack.push(Qt.resolvedUrl("StatisticsPage.qml"))
                 Label {
                     id: overviewLabel
@@ -207,6 +209,8 @@ Page {
                         verticalCenter: parent.verticalCenter
                     }
                     text: page.overviewText()
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     truncationMode: TruncationMode.Fade
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: overviewLine.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
@@ -344,7 +348,11 @@ Page {
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
-                        color: Theme.rgba(Theme.highlightBackgroundColor, 0.25)
+                        // (426) Outline instead of a filled pill: it read as the
+                        // main action of the page
+                        color: foldersSwitch.highlighted ? Theme.rgba(Theme.highlightBackgroundColor, 0.25) : "transparent"
+                        border.width: 1
+                        border.color: Theme.rgba(Theme.secondaryColor, 0.6)
                     }
                     Label {
                         id: foldersLabel

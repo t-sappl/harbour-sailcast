@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../"
 
 // (400, Thomas 27 Nov) The folder of the downloads on the memory card:
 // typed as a path relative to the card (up to four folders) or chosen with
@@ -159,8 +160,9 @@ Dialog {
                 text: qsTr("This is the current folder.")
             }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
+            // (426) The pill like everywhere else, not the grey button
+            ActionPill {
+                x: Theme.horizontalPageMargin
                 enabled: dialog.blocked === ""
                 text: qsTr("Choose folder …")
                 onClicked: dialog.choose()
@@ -171,7 +173,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryHighlightColor
+                color: Theme.secondaryColor
                 text: qsTr("New downloads on the memory card go here, one folder per podcast. Missing folders are created. Other files in it are never touched. Downloads already on the card can be moved afterwards. \"Rescan folder\" only looks in this folder. The archive folder is a setting of its own.")
             }
         }

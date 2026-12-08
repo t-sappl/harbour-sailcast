@@ -1,120 +1,332 @@
 {
- "Copying to the archive folder failed: %1": "Kopieren in den Archivordner fehlgeschlagen: %1",
- "Most listened-to podcast": "Meistgehörter Podcast",
- "Import from the archive folder": "Aus dem Archivordner importieren",
- "Copying to the archive folder …": "Kopiere in den Archivordner …",
- "Title, date, length and whether you played it": "Titel, Datum, Länge und ob du sie gehört hast",
- "Podcasts copied to the archive folder: episodes, files and listening state – without a network.": "Podcasts aus dem Archivordner: Folgen, Dateien und Hörstand – ohne Netzwerk.",
- "Greyed out: no archived podcasts in %1": "Ausgegraut: keine archivierten Podcasts in %1",
- "Darker = listened to more. Tap: more, less, never, normal.": "Dunkler = mehr gehört. Antippen: mehr, weniger, nie, normal.",
- "Nothing listened to yet – tap what interests you: more, less, never, normal.": "Noch nichts gehört – tippe an, was dich interessiert: mehr, weniger, nie, normal.",
- "Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.": "Sendet die Adressen deiner 10 meistgehörten Podcasts an fyyd, um ähnliche zu finden.",
- "Start by itself …": "Automatisch starten …",
- "Oldest first for series listened to from the beginning": "Älteste zuerst für Serien, die man von Anfang an hört",
- "Nothing is updated, downloaded or added to the playlist by itself. Episodes, downloads and listening state stay; \"Update\" on its own page still works. \"Delete played\" skips this podcast.": "Nichts wird von selbst aktualisiert, geladen oder in die Playlist gelegt. Folgen, Downloads und Hörstand bleiben; „Aktualisieren“ auf der eigenen Seite funktioniert weiter. „Gehörte löschen“ überspringt diesen Podcast.",
- "Skip the start (intro)": "Den Anfang überspringen (Intro)",
- "With \"Skip the start\", an episode that starts from the beginning starts after the intro. \"Skip the end\" ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast's speed.": "Mit „Den Anfang überspringen“ beginnt eine Folge, die von vorn startet, nach dem Intro. „Das Ende überspringen“ beendet die Folge früher: Sie gilt als gehört, und die nächste folgt. Bei eigenem Tempo ändert das Tempo auf der Folgenseite das Tempo dieses Podcasts.",
- "After a feed update, up to 3 new episodes. Video files are large and are only downloaded on Wi-Fi.": "Nach einem Feed-Update bis zu 3 neue Folgen. Bei Video-Podcasts sind die Dateien groß, sie werden nur im WLAN geladen.",
- "With \"Never\", played downloads of this podcast are not deleted, not even by \"Delete played\" on the downloads page.": "Mit „Nie“ werden gehörte Downloads dieses Podcasts nicht gelöscht, auch nicht mit „Gehörte löschen“ auf der Downloads-Seite.",
- "Copy podcast to archive folder …": "Podcast in Archivordner kopieren …",
- "Into the folder %1, the newest 5 are kept. Always made, also without Nextcloud.": "In den Ordner %1, die neuesten 5 bleiben erhalten. Wird immer gemacht, auch ohne Nextcloud.",
  "\"Back up now\" saves to the phone and the Nextcloud.": "„Jetzt sichern“ speichert auf dem Telefon und in der Nextcloud.",
  "\"Back up now\" saves to the phone.": "„Jetzt sichern“ speichert auf dem Telefon.",
  "\"Restore …\" reads from the phone and, if set up, the Nextcloud.": "„Wiederherstellen …“ liest vom Telefon und, falls eingerichtet, aus der Nextcloud.",
- "USB drive": "USB-Speicher",
- "%1 of %2 podcasts": "%1 von %2 Podcasts",
- "Archived podcasts and the archive folder are never cleaned up.": "Archivierte Podcasts und der Archivordner werden nie aufgeräumt.",
- "If you delete a download yourself, the episode stays in the playlist and is streamed.": "Wenn du einen Download selbst löschst, bleibt die Folge in der Playlist und wird gestreamt.",
- "Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1": "Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“). Wird nie aufgeräumt. Innerhalb des Musik-Ordners, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1",
- "Cloud storage address": "Adresse des Cloud-Speichers",
- "Sleep %1–%2": "Einschlafen %1–%2",
- "Lock screen: skip": "Sperrbildschirm: Springen",
- "Lock screen: episodes": "Sperrbildschirm: Folgen",
- "Lock screen: chapters": "Sperrbildschirm: Kapitel",
- "Never delete": "Nie löschen",
- "Delete right after listening": "Nach dem Hören löschen",
- "Delete after %n days": [
-  "Nach %n Tag löschen",
-  "Nach %n Tagen löschen"
- ],
- "Keeps subscriptions and listening state the same on all your devices": "Hält Abos und Hörstand auf allen deinen Geräten gleich",
- "Last sync %1": "zuletzt %1",
- "Skip %1/%2 s": "Sprung %1/%2 s",
- "Add as next": "Als Nächstes einreihen",
- "Add to the end": "Ans Ende einreihen",
- "New episodes automatically": "Neue Folgen automatisch",
- "OPML · gpodder-sailfish · Archive folder": "OPML · gpodder-sailfish · Archivordner",
- "Phone and Nextcloud": "Telefon und Nextcloud",
- "Last %1": "zuletzt %1",
- "From and Until are the same: the timer never starts by itself.": "Von und Bis gleich: Der Timer startet nie von selbst.",
- "Almost all day (%1)": "Fast ganztägig (%1)",
- "Same day, %1": "Am selben Tag, %1",
- "Overnight, %1": "Über Nacht, %1",
- "When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.": "Wenn du im Zeitfenster auf Play drückst und kein Einschlaf-Timer läuft, startet er mit der eingestellten Dauer. Stoppst du ihn von Hand, bleibt er bis zum Ende des Zeitfensters aus.",
- "Time window": "Zeitfenster",
- "Files already in %1 stay there; the others are moved there.": "Dateien, die schon in %1 liegen, bleiben dort; die übrigen werden dorthin verschoben.",
- "Videos stay in the Videos folder.": "Videos bleiben im Videos-Ordner.",
- "The pasted text was shortened to the limit.": "Der eingefügte Text wurde auf die Grenze gekürzt.",
  "%1 / %2": "%1 / %2",
- "Please wait until the unsubscribe or move is finished": "Bitte warten, bis das Abbestellen oder Verschieben abgeschlossen ist",
- "Another move is running.": "Ein anderes Verschieben läuft gerade.",
- "Downloads are running – try again when they are finished.": "Downloads laufen – bitte nach deren Ende noch einmal versuchen.",
- "The memory card is not available.": "Die Speicherkarte ist nicht verfügbar.",
- "The memory card is read-only.": "Die Speicherkarte ist schreibgeschützt.",
- "Moving is not possible right now.": "Verschieben ist gerade nicht möglich.",
- "There is nothing to move.": "Es gibt nichts zu verschieben.",
- "Removing the account and unsent changes": "Konto und nicht gesendete Änderungen werden entfernt",
- "This is the current folder.": "Das ist der aktuelle Ordner.",
- "Switch on the podcasts to download.": "Schalte die Podcasts ein, die geladen werden sollen.",
- "Speed, timer and skipping work once this episode is playing": "Tempo, Timer und Überspringen gehen, sobald diese Folge läuft",
- "Adding %n episodes to the playlist": [
-  "%n Folge wird zur Playlist hinzugefügt",
-  "%n Folgen werden zur Playlist hinzugefügt"
+ "%1 already in Sailcast": "%1 schon in Sailcast",
+ "%1 of %2 episodes found (%3)": "%1 von %2 Folgen gefunden (%3)",
+ "%1 of %2 podcasts": "%1 von %2 Podcasts",
+ "%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).": [
+  "%1 davon sind schon gehört. Ohne „Gehörte Folgen behalten“ löscht Sailcast sie nach %n Tag (Einstellung „Gehörte Downloads löschen“ oder die des Podcasts).",
+  "%1 davon sind schon gehört. Ohne „Gehörte Folgen behalten“ löscht Sailcast sie nach %n Tagen (Einstellung „Gehörte Downloads löschen“ oder die des Podcasts)."
  ],
- "Enter the password, or clear the user name to remove the login": "Gib das Passwort ein oder lösche den Benutzernamen, um den Login zu entfernen",
- "Another podcast is being copied – wait until it is done": "Ein anderer Podcast wird gerade kopiert – bitte warten, bis er fertig ist",
- "This build has no Podcast Index key": "Dieser Build hat keinen Podcast-Index-Schlüssel",
- "Cleaning up played downloads": "Gehörte Downloads werden aufgeräumt",
- "Enter the server address first": "Gib zuerst die Serveradresse ein",
- "Enter server, user name and password to save": "Gib Server, Benutzernamen und Passwort zum Speichern ein",
- "Download %n episodes over mobile data? (about %1 MB)": [
-  "%n Folge über das Mobilnetz laden? (etwa %1 MB)",
-  "%n Folgen über das Mobilnetz laden? (etwa %1 MB)"
+ "%1 played": "%1 gehört",
+ "%n already downloaded in Sailcast": [
+  "%n schon in Sailcast heruntergeladen",
+  "%n schon in Sailcast heruntergeladen"
  ],
- "Download %n episodes over mobile data?": [
-  "%n Folge über das Mobilnetz laden?",
-  "%n Folgen über das Mobilnetz laden?"
+ "%n archive entries deleted": [
+  "%n Archiv-Eintrag gelöscht",
+  "%n Archiv-Einträge gelöscht"
  ],
- "Save to": "Speichern auf",
- "Episode end": "Folgenende",
- "Stops in %n min": [
-  "Stopp in %n Min.",
-  "Stopp in %n Min."
+ "%n archive entries without files": [
+  "%n Archiv-Eintrag ohne Dateien",
+  "%n Archiv-Einträge ohne Dateien"
  ],
- "Stops at episode end": "Stopp am Folgenende",
- "Sleep timer started: %n min": [
-  "Einschlaf-Timer gestartet: %n Min.",
-  "Einschlaf-Timer gestartet: %n Min."
+ "%n archived": [
+  "%n archiviert",
+  "%n archiviert"
  ],
- "Auto-start: never (From = Until)": "Auto-Start: nie (Von = Bis)",
- "Auto-start: off until %1": "Auto-Start: aus bis %1",
- "Auto-start: %1–%2, %3 min": "Auto-Start: %1–%2, %3 Min.",
- "Delete played on the phone": "Gehörte auf dem Telefon löschen",
- "already played on the phone": "auf dem Telefon bereits gehört",
- "Deleting on the memory card is already running": "Das Löschen auf der Speicherkarte läuft bereits",
- "memory card not ready": "Speicherkarte nicht bereit",
- "memory card not recognized": "Speicherkarte nicht erkannt",
- "another memory card is inserted": "andere Speicherkarte eingesteckt",
- "memory card is read-only": "Speicherkarte ist schreibgeschützt",
- "write error on the memory card": "Schreibfehler auf der Speicherkarte",
- "Keep in archive folder": "Im Archivordner behalten",
- "The file goes to the archive folder.": "Die Datei kommt in den Archivordner.",
+ "%n belong on the memory card, which is not ready": [
+  "%n gehört auf die Speicherkarte, die nicht bereit ist",
+  "%n gehören auf die Speicherkarte, die nicht bereit ist"
+ ],
  "%n downloads go to the archive folder; the others stay where they are.": [
   "%n Download kommt in den Archivordner; die anderen bleiben, wo sie sind.",
   "%n Downloads kommen in den Archivordner; die anderen bleiben, wo sie sind."
  ],
- "They go to the archive folder.": "Sie kommen in den Archivordner.",
+ "%n downloads in gPodder": [
+  "%n Download in gPodder",
+  "%n Downloads in gPodder"
+ ],
+ "%n episodes (%1)": [
+  "%n Folge (%1)",
+  "%n Folgen (%1)"
+ ],
+ "%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder's own folder, which Sailcast may not read. See below how to bring them here, then search again (pull down).": [
+  "%n Folge liegt nicht in Downloads, Musik, Videos oder auf der Speicherkarte – vermutlich noch in gPodders eigenem Ordner, den Sailcast nicht lesen darf. Unten steht, wie du sie hierher bringst; dann erneut suchen (nach unten ziehen).",
+  "%n Folgen liegen nicht in Downloads, Musik, Videos oder auf der Speicherkarte – vermutlich noch in gPodders eigenem Ordner, den Sailcast nicht lesen darf. Unten steht, wie du sie hierher bringst; dann erneut suchen (nach unten ziehen)."
+ ],
+ "%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder's own folder, which Sailcast may not read. See below how to bring them here.": [
+  "%n Folge liegt nicht in Downloads, Musik, Videos oder auf der Speicherkarte – wahrscheinlich noch in gPodders eigenem Ordner, den Sailcast nicht lesen darf. Unten steht, wie sie hierher kommt.",
+  "%n Folgen liegen nicht in Downloads, Musik, Videos oder auf der Speicherkarte – wahrscheinlich noch in gPodders eigenem Ordner, den Sailcast nicht lesen darf. Unten steht, wie sie hierher kommen."
+ ],
+ "%n files differ in size from gPodder's record – imported anyway": [
+  "%n Datei weicht in der Größe von gPodders Angabe ab – trotzdem übernommen",
+  "%n Dateien weichen in der Größe von gPodders Angabe ab – trotzdem übernommen"
+ ],
+ "%n files of 4 GB or more do not fit on the memory card (FAT32)": [
+  "%n Datei mit 4 GB oder mehr passt nicht auf die Speicherkarte (FAT32)",
+  "%n Dateien mit 4 GB oder mehr passen nicht auf die Speicherkarte (FAT32)"
+ ],
+ "%n folders without episodes stay: other files are in them (a feed, a cover, notes …).": [
+  "%n Ordner ohne Folgen bleibt: Es liegen andere Dateien darin (ein Feed, ein Cover, Notizen …).",
+  "%n Ordner ohne Folgen bleiben: Es liegen andere Dateien darin (ein Feed, ein Cover, Notizen …)."
+ ],
+ "%n from podcasts that are not in Sailcast (import the database first)": [
+  "%n aus einem Podcast, der nicht in Sailcast ist (zuerst die Datenbank importieren)",
+  "%n aus Podcasts, die nicht in Sailcast sind (zuerst die Datenbank importieren)"
+ ],
+ "%n in the Sailcast folder": [
+  "%n im Sailcast-Ordner",
+  "%n im Sailcast-Ordner"
+ ],
+ "%n kept in gPodder – kept in Sailcast too": [
+  "%n in gPodder behalten – auch in Sailcast behalten",
+  "%n in gPodder behalten – auch in Sailcast behalten"
+ ],
+ "%n left out (the same file twice, or already used in Sailcast)": [
+  "%n ausgelassen (dieselbe Datei doppelt oder schon in Sailcast verwendet)",
+  "%n ausgelassen (dieselbe Datei doppelt oder schon in Sailcast verwendet)"
+ ],
+ "%n listening states": [
+  "%n Hörstand",
+  "%n Hörstände"
+ ],
+ "%n more archive entries stay: the podcast is archived or not in Sailcast (the file is then the only copy).": [
+  "%n weiterer Archiv-Eintrag bleibt: Der Podcast ist archiviert oder nicht in Sailcast (die Datei ist dann die einzige Kopie).",
+  "%n weitere Archiv-Einträge bleiben: Der Podcast ist archiviert oder nicht in Sailcast (die Datei ist dann die einzige Kopie)."
+ ],
+ "%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.": [
+  "%n weiterer Eintrag bleibt: Der Podcast ist archiviert, oder er ist nicht in Sailcast und diese Datei ist die einzige Aufzeichnung seines Hörstatus.",
+  "%n weitere Einträge bleiben: Der Podcast ist archiviert, oder er ist nicht in Sailcast und diese Datei ist die einzige Aufzeichnung seines Hörstatus."
+ ],
+ "%n not found in this folder": [
+  "%n nicht in diesem Ordner gefunden",
+  "%n nicht in diesem Ordner gefunden"
+ ],
+ "%n of %1 downloads are kept or archived": [
+  "%n von %1 Download ist behalten oder archiviert",
+  "%n von %1 Downloads sind behalten oder archiviert"
+ ],
+ "%n of them also in a place above": [
+  "%n davon auch an einem Ort weiter oben",
+  "%n davon auch an einem Ort weiter oben"
+ ],
+ "%n subscription changes": [
+  "%n Abo-Änderung",
+  "%n Abo-Änderungen"
+ ],
+ "%n with another size than gPodder noted – taken over anyway": [
+  "%n mit anderer Größe als bei gPodder vermerkt – wird trotzdem übernommen",
+  "%n mit anderer Größe als bei gPodder vermerkt – werden trotzdem übernommen"
+ ],
+ "According to gPodder's database: %n downloads": [
+  "Laut gPodders Datenbank: %n Download",
+  "Laut gPodders Datenbank: %n Downloads"
+ ],
+ "Add as next": "Als Nächstes einreihen",
+ "Add to the end": "Ans Ende einreihen",
+ "Adding %n episodes to the playlist": [
+  "%n Folge wird zur Playlist hinzugefügt",
+  "%n Folgen werden zur Playlist hinzugefügt"
+ ],
+ "After a feed update, up to 3 new episodes. Video files are large and are only downloaded on Wi-Fi.": "Nach einem Feed-Update bis zu 3 neue Folgen. Bei Video-Podcasts sind die Dateien groß, sie werden nur im WLAN heruntergeladen.",
+ "All downloads of gPodder are in Sailcast.": "Alle Downloads von gPodder sind in Sailcast.",
+ "All taken over": "Alles übernommen",
+ "Almost all day (%1)": "Fast ganztägig (%1)",
+ "Also search another folder": "Auch einen anderen Ordner durchsuchen",
+ "Another move is running.": "Ein anderes Verschieben läuft gerade.",
+ "Another podcast is being copied – wait until it is done": "Ein anderer Podcast wird gerade kopiert – bitte warten, bis er fertig ist",
+ "Archived podcasts and the archive folder are never cleaned up.": "Archivierte Podcasts und der Archivordner werden nie aufgeräumt.",
+ "At least one language stays selected": "Mindestens eine Sprache bleibt ausgewählt",
+ "Auto-start: %1–%2, %3 min": "Automatisch: %1–%2, %3 Min.",
+ "Auto-start: never (From = Until)": "Automatisch: nie (Von = Bis)",
+ "Auto-start: off until %1": "Automatisch: aus bis %1",
+ "Available after the import.": "Nach dem Import verfügbar.",
+ "Because of the app protection (Sailjail), Sailcast cannot look into gPodder's folder. Copy its database to Downloads once, in the terminal or with a file manager:": "Wegen des App-Schutzes (Sailjail) kann Sailcast nicht in gPodders Ordner schauen. Kopiere die Datenbank einmalig per Terminal oder Dateimanager nach Downloads:",
+ "Cannot read it: %1": "Kann nicht gelesen werden: %1",
+ "Check again": "Erneut prüfen",
+ "Check the folder": "Ordner prüfen",
+ "Cleaning up played downloads": "Gehörte Downloads werden aufgeräumt",
+ "Cloud storage address": "Adresse des Cloud-Speichers",
+ "Copy %n files": [
+  "%n Datei kopieren",
+  "%n Dateien kopieren"
+ ],
+ "Copy podcast to archive folder …": "Podcast in Archivordner kopieren …",
+ "Copy: needs %1 more space, the files stay here too (delete them here to free it).": "Kopieren: braucht %1 zusätzlichen Platz, die Dateien bleiben auch hier (hier löschen, um ihn freizugeben).",
+ "Copy: needs %1 more space, the files stay here too. Move: hardly any extra space (one file at a time), but they are then no longer in gPodder.": "Kopieren: braucht %1 zusätzlichen Platz, die Dateien bleiben auch hier. Verschieben: kaum zusätzlicher Platz (eine Datei nach der anderen), aber sie sind dann nicht mehr in gPodder.",
+ "Copy: the files stay in gPodder's folder too (delete them there to free the space). Move: no extra space, but they are then no longer in gPodder.": "Kopieren: Die Dateien bleiben auch im Ordner von gPodder (dort löschen, um den Platz freizugeben). Verschieben: kein zusätzlicher Platz, aber sie sind dann nicht mehr in gPodder.",
+ "Copying to the archive folder failed: %1": "Kopieren in den Archivordner fehlgeschlagen: %1",
+ "Copying to the archive folder …": "Kopiere in den Archivordner …",
+ "Darker = listened to more. Tap: more, less, never, normal.": "Dunkler = mehr gehört. Antippen: mehr, weniger, nie, normal.",
+ "Database file": "Datenbankdatei",
+ "Days in a row (all time)": "Tage am Stück (gesamt)",
+ "Delete after %n days": [
+  "Nach %n Tag löschen",
+  "Nach %n Tagen löschen"
+ ],
+ "Delete played on the phone": "Gehörte auf dem Telefon löschen",
+ "Delete right after listening": "Nach dem Hören löschen",
+ "Delete …": "Löschen …",
+ "Deleting archive entries": "Archiv-Einträge werden gelöscht",
+ "Deleting on the memory card is already running": "Das Löschen auf der Speicherkarte läuft bereits",
+ "Download %n episodes over mobile data?": [
+  "%n Folge über das Mobilnetz laden?",
+  "%n Folgen über das Mobilnetz laden?"
+ ],
+ "Download %n episodes over mobile data? (about %1 MB)": [
+  "%n Folge über das Mobilnetz laden? (etwa %1 MB)",
+  "%n Folgen über das Mobilnetz laden? (etwa %1 MB)"
+ ],
+ "Downloads are running – try again when they are finished.": "Downloads laufen – bitte nach deren Ende noch einmal versuchen.",
+ "Download​": "Download",
+ "Enter server, user name and password to save": "Gib Server, Benutzernamen und Passwort zum Speichern ein",
+ "Enter the password, or clear the user name to remove the login": "Gib das Passwort ein oder lösche den Benutzernamen, um den Login zu entfernen",
+ "Enter the server address first": "Gib zuerst die Serveradresse ein",
+ "Episode end": "Folgenende",
+ "File %1 of %2 …": "Datei %1 von %2 …",
+ "Files already in %1 stay there; the others are moved there.": "Dateien, die schon in %1 liegen, bleiben dort; die übrigen werden dorthin verschoben.",
+ "Files not found?": "Dateien nicht gefunden?",
+ "Folder with the files": "Ordner mit den Dateien",
+ "Folder with the gPodder files": "Ordner mit den gPodder-Dateien",
+ "Folders without episodes": "Ordner ohne Folgen",
+ "For files deeper than three folders below Downloads, Music, Videos or the card": "Für Dateien tiefer als drei Ordner unter Downloads, Musik, Videos oder der Karte",
  "For new downloads: %1 (video episodes: Videos/Podcasts), visible to other apps, also the music player. To keep the episodes there, set \"Delete played downloads\" in the podcast settings to \"Never\".": "Für neue Downloads: %1 (Videofolgen: Videos/Podcasts), für andere Apps sichtbar, auch für den Musikplayer. Damit die Folgen dort bleiben, in den Podcast-Einstellungen „Gehörte Downloads löschen“ auf „Nie“ stellen.",
- "Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"), and downloads kept with \"Keep\". Never cleaned up. Downloads set to \"Music folder\" always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1": "Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“), dazu mit „Behalten“ gesicherte Downloads. Wird nie aufgeräumt. Downloads mit „Musik-Ordner“ kommen immer nach %1, nicht hierher. Innerhalb des Musik-Ordners oder auf der Speicherkarte, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1",
- "On the memory card: without the card the archive copies cannot be reached.": "Auf der Speicherkarte: Ohne die Karte sind die Archiv-Kopien nicht erreichbar."
+ "For the old app gpodder-sailfish. Takes over your podcasts, which episodes you played and where you stopped. The files of downloaded episodes come in the second part below.": "Für die alte App gpodder-sailfish. Übernimmt deine Podcasts, welche Folgen du gehört hast und wo du aufgehört hast. Die Dateien heruntergeladener Folgen kommen im zweiten Teil weiter unten.",
+ "Found": "Gefunden",
+ "Free on the phone: %1": "Frei am Telefon: %1",
+ "From and Until are the same: the timer never starts by itself.": "Von und Bis gleich: Der Timer startet nie von selbst.",
+ "From the show notes": "Aus den Shownotes",
+ "Greyed out: no archived podcasts in %1": "Ausgegraut: keine archivierten Podcasts in %1",
+ "If you delete a download yourself, the episode stays in the playlist and is streamed.": "Wenn du einen Download selbst löschst, bleibt die Folge in der Playlist und wird gestreamt.",
+ "Import from the archive folder": "Aus dem Archivordner importieren",
+ "Imported %1": "Importiert %1",
+ "Imported today, %1": "Importiert heute, %1",
+ "Imported: %n podcasts, %1 episodes (%2 played, %3 started)": [
+  "Importiert: %n Podcast, %1 Folgen (%2 gehört, %3 angefangen)",
+  "Importiert: %n Podcasts, %1 Folgen (%2 gehört, %3 angefangen)"
+ ],
+ "Internal storage": "Interner Speicher",
+ "Into the folder %1, the newest 5 are kept. Always made, also without Nextcloud.": "In den Ordner %1, die neuesten 5 bleiben erhalten. Wird immer gemacht, auch ohne Nextcloud.",
+ "It goes on when you leave this page. What is taken over stays; after a stop, the rest is offered again.": "Läuft weiter, wenn du die Seite verlässt. Was übernommen ist, bleibt; nach einem Stopp wird der Rest wieder angeboten.",
+ "It goes on when you leave this page. What is taken over stays; to go on after a stop, check the folder again.": "Läuft weiter, wenn du die Seite verlässt. Was übernommen ist, bleibt; nach einem Stopp zum Weitermachen den Ordner erneut prüfen.",
+ "Keep in archive folder": "Im Archivordner behalten",
+ "Keep played ones": "Gehörte Folgen behalten",
+ "Keeps subscriptions and listening state the same on all your devices": "Hält Abos und Hörstand auf allen deinen Geräten gleich",
+ "Last %1": "zuletzt %1",
+ "Last sync %1": "zuletzt %1",
+ "Less": "Weniger",
+ "Lock screen: chapters": "Sperrbildschirm: Kapitel",
+ "Lock screen: episodes": "Sperrbildschirm: Folgen",
+ "Lock screen: skip": "Sperrbildschirm: Springen",
+ "Looking in Downloads, Music, Videos and on the memory card …": "Suche in Downloads, Musik, Videos und auf der Speicherkarte …",
+ "Marks the played episodes you take over as Keep (never deleted automatically). Files from the download folder move to the Music folder.": "Markiert die übernommenen gehörten Folgen als „Behalten“ (werden nie automatisch gelöscht). Dateien aus dem Download-Ordner wandern in den Musikordner.",
+ "Memory card: %1": "Speicherkarte: %1",
+ "More": "Mehr",
+ "Most listened-to podcast": "Meistgehörter Podcast",
+ "Move instead": "Stattdessen verschieben",
+ "Moving is not possible right now.": "Verschieben ist gerade nicht möglich.",
+ "Moving the files of gPodder": "Verschiebe die Dateien von gPodder",
+ "Never delete": "Nie löschen",
+ "New episodes automatically": "Neue Folgen automatisch",
+ "No gPodder files in this folder. See below where they may be.": "Keine Dateien von gPodder in diesem Ordner. Unten steht, wo sie liegen können.",
+ "None chosen": "Keine gewählt",
+ "Not a valid gPodder database. The file is usually called Database.minidb (capital D).": "Keine gültige gPodder-Datenbank. Die Datei heißt meist Database.minidb (großes D).",
+ "Not chosen – Database.minidb (capital D)": "Nicht gewählt – Database.minidb (großes D)",
+ "Not chosen – the folder that holds gPodder's podcast folders": "Nicht gewählt – der Ordner, in dem die Podcast-Ordner von gPodder liegen",
+ "Not chosen – the same file as for the import": "Nicht gewählt – dieselbe Datei wie beim Import",
+ "Not found": "Nicht gefunden",
+ "Nothing here, but the files are in %1.": "Hier nichts, aber die Dateien liegen in %1.",
+ "Nothing is updated, downloaded or added to the playlist by itself. Episodes, downloads and listening state stay; \"Update\" on its own page still works. \"Delete played\" skips this podcast.": "Nichts wird von selbst aktualisiert, heruntergeladen oder in die Playlist gelegt. Folgen, Downloads und Hörstand bleiben; „Aktualisieren“ auf der eigenen Seite funktioniert weiter. „Gehörte löschen“ überspringt diesen Podcast.",
+ "Nothing listened to yet – tap what interests you: more, less, never, normal.": "Noch nichts gehört – tippe an, was dich interessiert: mehr, weniger, nie, normal.",
+ "OPML · gpodder-sailfish · Archive folder": "OPML · gpodder-sailfish · Archivordner",
+ "Oldest first for series listened to from the beginning": "Älteste zuerst für Serien, die man von Anfang an hört",
+ "On the memory card: without the card the archive copies cannot be reached.": "Auf der Speicherkarte: Ohne die Karte sind die Archivkopien nicht erreichbar.",
+ "Only %1 of %2 fit – the newest unheard ones first. Free some space and check again for the rest.": "Nur %1 von %2 passen – die neuesten ungehörten zuerst. Für den Rest Platz schaffen und erneut prüfen.",
+ "Only %1 of %2 fit – the newest unheard ones first. Free some space and search again for the rest.": "Nur %1 von %2 passen – die neuesten ungehörten zuerst. Für den Rest Platz schaffen und erneut suchen.",
+ "Only the file episodes.json is left. Listening state and bookmarks are safe in Sailcast; the file is written again when the folder is needed. It is not deleted by itself.": "Es ist nur die Datei episodes.json übrig. Hörstand und Lesezeichen sind in Sailcast sicher; die Datei wird neu geschrieben, wenn der Ordner wieder gebraucht wird. Sie wird nicht von selbst gelöscht.",
+ "Overnight, %1": "Über Nacht, %1",
+ "Overnight, %1 long": "Über Nacht, %1 lang",
+ "Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"), and downloads kept with \"Keep\". Never cleaned up. Downloads set to \"Music folder\" always go to %1, not here. Inside the Music folder or on the memory card, not in Documents (no access there). Empty: %1": "Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“), dazu mit „Behalten“ gesicherte Downloads. Wird nie aufgeräumt. Downloads mit „Musikordner“ kommen immer nach %1, nicht hierher. Innerhalb des Musikordners oder auf der Speicherkarte, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1",
+ "Permanent copies, one folder per podcast with feed and cover (podcast settings: \"Copy podcast to archive folder …\"). Never cleaned up. Inside the Music folder, not in Documents (no access there). Empty: %1": "Dauerhafte Kopien, ein Ordner je Podcast mit Feed und Cover (Podcast-Einstellungen: „Podcast in Archivordner kopieren …“). Wird nie aufgeräumt. Innerhalb des Musikordners, nicht in Documents (dort hat die App keinen Zugriff). Leer: %1",
+ "Phone and Nextcloud": "Telefon und Nextcloud",
+ "Please wait until the unsubscribe or move is finished": "Bitte warten, bis das Abbestellen oder Verschieben abgeschlossen ist",
+ "Podcasts copied to the archive folder: episodes, files and listening state – without a network.": "Podcasts aus dem Archivordner: Folgen, Dateien und Hörstand – ohne Netzwerk.",
+ "Podcasts in the Music folder": "Podcasts im Musikordner",
+ "Podcasts not in the Music folder": "Podcasts nicht im Musikordner",
+ "Removing the account and unsent changes": "Konto und nicht gesendete Änderungen werden entfernt",
+ "Requires a successful database import, so that the files can be matched to the episodes.": "Setzt einen erfolgreichen Datenbank-Import voraus, damit die Dateien den Folgen zugeordnet werden können.",
+ "Sailcast folder": "Sailcast-Ordner",
+ "Sailcast may only read Downloads, Music, Videos and the memory card. gPodder keeps its files in its own folder unless you chose another one in its settings (\"Downloads directory\"). Copy its podcast folders to Downloads first, for example in the terminal:": "Sailcast darf nur Downloads, Musik, Videos und die Speicherkarte lesen. gPodder legt seine Dateien in einen eigenen Ordner, außer du hast in seinen Einstellungen einen anderen gewählt („Downloads directory“). Kopiere seine Podcast-Ordner zuerst nach Downloads, zum Beispiel im Terminal:",
+ "Same day, %1": "Am selben Tag, %1",
+ "Same day, %1 long": "Am selben Tag, %1 lang",
+ "Save to": "Speichern auf",
+ "Search again": "Erneut suchen",
+ "Select none": "Keine auswählen",
+ "Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.": "Sendet die Adressen deiner 10 meistgehörten Podcasts an fyyd, um ähnliche zu finden.",
+ "Skip %1/%2 s": "Sprung %1/%2 s",
+ "Skip the start (intro)": "Den Anfang überspringen (Intro)",
+ "Sleep %1–%2": "Einschlafen %1–%2",
+ "Sleep timer started: %n min": [
+  "Einschlaf-Timer gestartet: %n Min.",
+  "Einschlaf-Timer gestartet: %n Min."
+ ],
+ "Speed, timer and skipping work once this episode is playing": "Tempo, Timer und Überspringen stehen zur Verfügung, sobald diese Folge läuft",
+ "Start by itself …": "Automatisch starten …",
+ "Start the sleep timer automatically": "Einschlaf-Timer automatisch starten",
+ "Stops at episode end": "Stopp am Folgenende",
+ "Stops in %n min": [
+  "Stopp in %n Min.",
+  "Stopp in %n Min."
+ ],
+ "Subscriptions and history": "Abos und Verlauf",
+ "Subscriptions, listening state and downloaded episode files from the old gPodder app.": "Abos, Hörstand und heruntergeladene Folgendateien aus der alten gPodder-App.",
+ "Switch on the podcasts to download.": "Schalte die Podcasts ein, die heruntergeladen werden sollen.",
+ "Synchronized: %1": "Synchronisiert: %1",
+ "Takes over podcasts, played episodes and positions.": "Übernimmt Podcasts, gehörte Folgen und Hörstände.",
+ "Takes over the episodes you downloaded in gPodder – without downloading them again.": "Übernimmt die Folgen, die du in gPodder heruntergeladen hast – ohne sie erneut zu laden.",
+ "Takes over the episodes you downloaded in gPodder – without downloading them again. Import gPodder's database first (Import and export → gpodder-sailfish).": "Übernimmt die Folgen, die du in gPodder heruntergeladen hast – ohne sie neu herunterzuladen. Zuerst die Datenbank von gPodder importieren (Import und Export → gpodder-sailfish).",
+ "Takes over the files of the episodes downloaded in gPodder, after the import above.": "Übernimmt die Dateien der in gPodder heruntergeladenen Folgen, nach dem Import oben.",
+ "Taking over": "Übernahme",
+ "The file goes to the archive folder.": "Die Datei kommt in den Archivordner.",
+ "The files are not in Downloads, Music, Videos or on the memory card?": "Die Dateien liegen nicht in Downloads, Musik, Videos oder auf der Speicherkarte?",
+ "The files stay in gPodder's folder too; delete them there to free the space.": "Die Dateien bleiben auch im Ordner von gPodder; dort löschen, um den Platz freizugeben.",
+ "The folder picker is not available": "Die Ordnerauswahl ist nicht verfügbar",
+ "The languages of the podcasts in “For you”, “Trending” and “New”.": "Die Sprachen der Podcasts in „Für dich“, „Im Trend“ und „Neu“.",
+ "The memory card is not available.": "Die Speicherkarte ist nicht verfügbar.",
+ "The memory card is read-only.": "Die Speicherkarte ist schreibgeschützt.",
+ "The pasted text was shortened to the limit.": "Der eingefügte Text wurde auf die Grenze gekürzt.",
+ "There is nothing to move.": "Es gibt nichts zu verschieben.",
+ "They go to the archive folder.": "Sie kommen in den Archivordner.",
+ "This build has no Podcast Index key": "Dieser Build hat keinen Podcast-Index-Schlüssel",
+ "This file is empty. gPodder's database is called Database.minidb (capital D).": "Diese Datei ist leer. Die Datenbank von gPodder heißt Database.minidb (großes D).",
+ "This is the current folder.": "Das ist der aktuelle Ordner.",
+ "Time window": "Zeitfenster",
+ "Title, date, length and whether you played it": "Titel, Datum, Länge und ob du sie gehört hast",
+ "To save space, \"mv */\" instead of \"cp -r */\" moves them (gPodder then no longer finds them). Then choose the folder Downloads/gpodder above. Files on another device or a computer: copy them to the phone (USB) first.": "Um Platz zu sparen, verschiebt „mv */“ statt „cp -r */“ sie (gPodder findet sie dann nicht mehr). Dann oben den Ordner Downloads/gpodder wählen. Dateien auf einem anderen Gerät oder Computer: zuerst aufs Telefon kopieren (USB).",
+ "To save space, \"mv */\" instead of \"cp -r */\" moves them (gPodder then no longer finds them). Then search again (pull down). Files on another device or a computer: copy them to the phone (USB) first.": "Um Platz zu sparen, verschiebt „mv */“ statt „cp -r */“ sie (gPodder findet sie dann nicht mehr). Danach erneut suchen (nach unten ziehen). Dateien auf einem anderen Gerät oder Computer: zuerst aufs Telefon kopieren (USB).",
+ "USB drive": "USB-Speicher",
+ "Unplayed only": "Nur ungehörte",
+ "Use this folder": "Diesen Ordner nehmen",
+ "Videos stay in the Videos folder.": "Videos bleiben im Videos-Ordner.",
+ "When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.": "Wenn du im Zeitfenster die Wiedergabe startest und kein Einschlaf-Timer läuft, startet er mit der eingestellten Dauer. Stoppst du ihn von Hand, bleibt er bis zum Ende des Zeitfensters aus.",
+ "Where are they?": "Wo liegen sie?",
+ "Where do I find the database?": "Wo finde ich die Datenbank?",
+ "With \"Never\", played downloads of this podcast are not deleted, not even by \"Delete played\" on the downloads page.": "Mit „Nie“ werden gehörte Downloads dieses Podcasts nicht gelöscht, auch nicht mit „Gehörte löschen“ auf der Downloads-Seite.",
+ "With \"Skip the start\", an episode that starts from the beginning starts after the intro. \"Skip the end\" ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast's speed.": "Mit „Den Anfang überspringen“ beginnt eine Folge, die von vorn startet, nach dem Intro. „Das Ende überspringen“ beendet die Folge früher: Sie gilt als gehört, und die nächste folgt. Bei eigenem Tempo ändert das Tempo auf der Folgenseite das Tempo dieses Podcasts.",
+ "already played on the phone": "auf dem Telefon bereits gehört",
+ "another memory card is inserted": "andere Speicherkarte eingesteckt",
+ "current": "aktuell",
+ "gPodder database": "gPodder-Datenbank",
+ "gPodder downloads": "gPodder-Downloads",
+ "gPodder has %n downloads": [
+  "gPodder hat %n Download",
+  "gPodder hat %n Downloads"
+ ],
+ "gPodder import": "gPodder-Import",
+ "listening days": "Hörtage",
+ "memory card is read-only": "Speicherkarte ist schreibgeschützt",
+ "memory card not ready": "Speicherkarte nicht bereit",
+ "memory card not recognized": "Speicherkarte nicht erkannt",
+ "on the memory card: %1": "auf der Speicherkarte: %1",
+ "played – will be deleted": "gehört – wird gelöscht",
+ "plus %n episodes marked as played without listening time": [
+  "plus %n Folge ohne Hörzeit als gehört markiert",
+  "plus %n Folgen ohne Hörzeit als gehört markiert"
+ ],
+ "record": "Rekord",
+ "top category: never": "Oberkategorie: nie",
+ "write error on the memory card": "Schreibfehler auf der Speicherkarte"
 }

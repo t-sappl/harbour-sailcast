@@ -55,7 +55,8 @@ SilicaListView {
         id: row
         readonly property bool current: index === list.player.chapterIndex
         width: list.width
-        height: list.rowHeight
+        // (428) A long title takes two lines, the row grows (was cut with a fade)
+        height: Math.max(list.rowHeight, titleLabel.height + 2 * Theme.paddingSmall)
         highlighted: down || current
         onClicked: list.player.seek(modelData.start / 1000)
         // (348) Hold: bookmark this chapter (named after it); the panel
@@ -72,6 +73,7 @@ SilicaListView {
             color: row.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
         }
         Label {
+            id: titleLabel
             anchors {
                 left: timeLabel.right
                 leftMargin: Theme.paddingMedium
@@ -80,6 +82,8 @@ SilicaListView {
                 verticalCenter: parent.verticalCenter
             }
             text: modelData.title
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeSmall
             font.bold: row.current

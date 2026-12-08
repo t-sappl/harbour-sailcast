@@ -71,6 +71,7 @@ private slots:
     void isKept_separateRoots();
     void isKept_archiveFolderChanged();
     void isKept_oldRootsDocumentation();
+    void cardName_uuidIsShortened();
     void isKept_card_cardKept();
     void isKept_card_byHandInOldRoot();
     void isKept_card_leftoverArchiveFile();
@@ -117,6 +118,7 @@ private slots:
     void cleanup_leftoverArchiveFileProtects();
     void cleanup_appCoreDeletePlayed();
     void cleanup_automaticByDays();
+    void cleanup_graceAfterTakeover();
 
 private:
     // --- fixture ---------------------------------------------------------
@@ -142,6 +144,7 @@ private:
     bool kept(qint64 episodeId) const { return m_core->isKept(row(episodeId)); }
     void setLocation(qint64 podcastId, const QString &location);
     void setPlayed(qint64 episodeId, qint64 lastPlayedSecondsAgo = 3600);
+    void setDownloadedAgo(qint64 episodeId, qint64 secondsAgo);
     // The memory card: folder + entry in RemovableMedia (the scan's result)
     QString insertCard(const QString &name = QStringLiteral("SDCARD"), bool chosen = true);
     void removeCardEntries();
@@ -255,7 +258,17 @@ QString ArchiveTest::download(qint64 episodeId, const QString &folder, const QSt
     if (archiveFile) {
         db()->setArchiveFile(episodeId, fileName);
     }
+    setDownloadedAgo(episodeId, 60 * 86400);      // (424) an old download, unless a test says otherwise
     return path;
+}
+
+void ArchiveTest::setDownloadedAgo(qint64 episodeId, qint64 secondsAgo)
+{
+    QSqlQuery q(db()->handle());
+    q.prepare(QStringLiteral("UPDATE episodes SET downloaded_at = ? WHERE id = ?"));
+    q.addBindValue(Database::now() - secondsAgo);
+    q.addBindValue(episodeId);
+    QVERIFY(q.exec());
 }
 
 void ArchiveTest::setLocation(qint64 podcastId, const QString &location)
@@ -442,18 +455,46 @@ void ArchiveTest::isKept_archiveFolderChanged()
     QVERIFY(kept(s.episodes.at(2)));
 }
 
-// Documents what is seen but not changed (TODO "Offen aus 416b"): very wide
-// old roots protect every non-card download with an archive name
+// (418) Very wide old roots (HOME) no longer protect the app's own download
+// folder (a leftover archive name there made a plain download "kept" for good);
+// real archive copies under the same root stay kept
 void ArchiveTest::isKept_oldRootsDocumentation()
 {
-    const Show s = addShow(QStringLiteral("Show"), 2);
+    const Show s = addShow(QStringLiteral("Show"), 4);
     db()->setSetting(QStringLiteral("archive.oldRoots"), m_home);       // e.g. /home/defaultuser
     const QString path = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")),
                                   QStringLiteral("a.mp3"), true);
     QVERIFY(inside(path, m_home));
-    QVERIFY2(kept(s.episodes.at(0)), "current behaviour (safe direction): a leftover archive name under a wide old root protects");
+    QVERIFY2(!kept(s.episodes.at(0)), "a leftover archive name in the app's download folder does not protect");
     download(s.episodes.at(1), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("b.mp3"), false);
     QVERIFY(!kept(s.episodes.at(1)));       // without an archive name never kept
+
+    // A real archive copy under the wide old root stays kept (safe direction)
+    download(s.episodes.at(2), archiveName(QStringLiteral("Archive/Show")), QStringLiteral("c.mp3"), true);
+    QVERIFY(kept(s.episodes.at(2)));
+    // The Music folder as old root (the default archive before a change): kept as before
+    db()->setSetting(QStringLiteral("archive.oldRoots"), musicRoot());
+    download(s.episodes.at(3), joined(musicRoot(), QStringLiteral("Show")), QStringLiteral("d.mp3"), true);
+    QVERIFY(kept(s.episodes.at(3)));
+
+    // The archive folder itself set to HOME: the app's download folder is still no archive
+    setArchive(m_home);
+    QVERIFY(!kept(s.episodes.at(0)));
+    QVERIFY(kept(s.episodes.at(2)));
+}
+
+// (418) A card without a volume name is mounted under its UUID: shown short
+void ArchiveTest::cardName_uuidIsShortened()
+{
+    insertCard(QStringLiteral("f2abfa4f-1c2d-4e5f-8a9b-0123456789ab"));
+    insertCard(QStringLiteral("6B0C-17BB"), false);
+    m_core->m_cards->m_cards[0].label.clear();
+    m_core->m_cards->m_cards[1].label.clear();
+    const QVariantList list = m_core->removableCards();
+    QCOMPARE(list.size(), 2);
+    QCOMPARE(list.at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("f2abfa4f"));
+    QCOMPARE(list.at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("6B0C-17BB"));
+    QCOMPARE(m_core->cardChoice().value(QStringLiteral("name")).toString(), QStringLiteral("f2abfa4f"));
 }
 
 // (392) Kept on the card (the own list cards.kept)
@@ -1366,6 +1407,37 @@ void ArchiveTest::cleanup_automaticByDays()
     QVERIFY(!QFile::exists(oldPhone));
     QVERIFY(QFile::exists(oldKept));
     QVERIFY(QFile::exists(recent));
+}
+
+// (424) A file taken over from another app is played long ago: the days count from the
+// later of "played" and "taken over"; a play after the takeover counts from that play
+void ArchiveTest::cleanup_graceAfterTakeover()
+{
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    const QString taken = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    const QString takenOld = download(s.episodes.at(1), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("b.mp3"));
+    const QString normal = download(s.episodes.at(2), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("c.mp3"));
+    setPlayed(s.episodes.at(0), 200 * 86400);
+    setPlayed(s.episodes.at(1), 200 * 86400);
+    setPlayed(s.episodes.at(2), 10 * 86400);
+    setDownloadedAgo(s.episodes.at(0), 3600);           // taken over an hour ago
+    setDownloadedAgo(s.episodes.at(1), 9 * 86400);      // taken over nine days ago
+
+    QList<CleanupItem> items;
+    m_core->m_downloads->cleanup(7, m_core->archiveRoot(), 0, QHash<qint64, int>(), false, true, &items);
+    qint64 due = 0;
+    for (int i = 0; i < items.size(); ++i) {
+        if (items.at(i).episodeId == s.episodes.at(0)) {
+            due = items.at(i).dueAt;
+        }
+    }
+    QVERIFY(due > Database::now() + 6 * 86400);          // about seven days from the takeover
+
+    const CleanupResult r = m_core->m_downloads->cleanup(7, m_core->archiveRoot(), 0, QHash<qint64, int>());
+    QCOMPARE(r.files, 2);
+    QVERIFY(QFile::exists(taken));
+    QVERIFY(!QFile::exists(takenOld));
+    QVERIFY(!QFile::exists(normal));
 }
 
 QTEST_GUILESS_MAIN(ArchiveTest)

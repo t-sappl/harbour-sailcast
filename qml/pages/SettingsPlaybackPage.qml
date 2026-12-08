@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../TimeFormat.js" as TimeFormat
 import "../"
 
 // Settings → Playback (88): after an episode, smart resume, skip times;
@@ -146,7 +147,7 @@ Page {
         if (windowLength >= 1380) {
             return qsTr("Almost all day (%1)").arg(length)
         }
-        return sleepTo > sleepFrom ? qsTr("Same day, %1").arg(length) : qsTr("Overnight, %1").arg(length)
+        return sleepTo > sleepFrom ? qsTr("Same day, %1 long").arg(length) : qsTr("Overnight, %1 long").arg(length)
     }
     // "8 h", "23 h 59 min"
     function hoursText(minutes) {
@@ -159,9 +160,7 @@ Page {
         return (isNaN(v) || v < 0 || v >= 1440) ? fallback : v
     }
     function clockText(minutes) {
-        var h = Math.floor(minutes / 60)
-        var m = minutes % 60
-        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+        return TimeFormat.clockOfDay(minutes)
     }
     function durationText(minutes) {
         return minutes >= 60 && minutes % 60 === 0 ? qsTr("%n h", "", minutes / 60)
@@ -346,7 +345,7 @@ Page {
             // follows, the player bar goes away (as after a fresh start)
             TextSwitch {
                 text: qsTr("Close the player when nothing is left to play")
-                description: qsTr("After the last episode the player bar goes away; starting any episode brings it back. Also at \"End of episode\" of the sleep timer.")
+                description: qsTr("After the last episode the player bar goes away; starting any episode brings it back. Also at \"Episode end\" of the sleep timer.")
                 checked: core.setting("player.autoClose", "1") === "1"
                 automaticCheck: false
                 onClicked: {
@@ -355,7 +354,7 @@ Page {
                 }
             }
 
-            SectionHeader { text: qsTr("Finer points") }
+            SectionHeader { text: qsTr("More") }
 
             // (252) Almost finished counts as played
             ComboBox {
@@ -418,7 +417,7 @@ Page {
 
             TextSwitch {
                 id: sleepAutoSwitch
-                text: qsTr("Start the sleep timer by itself")
+                text: qsTr("Start the sleep timer automatically")
                 description: qsTr("When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.")
                 checked: core.setting("sleep.auto", "0") === "1"
                 automaticCheck: false
@@ -565,7 +564,7 @@ Page {
 
             TextSwitch {
                 text: qsTr("Extend it by pressing play")
-                description: qsTr("Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at \"End of episode\".")
+                description: qsTr("Press play within 10 minutes after the sleep timer has run out and it starts again for the same time. Not after you stopped it by hand, and not at \"Episode end\".")
                 checked: core.setting("sleep.extend", "0") === "1"
                 automaticCheck: false
                 onClicked: {

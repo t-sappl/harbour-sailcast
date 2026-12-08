@@ -6,7 +6,7 @@ import Sailfish.Share 1.0
 import "../"
 
 // Import and export (replaces the test import of stage 4a):
-//  - Import: OPML file, gpodder-sailfish database, Sailcast database
+//  - Import: OPML file, gpodder-sailfish (its own page, 422), Sailcast database
 //    (replaces everything) - each through the Sailfish file picker
 //  - Export: OPML file and a copy of the database into Downloads, or the
 //    OPML file through the sharing menu
@@ -80,8 +80,6 @@ Page {
     function run(action, path) {
         if (action === "opml") {
             core.importOpml(path, importFolderId, markOlderSwitch.checked)
-        } else if (action === "gpodder") {
-            core.importGpodder(path)
         } else if (action === "database") {
             remorse.execute(qsTr("Replacing the database"), function() {
                 core.importDatabase(path)
@@ -154,13 +152,12 @@ Page {
                 onClicked: page.pick("opml", ["*.opml", "*.xml"])
             }
 
+            // (422) The old app on a page of its own: database (subscriptions,
+            // played episodes, positions) on top, the downloaded files below
             ImportExportItem {
-                title: qsTr("gpodder-sailfish")
-                description: qsTr("Subscriptions, played episodes and positions from its database file (database.minidb) – copy it from ~/.local/share/harbour-org.gpodder.sailfish/ to Downloads first.")
-                // (406) gpodder-sailfish names its file Database.minidb (or
-                // database.minidb); "Database*" and "database*" also find the
-                // old names without an extension
-                onClicked: page.pick("gpodder", ["*.minidb", "Database*", "database*", "*.db", "*.sqlite"])
+                title: qsTr("gPodder import")
+                description: qsTr("Subscriptions, listening state and downloaded episode files from the old gPodder app.")
+                onClicked: pageStack.push(Qt.resolvedUrl("GpodderFilesPage.qml"))
             }
 
             // (327, Gemini) The archive folders on a page of their own: the list
@@ -172,7 +169,7 @@ Page {
                 value: page.archiveFolders.length > 0 ? qsTr("%n podcasts", "", page.archiveFolders.length) : ""
                 description: page.archiveFolders.length > 0
                              ? qsTr("Podcasts copied to the archive folder: episodes, files and listening state – without a network.")
-                             : qsTr("Greyed out: no archived podcasts in %1").arg(core.archiveDirectory())
+                             : qsTr("No archived podcasts in %1").arg(core.archiveDirectory())
                 enabled: page.archiveFolders.length > 0
                 onClicked: pageStack.push(Qt.resolvedUrl("ArchiveFoldersPage.qml"))
             }

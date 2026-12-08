@@ -29,8 +29,10 @@
 #include "database.h"
 #include "downloadmanager.h"
 #include "downloadmover.h"
+#include "emptyfolders.h"
 #include "feedtypes.h"
 #include "folderextras.h"
+#include "gpodderfiles.h"
 #include "gpodderimport.h"
 #include "notesscan.h"
 #include "removablemedia.h"
@@ -191,6 +193,30 @@ private slots:
     void gpodder_notGpodderOrMissing();
     void gpodder_sourceFileIsNotChanged();
 
+    // (419) L4: the downloaded files of gPodder
+    void gfiles_scan_withAndWithoutSubfolder();
+    void gfiles_scan_unsafeNamesNeverLeaveTheFolder();
+    void gfiles_scan_noHit_suggestsFolderBelow();
+    void gfiles_copy_toPhone_sourceStays_resumable();
+    void gfiles_copy_toMusicFolder();
+    void gfiles_copy_toCard_andNotFitKeepsNewestUnheard();
+    void gfiles_move_sameFileSystem_sourceFolderStays();
+    void gfiles_move_notOfferedAcrossFileSystems();
+    void gfiles_move_withinTheCard();
+    void gfiles_archiveFlag_isKept();
+    void gfiles_keepPlayedSwitch();
+    void gfiles_sourceOwnedOrShared_neverTaken();
+    void gfiles_existingMoveUnchanged();
+
+    // (422) empty podcast folders, gPodder import messages
+    void ef_classify();
+    void ef_deleteDownloadRemovesFolder();
+    void ef_scanCleansAndCounts();
+    void ef_importEmptyFile();
+    void gfiles_findBases_depthHiddenLinks();
+    void gfiles_search_placesDuplicatesNotFound();
+    void gfiles_search_unreadableDatabase();
+
     // Q10-Q12: "N downloads are not at the chosen place"
     void misplaced_cardChosenDownloadsOnPhone();
     void misplaced_cardMissing_blockedNotMovable();
@@ -232,6 +258,10 @@ private:
     QSet<qint64> idSet(const QString &setting) const;
     void waitForScan(int *scanned = nullptr, int *found = nullptr);
     QString makeGpodder(const QString &path, bool old);
+    struct GpEntry { QString guid; QString name; qint64 expected; int state; int archive; };
+    QString makeGpodderFiles(const QString &path, const QString &url, const QString &folder, const QList<GpEntry> &entries);
+    QString guidOf(qint64 podcastId, int index) const { return QStringLiteral("guid-%1-%2").arg(podcastId).arg(index); }
+    QString urlOf(qint64 podcastId) const { return db()->podcast(podcastId).url; }
     QStringList messagesOf(QSignalSpy &spy) const;
     bool waitForMove(QSignalSpy &spy);
     QStringList playlists(const QString &folder) const;
@@ -1410,7 +1440,7 @@ void DataTest::gpodder_notGpodderOrMissing()
     for (int i = 0; i < list.size(); ++i) {
         QVERIFY2(list.at(i).startsWith(QStringLiteral("Import failed")), qPrintable(list.at(i)));
     }
-    QVERIFY(list.at(0).contains(QStringLiteral("Not a gPodder 4 database")));
+    QVERIFY(list.at(0).contains(QStringLiteral("Not a valid gPodder database")));   // (422) the friendly text
     QCOMPARE(db()->stats().podcasts, 0);
 }
 
@@ -1603,6 +1633,581 @@ void DataTest::folders_movedPodcastGetsPlaylistInNewFolder()
     }
     // the old folder on the phone is gone with its last file
     QTRY_VERIFY_WITH_TIMEOUT(!QDir(joined(phoneDownloads(), QStringLiteral("Show B"))).exists(), 10000);
+}
+
+
+// ===========================================================================
+// L4 (419): the downloaded files of gPodder
+// ===========================================================================
+//
+// The gPodder database is written here from the column names the scan reads
+// (PodcastChannel.download_folder, PodcastEpisode.download_filename, state 1 = downloaded, archive, file_size).
+// The folder is a normal folder: on the device Sailcast may read Downloads, Music, Videos and the card.
+
+QString DataTest::makeGpodderFiles(const QString &path, const QString &url, const QString &folder, const QList<GpEntry> &entries)
+{
+    QFile::remove(path);
+    withRaw(path, false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        const auto run = [&](const QString &sql) { QVERIFY2(q.exec(sql), qPrintable(sql + q.lastError().text())); };
+        run(QStringLiteral("CREATE TABLE PodcastChannel (id INTEGER PRIMARY KEY, url TEXT, title TEXT, download_folder TEXT)"));
+        run(QStringLiteral("CREATE TABLE PodcastEpisode (id INTEGER PRIMARY KEY, podcast_id INTEGER, guid TEXT, url TEXT, title TEXT,"
+                           " file_size INTEGER, state INTEGER, archive INTEGER, download_filename TEXT)"));
+        run(QStringLiteral("INSERT INTO PodcastChannel VALUES (1, '%1', 'Show', '%2')").arg(url, folder));
+        run(QStringLiteral("INSERT INTO PodcastChannel VALUES (2, 'https://unknown.example/feed.xml', 'Other', 'Other')"));
+        int id = 0;
+        for (int i = 0; i < entries.size(); ++i) {
+            const GpEntry &e = entries.at(i);
+            run(QStringLiteral("INSERT INTO PodcastEpisode VALUES (%1, 1, '%2', 'https://x.example/%3', 'T%1', %4, %5, %6, '%7')")
+                .arg(++id).arg(e.guid).arg(id).arg(e.expected).arg(e.state).arg(e.archive).arg(e.name));
+        }
+        run(QStringLiteral("INSERT INTO PodcastEpisode VALUES (%1, 2, 'foreign', 'https://x.example/f', 'Foreign', 100, 1, 0, 'f.mp3')").arg(++id));
+    });
+    return path;
+}
+
+void DataTest::gfiles_scan_withAndWithoutSubfolder()
+{
+    const Show s = addShow(QStringLiteral("Show"), 6);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(100, 'a'));     // found in its folder
+    touch(joined(base, QStringLiteral("a1.mp3")), QByteArray(100, 'b'));            // found flat
+    touch(joined(base, QStringLiteral("Folder/a3.mp3")), QByteArray(50, 'c'));      // size differs
+    touch(joined(base, QStringLiteral("Folder/a4.mp3")), QByteArray());             // empty = missing
+    download(s.episodes.at(5), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("have.mp3"));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 2), QStringLiteral("a2.mp3"), 100, 1, 0}       // no file
+        << GpEntry{guidOf(s.id, 3), QStringLiteral("a3.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 4), QStringLiteral("a4.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 5), QStringLiteral("have.mp3"), 100, 1, 0}      // downloaded in Sailcast already
+        << GpEntry{QStringLiteral("not-downloaded"), QStringLiteral("zz.mp3"), 100, 0, 0});   // state 0: not listed
+    const GpodderFilesReport r = GpodderFiles::scan(db(), file, base);
+    QVERIFY2(r.ok, qPrintable(r.error));
+    QCOMPARE(r.total, 7);           // six of Show and the one of the unknown podcast (state 1)
+    QCOMPARE(r.found, 2);
+    QCOMPARE(r.sizeDiffers, 1);
+    QCOMPARE(r.missing, 2);
+    QCOMPARE(r.alreadyHere, 1);
+    QCOMPARE(r.unknown, 1);
+    QCOMPARE(r.usable(), 3);
+    QCOMPARE(r.usableBytes, qint64(250));
+    QVERIFY(r.suggestedBase.isEmpty());
+    const QVariantMap map = m_core->gpodderFilesReport(file, base);
+    QVERIFY(map.value(QStringLiteral("ok")).toBool());
+    QCOMPARE(map.value(QStringLiteral("usable")).toInt(), 3);
+    QCOMPARE(map.value(QStringLiteral("missingTitles")).toStringList().size(), 2);
+    // nothing changed
+    QVERIFY(!row(s.episodes.at(0)).downloaded);
+    QVERIFY(QFile::exists(joined(base, QStringLiteral("Folder/a0.mp3"))));
+}
+
+void DataTest::gfiles_scan_unsafeNamesNeverLeaveTheFolder()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    QDir().mkpath(joined(base, QStringLiteral("Folder")));
+    touch(joined(m_home, QStringLiteral("Downloads/secret.mp3")), QByteArray(10, 's'));     // outside the folder
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("../.."), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("../secret.mp3"), 10, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("sub/x.mp3"), 10, 1, 0});
+    const GpodderFilesReport r = GpodderFiles::scan(db(), file, base);
+    QVERIFY(r.ok);
+    QCOMPARE(r.usable(), 0);
+    QCOMPARE(r.missing, 2);
+    QVERIFY(GpodderFiles::safeName(QStringLiteral("Folder name – ä.mp3")));
+    QVERIFY(!GpodderFiles::safeName(QStringLiteral("..")));
+    QVERIFY(!GpodderFiles::safeName(QStringLiteral("a/b")));
+    QVERIFY(!GpodderFiles::safeName(QString()));
+}
+
+// (421) The walk: hits by count, never into hidden folders or along links,
+// not deeper than three levels, every folder once
+void DataTest::gfiles_findBases_depthHiddenLinks()
+{
+    const QString r = joined(m_home, QStringLiteral("Root"));
+    QDir().mkpath(joined(r, QStringLiteral("a/b/gpodder/F1")));
+    QDir().mkpath(joined(r, QStringLiteral("a/b/gpodder/F2")));
+    QDir().mkpath(joined(r, QStringLiteral("x/F1")));
+    QDir().mkpath(joined(r, QStringLiteral(".hidden/gpodder/F1")));
+    QDir().mkpath(joined(r, QStringLiteral("1/2/3/4/F1")));         // base 4 levels down
+    QVERIFY(QFile::link(joined(r, QStringLiteral("a")), joined(r, QStringLiteral("link"))));
+    const QSet<QString> folders = QSet<QString>() << QStringLiteral("F1") << QStringLiteral("F2");
+    const QStringList bases = GpodderFiles::findBases(QStringList() << r, folders);
+    QCOMPARE(bases, QStringList() << joined(r, QStringLiteral("a/b/gpodder")) << joined(r, QStringLiteral("x")));
+    // the same root twice, and a root inside another: listed once
+    QCOMPARE(GpodderFiles::findBases(QStringList() << r << r << joined(r, QStringLiteral("x")), folders), bases);
+    QVERIFY(GpodderFiles::findBases(QStringList() << r, QSet<QString>()).isEmpty());
+    // (review) a folder chosen by hand below a root gets its own depth: the deep one is found
+    QCOMPARE(GpodderFiles::findBases(QStringList() << joined(r, QStringLiteral("1/2")) << r, folders),
+             QStringList() << joined(r, QStringLiteral("a/b/gpodder")) << joined(r, QStringLiteral("1/2/3/4"))
+                           << joined(r, QStringLiteral("x")));
+    // cancelled: nothing
+    std::atomic<bool> cancel(true);
+    QVERIFY(GpodderFiles::findBases(QStringList() << r, folders, 3, 20000, &cancel).isEmpty());
+}
+
+// (421) Downloads, the card and a flat copy in Music: one place per folder,
+// a place with only files of a place above left out, the rest "not found"
+void DataTest::gfiles_search_placesDuplicatesNotFound()
+{
+    const Show s = addShow(QStringLiteral("Show"), 5);
+    const QString card = insertCard(QStringLiteral("SD"));
+    const QString downloads = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    touch(joined(downloads, QStringLiteral("Folder/a0.mp3")), QByteArray(100, 'a'));
+    touch(joined(downloads, QStringLiteral("Folder/a1.mp3")), QByteArray(100, 'b'));
+    touch(joined(card, QStringLiteral("Podcasts/gpodder/Folder/a1.mp3")), QByteArray(100, 'b'));
+    touch(joined(card, QStringLiteral("Podcasts/gpodder/Folder/a2.mp3")), QByteArray(100, 'c'));
+    touch(joined(card, QStringLiteral("old/Folder/a0.mp3")), QByteArray(100, 'a'));    // only a copy of above
+    touch(joined(m_home, QStringLiteral("Music/a3.mp3")), QByteArray(100, 'd'));       // flat
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 2), QStringLiteral("a2.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 3), QStringLiteral("a3.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 4), QStringLiteral("a4.mp3"), 100, 1, 0});
+    QSignalSpy changed(m_core.get(), SIGNAL(gpodderSearchChanged()));
+    m_core->gpodderFilesSearch(file, QString());
+    QVERIFY(m_core->gpodderSearch().value(QStringLiteral("running")).toBool());
+    QTRY_VERIFY_WITH_TIMEOUT(m_core->gpodderSearch().value(QStringLiteral("done")).toBool(), 5000);
+    const QVariantMap search = m_core->gpodderSearch();
+    QVERIFY2(search.value(QStringLiteral("error")).toString().isEmpty(), qPrintable(search.value(QStringLiteral("error")).toString()));
+    QCOMPARE(search.value(QStringLiteral("total")).toInt(), 6);         // with the foreign one
+    QCOMPARE(search.value(QStringLiteral("unknown")).toInt(), 1);
+    QCOMPARE(search.value(QStringLiteral("notFound")).toInt(), 1);      // a4
+    const QVariantList locations = search.value(QStringLiteral("locations")).toList();
+    QStringList places;
+    for (int i = 0; i < locations.size(); ++i) {
+        places << locations.at(i).toMap().value(QStringLiteral("place")).toString();
+    }
+    QCOMPARE(places, QStringList() << QStringLiteral("~/Downloads/gpodder")
+                                   << QStringLiteral("Memory card: Podcasts/gpodder") << QStringLiteral("~/Music"));
+    const QVariantMap onCard = locations.at(1).toMap();
+    QCOMPARE(onCard.value(QStringLiteral("base")).toString(), joined(card, QStringLiteral("Podcasts/gpodder")));
+    QCOMPARE(onCard.value(QStringLiteral("usable")).toInt(), 2);
+    QCOMPARE(onCard.value(QStringLiteral("alsoAbove")).toInt(), 1);
+    QCOMPARE(locations.at(0).toMap().value(QStringLiteral("alsoAbove")).toInt(), 0);
+    // a folder chosen by hand is searched too (here: only files of places above)
+    m_core->gpodderFilesSearch(file, joined(card, QStringLiteral("old")));
+    QTRY_VERIFY_WITH_TIMEOUT(m_core->gpodderSearch().value(QStringLiteral("done")).toBool(), 5000);
+    // (the fake card may be gone by now after a rescan: only "old" is checked)
+    const QVariantList again = m_core->gpodderSearch().value(QStringLiteral("locations")).toList();
+    QVERIFY(!again.isEmpty());
+    for (int i = 0; i < again.size(); ++i) {
+        QVERIFY(again.at(i).toMap().value(QStringLiteral("base")).toString() != joined(card, QStringLiteral("old")));
+    }
+    QVERIFY(changed.count() >= 4);
+}
+
+void DataTest::gfiles_search_unreadableDatabase()
+{
+    m_core->gpodderFilesSearch(QString(), QString());      // no file: empty, nothing old
+    QVERIFY(m_core->gpodderSearch().isEmpty());
+    m_core->gpodderFilesSearch(joined(m_home, QStringLiteral("none.minidb")), QString());
+    const QVariantMap search = m_core->gpodderSearch();
+    QVERIFY(search.value(QStringLiteral("done")).toBool());
+    QVERIFY(!search.value(QStringLiteral("error")).toString().isEmpty());
+    QVERIFY(search.value(QStringLiteral("locations")).toList().isEmpty());
+}
+
+void DataTest::gfiles_scan_noHit_suggestsFolderBelow()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString top = joined(m_home, QStringLiteral("Downloads"));
+    touch(joined(top, QStringLiteral("backup/gpodder/Folder/a0.mp3")), QByteArray(100, 'a'));
+    touch(joined(top, QStringLiteral("backup/gpodder/Folder/a1.mp3")), QByteArray(100, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 100, 1, 0});
+    const GpodderFilesReport r = GpodderFiles::scan(db(), file, top);
+    QCOMPARE(r.usable(), 0);
+    QCOMPARE(r.suggestedBase, joined(top, QStringLiteral("backup/gpodder")));
+    // the suggested folder finds both
+    QCOMPARE(GpodderFiles::scan(db(), file, r.suggestedBase).usable(), 2);
+    // a folder without a hit anywhere: no suggestion
+    QDir().mkpath(joined(m_home, QStringLiteral("Empty/x")));
+    QVERIFY(GpodderFiles::scan(db(), file, joined(m_home, QStringLiteral("Empty"))).suggestedBase.isEmpty());
+}
+
+void DataTest::gfiles_copy_toPhone_sourceStays_resumable()
+{
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    QStringList sources;
+    for (int i = 0; i < 3; ++i) {
+        sources << touch(joined(base, QStringLiteral("Folder/a%1.mp3").arg(i)), QByteArray(100 + i, 'a' + i));
+    }
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 101, 1, 0}
+        << GpEntry{guidOf(s.id, 2), QStringLiteral("a2.mp3"), 102, 1, 0});
+    setLocation(s.id, QStringLiteral("phone"));
+    const QVariantMap before = m_core->gpodderFilesReport(file, base);
+    QCOMPARE(before.value(QStringLiteral("planned")).toInt(), 3);
+    QCOMPARE(before.value(QStringLiteral("notFit")).toInt(), 0);
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QVERIFY(m_core->gpodderFilesStart(file, base, QStringLiteral("copy")));
+    QVERIFY2(waitForMove(finished), "the copy did not finish");
+    for (int i = 0; i < 3; ++i) {
+        const EpisodeRow e = row(s.episodes.at(i));
+        QVERIFY(e.downloaded);
+        QVERIFY2(inside(e.downloadPath, phoneDownloads()), qPrintable(e.downloadPath));
+        QCOMPARE(QFileInfo(e.downloadPath).size(), qint64(100 + i));
+        QCOMPARE(fileBytes(e.downloadPath), fileBytes(sources.at(i)));
+        QVERIFY(QFile::exists(sources.at(i)));          // a copy: the original stays
+    }
+    QVERIFY(!QFile::exists(sources.at(0) + QStringLiteral(".part")));
+    // Again: everything is here already, nothing to do
+    const QVariantMap after = m_core->gpodderFilesReport(file, base);
+    QCOMPARE(after.value(QStringLiteral("alreadyHere")).toInt(), 3);
+    QCOMPARE(after.value(QStringLiteral("usable")).toInt(), 0);
+    QVERIFY(!m_core->gpodderFilesStart(file, base, QStringLiteral("copy")));
+    // Resume: one episode loses its download (as after a stopped job), the others stay
+    QVERIFY(QFile::remove(row(s.episodes.at(1)).downloadPath));
+    db()->clearDownload(s.episodes.at(1));
+    const QVariantMap resume = m_core->gpodderFilesReport(file, base);
+    QCOMPARE(resume.value(QStringLiteral("usable")).toInt(), 1);
+    QCOMPARE(resume.value(QStringLiteral("alreadyHere")).toInt(), 2);
+}
+
+void DataTest::gfiles_copy_toMusicFolder()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    for (int i = 0; i < 2; ++i) {
+        touch(joined(base, QStringLiteral("Folder/a%1.mp3").arg(i)), QByteArray(50, 'x'));
+    }
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 50, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 50, 1, 0});
+    setLocation(s.id, QStringLiteral("music"));
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QVERIFY(m_core->gpodderFilesStart(file, base, QStringLiteral("copy")));
+    QVERIFY2(waitForMove(finished), "the copy did not finish");
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY2(inside(row(s.episodes.at(i)).downloadPath, musicRoot()), qPrintable(row(s.episodes.at(i)).downloadPath));
+    }
+    QVERIFY(QFile::exists(joined(base, QStringLiteral("Folder/a0.mp3"))));
+}
+
+void DataTest::gfiles_copy_toCard_andNotFitKeepsNewestUnheard()
+{
+    const Show s = addShow(QStringLiteral("Show"), 4);      // published: episode 0 oldest ... 3 newest
+    const QString card = insertCard();
+    setLocation(s.id, QStringLiteral("card"));
+    db()->markPlayed(s.episodes.at(3));                // the newest is heard
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    for (int i = 0; i < 4; ++i) {
+        touch(joined(base, QStringLiteral("Folder/a%1.mp3").arg(i)), QByteArray(100, 'a'));
+    }
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 2), QStringLiteral("a2.mp3"), 100, 1, 0}
+        << GpEntry{guidOf(s.id, 3), QStringLiteral("a3.mp3"), 100, 1, 0});
+    // Room for two of the four: the unheard ones, the newest first
+    const qint64 reserve = m_core->m_downloads->reserveFor(card);
+    m_core->m_cards->m_cards[0].bytesFree = reserve + 250;
+    const QVariantMap report = m_core->gpodderFilesReport(file, base);
+    QCOMPARE(report.value(QStringLiteral("planned")).toInt(), 2);
+    QCOMPARE(report.value(QStringLiteral("notFit")).toInt(), 2);
+    QVERIFY(!report.value(QStringLiteral("canMove")).toBool());     // phone -> card: no rename
+    // The plan (the mover itself asks the system whether the card is a mount: not possible in a test)
+    const AppCore::GpodderFilesPlan plan = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), false);
+    QCOMPARE(plan.items.size(), 2);
+    QCOMPARE(plan.items.at(0).episodeId, s.episodes.at(2));         // the newest unheard first
+    QCOMPARE(plan.items.at(1).episodeId, s.episodes.at(1));
+    for (int i = 0; i < 2; ++i) {
+        const MoveItem &item = plan.items.at(i);
+        QVERIFY2(inside(item.target, card), qPrintable(item.target));
+        QVERIFY(item.adopt && item.keepSource && !item.rename && !item.cardRename);
+        QCOMPARE(item.targetCard, QStringLiteral("card:SDCARD"));
+        QVERIFY(item.sourceCard.isEmpty());
+    }
+    // The card is not there: nothing planned
+    removeCardEntries();
+    QCOMPARE(m_core->gpodderFilesReport(file, base).value(QStringLiteral("cardUnavailable")).toInt(), 4);
+}
+
+void DataTest::gfiles_move_sameFileSystem_sourceFolderStays()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    const QString a0 = touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(60, 'a'));
+    touch(joined(base, QStringLiteral("Folder/a1.mp3")), QByteArray(60, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
+    setLocation(s.id, QStringLiteral("phone"));
+    QVERIFY(m_core->gpodderFilesReport(file, base).value(QStringLiteral("canMove")).toBool());
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QVERIFY(m_core->gpodderFilesStart(file, base, QStringLiteral("move")));
+    QVERIFY2(waitForMove(finished), "the move did not finish");
+    for (int i = 0; i < 2; ++i) {
+        const EpisodeRow e = row(s.episodes.at(i));
+        QVERIFY(e.downloaded);
+        QVERIFY2(inside(e.downloadPath, phoneDownloads()), qPrintable(e.downloadPath));
+        QVERIFY(QFile::exists(e.downloadPath));
+        QVERIFY(!QFile::exists(joined(base, QStringLiteral("Folder/a%1.mp3").arg(i))));
+    }
+    QVERIFY(QDir(joined(base, QStringLiteral("Folder"))).exists());     // gPodder's folders are never cleaned up
+    QVERIFY(!QFile::exists(a0));
+}
+
+void DataTest::gfiles_move_notOfferedAcrossFileSystems()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString card = insertCard();
+    setLocation(s.id, QStringLiteral("card"));
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));        // on the phone, the target is the card
+    const QString a0 = touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(60, 'a'));
+    touch(joined(base, QStringLiteral("Folder/a1.mp3")), QByteArray(60, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
+    QVERIFY(!m_core->gpodderFilesReport(file, base).value(QStringLiteral("canMove")).toBool());
+    QVERIFY(!m_core->gpodderFilesStart(file, base, QStringLiteral("move")));        // all or nothing
+    QVERIFY(QFile::exists(a0));
+    QVERIFY(!row(s.episodes.at(0)).downloaded);
+    QVERIFY(QDir(card).entryList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    QVERIFY(!m_core->gpodderFilesStart(file, base, QStringLiteral("nonsense")));
+}
+
+void DataTest::gfiles_move_withinTheCard()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString card = insertCard();
+    setLocation(s.id, QStringLiteral("card"));
+    const QString base = joined(card, QStringLiteral("gpodder"));         // the files lie on the card already
+    touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(60, 'a'));
+    touch(joined(base, QStringLiteral("Folder/a1.mp3")), QByteArray(60, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
+    QVERIFY(m_core->gpodderFilesReport(file, base).value(QStringLiteral("canMove")).toBool());
+    // The plan (the mover asks the system whether the card is a mount: not possible in a test)
+    const AppCore::GpodderFilesPlan plan = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), true);
+    QCOMPARE(plan.items.size(), 2);
+    QVERIFY(plan.canMove);
+    for (int i = 0; i < 2; ++i) {
+        const MoveItem &item = plan.items.at(i);
+        QVERIFY(item.adopt && !item.keepSource && item.cardRename && !item.rename);
+        QCOMPARE(item.sourceCard, item.targetCard);
+        QVERIFY2(inside(item.target, card) && !inside(item.target, base), qPrintable(item.target));
+    }
+    // Another card as the source: a copy only (no rename between cards)
+    m_core->m_cards->m_cards[0].id = QStringLiteral("card:OTHER");
+    QVERIFY(!m_core->gpodderFilesReport(file, base).value(QStringLiteral("canMove")).toBool());
+}
+
+void DataTest::gfiles_archiveFlag_isKept()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(60, 'a'));
+    touch(joined(base, QStringLiteral("Folder/a1.mp3")), QByteArray(60, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 1}        // archive = keep in gPodder
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
+    setLocation(s.id, QStringLiteral("phone"));
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QCOMPARE(m_core->gpodderFilesReport(file, base).value(QStringLiteral("keepCount")).toInt(), 1);
+    QVERIFY(m_core->gpodderFilesStart(file, base, QStringLiteral("copy")));
+    QVERIFY2(waitForMove(finished), "the copy did not finish");
+    QTRY_VERIFY_WITH_TIMEOUT(m_core->isKept(row(s.episodes.at(0))), 10000);
+    QVERIFY(!m_core->isKept(row(s.episodes.at(1))));
+    QVERIFY(row(s.episodes.at(0)).downloaded);
+    QVERIFY(QFile::exists(joined(base, QStringLiteral("Folder/a0.mp3"))));       // gPodder's file stays
+    // One banner for the job, none per kept file
+    const QStringList texts = messagesOf(messages);
+    for (int i = 0; i < texts.size(); ++i) {
+        QVERIFY2(!texts.at(i).startsWith(QStringLiteral("Kept")) && !texts.at(i).startsWith(QStringLiteral("Cannot save")), qPrintable(texts.at(i)));
+    }
+}
+
+// (424) "Keep played ones": the played episodes taken over are kept, the others not; off: none
+void DataTest::gfiles_keepPlayedSwitch()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    touch(joined(base, QStringLiteral("Folder/a0.mp3")), QByteArray(60, 'a'));
+    touch(joined(base, QStringLiteral("Folder/a1.mp3")), QByteArray(60, 'b'));
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
+    setLocation(s.id, QStringLiteral("phone"));
+    db()->markPlayed(s.episodes.at(0));
+    QCOMPARE(m_core->gpodderFilesReport(file, base).value(QStringLiteral("playedCount")).toInt(), 1);
+    db()->setSetting(QStringLiteral("gpodder.keepPlayed"), QStringLiteral("1"));
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QVERIFY(m_core->gpodderFilesStart(file, base, QStringLiteral("copy")));
+    QVERIFY2(waitForMove(finished), "the copy did not finish");
+    QTRY_VERIFY_WITH_TIMEOUT(m_core->isKept(row(s.episodes.at(0))), 10000);
+    QVERIFY(!m_core->isKept(row(s.episodes.at(1))));
+    QVERIFY(row(s.episodes.at(0)).downloadedAt > 0);        // the clean-up counts from the takeover
+}
+
+// A file two episodes of the list point to (flat copy, equal names) or that is a download of Sailcast already
+void DataTest::gfiles_sourceOwnedOrShared_neverTaken()
+{
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    const QString base = joined(m_home, QStringLiteral("Downloads/gpodder"));
+    touch(joined(base, QStringLiteral("same.mp3")), QByteArray(60, 'a'));          // two entries, one flat file
+    const QString own = download(s.episodes.at(2), joined(base, QStringLiteral("Folder")), QStringLiteral("own.mp3"));
+    const Show t = addShow(QStringLiteral("Other"), 1);
+    const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("same.mp3"), 60, 1, 0}
+        << GpEntry{guidOf(s.id, 1), QStringLiteral("same.mp3"), 60, 1, 0});
+    QCOMPARE(GpodderFiles::scan(db(), file, base).usable(), 2);
+    const AppCore::GpodderFilesPlan plan = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), false);
+    QCOMPARE(plan.items.size(), 1);         // the second one is left out
+    QCOMPARE(plan.skipped, 1);
+    // A file that is the download of another episode: never adopted
+    const QString file2 = makeGpodderFiles(joined(m_home, QStringLiteral("gp2.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
+        << GpEntry{guidOf(s.id, 0), QStringLiteral("own.mp3"), 60, 1, 0});
+    const AppCore::GpodderFilesPlan owned = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file2, base), true);
+    QVERIFY(owned.items.isEmpty());
+    QVERIFY(QFile::exists(own));
+    QVERIFY(row(s.episodes.at(2)).downloaded);
+    Q_UNUSED(t);
+}
+
+// The old way of moving downloads is as before: the source goes, the folder is cleaned
+void DataTest::gfiles_existingMoveUnchanged()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const QString source = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("e0.mp3"));
+    setLocation(s.id, QStringLiteral("music"));
+    QSignalSpy finished(m_core.get(), SIGNAL(moveFinished(QString, int)));
+    QVERIFY(m_core->startMove(QVariantList() << int(s.id)));
+    QVERIFY2(waitForMove(finished), "the move did not finish");
+    QVERIFY(!QFile::exists(source));
+    QVERIFY(inside(row(s.episodes.at(0)).downloadPath, musicRoot()));
+    QTRY_VERIFY_WITH_TIMEOUT(!QDir(joined(phoneDownloads(), QStringLiteral("Show"))).exists(), 10000);
+}
+
+// (422) What a podcast folder holds decides what happens to it
+void DataTest::ef_classify()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    auto make = [&](const QString &name, const QStringList &files) -> QString {
+        const QString dir = joined(tmp.path(), name);
+        QDir().mkpath(dir);
+        for (int i = 0; i < files.size(); ++i) {
+            QFile f(joined(dir, files.at(i)));
+            f.open(QIODevice::WriteOnly);
+            f.write("x");
+        }
+        return dir;
+    };
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("a"), QStringList())), EmptyFolders::Empty);
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("b"), QStringList() << QStringLiteral("folder.jpg")
+                                         << QStringLiteral("b.m3u8"))), EmptyFolders::OwnOnly);
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("c"), QStringList() << QStringLiteral("episodes.json"))),
+             EmptyFolders::ArchiveOnly);
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("d"), QStringList() << QStringLiteral("episodes.json")
+                                         << QStringLiteral("cover.jpg") << QStringLiteral("feed.xml"))),
+             EmptyFolders::OtherFiles);
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("e"), QStringList() << QStringLiteral("episodes.json")
+                                         << QStringLiteral("2020-01-01 Show.MP3"))), EmptyFolders::Content);
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("f"), QStringList() << QStringLiteral("x.mp3.part"))),
+             EmptyFolders::Content);
+    QDir().mkpath(joined(make(QStringLiteral("g"), QStringList()), QStringLiteral("sub")));
+    QCOMPARE(EmptyFolders::classify(joined(tmp.path(), QStringLiteral("g"))), EmptyFolders::Content);
+    // A folder name that starts with "-" is no problem (no shell)
+    QCOMPARE(EmptyFolders::classify(make(QStringLiteral("-Literatur wird Oper-"), QStringList())), EmptyFolders::Empty);
+    // The scan: below the root only, the root itself never
+    std::atomic<bool> cancel(false);
+    const EmptyFolders::Scan scan = EmptyFolders::scan(QStringList() << tmp.path(), false, &cancel);
+    QCOMPARE(scan.empty.size(), 2);
+    QCOMPARE(scan.ownOnly.size(), 1);
+    QCOMPARE(scan.archiveOnly.size(), 1);
+    QCOMPARE(scan.otherFiles.size(), 1);
+    const EmptyFolders::Scan cleaned = EmptyFolders::scan(QStringList() << tmp.path(), true, &cancel);
+    QCOMPARE(cleaned.removedEmpty, 2);
+    QVERIFY(QDir(tmp.path()).exists());
+    QVERIFY(!QDir(joined(tmp.path(), QStringLiteral("a"))).exists());
+}
+
+// Deleting the last download of a podcast takes its folder along
+void DataTest::ef_deleteDownloadRemovesFolder()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString folder = joined(phoneDownloads(), QStringLiteral("Show"));
+    const QString a = download(s.episodes.at(0), folder, QStringLiteral("e0.mp3"));
+    const QString b = download(s.episodes.at(1), folder, QStringLiteral("e1.mp3"));
+    m_core->deleteDownload(int(s.episodes.at(0)));
+    QVERIFY(!QFile::exists(a));
+    QVERIFY(QDir(folder).exists());     // another file is still there
+    m_core->deleteDownload(int(s.episodes.at(1)));
+    QVERIFY(!QFile::exists(b));
+    QVERIFY(!QDir(folder).exists());
+    QVERIFY(QDir(phoneDownloads()).exists());   // never the root
+}
+
+// The pass over the folders: empty ones go, archive entries are only counted
+void DataTest::ef_scanCleansAndCounts()
+{
+    const QString root = phoneDownloads();
+    QDir().mkpath(joined(root, QStringLiteral("Empty Show")));
+    // Archive entries: a podcast that is in Sailcast (goes on request), one that is not and an
+    // archived one (both stay: the file is the only copy / the archive's own)
+    const Show known = addShow(QStringLiteral("Archive Show"), 1);
+    QVERIFY(db()->setArchiveFolder(known.id, QStringLiteral("Archive Show")));
+    const Show archived = addShow(QStringLiteral("Archived Show"), 1);
+    QVERIFY(db()->setArchiveFolder(archived.id, QStringLiteral("Archived Show")));
+    QVERIFY(db()->setArchived(archived.id, true));
+    const QStringList entries = QStringList() << QStringLiteral("Archive Show") << QStringLiteral("Archived Show")
+                                              << QStringLiteral("Unknown Show") << QStringLiteral("Feed Show");
+    for (int i = 0; i < entries.size(); ++i) {
+        QDir().mkpath(joined(root, entries.at(i)));
+        QFile f(joined(joined(root, entries.at(i)), QStringLiteral("episodes.json")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("{}");
+    }
+    QFile feed(joined(joined(root, QStringLiteral("Feed Show")), QStringLiteral("feed.xml")));
+    QVERIFY(feed.open(QIODevice::WriteOnly));
+    feed.close();
+    m_core->scanEmptyFolders(true);
+    QTRY_VERIFY_WITH_TIMEOUT(m_core->emptyFolders().value(QStringLiteral("done")).toBool(), 10000);
+    QVERIFY(!QDir(joined(root, QStringLiteral("Empty Show"))).exists());
+    QVERIFY(QDir(joined(root, QStringLiteral("Archive Show"))).exists());
+    QVERIFY(QDir(joined(root, QStringLiteral("Feed Show"))).exists());
+    QCOMPARE(m_core->emptyFolders().value(QStringLiteral("archiveEntries")).toStringList(),
+             QStringList() << QStringLiteral("Archive Show"));
+    QCOMPARE(m_core->emptyFolders().value(QStringLiteral("archiveStays")).toInt(), 2);
+    QCOMPARE(m_core->emptyFolders().value(QStringLiteral("otherFolders")).toInt(), 1);
+    QCOMPARE(m_core->emptyFolders().value(QStringLiteral("removed")).toInt(), 1);
+    // On request: only the entry of the podcast in Sailcast goes
+    QCOMPARE(m_core->deleteArchiveEntries(), 1);
+    QVERIFY(!QDir(joined(root, QStringLiteral("Archive Show"))).exists());
+    QVERIFY(QDir(joined(root, QStringLiteral("Archived Show"))).exists());
+    QVERIFY(QDir(joined(root, QStringLiteral("Unknown Show"))).exists());
+    QVERIFY(QDir(joined(root, QStringLiteral("Feed Show"))).exists());
+}
+
+// The small leftover "database.minidb" is empty: a clear message, nothing imported
+void DataTest::ef_importEmptyFile()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString path = joined(tmp.path(), QStringLiteral("database.minidb"));
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.close();
+    QVERIFY(!m_core->importGpodder(path));
+    QVERIFY(m_core->gpodderImportInfo().value(QStringLiteral("error")).toString().contains(QStringLiteral("Database.minidb")));
+    QVERIFY(!m_core->gpodderImportInfo().value(QStringLiteral("imported")).toBool());
+    // Not a database at all
+    QFile g(path);
+    QVERIFY(g.open(QIODevice::WriteOnly));
+    g.write("not sqlite");
+    g.close();
+    QVERIFY(!m_core->importGpodder(path));
+    QVERIFY(!m_core->gpodderImportInfo().value(QStringLiteral("imported")).toBool());
 }
 
 QTEST_GUILESS_MAIN(DataTest)

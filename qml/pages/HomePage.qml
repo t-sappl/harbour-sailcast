@@ -186,7 +186,11 @@ Page {
                 visible: core.podcastCount > 0
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                height: visible ? viewChips.height + Theme.paddingMedium : 0
+                // (426) At a large font or in French the chips and the sort
+                // control do not fit side by side: the control moves below,
+                // right-aligned, instead of running under the chips
+                readonly property bool stacked: viewChips.width + arrangeSwitch.width + Theme.paddingLarge > width
+                height: visible ? viewChips.height + (stacked ? arrangeSwitch.height + Theme.paddingSmall : 0) + Theme.paddingMedium : 0
                 Row {
                     id: viewChips
                     spacing: Theme.paddingSmall
@@ -203,8 +207,8 @@ Page {
                 }
                 MouseArea {
                     id: arrangeSwitch
-                    anchors.right: parent.right
-                    anchors.verticalCenter: viewChips.verticalCenter
+                    x: parent.width - width
+                    y: parent.stacked ? viewChips.height + Theme.paddingSmall : (viewChips.height - height) / 2
                     width: arrangeRow.width + Theme.paddingMedium
                     height: Math.max(viewChips.height, Theme.itemSizeExtraSmall * 0.7)
                     onClicked: core.setSetting("home.grouped", page.grouped ? "0" : "1")

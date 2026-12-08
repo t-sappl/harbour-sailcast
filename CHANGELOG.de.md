@@ -1,5 +1,28 @@
 # Änderungen
 
+## 1.7.1 (2026-12-08)
+
+gPodder-Downloads übernehmen, aufgeräumtere Ordner und ein Feinschliff für Deutsch, Französisch und große Systemschrift.
+
+### Neu
+
+- **gPodder-Downloads:** Einstellungen → Import und Export → „gPodder-Import“. Neben Abos und Hörverlauf findet Sailcast jetzt auch die Folgendateien, die du mit gpodder-sailfish geladen hast (in Downloads, Musik, Videos und auf der Speicherkarte), und übernimmt sie – kopieren oder zum Platzsparen verschieben. „Gehörte Folgen behalten“ markiert die übernommenen gehörten Folgen als „Behalten“, damit das Aufräumen sie nie löscht. Dazu eine Suche in einem anderen Ordner und eine kurze Hilfe für nicht gefundene Dateien.
+- **Leere Ordner werden aufgeräumt:** Podcast-Ordner ohne Folgen verschwinden nach dem Löschen von Downloads, nach dem automatischen Aufräumen und einmal am Tag. Auf „Wo liegen meine Podcasts?“ stehen Ordner, in denen nur `episodes.json` liegt (Archiv-Einträge ohne Dateien); du löschst sie mit Countdown, Sailcast löscht sie nie von selbst.
+- **Gehörte auf dem Telefon löschen:** auf der Downloads-Seite eine rote Pille neben der für die Speicherkarte; die Kachel mit den gehörten Downloads zeigt nur Information.
+- **Lesezeichen und Download** statt „Mark“ und „Load“ in der Leiste der Folgenseite.
+
+### Geändert
+
+- **Übernommene Dateien werden nicht sofort aufgeräumt:** die Tage bis „Gehörte Downloads löschen“ zählen ab dem späteren von „gehört“ und „heruntergeladen oder übernommen“.
+- **Speicherseite:** „Sailcast-Ordner“ und „Interner Speicher“ statt „Telefon“; „behalten“ wird auf jeder Seite gleich gezählt.
+- **Datum und Uhrzeit im Systemformat** überall (12 oder 24 Stunden, „9. Dez.“, „heute, 07:20“), ohne Umbruch in einer Zeit oder Größe.
+- **Große Schrift:** die Sortierzeile bei „Neue Folgen“, Rekorde und Monate in der Statistik, lange Beschriftungen auf den Pillen, der Archiv-Text mit „Mehr“ und viele weitere Zeilen überlappen oder schneiden nicht mehr ab.
+- **Deutsch und Französisch:** einheitliche Begriffe (deutsch „gehört“, „Hörstand“, „Taste“, „Tage am Stück“; französisch „écouté“, „minuteur de sommeil“, „pochette“) und viele Formulierungen verbessert.
+
+### Gut zu wissen
+
+- Das Kopieren eines großen Podcasts in den Archivordner kann die App etwa eine Minute lang blockieren (auch in 1.7); sie erholt sich von selbst. Dafür gibt es jetzt einen Logeintrag, die Behebung folgt in einer späteren Version.
+
 ## 1.7 (2026-12-06)
 
 Kapitel aus den Shownotes, ein Einschlaf-Timer, der von selbst startet, und Sailcast im Auto: Mit Sailplay (kabelloses CarPlay für Sailfish OS) durchsuchst und startest du deine Folgen auf dem Bildschirm des Autos, und Fernbedienungen zeigen jetzt, wie weit die Folge ist. Danke an Boris Solboki für die Sailplay-Anbindung. Dazu viele Fehlerbehebungen, vor allem für verschlüsselte Speicherkarten.

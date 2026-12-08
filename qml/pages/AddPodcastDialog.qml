@@ -351,7 +351,8 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.highlightColor
+                // (425) A real error is red; "already subscribed" and the found feed stay as they were
+                color: (dialog.checkState === "error" || dialog.noAudio) ? Theme.errorColor : Theme.highlightColor
                 text: {
                     if (dialog.alreadySubscribed) {
                         return qsTr("Already subscribed")
@@ -445,7 +446,7 @@ Dialog {
                             text: {
                                 var parts = []
                                 if ((sharedRow.entry.published || 0) > 0) {
-                                    parts.push(Qt.formatDate(new Date(sharedRow.entry.published * 1000), Qt.DefaultLocaleShortDate))
+                                    parts.push(TimeFormat.shortDate(sharedRow.entry.published * 1000))
                                 }
                                 if ((sharedRow.entry.duration || 0) > 0) {
                                     parts.push(TimeFormat.length(sharedRow.entry.duration, qsTr("%1 h %2 min"), qsTr("%1 min")))
@@ -524,7 +525,7 @@ Dialog {
                                 text: {
                                     var parts = []
                                     if (modelData.published > 0) {
-                                        parts.push(Qt.formatDate(new Date(modelData.published * 1000), Qt.DefaultLocaleShortDate))
+                                        parts.push(TimeFormat.shortDate(modelData.published * 1000))
                                     }
                                     if (modelData.duration > 0) {
                                         parts.push(TimeFormat.length(modelData.duration, qsTr("%1 h %2 min"), qsTr("%1 min")))
@@ -663,7 +664,7 @@ Dialog {
                     visible: (dialog.info.lastUpdate || 0) > 0
                     label: qsTr("Last update")
                     value: (dialog.info.lastUpdate || 0) > 0
-                           ? Qt.formatDate(new Date(dialog.info.lastUpdate * 1000), Qt.DefaultLocaleShortDate) : ""
+                           ? TimeFormat.shortDate(dialog.info.lastUpdate * 1000) : ""
                 }
                 DetailItem {
                     visible: value.length > 0 && value !== (dialog.info.author || "")
@@ -729,6 +730,7 @@ Dialog {
                         x: Theme.horizontalPageMargin
                         width: parent.width - 2 * Theme.horizontalPageMargin
                         anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignRight     // (425) like the other two links
                         truncationMode: TruncationMode.Fade
                         text: qsTr("From the same category") + " \u203a"
                         color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
@@ -764,7 +766,7 @@ Dialog {
                         width: parent.width - 2 * Theme.horizontalPageMargin
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: Text.AlignRight
-                        text: qsTr("Show all (%1)").arg(dialog.similar.length)
+                        text: qsTr("Show all (%1)").arg(dialog.similar.length) + " \u203a"
                         color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                     }
                 }

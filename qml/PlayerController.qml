@@ -2316,7 +2316,7 @@ Item {
             _step("prepare")
         } else if (next <= 0 && core.setting("player.autoClose", "1") === "1") {
             // (390, PLAYER-CLOSE-DESIGN §8) Nothing follows: the player closes
-            // (also at "End of episode" of the sleep timer); all was saved and
+            // (also at "Episode end" of the sleep timer); all was saved and
             // marked above, so no save here
             closeEpisode(false)
             _step("close")

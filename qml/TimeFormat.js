@@ -26,10 +26,11 @@ function length(seconds, hourPattern, minutePattern) {
         return ""
     }
     var minutes = Math.max(1, Math.round(seconds / 60))
+    // (426) No-break spaces: "2 h 12 | min" did not break inside a value
     if (minutes >= 60) {
-        return hourPattern.arg(Math.floor(minutes / 60)).arg(minutes % 60)
+        return hourPattern.arg(Math.floor(minutes / 60)).arg(minutes % 60).replace(/ /g, "\u00a0")
     }
-    return minutePattern.arg(minutes)
+    return minutePattern.arg(minutes).replace(/ /g, "\u00a0")
 }
 
 // Date of publication: "today", "yesterday", weekday within a week,
@@ -54,20 +55,56 @@ function day(ms, today, yesterday) {
     if (ms >= startOfWeek) {
         return Qt.formatDate(date, "dddd")
     }
-    return Qt.formatDate(date, Qt.DefaultLocaleShortDate)
+    return shortDate(ms)
+}
+
+// (426) One short date everywhere: "9 Dec" within this year, "9 Dec 2025"
+// before. The patterns are translated ("d. MMM" in German); the main
+// window passes them once at the start
+var _datePattern = "d MMM"
+var _datePatternYear = "d MMM yyyy"
+function setDatePatterns(withoutYear, withYear) {
+    _datePattern = withoutYear
+    _datePatternYear = withYear
+}
+function shortDate(ms) {
+    if (!ms || ms <= 0) {
+        return ""
+    }
+    var date = new Date(ms)
+    return Qt.formatDate(date, date.getFullYear() === new Date().getFullYear() ? _datePattern : _datePatternYear)
+}
+
+// (426) Time of day from minutes since midnight, in the format of the
+// system (12 h or 24 h); the space before AM/PM does not break
+function clockOfDay(minutes) {
+    var text = Qt.formatTime(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60), Qt.DefaultLocaleShortDate)
+    return text.replace(/ /g, "\u00a0")
 }
 
 // File size: 734003200 -> "700 MB", 4724464025 -> "4,4 GB" (decimal
 // separator of the locale). Patterns e.g. "%1 MB", "%1 GB"
+// (427) With a no-break space between number and unit: a pill broke
+// "69 | MB" at the largest font
 function size(bytes, megabytePattern, gigabytePattern) {
     if (bytes === undefined || bytes <= 0) {
-        return megabytePattern.arg(0)
+        return megabytePattern.arg(0).replace(/ /g, "\u00a0")
     }
     var mb = bytes / (1024 * 1024)
     if (mb >= 1024) {
-        return gigabytePattern.arg(Number(mb / 1024).toLocaleString(Qt.locale(), "f", 1))
+        return gigabytePattern.arg(Number(mb / 1024).toLocaleString(Qt.locale(), "f", 1)).replace(/ /g, "\u00a0")
     }
-    return megabytePattern.arg(Math.max(1, Math.round(mb)))
+    return megabytePattern.arg(Math.max(1, Math.round(mb))).replace(/ /g, "\u00a0")
+}
+
+// (428) A count with the thousands separator of the locale ("7763" ->
+// "7,763" / "7.763" / "7 763"); `text` is the translated plural text with
+// the number in it ("7763 episodes"), `n` the number
+function grouped(text, n) {
+    if (!(n >= 1000)) {
+        return text
+    }
+    return text.replace(String(n), Number(n).toLocaleString(Qt.locale(), "f", 0).replace(/ /g, "\u00a0"))
 }
 
 // (398) Free space in the Downloads tile: from 10 GB without decimals
@@ -122,5 +159,6 @@ function dateTime(ms, today, yesterday, never) {
     var now = new Date()
     var startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime()
     var label = day(ms, today, yesterday)
-    return ms >= startOfWeek ? label + " " + Qt.formatTime(new Date(ms), Qt.DefaultLocaleShortDate) : label
+    // (426) "today, 7:20 AM": comma, and the time stays in one piece
+    return ms >= startOfWeek ? label + ",\u00a0" + Qt.formatTime(new Date(ms), Qt.DefaultLocaleShortDate).replace(/ /g, "\u00a0") : label
 }

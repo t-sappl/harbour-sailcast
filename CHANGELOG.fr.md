@@ -1,5 +1,28 @@
 # Nouveautés
 
+## 1.7.1 (2026-12-08)
+
+Reprendre vos téléchargements gPodder, des dossiers plus propres et un coup de polish pour l’allemand, le français et les grandes polices système.
+
+### Nouveautés
+
+- **Téléchargements gPodder :** Réglages → Import et export → « Import gPodder ». En plus des abonnements et de l’historique d’écoute, Sailcast retrouve les fichiers d’épisodes téléchargés avec gpodder-sailfish (dans Téléchargements, Musique, Vidéos et sur la carte mémoire) et les reprend – copie, ou déplacement pour gagner de la place. « Conserver les épisodes écoutés » marque les épisodes écoutés repris comme « Conserver », pour que le nettoyage ne les supprime jamais. Avec une recherche dans un autre dossier et une aide pour les fichiers introuvables.
+- **Dossiers vides nettoyés :** les dossiers de podcasts sans épisodes disparaissent après la suppression de téléchargements, après le nettoyage automatique et une fois par jour. Sur « Où sont mes podcasts ? », les dossiers qui ne contiennent que `episodes.json` (entrées d’archive sans fichiers) sont listés et se suppriment avec un compte à rebours ; Sailcast ne les supprime jamais seul.
+- **Supprimer les écoutés sur le téléphone :** sur la page Téléchargements, une pastille rouge à côté de celle de la carte mémoire ; la tuile des téléchargements écoutés n’est qu’une information.
+- **Marque-page et Télécharger** au lieu de « Mark » et « Load » dans la barre de la page de l’épisode.
+
+### Modifications
+
+- **Les fichiers repris ne sont pas nettoyés aussitôt :** les jours avant « Supprimer les téléchargements écoutés » comptent à partir du plus tardif de « écouté » et « téléchargé ou repris ».
+- **Page de stockage :** « Dossier Sailcast » et « Mémoire interne » au lieu de « Téléphone » ; « conservé » se compte partout de la même façon.
+- **Dates et heures au format du système** partout (12 h ou 24 h, « 9 déc. », « aujourd’hui, 07:20 »), sans retour à la ligne dans une heure ou une taille.
+- **Grandes polices :** la ligne de tri de « Nouveaux épisodes », les records et les mois des statistiques, les longs libellés des pastilles, le texte d’archive avec « Plus » et bien d’autres lignes ne se chevauchent plus et ne sont plus coupés.
+- **Allemand et français :** vocabulaire unifié (« écouté », « minuteur de sommeil », « pochette ») et de nombreuses formulations corrigées.
+
+### À savoir
+
+- La copie d’un gros podcast dans le dossier d’archive peut bloquer l’application pendant environ une minute (aussi dans la 1.7) ; elle se rétablit seule. Une entrée de journal a été ajoutée, la correction suivra dans une prochaine version.
+
 ## 1.7 (2026-12-06)
 
 Les chapitres tirés des notes d’émission, un minuteur de coucher qui démarre tout seul, et Sailcast dans la voiture : avec Sailplay (CarPlay sans fil pour Sailfish OS), vous parcourez et lancez vos épisodes sur l’écran de la voiture, et les télécommandes affichent désormais où en est l’épisode. Merci à Boris Solboki pour l’intégration de Sailplay. Et de nombreuses corrections, surtout pour les cartes mémoire chiffrées.

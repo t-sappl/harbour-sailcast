@@ -21,8 +21,8 @@ QT_BEGIN_MOC_NAMESPACE
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
 struct qt_meta_stringdata_ArchiveTest_t {
-    QByteArrayData data[48];
-    char stringdata0[1328];
+    QByteArrayData data[50];
+    char stringdata0[1380];
 };
 #define QT_MOC_LITERAL(idx, ofs, len) \
     Q_STATIC_BYTE_ARRAY_DATA_HEADER_INITIALIZER_WITH_OFFSET(len, \
@@ -39,53 +39,56 @@ QT_MOC_LITERAL(4, 26, 25), // "isKept_archiveEqualsMusic"
 QT_MOC_LITERAL(5, 52, 20), // "isKept_separateRoots"
 QT_MOC_LITERAL(6, 73, 27), // "isKept_archiveFolderChanged"
 QT_MOC_LITERAL(7, 101, 28), // "isKept_oldRootsDocumentation"
-QT_MOC_LITERAL(8, 130, 20), // "isKept_card_cardKept"
-QT_MOC_LITERAL(9, 151, 27), // "isKept_card_byHandInOldRoot"
-QT_MOC_LITERAL(10, 179, 31), // "isKept_card_leftoverArchiveFile"
-QT_MOC_LITERAL(11, 211, 31), // "isKept_card_archiveFolderOnCard"
-QT_MOC_LITERAL(12, 243, 25), // "isKept_keptKindOfCardKeep"
-QT_MOC_LITERAL(13, 269, 17), // "movePlans_toMusic"
-QT_MOC_LITERAL(14, 287, 17), // "movePlans_toPhone"
-QT_MOC_LITERAL(15, 305, 16), // "movePlans_toCard"
-QT_MOC_LITERAL(16, 322, 37), // "movePlans_cardFolderNameIsArc..."
-QT_MOC_LITERAL(17, 360, 29), // "movePlans_keptNeverMoved_data"
-QT_MOC_LITERAL(18, 390, 24), // "movePlans_keptNeverMoved"
-QT_MOC_LITERAL(19, 415, 19), // "movePlans_rigoletto"
-QT_MOC_LITERAL(20, 435, 27), // "movePlans_rigoletto_control"
-QT_MOC_LITERAL(21, 463, 38), // "movePlans_separate_leftInArch..."
-QT_MOC_LITERAL(22, 502, 44), // "movePlans_separate_leftInArch..."
-QT_MOC_LITERAL(23, 547, 24), // "movePlans_foreignFolders"
-QT_MOC_LITERAL(24, 572, 30), // "movePlans_foreignFoldersOnCard"
-QT_MOC_LITERAL(25, 603, 30), // "archiver_equalRoots_stableName"
-QT_MOC_LITERAL(26, 634, 33), // "archiver_equalRoots_foreignFo..."
-QT_MOC_LITERAL(27, 668, 35), // "archiver_equalRoots_ownFolder..."
-QT_MOC_LITERAL(28, 704, 34), // "archiver_equalRoots_sameTitle..."
-QT_MOC_LITERAL(29, 739, 36), // "archiver_separate_archiveName..."
-QT_MOC_LITERAL(30, 776, 41), // "archiver_separate_foreignFold..."
-QT_MOC_LITERAL(31, 818, 31), // "archiver_separate_noArchiveName"
-QT_MOC_LITERAL(32, 850, 32), // "archiver_folderNameForNeverSaves"
-QT_MOC_LITERAL(33, 883, 32), // "archiver_separate_storedNameWins"
-QT_MOC_LITERAL(34, 916, 43), // "archiver_cardName_neverFollow..."
-QT_MOC_LITERAL(35, 960, 34), // "archiver_cardName_archiveName..."
-QT_MOC_LITERAL(36, 995, 40), // "archiver_ensureFolderName_kee..."
-QT_MOC_LITERAL(37, 1036, 28), // "archiver_cliWithoutMusicRoot"
-QT_MOC_LITERAL(38, 1065, 29), // "cleanup_deletesPlainDownloads"
-QT_MOC_LITERAL(39, 1095, 17), // "cleanup_keptStays"
-QT_MOC_LITERAL(40, 1113, 23), // "cleanup_keptOnCardStays"
-QT_MOC_LITERAL(41, 1137, 33), // "cleanup_cardFilesNeverDeleted..."
-QT_MOC_LITERAL(42, 1171, 19), // "cleanup_cardMissing"
-QT_MOC_LITERAL(43, 1191, 23), // "cleanup_archivedPodcast"
-QT_MOC_LITERAL(44, 1215, 24), // "cleanup_items_reasonKept"
-QT_MOC_LITERAL(45, 1240, 35), // "cleanup_leftoverArchiveFilePr..."
-QT_MOC_LITERAL(46, 1276, 27), // "cleanup_appCoreDeletePlayed"
-QT_MOC_LITERAL(47, 1304, 23) // "cleanup_automaticByDays"
+QT_MOC_LITERAL(8, 130, 24), // "cardName_uuidIsShortened"
+QT_MOC_LITERAL(9, 155, 20), // "isKept_card_cardKept"
+QT_MOC_LITERAL(10, 176, 27), // "isKept_card_byHandInOldRoot"
+QT_MOC_LITERAL(11, 204, 31), // "isKept_card_leftoverArchiveFile"
+QT_MOC_LITERAL(12, 236, 31), // "isKept_card_archiveFolderOnCard"
+QT_MOC_LITERAL(13, 268, 25), // "isKept_keptKindOfCardKeep"
+QT_MOC_LITERAL(14, 294, 17), // "movePlans_toMusic"
+QT_MOC_LITERAL(15, 312, 17), // "movePlans_toPhone"
+QT_MOC_LITERAL(16, 330, 16), // "movePlans_toCard"
+QT_MOC_LITERAL(17, 347, 37), // "movePlans_cardFolderNameIsArc..."
+QT_MOC_LITERAL(18, 385, 29), // "movePlans_keptNeverMoved_data"
+QT_MOC_LITERAL(19, 415, 24), // "movePlans_keptNeverMoved"
+QT_MOC_LITERAL(20, 440, 19), // "movePlans_rigoletto"
+QT_MOC_LITERAL(21, 460, 27), // "movePlans_rigoletto_control"
+QT_MOC_LITERAL(22, 488, 38), // "movePlans_separate_leftInArch..."
+QT_MOC_LITERAL(23, 527, 44), // "movePlans_separate_leftInArch..."
+QT_MOC_LITERAL(24, 572, 24), // "movePlans_foreignFolders"
+QT_MOC_LITERAL(25, 597, 30), // "movePlans_foreignFoldersOnCard"
+QT_MOC_LITERAL(26, 628, 30), // "archiver_equalRoots_stableName"
+QT_MOC_LITERAL(27, 659, 33), // "archiver_equalRoots_foreignFo..."
+QT_MOC_LITERAL(28, 693, 35), // "archiver_equalRoots_ownFolder..."
+QT_MOC_LITERAL(29, 729, 34), // "archiver_equalRoots_sameTitle..."
+QT_MOC_LITERAL(30, 764, 36), // "archiver_separate_archiveName..."
+QT_MOC_LITERAL(31, 801, 41), // "archiver_separate_foreignFold..."
+QT_MOC_LITERAL(32, 843, 31), // "archiver_separate_noArchiveName"
+QT_MOC_LITERAL(33, 875, 32), // "archiver_folderNameForNeverSaves"
+QT_MOC_LITERAL(34, 908, 32), // "archiver_separate_storedNameWins"
+QT_MOC_LITERAL(35, 941, 43), // "archiver_cardName_neverFollow..."
+QT_MOC_LITERAL(36, 985, 34), // "archiver_cardName_archiveName..."
+QT_MOC_LITERAL(37, 1020, 40), // "archiver_ensureFolderName_kee..."
+QT_MOC_LITERAL(38, 1061, 28), // "archiver_cliWithoutMusicRoot"
+QT_MOC_LITERAL(39, 1090, 29), // "cleanup_deletesPlainDownloads"
+QT_MOC_LITERAL(40, 1120, 17), // "cleanup_keptStays"
+QT_MOC_LITERAL(41, 1138, 23), // "cleanup_keptOnCardStays"
+QT_MOC_LITERAL(42, 1162, 33), // "cleanup_cardFilesNeverDeleted..."
+QT_MOC_LITERAL(43, 1196, 19), // "cleanup_cardMissing"
+QT_MOC_LITERAL(44, 1216, 23), // "cleanup_archivedPodcast"
+QT_MOC_LITERAL(45, 1240, 24), // "cleanup_items_reasonKept"
+QT_MOC_LITERAL(46, 1265, 35), // "cleanup_leftoverArchiveFilePr..."
+QT_MOC_LITERAL(47, 1301, 27), // "cleanup_appCoreDeletePlayed"
+QT_MOC_LITERAL(48, 1329, 23), // "cleanup_automaticByDays"
+QT_MOC_LITERAL(49, 1353, 26) // "cleanup_graceAfterTakeover"
 
     },
     "ArchiveTest\0init\0\0cleanup\0"
     "isKept_archiveEqualsMusic\0"
     "isKept_separateRoots\0isKept_archiveFolderChanged\0"
     "isKept_oldRootsDocumentation\0"
-    "isKept_card_cardKept\0isKept_card_byHandInOldRoot\0"
+    "cardName_uuidIsShortened\0isKept_card_cardKept\0"
+    "isKept_card_byHandInOldRoot\0"
     "isKept_card_leftoverArchiveFile\0"
     "isKept_card_archiveFolderOnCard\0"
     "isKept_keptKindOfCardKeep\0movePlans_toMusic\0"
@@ -118,7 +121,8 @@ QT_MOC_LITERAL(47, 1304, 23) // "cleanup_automaticByDays"
     "cleanup_items_reasonKept\0"
     "cleanup_leftoverArchiveFileProtects\0"
     "cleanup_appCoreDeletePlayed\0"
-    "cleanup_automaticByDays"
+    "cleanup_automaticByDays\0"
+    "cleanup_graceAfterTakeover"
 };
 #undef QT_MOC_LITERAL
 
@@ -128,7 +132,7 @@ static const uint qt_meta_data_ArchiveTest[] = {
        8,       // revision
        0,       // classname
        0,    0, // classinfo
-      46,   14, // methods
+      48,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
@@ -136,54 +140,58 @@ static const uint qt_meta_data_ArchiveTest[] = {
        0,       // signalCount
 
  // slots: name, argc, parameters, tag, flags
-       1,    0,  244,    2, 0x08 /* Private */,
-       3,    0,  245,    2, 0x08 /* Private */,
-       4,    0,  246,    2, 0x08 /* Private */,
-       5,    0,  247,    2, 0x08 /* Private */,
-       6,    0,  248,    2, 0x08 /* Private */,
-       7,    0,  249,    2, 0x08 /* Private */,
-       8,    0,  250,    2, 0x08 /* Private */,
-       9,    0,  251,    2, 0x08 /* Private */,
-      10,    0,  252,    2, 0x08 /* Private */,
-      11,    0,  253,    2, 0x08 /* Private */,
-      12,    0,  254,    2, 0x08 /* Private */,
-      13,    0,  255,    2, 0x08 /* Private */,
-      14,    0,  256,    2, 0x08 /* Private */,
-      15,    0,  257,    2, 0x08 /* Private */,
-      16,    0,  258,    2, 0x08 /* Private */,
-      17,    0,  259,    2, 0x08 /* Private */,
-      18,    0,  260,    2, 0x08 /* Private */,
-      19,    0,  261,    2, 0x08 /* Private */,
-      20,    0,  262,    2, 0x08 /* Private */,
-      21,    0,  263,    2, 0x08 /* Private */,
-      22,    0,  264,    2, 0x08 /* Private */,
-      23,    0,  265,    2, 0x08 /* Private */,
-      24,    0,  266,    2, 0x08 /* Private */,
-      25,    0,  267,    2, 0x08 /* Private */,
-      26,    0,  268,    2, 0x08 /* Private */,
-      27,    0,  269,    2, 0x08 /* Private */,
-      28,    0,  270,    2, 0x08 /* Private */,
-      29,    0,  271,    2, 0x08 /* Private */,
-      30,    0,  272,    2, 0x08 /* Private */,
-      31,    0,  273,    2, 0x08 /* Private */,
-      32,    0,  274,    2, 0x08 /* Private */,
-      33,    0,  275,    2, 0x08 /* Private */,
-      34,    0,  276,    2, 0x08 /* Private */,
-      35,    0,  277,    2, 0x08 /* Private */,
-      36,    0,  278,    2, 0x08 /* Private */,
-      37,    0,  279,    2, 0x08 /* Private */,
-      38,    0,  280,    2, 0x08 /* Private */,
-      39,    0,  281,    2, 0x08 /* Private */,
-      40,    0,  282,    2, 0x08 /* Private */,
-      41,    0,  283,    2, 0x08 /* Private */,
-      42,    0,  284,    2, 0x08 /* Private */,
-      43,    0,  285,    2, 0x08 /* Private */,
-      44,    0,  286,    2, 0x08 /* Private */,
-      45,    0,  287,    2, 0x08 /* Private */,
-      46,    0,  288,    2, 0x08 /* Private */,
-      47,    0,  289,    2, 0x08 /* Private */,
+       1,    0,  254,    2, 0x08 /* Private */,
+       3,    0,  255,    2, 0x08 /* Private */,
+       4,    0,  256,    2, 0x08 /* Private */,
+       5,    0,  257,    2, 0x08 /* Private */,
+       6,    0,  258,    2, 0x08 /* Private */,
+       7,    0,  259,    2, 0x08 /* Private */,
+       8,    0,  260,    2, 0x08 /* Private */,
+       9,    0,  261,    2, 0x08 /* Private */,
+      10,    0,  262,    2, 0x08 /* Private */,
+      11,    0,  263,    2, 0x08 /* Private */,
+      12,    0,  264,    2, 0x08 /* Private */,
+      13,    0,  265,    2, 0x08 /* Private */,
+      14,    0,  266,    2, 0x08 /* Private */,
+      15,    0,  267,    2, 0x08 /* Private */,
+      16,    0,  268,    2, 0x08 /* Private */,
+      17,    0,  269,    2, 0x08 /* Private */,
+      18,    0,  270,    2, 0x08 /* Private */,
+      19,    0,  271,    2, 0x08 /* Private */,
+      20,    0,  272,    2, 0x08 /* Private */,
+      21,    0,  273,    2, 0x08 /* Private */,
+      22,    0,  274,    2, 0x08 /* Private */,
+      23,    0,  275,    2, 0x08 /* Private */,
+      24,    0,  276,    2, 0x08 /* Private */,
+      25,    0,  277,    2, 0x08 /* Private */,
+      26,    0,  278,    2, 0x08 /* Private */,
+      27,    0,  279,    2, 0x08 /* Private */,
+      28,    0,  280,    2, 0x08 /* Private */,
+      29,    0,  281,    2, 0x08 /* Private */,
+      30,    0,  282,    2, 0x08 /* Private */,
+      31,    0,  283,    2, 0x08 /* Private */,
+      32,    0,  284,    2, 0x08 /* Private */,
+      33,    0,  285,    2, 0x08 /* Private */,
+      34,    0,  286,    2, 0x08 /* Private */,
+      35,    0,  287,    2, 0x08 /* Private */,
+      36,    0,  288,    2, 0x08 /* Private */,
+      37,    0,  289,    2, 0x08 /* Private */,
+      38,    0,  290,    2, 0x08 /* Private */,
+      39,    0,  291,    2, 0x08 /* Private */,
+      40,    0,  292,    2, 0x08 /* Private */,
+      41,    0,  293,    2, 0x08 /* Private */,
+      42,    0,  294,    2, 0x08 /* Private */,
+      43,    0,  295,    2, 0x08 /* Private */,
+      44,    0,  296,    2, 0x08 /* Private */,
+      45,    0,  297,    2, 0x08 /* Private */,
+      46,    0,  298,    2, 0x08 /* Private */,
+      47,    0,  299,    2, 0x08 /* Private */,
+      48,    0,  300,    2, 0x08 /* Private */,
+      49,    0,  301,    2, 0x08 /* Private */,
 
  // slots: parameters
+    QMetaType::Void,
+    QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
@@ -246,46 +254,48 @@ void ArchiveTest::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
         case 3: _t->isKept_separateRoots(); break;
         case 4: _t->isKept_archiveFolderChanged(); break;
         case 5: _t->isKept_oldRootsDocumentation(); break;
-        case 6: _t->isKept_card_cardKept(); break;
-        case 7: _t->isKept_card_byHandInOldRoot(); break;
-        case 8: _t->isKept_card_leftoverArchiveFile(); break;
-        case 9: _t->isKept_card_archiveFolderOnCard(); break;
-        case 10: _t->isKept_keptKindOfCardKeep(); break;
-        case 11: _t->movePlans_toMusic(); break;
-        case 12: _t->movePlans_toPhone(); break;
-        case 13: _t->movePlans_toCard(); break;
-        case 14: _t->movePlans_cardFolderNameIsArchiveName(); break;
-        case 15: _t->movePlans_keptNeverMoved_data(); break;
-        case 16: _t->movePlans_keptNeverMoved(); break;
-        case 17: _t->movePlans_rigoletto(); break;
-        case 18: _t->movePlans_rigoletto_control(); break;
-        case 19: _t->movePlans_separate_leftInArchiveFolder(); break;
-        case 20: _t->movePlans_separate_leftInArchiveFolderOnCard(); break;
-        case 21: _t->movePlans_foreignFolders(); break;
-        case 22: _t->movePlans_foreignFoldersOnCard(); break;
-        case 23: _t->archiver_equalRoots_stableName(); break;
-        case 24: _t->archiver_equalRoots_foreignFolder(); break;
-        case 25: _t->archiver_equalRoots_ownFolderIsUsed(); break;
-        case 26: _t->archiver_equalRoots_sameTitleTwice(); break;
-        case 27: _t->archiver_separate_archiveNameIsSaved(); break;
-        case 28: _t->archiver_separate_foreignFolderAndDeleted(); break;
-        case 29: _t->archiver_separate_noArchiveName(); break;
-        case 30: _t->archiver_folderNameForNeverSaves(); break;
-        case 31: _t->archiver_separate_storedNameWins(); break;
-        case 32: _t->archiver_cardName_neverFollowsArchiveFolder(); break;
-        case 33: _t->archiver_cardName_archiveNameFirst(); break;
-        case 34: _t->archiver_ensureFolderName_keepsMusicName(); break;
-        case 35: _t->archiver_cliWithoutMusicRoot(); break;
-        case 36: _t->cleanup_deletesPlainDownloads(); break;
-        case 37: _t->cleanup_keptStays(); break;
-        case 38: _t->cleanup_keptOnCardStays(); break;
-        case 39: _t->cleanup_cardFilesNeverDeletedHere(); break;
-        case 40: _t->cleanup_cardMissing(); break;
-        case 41: _t->cleanup_archivedPodcast(); break;
-        case 42: _t->cleanup_items_reasonKept(); break;
-        case 43: _t->cleanup_leftoverArchiveFileProtects(); break;
-        case 44: _t->cleanup_appCoreDeletePlayed(); break;
-        case 45: _t->cleanup_automaticByDays(); break;
+        case 6: _t->cardName_uuidIsShortened(); break;
+        case 7: _t->isKept_card_cardKept(); break;
+        case 8: _t->isKept_card_byHandInOldRoot(); break;
+        case 9: _t->isKept_card_leftoverArchiveFile(); break;
+        case 10: _t->isKept_card_archiveFolderOnCard(); break;
+        case 11: _t->isKept_keptKindOfCardKeep(); break;
+        case 12: _t->movePlans_toMusic(); break;
+        case 13: _t->movePlans_toPhone(); break;
+        case 14: _t->movePlans_toCard(); break;
+        case 15: _t->movePlans_cardFolderNameIsArchiveName(); break;
+        case 16: _t->movePlans_keptNeverMoved_data(); break;
+        case 17: _t->movePlans_keptNeverMoved(); break;
+        case 18: _t->movePlans_rigoletto(); break;
+        case 19: _t->movePlans_rigoletto_control(); break;
+        case 20: _t->movePlans_separate_leftInArchiveFolder(); break;
+        case 21: _t->movePlans_separate_leftInArchiveFolderOnCard(); break;
+        case 22: _t->movePlans_foreignFolders(); break;
+        case 23: _t->movePlans_foreignFoldersOnCard(); break;
+        case 24: _t->archiver_equalRoots_stableName(); break;
+        case 25: _t->archiver_equalRoots_foreignFolder(); break;
+        case 26: _t->archiver_equalRoots_ownFolderIsUsed(); break;
+        case 27: _t->archiver_equalRoots_sameTitleTwice(); break;
+        case 28: _t->archiver_separate_archiveNameIsSaved(); break;
+        case 29: _t->archiver_separate_foreignFolderAndDeleted(); break;
+        case 30: _t->archiver_separate_noArchiveName(); break;
+        case 31: _t->archiver_folderNameForNeverSaves(); break;
+        case 32: _t->archiver_separate_storedNameWins(); break;
+        case 33: _t->archiver_cardName_neverFollowsArchiveFolder(); break;
+        case 34: _t->archiver_cardName_archiveNameFirst(); break;
+        case 35: _t->archiver_ensureFolderName_keepsMusicName(); break;
+        case 36: _t->archiver_cliWithoutMusicRoot(); break;
+        case 37: _t->cleanup_deletesPlainDownloads(); break;
+        case 38: _t->cleanup_keptStays(); break;
+        case 39: _t->cleanup_keptOnCardStays(); break;
+        case 40: _t->cleanup_cardFilesNeverDeletedHere(); break;
+        case 41: _t->cleanup_cardMissing(); break;
+        case 42: _t->cleanup_archivedPodcast(); break;
+        case 43: _t->cleanup_items_reasonKept(); break;
+        case 44: _t->cleanup_leftoverArchiveFileProtects(); break;
+        case 45: _t->cleanup_appCoreDeletePlayed(); break;
+        case 46: _t->cleanup_automaticByDays(); break;
+        case 47: _t->cleanup_graceAfterTakeover(); break;
         default: ;
         }
     }
@@ -321,13 +331,13 @@ int ArchiveTest::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 46)
+        if (_id < 48)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 46;
+        _id -= 48;
     } else if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 46)
+        if (_id < 48)
             *reinterpret_cast<int*>(_a[0]) = -1;
-        _id -= 46;
+        _id -= 48;
     }
     return _id;
 }

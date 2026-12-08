@@ -18,7 +18,9 @@ Page {
         var i = list.indexOf(code)
         if (i >= 0) {
             if (list.length === 1) {
-                return      // at least one language
+                // (425) Said, not a silent tap
+                appWindow.showMessage(qsTr("At least one language stays selected"))
+                return
             }
             list.splice(i, 1)
         } else {
@@ -44,6 +46,15 @@ Page {
             width: parent ? parent.width : 0
             PageHeader {
                 title: qsTr("Languages")
+            }
+            // (425) What the page controls
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("The languages of the podcasts in “For you”, “Trending” and “New”.")
             }
             TextSwitch {
                 text: qsTr("From my subscriptions")

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.7.1 (2026-12-08)
+
+Take over your gPodder downloads, tidier folders, and a round of polish for German and French and for large system fonts.
+
+### New
+
+- **gPodder downloads:** Settings → Import and export → "gPodder import". Besides subscriptions and listening history, Sailcast now finds the episode files you downloaded with gpodder-sailfish (in Downloads, Music, Videos and on the memory card) and takes them over – copy them, or move them to save space. "Keep played ones" marks the played episodes you take over as Keep, so the clean-up never deletes them. A search in another folder and a short help for files that are not found are included.
+- **Empty folders are cleaned up:** podcast folders without episodes are removed after deleting downloads, after the automatic clean-up and once a day. On "Where are my podcasts?" folders that only hold `episodes.json` (archive entries without files) are listed and can be deleted with a countdown; Sailcast never deletes them by itself.
+- **Delete played on the phone:** on the Downloads page a red pill next to the one for the memory card; the tile with the played downloads is information only.
+- **Bookmark and Download** instead of "Mark" and "Load" in the bar of the episode page.
+
+### Changed
+
+- **Taken-over files are not cleaned up at once:** the days until "Delete played downloads" count from the later of "played" and "downloaded or taken over".
+- **Storage page:** "Sailcast folder" and "Internal storage" instead of "Phone"; "kept" counts the same on every page.
+- **Dates and times in the system format** everywhere (12 h or 24 h, "9 Dec", "today, 07:20"), without line breaks inside a time or a size.
+- **Large fonts:** the sort row on New episodes, the records and months in the statistics, long labels on the pills, the archive text with "More" and many other lines no longer overlap or get cut off.
+- **German and French:** one set of terms (German "gehört", "Hörstand", "Taste", "Tage am Stück"; French "écouté", "minuteur de sommeil", "pochette") and many wording fixes.
+
+### Known issues
+
+- Copying a large podcast to the archive folder can make the app unresponsive for about a minute (also in 1.7); it recovers by itself. A log entry for this was added; the fix follows in a later version.
+
 ## 1.7 (2026-12-06)
 
 Chapters from the show notes, a sleep timer that starts by itself, and Sailcast in the car: with Sailplay (wireless CarPlay for Sailfish OS) you browse and start your episodes on the car screen, and remote controls now show how far along the episode is. Thanks to Boris Solboki for the Sailplay integration. Plus many fixes, above all for encrypted memory cards.

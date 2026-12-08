@@ -305,9 +305,7 @@ Rectangle {
     readonly property real sleepLinkHeight: sleepLinkShown ? Theme.itemSizeExtraSmall : 0
     readonly property real sleepTotalHeight: sleepRowHeight + sleepLinkHeight
     function clockText(minutes) {
-        var h = Math.floor(minutes / 60)
-        var m = minutes % 60
-        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
+        return TimeFormat.clockOfDay(minutes)
     }
     readonly property string sleepLinkText: {
         if (settingsRev < 0 || !sleepAutoOn) {
@@ -667,9 +665,19 @@ Rectangle {
                                     : (player.stopAtEnd ? qsTr("☾ Episode end") : "")
                                 readonly property string clockPart: player.duration > 0
                                     ? "−" + TimeFormat.clock(Math.max(0, player.duration - player.position)) : ""
+                                // (426) At a large font the sleep part would cut the
+                                // line to "−33:00 · ☾ 4…" and push the title out: then
+                                // only the time left stays (the badge on the cover
+                                // shows the timer)
+                                readonly property string fullText: (clockPart !== "" && sleepHint !== "" ? clockPart + " · " + sleepHint
+                                                                                                          : clockPart + sleepHint) + " · "
+                                TextMetrics {
+                                    id: fullMetrics
+                                    font.pixelSize: Theme.fontSizeTiny
+                                    text: timeLeft.fullText
+                                }
                                 visible: clockPart !== "" || sleepHint !== ""
-                                text: (clockPart !== "" && sleepHint !== "" ? clockPart + " · " + sleepHint
-                                                                            : clockPart + sleepHint) + " · "
+                                text: fullMetrics.width <= infoRow.width * 0.6 || clockPart === "" ? fullText : clockPart + " · "
                                 color: Theme.secondaryColor
                                 font.pixelSize: Theme.fontSizeTiny
                                 // never takes the whole line (long hint in German/French)
