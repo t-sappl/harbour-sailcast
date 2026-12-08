@@ -117,7 +117,8 @@ installs it with one tap. The Jolla Store version updates through the store.
   sign-in in the browser, gpodder.net API and compatible servers such as
   oPodSync). Folders, bookmarks, the playlist and per-podcast settings stay on
   the phone (the sync APIs have no place for them)
-- **Import/export:** OPML, gpodder-sailfish database, Sailcast database backup
+- **Import/export:** OPML, gpodder-sailfish database and its downloaded
+  files (copied or moved), Sailcast database backup
 - **Automatic backup** of the database (daily or weekly) into Downloads and,
   with a Nextcloud sync account, into the Nextcloud; **restore** from either
   (the state before is kept and can be restored again)
