@@ -1369,7 +1369,11 @@ Item {
             // episode it was set for, not to the next one chosen
             stopAtEnd = false
             save()
-            countAsPlayedIfNearEnd()
+            // (431, code review 412) Not again for the episode just finished
+            // (_finishedSteps marked it and noted it as heard)
+            if (episodeId !== _playedId) {
+                countAsPlayedIfNearEnd()
+            }
             // (253) The episode left goes into "Recently heard" at once
             // (before only at its end or when skipped) - "Previous" in the
             // player bar comes back to it
@@ -1615,6 +1619,26 @@ Item {
                          + Math.round(_pausedPosition / 1000) + " s, pause "
                          + (longPause ? "long" : "short") + " pause"
                          + (lostMs > 0 ? ", position lost - loading again" : ""))
+            // (1.7.2, device test 9 Dec) Streamed because the memory card was not
+            // there, and the card is back now: play goes on from the file at
+            // the same place (only here, after a pause - never while playing)
+            if (info.onCard === true && ("" + player.source).indexOf("file:") !== 0) {
+                var fresh = core.episode(episodeId)
+                if (fresh.episodeId && fresh.cardMissing !== true && fresh.sources.length > 0
+                        && ("" + fresh.sources[0]).indexOf("file:") === 0) {
+                    var baseC = lostMs > 0 ? lostMs : Math.max(player.position, _pausedPosition)
+                    console.warn("Player: the memory card is back - playing episode " + episodeId
+                                 + " from its file at " + Math.round(baseC / 1000) + " s")
+                    _pausedPosition = -1
+                    _sources = fresh.sources
+                    _sourceIndex = 0
+                    player.source = ""      // _restart() takes _sources[0], the file
+                    _pendingSeek = Math.max(0, baseC - back * 1000)
+                    _restart("card back")
+                    _userPlay()     // (409)
+                    return
+                }
+            }
             if (lostMs > 0) {
                 _pausedPosition = -1
                 _pendingSeek = Math.max(0, lostMs - back * 1000)

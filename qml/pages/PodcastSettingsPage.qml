@@ -54,6 +54,13 @@ Page {
     // pulley)
     property var podcast: core.podcast(podcastId)
     readonly property bool archiving: core.archivingPodcastId === podcastId
+    // (431) Step and counts of the running copy: {step, total, done, failed}
+    property var archiveInfo: core.archiveProgress()
+    Connections {
+        target: core
+        onArchiveProgressChanged: if (page.archiving) page.archiveInfo = core.archiveProgress()
+        onArchivingChanged: page.archiveInfo = core.archiveProgress()
+    }
 
     // (388, SD step 4) Files of this podcast that are no longer on the card
     property var cardNotice: core.cardNoticeFor(podcastId)
@@ -122,9 +129,11 @@ Page {
     }
 
     // (275) Auto-Add to the playlist: "" = off, "end" or "top"; limit per update
-    readonly property string autoAdd: core.setting(key("autoAdd"), "")
-    readonly property string autoAddLimit: core.setting(key("autoAddLimit"), "3")
-    readonly property string autoDownload: core.setting(key("autoDownload"), "")
+    // (431, code review 412) With locationRevision: read again when a setting
+    // changes ("At most per update" did not appear until the page was opened again)
+    readonly property string autoAdd: locationRevision >= 0 ? core.setting(key("autoAdd"), "") : ""
+    readonly property string autoAddLimit: locationRevision >= 0 ? core.setting(key("autoAddLimit"), "3") : "3"
+    readonly property string autoDownload: locationRevision >= 0 ? core.setting(key("autoDownload"), "") : ""
     readonly property bool globalAutoDownload: core.setting("downloads.auto", "0") === "1"
     // (405) The podcast's folder is set to "Update only by hand": it is then left
     // out of "Update" whatever the switch below says (hint under the switch)
@@ -761,13 +770,48 @@ Page {
             // updates) - this one copies the episodes out to a folder, e.g.
             // for the rclone/cloud backup described in DESIGN.md.
             Label {
-                visible: page.archiving || core.archivingPodcastId === 0
+                visible: !page.archiving && core.archivingPodcastId === 0
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Copies the episodes, feed and cover into a folder you can back up elsewhere")
+                // (431) It loads every episode: said here, not only in the dialog
+                text: (page.podcast.declaredBytes || 0) > 0
+                      ? qsTr("Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere", "",
+                             page.podcast.mediaCount || 0)
+                            .arg(TimeFormat.size(page.podcast.declaredBytes, qsTr("%1 MB"), qsTr("%1 GB")))
+                      : qsTr("Loads all %n episodes with the feed and cover into a folder you can back up elsewhere", "",
+                             page.podcast.mediaCount || 0)
+            }
+
+            // (431) While it runs: the step, the count and a bar
+            Label {
+                visible: page.archiving
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.highlightColor
+                text: {
+                    var info = page.archiveInfo
+                    if (info.step === 1) return qsTr("Updating the feed …")
+                    if (info.step === 2) return qsTr("Saving the cover …")
+                    if (info.step === 4) return qsTr("Writing the list of episodes …")
+                    var line = qsTr("%1 of %2 episodes in the archive").arg(info.done).arg(info.total)
+                    if (info.failed > 0) {
+                        line += " · " + qsTr("%n failed", "", info.failed)
+                    }
+                    return line
+                }
+            }
+            ProgressBar {
+                visible: page.archiving
+                width: parent.width
+                minimumValue: 0
+                maximumValue: Math.max(1, page.archiveInfo.total)
+                value: page.archiveInfo.step >= 4 ? maximumValue : page.archiveInfo.step === 3 ? page.archiveInfo.done + (page.archiveInfo.partial || 0) : 0
+                indeterminate: page.archiveInfo.step > 0 && page.archiveInfo.step < 3
             }
 
             // (413, GUI review) the reason while the pill is not there

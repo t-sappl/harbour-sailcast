@@ -5,6 +5,7 @@
  "%1 / %2": "%1 / %2",
  "%1 already in Sailcast": "%1 déjà dans Sailcast",
  "%1 of %2 episodes found (%3)": "%1 épisodes sur %2 trouvés (%3)",
+ "%1 of %2 episodes in the archive": "%1 épisodes sur %2 dans l’archive",
  "%1 of %2 podcasts": "%1 sur %2 podcasts",
  "%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).": [
   "%1 d’entre eux sont déjà écoutés. Sans « Conserver les épisodes écoutés », Sailcast les supprime après %n jour (réglage « Supprimer les téléchargements écoutés » ou celui du podcast).",
@@ -50,6 +51,10 @@
  "%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder's own folder, which Sailcast may not read. See below how to bring them here.": [
   "%n épisode n'est pas dans Téléchargements, Musique, Vidéos ou sur la carte mémoire – probablement encore dans le dossier de gPodder, que Sailcast ne peut pas lire. Voir plus bas comment l'amener ici.",
   "%n épisodes ne sont pas dans Téléchargements, Musique, Vidéos ou sur la carte mémoire – probablement encore dans le dossier de gPodder, que Sailcast ne peut pas lire. Voir plus bas comment les amener ici."
+ ],
+ "%n failed": [
+  "%n échec",
+  "%n échecs"
  ],
  "%n files differ in size from gPodder's record – imported anyway": [
   "%n fichier a une taille différente de celle notée par gPodder – importé quand même",
@@ -162,6 +167,7 @@
  "Delete …": "Supprimer …",
  "Deleting archive entries": "Suppression des entrées d’archive",
  "Deleting on the memory card is already running": "La suppression sur la carte mémoire est déjà en cours",
+ "Deleting the log": "Suppression du journal",
  "Download %n episodes over mobile data?": [
   "Télécharger %n épisode via les données mobiles ?",
   "Télécharger %n épisodes via les données mobiles ?"
@@ -208,6 +214,14 @@
  "Last %1": "dernière %1",
  "Last sync %1": "dernière synchro %1",
  "Less": "Moins",
+ "Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere": [
+  "Charge l’épisode (environ %1) avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs",
+  "Charge les %n épisodes (environ %1) avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs"
+ ],
+ "Loads all %n episodes with the feed and cover into a folder you can back up elsewhere": [
+  "Charge l’épisode avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs",
+  "Charge les %n épisodes avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs"
+ ],
  "Lock screen: chapters": "Écran verrouillé : chapitres",
  "Lock screen: episodes": "Écran verrouillé : épisodes",
  "Lock screen: skip": "Écran verrouillé : saut",
@@ -253,6 +267,7 @@
  "Same day, %1": "Le même jour, %1",
  "Same day, %1 long": "Le même jour, durée : %1",
  "Save to": "Enregistrer sur",
+ "Saving the cover …": "Enregistrement de la pochette …",
  "Search again": "Rechercher à nouveau",
  "Select none": "Tout désélectionner",
  "Sends the addresses of your 10 most listened-to podcasts to fyyd to find similar ones.": "Envoie les adresses de vos 10 podcasts les plus écoutés à fyyd pour en trouver de similaires.",
@@ -299,6 +314,7 @@
  "To save space, \"mv */\" instead of \"cp -r */\" moves them (gPodder then no longer finds them). Then search again (pull down). Files on another device or a computer: copy them to the phone (USB) first.": "Pour gagner de la place, « mv */ » au lieu de « cp -r */ » les déplace (gPodder ne les trouve alors plus). Puis recherchez à nouveau (tirer vers le bas). Fichiers sur un autre appareil ou un ordinateur : copiez-les d’abord sur le téléphone (USB).",
  "USB drive": "Clé USB",
  "Unplayed only": "Seulement non écoutés",
+ "Updating the feed …": "Mise à jour du flux …",
  "Use this folder": "Utiliser ce dossier",
  "Videos stay in the Videos folder.": "Les vidéos restent dans le dossier Vidéos.",
  "When you press play inside the time window and no sleep timer is running, it starts with the set duration. If you stop it by hand, it stays off until the window ends.": "Si vous appuyez sur lecture dans la plage horaire sans minuteur actif, il démarre avec la durée réglée. Si vous l’arrêtez à la main, il reste désactivé jusqu’à la fin de la plage.",
@@ -306,6 +322,7 @@
  "Where do I find the database?": "Où est la base de données ?",
  "With \"Never\", played downloads of this podcast are not deleted, not even by \"Delete played\" on the downloads page.": "Avec « Jamais », les téléchargements écoutés de ce podcast ne sont pas supprimés, même pas par « Supprimer les écoutés » sur la page des téléchargements.",
  "With \"Skip the start\", an episode that starts from the beginning starts after the intro. \"Skip the end\" ends the episode early: it counts as played and the next one follows. With a speed of its own, the speed on the episode page changes this podcast's speed.": "Avec « Passer le début », un épisode qui démarre depuis le début commence après l’intro. « Passer la fin » termine l’épisode plus tôt : il compte comme écouté et le suivant enchaîne. Avec une vitesse propre, la vitesse sur la page de l’épisode change celle de ce podcast.",
+ "Writing the list of episodes …": "Écriture de la liste des épisodes …",
  "already played on the phone": "déjà écouté sur le téléphone",
  "another memory card is inserted": "une autre carte mémoire est insérée",
  "current": "actuelle",
@@ -328,5 +345,9 @@
  ],
  "record": "record",
  "top category: never": "catégorie principale : jamais",
- "write error on the memory card": "erreur d’écriture sur la carte mémoire"
+ "write error on the memory card": "erreur d’écriture sur la carte mémoire",
+ "… and %n more waiting": [
+  "… et %n autre en attente",
+  "… et %n autres en attente"
+ ]
 }

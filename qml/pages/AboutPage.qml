@@ -384,9 +384,12 @@ Page {
                 text: qsTr("Keep a log")
                 description: qsTr("Off: the log is deleted and nothing is written. Copies you saved or shared are not affected.")
                 onClicked: {
-                    core.logEnabled = !core.logEnabled
-                    if (!core.logEnabled) {
-                        appWindow.showMessage(qsTr("Log deleted"))
+                    // (431, code review 412) Off deletes the log: a countdown of the
+                    // window first (a popup of this page would end with the page)
+                    if (core.logEnabled) {
+                        appWindow.remorseLogOff()
+                    } else {
+                        core.logEnabled = true
                     }
                 }
             }

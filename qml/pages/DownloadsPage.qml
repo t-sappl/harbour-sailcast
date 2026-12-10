@@ -20,6 +20,12 @@ Page {
     property bool ringMember: false
 
     property var active: core.activeDownloads()
+    // (431) Only the first rows of the running and waiting downloads are rows
+    // of their own (the archive of a podcast queues all its episodes: ~100
+    // delegates made again at every change froze the app); the rest is one line
+    readonly property int activeShownMax: 6
+    readonly property var activeShown: active.length > activeShownMax ? active.slice(0, activeShownMax) : active
+    readonly property int activeMore: active.length - activeShown.length
     // (324, code review) Calculated in refresh() only - and only while the
     // page is shown (in the ring it lives the whole session; every
     // dataChanged read all downloads with their file sizes)
@@ -194,6 +200,15 @@ Page {
              : qsTr("Last downloaded")
     }
 
+    // (431) Top = the top edge of the header item (as on the start page)
+    function scrollToTop() {
+        if (list.headerItem) {
+            list.contentY = list.headerItem.y
+        } else {
+            list.positionViewAtBeginning()
+        }
+    }
+
     function refresh() {
         // (374) Files moved or deleted outside the app are no downloads any more
         core.reconcileDownloads()
@@ -227,6 +242,12 @@ Page {
         // unless something changed since
         if (_activatedOnce || _statsStale) refresh()
         _activatedOnce = true
+    } else if (status === PageStatus.Activating) {
+        // (433, review) The running rows of now while the page slides in (the
+        // rest in refresh() when it is shown)
+        if (_statsStale) active = core.activeDownloads()
+        // (431) The page in the ring is not kept at the top while it is hidden
+        if (list._keepTop) page.scrollToTop()
     }
 
     Connections {
@@ -239,9 +260,14 @@ Page {
         onSettingsChanged: page.newCardPending = core.cardDecisionPending()
         onVanishedChanged: page.vanished = core.vanishedNotices()
         onDownloadsChanged: {
-            page.active = core.activeDownloads()
-            if (page.status === PageStatus.Active) page.stats = core.downloadStats()
-            else page._statsStale = true
+            // (431) Only while the page is shown: the ring page lives the whole
+            // session and made its rows again at every change (refresh() on arrival)
+            if (page.status === PageStatus.Active) {
+                page.active = core.activeDownloads()
+                page.stats = core.downloadStats()
+            } else {
+                page._statsStale = true
+            }
         }
         onDataSettled: {
             if (page.status === PageStatus.Active) {
@@ -354,8 +380,12 @@ Page {
         currentIndex: -1
         property bool _keepTop: true
         onMovementStarted: _keepTop = false
-        onContentHeightChanged: if (_keepTop) positionViewAtBeginning()
-        onOriginYChanged: if (_keepTop) positionViewAtBeginning()
+        // (431) Not positionViewAtBeginning(): with a header taller than the
+        // screen it threw away all delegates and filled the list again, and the
+        // changed estimated height called it again (freeze while archiving a
+        // podcast); contentY moves the view only. Hidden pages are left alone.
+        onContentHeightChanged: if (_keepTop && page.status !== PageStatus.Inactive) page.scrollToTop()
+        onOriginYChanged: if (_keepTop && page.status !== PageStatus.Inactive) page.scrollToTop()
         Component.onCompleted: positionViewAtBeginning()
         anchors.fill: parent
         anchors.bottomMargin: appWindow.playerBarHeight + selectBar.height
@@ -650,7 +680,7 @@ Page {
 
             Repeater {
                 id: activeRepeater
-                model: page.active
+                model: page.activeShown
 
                 delegate: ListItem {
                     id: activeRow
@@ -732,6 +762,18 @@ Page {
                         }
                     }
                 }
+            }
+
+            // (431) The rest of a long queue (an archive run) as one line
+            Label {
+                visible: page.activeMore > 0
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: visible ? implicitHeight + Theme.paddingMedium : 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("… and %n more waiting", "", page.activeMore)
             }
 
             // (274) Filter by episode or podcast title (as on the episode page)

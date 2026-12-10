@@ -602,6 +602,32 @@ Page {
                 }
             }
 
+            // (431, forum) Nothing waits but "Recently finished" has rows: the
+            // message is a short line above them, not the centered
+            // placeholder lying over the opened rows
+            Column {
+                visible: queue.count === 0 && nowPlaying.count === 0 && continuing.count === 0 && recent.count > 0
+                width: parent.width
+                spacing: Theme.paddingSmall
+                Item { width: 1; height: Theme.paddingLarge }
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    wrapMode: Text.Wrap
+                    color: Theme.highlightColor
+                    text: qsTr("The playlist is empty")
+                }
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.secondaryHighlightColor
+                    text: qsTr("Add episodes with \"Play next\" or \"Add to end of playlist\" in their menu")
+                }
+                Item { width: 1; height: Theme.paddingLarge }
+            }
+
             // --- Recently heard (188, collapsible, below Continue listening) ---
             BackgroundItem {
                 visible: recent.count > 0
@@ -651,7 +677,7 @@ Page {
         }
 
         ViewPlaceholder {
-            enabled: queue.count === 0 && nowPlaying.count === 0 && continuing.count === 0
+            enabled: queue.count === 0 && nowPlaying.count === 0 && continuing.count === 0 && recent.count === 0
             text: qsTr("The playlist is empty")
             hintText: qsTr("Add episodes with \"Play next\" or \"Add to end of playlist\" in their menu")
         }

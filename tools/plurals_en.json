@@ -43,6 +43,7 @@
  "%n episodes stay: archive or playing now": "%n episode stays: archive or playing now",
  "%n episodes unavailable": "%n episode unavailable",
  "%n episodes · %1": "%n episode · %1",
+ "%n failed": "%n failed",
  "%n feeds failed": "%n feed failed",
  "%n files are gone from the folder": "%n file is gone from the folder",
  "%n files are no longer in the folder and were removed from Downloads.": "%n file is no longer in the folder and was removed from Downloads.",
@@ -159,6 +160,8 @@
  "Imported: %n podcasts, %1 episodes (%2 played, %3 started)": "Imported: %n podcast, %1 episodes (%2 played, %3 started)",
  "In %n collections with %1": "In %n collection with %1",
  "Keep %n downloads?": "Keep %n download?",
+ "Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere": "Loads the %n episode (about %1) with the feed and cover into a folder you can back up elsewhere",
+ "Loads all %n episodes with the feed and cover into a folder you can back up elsewhere": "Loads the %n episode with the feed and cover into a folder you can back up elsewhere",
  "Loads the chapters of %n episodes from the internet first.": "Loads the chapters of %n episode from the internet first.",
  "Memory card not available · %n episodes on it": "Memory card not available · %n episode on it",
  "Move %n downloads (%1) …": "Move %n download (%1) …",
@@ -195,5 +198,6 @@
  "gPodder has %n downloads": "gPodder has %n download",
  "gPodder: %n podcasts added, %1 episodes, %2 played, %3 in progress": "gPodder: %n podcast added, %1 episodes, %2 played, %3 in progress",
  "plus %n episodes marked as played without listening time": "plus %n episode marked as played without listening time",
+ "… and %n more waiting": "… and %n more waiting",
  "☾ %n min": "☾ %n min"
 }

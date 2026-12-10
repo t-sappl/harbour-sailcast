@@ -431,6 +431,9 @@ void Archiver::archive(qint64 podcastId)
 
     m_podcastId = podcastId;
     m_result = ArchiveResult();
+    m_step = 1;
+    m_total = 0;
+    m_failedCount = 0;
     m_pending.clear();
     m_result.folder = QDir(m_root).absoluteFilePath(folderName);
     QString folderError;
@@ -446,6 +449,7 @@ void Archiver::archive(qint64 podcastId)
         return;
     }
     emit progress(QStringLiteral("Updating the feed"));
+    emit advanced();
     m_connections << connect(m_updater, &FeedUpdater::feedData, this,
                              [this](qint64 id, const QByteArray &xml) {
         if (id != m_podcastId) {
@@ -481,7 +485,9 @@ void Archiver::saveCover()
         archiveEpisodes();
         return;
     }
+    m_step = 2;
     emit progress(QStringLiteral("Saving the cover"));
+    emit advanced();
     QNetworkRequest request{QUrl(podcast.coverUrl)};
     request.setRawHeader("User-Agent", NetworkAccess::userAgent());
     request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
@@ -557,6 +563,13 @@ void Archiver::archiveEpisodes()
 
     QList<qint64> toDownload;
     QList<QString> targets;
+    m_step = 3;
+    m_total = 0;
+    for (int i = 0; i < episodes.size(); ++i) {
+        if (!episodes.at(i).url.isEmpty()) {
+            ++m_total;
+        }
+    }
     for (int i = 0; i < episodes.size(); ++i) {
         const EpisodeRow &e = episodes.at(i);
         if (e.url.isEmpty()) {
@@ -613,6 +626,7 @@ void Archiver::archiveEpisodes()
     }
 
     emit progress(QStringLiteral("Downloading %1 episodes").arg(toDownload.size()));
+    emit advanced();
     const auto checkDone = [this]() {
         if (m_pending.isEmpty()) {
             for (int i = 0; i < m_connections.size(); ++i) {
@@ -626,6 +640,7 @@ void Archiver::archiveEpisodes()
                              [this, checkDone](qint64 id, const QString &) {
         if (m_pending.remove(id)) {
             ++m_result.downloaded;
+            emit advanced();
             checkDone();
         }
     });
@@ -634,6 +649,8 @@ void Archiver::archiveEpisodes()
         if (m_pending.remove(id)) {
             const EpisodeRow e = m_database->episode(id);
             m_result.failures.append(QStringLiteral("%1: %2").arg(e.title, error));
+            ++m_failedCount;
+            emit advanced();
             checkDone();
         }
     });
@@ -645,6 +662,8 @@ void Archiver::archiveEpisodes()
 
 void Archiver::finish()
 {
+    m_step = 4;
+    emit advanced();
     emit progress(QStringLiteral("Writing %1").arg(QLatin1String(MetadataFile)));
     QString error;
     if (!writeMetadata(m_podcastId, &error)) {

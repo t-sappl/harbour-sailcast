@@ -57,12 +57,16 @@ void logStack(int stalledSeconds)
     }
     buffer[size] = 0;
     const QList<QByteArray> lines = QByteArray(buffer, int(size)).split('\n');
+    // (431) One message: the log rotates between messages, and a stack written
+    // line by line was cut in two (frames 0-30 were lost once)
+    QByteArray text;
     int number = 0;
     for (int i = 0; i < lines.size(); ++i) {
         if (!lines.at(i).trimmed().isEmpty()) {
-            qWarning("STALL #%d %s", number++, lines.at(i).constData());
+            text += "\nSTALL #" + QByteArray::number(number++) + " " + lines.at(i);
         }
     }
+    qWarning("STALL stack of %d frames:%s", number, text.constData());
 }
 
 void watch()

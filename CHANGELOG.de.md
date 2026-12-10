@@ -1,5 +1,24 @@
 # Änderungen
 
+## 1.7.2 (2026-12-10)
+
+Ein reines Fehlerbehebungs-Release: Das Kopieren eines großen Podcasts in den Archivordner friert die App nicht mehr ein und zeigt jetzt, wie weit es ist.
+
+### Behoben
+
+- **Archivkopie friert die App nicht mehr ein:** Kopierte man einen Podcast mit vielen Folgen in den Archivordner, reagierte Sailcast eine Minute oder länger nicht, wenn die Downloads-Seite Teil des Seitenrings war. Die Downloads-Seite zeigt jetzt die ersten sechs laufenden und wartenden Downloads und für den Rest „… und 98 weitere warten“.
+- **Fortschritt beim Archivieren:** Die Podcast-Einstellungen sagen schon vor dem Start, dass alle Folgen geladen werden („Lädt alle 104 Folgen (etwa 14 GB) …“). Während des Kopierens zeigen sie den Schritt (Feed, Cover, Folgen, Folgenliste), „12 von 104 Folgen im Archiv“ und einen Fortschrittsbalken, der auch weiterläuft, solange eine Folge noch lädt.
+- **gPodder-Import:** Die Seite reagiert während der Suche. Eine Datei, die viel kleiner ist, als gPodder vermerkt hat, wird kopiert statt verschoben, damit die einzige Kopie nie verloren geht. Als „Behalten“ markiert werden nur Folgen, die wirklich übernommen werden. Ein Download schlägt nicht mehr fehl, wenn das Aufräumen leerer Ordner seinen neuen Ordner im selben Moment entfernt hat.
+- **Speicherkarte wieder da während des Streamens:** Eine Folge auf der Speicherkarte, die gestreamt wurde, weil die Karte fehlte, spielt nach einer Pause von ihrer Datei weiter, sobald die Karte wieder da ist.
+- **Leere Playlist mit „Zuletzt beendet“:** Die Meldung „Die Playlist ist leer“ liegt nicht mehr über den zuletzt beendeten Folgen, sondern steht als kurze Zeile darüber (Meldung aus dem Forum).
+- **Countdown vor Aktionen, die sich nicht rückgängig machen lassen:** „Nur die neueste“ bei einem neuen Podcast, „Protokoll führen“ ausschalten (löscht das Protokoll) und „Alte Karte aus Sailcast entfernen“ starten jetzt einen Countdown, den du abbrechen kannst. Nach „Abbrechen“ bleibt die Frage nach der neuesten Folge stehen.
+- **Podcast-Einstellungen:** „Höchstens pro Update“ erscheint, sobald du „Neue Folgen zur Playlist hinzufügen“ wählst, ohne die Seite neu zu öffnen.
+- **Wiederherstellen aus der Nextcloud:** Die Seite bleibt offen, bis die Sicherung geladen ist, und ein Download, der keine Daten mehr liefert, endet nach 60 s mit einer Meldung.
+- **Downloads nach einem Neustart:** Wartende Downloads der letzten Sitzung gehen nicht mehr verloren, wenn ein neuer Download startet, bevor sie fortgesetzt werden.
+- **„Ungehörte laden“ für mehrere Podcasts:** Fehlt die Speicherkarte, laden die Podcasts auf dem Telefon trotzdem, mit einer Meldung zur Karte.
+- **Nur einmal gehört:** Eine Folge, die von selbst zu Ende lief, wird in der Hörstatistik nicht mehr doppelt gezählt, wenn die nächste startet.
+- **Zusammengeführte doppelte Abos:** Die Playlist-Knöpfe der Folgen stimmen sofort.
+
 ## 1.7.1 (2026-12-08)
 
 gPodder-Downloads übernehmen, aufgeräumtere Ordner und ein Feinschliff für Deutsch, Französisch und große Systemschrift.

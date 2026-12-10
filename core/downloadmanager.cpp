@@ -1190,7 +1190,15 @@ void DownloadManager::start(const Queued &queued)
         }
     }
     job->file = new QFile(job->target + QLatin1String(PartSuffix));
-    if (!job->file->open(QIODevice::WriteOnly | QIODevice::Append)) {
+    bool opened = job->file->open(QIODevice::WriteOnly | QIODevice::Append);
+    if (!opened && !job->onCard && !QFileInfo(job->target).absoluteDir().exists()) {
+        // (431) The folder made just before was removed again (the job that
+        // removes empty folders ran at that moment): once more
+        QString again;
+        opened = makeFolder(QFileInfo(job->target).absolutePath(), &again)
+                && job->file->open(QIODevice::WriteOnly | QIODevice::Append);
+    }
+    if (!opened) {
         const QString error = job->file->errorString();
         // (380) Opening the part is the write test of the card (a vfat card
         // turns read-only after errors: errors=remount-ro)

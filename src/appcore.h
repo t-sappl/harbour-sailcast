@@ -749,6 +749,9 @@ public:
     // Archives all episodes of the podcast (see Archiver); one at a time
     Q_INVOKABLE void archivePodcast(int podcastId);
     Q_INVOKABLE void cancelArchive();
+    // (431) Progress of the running archive copy: step (1 feed, 2 cover,
+    // 3 episodes, 4 episodes.json; 0 = none), total, done, failed
+    Q_INVOKABLE QVariantMap archiveProgress() const;
     // "Archived": no more feed updates
     Q_INVOKABLE void setArchived(int podcastId, bool archived);
     // Leave a podcast out of "update all" (manual update only, 44)
@@ -861,6 +864,8 @@ public:
     Q_INVOKABLE void gpodderFilesSearch(const QString &gpodderDb, const QString &extraFolder);
     QVariantMap gpodderSearch() const { return m_gpodderSearch; }
     Q_INVOKABLE void onGpodderBasesFound(int serial, const QStringList &bases);
+    void gpodderSearchStep(int serial);     // (431) one place per pass of the event loop
+    void gpodderSearchFinish();
     // (422) Podcast folders without episode files. scanEmptyFolders() looks
     // at the first level of Sailcast's download folder, Music/Podcasts,
     // Videos/Podcasts, the archive folder (when it is the default one or
@@ -972,6 +977,7 @@ signals:
     // The running/waiting downloads changed (started, finished, cancelled)
     void downloadsChanged();
     void archivingChanged();
+    void archiveProgressChanged();     // (431) step or counts of the archive copy
     void downloadProgressChanged(int episodeId, qreal progress);
     void downloadFinished(int episodeId, bool ok);
     // A feed update of this podcast is done (ok = false: it failed)
@@ -1128,6 +1134,7 @@ private:
     void scheduleResumableSave();
     void scheduleDownloadsChanged();
     bool m_resumableSavePending = false;
+    bool m_resumableMerged = false;     // (431) the stored list was taken into m_resumable
     bool m_downloadsChangedPending = false;
     bool m_cleanupHeld = false;              // (390) holdCleanup
     bool m_cleanupDue = false;
@@ -1246,7 +1253,10 @@ private:
     QStringList m_gpodderSearchRoots;
     QStringList m_gpodderSearchMounts;
     std::atomic<bool> m_gpodderCancel{false};   // (421) set when closing
+    std::atomic<bool> m_emptyCancel{false};     // (431) the same for the job that looks into the empty folders
     QThreadPool m_gpodderPool;
+    struct GpodderScanState;
+    QSharedPointer<GpodderScanState> m_gpodderScan;     // (431) the places of a search in progress
     QVariantMap m_emptyFolders;         // (422) done, archiveEntries, otherFolders, removed
     int m_emptyScanSerial = 0;
     bool m_emptyScanRunning = false;
@@ -1454,6 +1464,7 @@ private:
     int m_extrasStepCount = 0;
     QSet<int> m_cancelled;          // downloads cancelled here: no error message
     int m_archivingId = 0;
+    QElapsedTimer m_archiveProgressClock;   // (431) the bar follows the running downloads, about once a second
     int m_currentEpisode = 0;
     bool m_archiveCancelled = false;
     QString m_databaseError;

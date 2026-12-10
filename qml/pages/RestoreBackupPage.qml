@@ -22,6 +22,8 @@ Page {
     property bool cloudBusy: false
     property string cloudError: ""
     property string fetching: ""
+    // (431, code review 412) A backup being loaded is restored by this page: it stays until then
+    backNavigation: fetching.length === 0
 
     function refresh() {
         localList = core.localBackups()

@@ -152,10 +152,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Log deleted</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Show log</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2363,6 +2359,13 @@
         <translation>
             <numerusform>Removing %n entry</numerusform>
             <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>… and %n more waiting</source>
+        <translation>
+            <numerusform>… and %n more waiting</numerusform>
+            <numerusform>… and %n more waiting</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -6247,15 +6250,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Recently finished (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The playlist is empty</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add episodes with &quot;Play next&quot; or &quot;Add to end of playlist&quot; in their menu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recently finished (%1)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6573,6 +6576,27 @@
         <translation>
             <numerusform>Stop keeping %n download …</numerusform>
             <numerusform>Stop keeping %n downloads …</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Loads the %n episode (about %1) with the feed and cover into a folder you can back up elsewhere</numerusform>
+            <numerusform>Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Loads the %n episode with the feed and cover into a folder you can back up elsewhere</numerusform>
+            <numerusform>Loads all %n episodes with the feed and cover into a folder you can back up elsewhere</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n failed</source>
+        <translation>
+            <numerusform>%n failed</numerusform>
+            <numerusform>%n failed</numerusform>
         </translation>
     </message>
     <message>
@@ -6896,7 +6920,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere</source>
+        <source>Updating the feed …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saving the cover …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Writing the list of episodes …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 episodes in the archive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9713,6 +9749,13 @@ New folder: pull down</source>
             <numerusform>Download %n episodes over mobile data?</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>Removing %n entry</numerusform>
+            <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
     <message>
         <source>The file is on the memory card, which is not available</source>
         <translation type="unfinished"></translation>
@@ -9815,6 +9858,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Marking older episodes as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting the log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Log deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -435,10 +435,9 @@ Page {
                     ActionPill {
                         kind: "primary"
                         text: qsTr("Only the newest")
-                        onClicked: {
-                            page.answerNewestOffer()
-                            core.markEverythingPlayed(true, [page.podcastId])
-                        }
+                        // (431) countdown; (433, review) the answer is stored when it
+                        // runs out: "Cancel" leaves the offer here
+                        onClicked: appWindow.remorseKeepOnlyNewest(page.podcastId)
                     }
                     ActionPill {
                         kind: "secondary"

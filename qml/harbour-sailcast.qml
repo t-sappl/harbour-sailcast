@@ -821,6 +821,30 @@ ApplicationWindow {
         dialog.accepted.connect(function() { core.downloadEpisodes(ids) })
     }
 
+    // (431, code review 412) "Only the newest" (the offer of a new podcast): all
+    // but the newest as played - with a countdown, 400 episodes at one tap
+    // (433, review) The answer of the offer is stored only when the countdown
+    // runs out: after "Cancel" the offer stays on the podcast page
+    function remorseKeepOnlyNewest(podcastId) {
+        windowRemorse.execute(qsTr("Marking older episodes as played"), function() {
+            core.setSetting("podcast." + podcastId + ".newestOffer", "1")
+            core.markEverythingPlayed(true, [podcastId])
+        })
+    }
+
+    // (431, code review 412) "Keep a log" off deletes the log: a countdown first
+    function remorseLogOff() {
+        windowRemorse.execute(qsTr("Deleting the log"), function() {
+            core.logEnabled = false
+            appWindow.showMessage(qsTr("Log deleted"))
+        })
+    }
+
+    // (431, code review 412) "Remove old card from Sailcast": its download entries go
+    function remorseRemoveOldCard(entries) {
+        windowRemorse.execute(qsTr("Removing %n entries", "", entries), function() { core.decideNewCard(true) })
+    }
+
     function remorseMarkOlderPlayed(episodeId) {
         windowRemorse.execute(qsTr("Marking older episodes as played"), function() { core.markOlderPlayed(episodeId) })
     }

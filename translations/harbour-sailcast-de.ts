@@ -152,10 +152,6 @@
         <translation>Aus: das Protokoll wird gelöscht und nichts mehr aufgezeichnet. Kopien, die du gespeichert oder geteilt hast, bleiben.</translation>
     </message>
     <message>
-        <source>Log deleted</source>
-        <translation>Protokoll gelöscht</translation>
-    </message>
-    <message>
         <source>Show log</source>
         <translation>Protokoll anzeigen</translation>
     </message>
@@ -2552,6 +2548,13 @@
     <message>
         <source>waiting</source>
         <translation>wartet</translation>
+    </message>
+    <message numerus="yes">
+        <source>… and %n more waiting</source>
+        <translation>
+            <numerusform>… und %n weitere wartet</numerusform>
+            <numerusform>… und %n weitere warten</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kept and archived: %1 · %2</source>
@@ -6247,16 +6250,16 @@
         <translation>Alles anzeigen</translation>
     </message>
     <message>
-        <source>Recently finished (%1)</source>
-        <translation>Zuletzt beendet (%1)</translation>
-    </message>
-    <message>
         <source>The playlist is empty</source>
         <translation>Die Playlist ist leer</translation>
     </message>
     <message>
         <source>Add episodes with &quot;Play next&quot; or &quot;Add to end of playlist&quot; in their menu</source>
         <translation>Folgen über „Als Nächstes abspielen“ oder „Ans Ende der Playlist“ in ihrem Menü hinzufügen</translation>
+    </message>
+    <message>
+        <source>Recently finished (%1)</source>
+        <translation>Zuletzt beendet (%1)</translation>
     </message>
 </context>
 <context>
@@ -6895,9 +6898,42 @@
         <source>Archive</source>
         <translation>Archiv</translation>
     </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Lädt die %n Folge (etwa %1) mit Feed und Cover in einen Ordner, den du anderswo sichern kannst</numerusform>
+            <numerusform>Lädt alle %n Folgen (etwa %1) mit Feed und Cover in einen Ordner, den du anderswo sichern kannst</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Lädt die %n Folge mit Feed und Cover in einen Ordner, den du anderswo sichern kannst</numerusform>
+            <numerusform>Lädt alle %n Folgen mit Feed und Cover in einen Ordner, den du anderswo sichern kannst</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere</source>
-        <translation>Kopiert die Folgen, den Feed und das Cover in einen Ordner, den du anderswo sichern kannst</translation>
+        <source>Updating the feed …</source>
+        <translation>Feed wird aktualisiert …</translation>
+    </message>
+    <message>
+        <source>Saving the cover …</source>
+        <translation>Cover wird gespeichert …</translation>
+    </message>
+    <message>
+        <source>Writing the list of episodes …</source>
+        <translation>Folgenliste wird geschrieben …</translation>
+    </message>
+    <message>
+        <source>%1 of %2 episodes in the archive</source>
+        <translation>%1 von %2 Folgen im Archiv</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n failed</source>
+        <translation>
+            <numerusform>%n fehlgeschlagen</numerusform>
+            <numerusform>%n fehlgeschlagen</numerusform>
+        </translation>
     </message>
     <message>
         <source>Another podcast is being copied – wait until it is done</source>
@@ -9818,6 +9854,21 @@ Neuer Ordner: nach unten ziehen</translation>
     <message>
         <source>Marking older episodes as played</source>
         <translation>Markiere ältere Folgen als gehört</translation>
+    </message>
+    <message>
+        <source>Deleting the log</source>
+        <translation>Log wird gelöscht</translation>
+    </message>
+    <message>
+        <source>Log deleted</source>
+        <translation>Protokoll gelöscht</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>%n Eintrag wird entfernt</numerusform>
+            <numerusform>%n Einträge werden entfernt</numerusform>
+        </translation>
     </message>
     <message>
         <source>Resetting statistics</source>

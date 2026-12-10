@@ -87,7 +87,8 @@ Page {
                     kind: "destructive"
                     text: qsTr("Remove old card from Sailcast")
                     onClicked: {
-                        core.decideNewCard(true)
+                        // (431, code review 412) the entries cannot come back: a countdown first
+                        appWindow.remorseRemoveOldCard(page.entries)
                         pageStack.pop()
                     }
                 }

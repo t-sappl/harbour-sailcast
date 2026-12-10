@@ -1,5 +1,24 @@
 # Nouveautés
 
+## 1.7.2 (2026-12-10)
+
+Une version de corrections uniquement : copier un gros podcast dans le dossier d’archive ne fige plus l’application, et la progression est maintenant affichée.
+
+### Corrections
+
+- **La copie d’archive ne fige plus l’application :** copier un podcast avec beaucoup d’épisodes dans le dossier d’archive rendait Sailcast inutilisable pendant une minute ou plus quand la page Téléchargements faisait partie de l’anneau de pages. La page Téléchargements affiche maintenant les six premiers téléchargements en cours et en attente, et « … et 98 autres en attente » pour le reste.
+- **Progression de l’archivage :** les réglages du podcast indiquent avant le début que tous les épisodes sont chargés (« Charge les 104 épisodes (environ 14 Go) … »). Pendant la copie, ils affichent l’étape (flux, pochette, épisodes, liste des épisodes), « 12 épisodes sur 104 dans l’archive » et une barre de progression qui avance aussi pendant le chargement d’un épisode.
+- **Import gPodder :** la page reste réactive pendant la recherche. Un fichier bien plus petit que ce que gPodder a noté est copié, pas déplacé, pour ne jamais perdre la seule copie. Seuls les épisodes réellement repris sont marqués « Conserver ». Un téléchargement n’échoue plus quand le nettoyage des dossiers vides a supprimé son nouveau dossier au même moment.
+- **Carte mémoire de retour pendant le streaming :** un épisode de la carte mémoire diffusé en streaming parce que la carte était absente reprend depuis son fichier quand vous relancez la lecture après une pause et que la carte est revenue.
+- **Liste de lecture vide avec « Terminés récemment » :** le message « La liste de lecture est vide » ne recouvre plus les épisodes terminés récemment ; c’est une ligne courte au-dessus (signalé sur le forum).
+- **Compte à rebours avant les actions irréversibles :** « Seulement le plus récent » pour un nouveau podcast, la désactivation de « Tenir un journal » (supprime le journal) et « Retirer l’ancienne carte de Sailcast » lancent maintenant un compte à rebours que vous pouvez annuler. Après « Annuler », la question sur l’épisode le plus récent reste affichée.
+- **Réglages du podcast :** « Au maximum par mise à jour » apparaît dès que vous choisissez « Ajouter les nouveaux épisodes à la liste de lecture », sans rouvrir la page.
+- **Restauration depuis Nextcloud :** la page reste ouverte jusqu’au chargement de la sauvegarde, et un téléchargement qui n’envoie plus rien est arrêté après 60 s avec un message.
+- **Téléchargements après un redémarrage :** les téléchargements en attente de la dernière session ne sont plus oubliés quand un nouveau téléchargement démarre avant leur reprise.
+- **« Télécharger les non écoutés » pour plusieurs podcasts :** si la carte mémoire manque, les podcasts du téléphone se téléchargent quand même, avec un seul message sur la carte.
+- **Écouté une seule fois :** un épisode terminé de lui-même n’est plus compté deux fois dans les statistiques d’écoute quand le suivant démarre.
+- **Abonnements en double fusionnés :** les boutons de liste de lecture des épisodes sont tout de suite corrects.
+
 ## 1.7.1 (2026-12-08)
 
 Reprendre vos téléchargements gPodder, des dossiers plus propres et un coup de polish pour l’allemand, le français et les grandes polices système.

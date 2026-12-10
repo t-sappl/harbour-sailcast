@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.7.1
+Version:    1.7.2
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -83,6 +83,17 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Thu Dec 10 2026 Thomas Sappl <sailcast@proton.me> - 1.7.2-1
+- Copying a large podcast to the archive folder no longer freezes the
+  app; the podcast settings show the step, the episodes done and a
+  progress bar
+- The empty playlist message no longer lies over "Recently finished"
+- Countdowns before "Only the newest", switching the log off and
+  removing an old memory card; restore from Nextcloud ends a stalled
+  download; an episode streamed while the memory card was missing
+  plays on from its file after a pause; fixes for resumed downloads,
+  the gPodder import and the listening statistics
+
 * Tue Dec 08 2026 Thomas Sappl <sailcast@proton.me> - 1.7.1-1
 - Take over gPodder downloads (copy or move; "Keep played ones");
   grace period for taken-over files in the automatic clean-up

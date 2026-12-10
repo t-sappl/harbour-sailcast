@@ -85,6 +85,14 @@ public:
     void setCurrentEpisode(qint64 id) { m_currentEpisode = id; }
     QString archiveRoot() const { return m_root; }
     bool isRunning() const { return m_podcastId != 0; }
+    // (431) Progress of the run for the settings page: step 1 feed, 2 cover,
+    // 3 episodes, 4 episodes.json (0 = not running); episodes with a download
+    // address in all and done (already there, moved, loaded or failed)
+    int stepIndex() const { return isRunning() ? m_step : 0; }
+    int totalEpisodes() const { return m_total; }
+    int doneEpisodes() const { return m_result.present + m_result.moved + m_result.downloaded + m_failedCount; }
+    int failedEpisodes() const { return m_failedCount; }
+    QSet<qint64> pendingIds() const { return m_pending; }     // downloading now
 
     void archive(qint64 podcastId);
 
@@ -138,6 +146,7 @@ public:
 
 signals:
     void progress(const QString &step);
+    void advanced();            // (431) step or counts changed
     void finished(const ArchiveResult &result);
     void failed(const QString &error);
 
@@ -167,6 +176,9 @@ private:
     QNetworkAccessManager *m_network;
     QString m_root;
     qint64 m_podcastId = 0;
+    int m_step = 0;
+    int m_total = 0;
+    int m_failedCount = 0;
     ArchiveResult m_result;
     QSet<qint64> m_pending;     // episodes still downloading
     QList<QMetaObject::Connection> m_connections;

@@ -1001,6 +1001,10 @@ AppCore::AppCore(QObject *parent)
         const qreal progress = total > 0 ? qreal(received) / qreal(total) : 0.0;
         m_downloadProgress.insert(int(id), progress);
         emit downloadProgressChanged(int(id), progress);
+        if (m_archivingId && (!m_archiveProgressClock.isValid() || m_archiveProgressClock.elapsed() >= 800)) {
+            m_archiveProgressClock.restart();
+            emit archiveProgressChanged();     // (431) the archive page's bar
+        }
     });
     connect(m_downloads, &DownloadManager::downloaded, this, [this](qint64 id, const QString &) {
         setCardKept(id, false);     // (392, review) a new download is not kept
@@ -1075,6 +1079,7 @@ AppCore::AppCore(QObject *parent)
             emit downloadsChanged();
         });
     });
+    connect(m_archiver, &Archiver::advanced, this, &AppCore::archiveProgressChanged);     // (431)
     connect(m_archiver, &Archiver::finished, this, &AppCore::onArchiveFinished);
     connect(m_archiver, &Archiver::failed, this, [this](const QString &error) {
         // Also emitted when an archive could not start (no podcast id set)
@@ -1116,6 +1121,7 @@ AppCore::~AppCore()
 {
     m_closing = true;   // (289) aborting downloads now must not empty the list to resume
     m_gpodderCancel = true;     // (421) a running gPodder search ends at the next folder
+    m_emptyCancel = true;       // (431)
     // Pending episodes.json updates of archived podcasts (375: and playlists;
     // a cover fetch started now would not finish - next start)
     m_folderExtras->setCoverScaler(FolderExtras::CoverScaler());
@@ -1265,7 +1271,7 @@ QString AppCore::archiveRoot() const
 
 QString AppCore::versionText()
 {
-    return QStringLiteral("1.7.1");
+    return QStringLiteral("1.7.2");
 }
 
 QString AppCore::version() const
@@ -4101,6 +4107,9 @@ void AppCore::mergeDuplicate(qint64 from, qint64 into)
             }
         }
         qWarning() << "Duplicate subscription" << from << "merged into" << into << title;
+        // (431, code review 412) The merge moved playlist rows to other episode ids
+        reloadQueue();
+        emit queueChanged();
         emit dataChanged();
         emitMessage(tr("Duplicate subscription merged: %1").arg(title));
     }
@@ -4532,6 +4541,17 @@ void AppCore::startBatchRound()
 // the app was closed or stopped by the system the waiting ones were forgotten
 void AppCore::saveResumable()
 {
+    // (431, code review 412) The list of the last run is only read by resumeDownloads()
+    // (6 s after the start, and not at all on mobile data with "only on Wi-Fi"): a download
+    // started before wrote just its own id over it
+    if (!m_resumableMerged) {
+        m_resumableMerged = true;
+        const QStringList stored = m_database->setting(QStringLiteral("downloads.resume"))
+                .split(QLatin1Char(','), QString::SkipEmptyParts);
+        for (int i = 0; i < stored.size(); ++i) {
+            m_resumable.insert(stored.at(i).toInt());
+        }
+    }
     QStringList ids;
     foreach (int id, m_resumable) {
         ids << QString::number(id);
@@ -4582,6 +4602,7 @@ void AppCore::resumeDownloads()
     QElapsedTimer clock;
     clock.start();
     m_resumable.clear();
+    m_resumableMerged = true;       // (431) the list is read here, the loop below builds it again
     saveResumable();
     int started = 0;
     // (384, 4.329: the list of an aborted "Download all" with ~1900 episodes
@@ -5310,21 +5331,37 @@ int AppCore::downloadEpisodes(const QVariantList &episodeIds)
     if (ids.isEmpty()) {
         return 0;
     }
-    // The card first (all episodes come from one podcast in the dialog)
-    const EpisodeRow first = m_database->episode(ids.first());
-    if (first.id && !cardReadyForBatch(first.podcastId)) {
+    // (380) The card first, for every podcast of the batch (431, code review 412: it
+    // looked at the first podcast only, but "Download unplayed" passes many); the episodes of
+    // a podcast whose card is not ready are left out, the others go on
+    // (433, review) There is one download card: it is asked once (one message), not per podcast
+    QList<EpisodeRow> wanted;
+    QHash<qint64, bool> cardReady;
+    int cardState = -1;     // -1 not asked yet, 0 not ready, 1 ready
+    for (int k = 0; k < ids.size(); ++k) {
+        const EpisodeRow e = m_database->episode(ids.at(k));
+        if (!e.id) {
+            continue;
+        }
+        if (!cardReady.contains(e.podcastId)) {
+            bool ready = true;
+            if (podcastLocation(e.podcastId) == QLatin1String("card")) {
+                if (cardState < 0) {
+                    cardState = cardReadyForBatch(e.podcastId) ? 1 : 0;
+                }
+                ready = cardState == 1;
+            }
+            cardReady.insert(e.podcastId, ready);
+        }
+        if (cardReady.value(e.podcastId)) {
+            wanted.append(e);
+        }
+    }
+    if (wanted.isEmpty()) {
         if (m_timing) {
             qWarning("TIMING download episodes (%d): card not ready, stopped after %lld ms", int(ids.size()), (long long)clock.elapsed());
         }
         return 0;
-    }
-    // (380) Room on the phone and on the memory card each
-    QList<EpisodeRow> wanted;
-    for (int k = 0; k < ids.size(); ++k) {
-        const EpisodeRow e = k == 0 ? first : m_database->episode(ids.at(k));
-        if (e.id) {
-            wanted.append(e);
-        }
     }
     const qint64 loadMs = clock.restart();
     if (!storageAllowsFor(wanted, false)) {
@@ -8119,6 +8156,24 @@ void AppCore::archivePodcast(int podcastId)
     m_archiver->archive(podcastId);
 }
 
+QVariantMap AppCore::archiveProgress() const
+{
+    QVariantMap map;
+    map.insert(QStringLiteral("step"), m_archiver->stepIndex());
+    map.insert(QStringLiteral("total"), m_archiver->totalEpisodes());
+    map.insert(QStringLiteral("done"), m_archiver->doneEpisodes());
+    map.insert(QStringLiteral("failed"), m_archiver->failedEpisodes());
+    // The episodes loading now count with the part they have (one is ~100 MB:
+    // the bar would stand still for minutes)
+    double partial = 0;
+    const QSet<qint64> pending = m_archiver->pendingIds();
+    for (QSet<qint64>::const_iterator it = pending.constBegin(); it != pending.constEnd(); ++it) {
+        partial += m_downloadProgress.value(int(*it), 0.0);
+    }
+    map.insert(QStringLiteral("partial"), partial);
+    return map;
+}
+
 void AppCore::cancelArchive()
 {
     if (!m_archivingId) {
@@ -10263,6 +10318,12 @@ AppCore::GpodderFilesPlan AppCore::gpodderFilesPlan(const GpodderFilesReport &re
         if (QFileInfo(entry.source).isSymLink()) {
             plan.canMove = false;       // a link would be moved as the link
         }
+        // (431, review) A file much smaller than gPodder noted may be cut off: a move
+        // would remove the only copy, so only a copy is offered
+        if (entry.status == GpodderFileEntry::SizeDiffers && entry.expected > 0
+                && entry.size < entry.expected - entry.expected / 10) {
+            plan.canMove = false;
+        }
         const QString location = podcastLocation(e.podcastId);
         const bool video = e.mimeType.startsWith(QLatin1String("video/"));
         MoveItem item;
@@ -10577,7 +10638,7 @@ void AppCore::scanEmptyFolders(bool clean)
     m_emptyScanClean = clean;
     m_emptyJobClean = jobClean;
     const int serial = ++m_emptyScanSerial;
-    m_folderPool.start(new EmptyFoldersJob(this, serial, phone, card, jobClean, &m_gpodderCancel));
+    m_folderPool.start(new EmptyFoldersJob(this, serial, phone, card, jobClean, &m_emptyCancel));
 }
 
 void AppCore::onEmptyFoldersScanned(int serial, const QVariantMap &r)
@@ -10784,21 +10845,11 @@ void AppCore::gpodderFilesSearch(const QString &gpodderDb, const QString &extraF
 // (421) One report per folder found (and per root: files copied flat into
 // it), the most usable first; a place whose usable files are all in a place
 // above is left out (the same files copied twice)
-void AppCore::onGpodderBasesFound(int serial, const QStringList &bases)
+struct AppCore::GpodderScanState
 {
-    if (serial != m_gpodderSearchSerial) {
-        return;     // an older search
-    }
-    // The folders with the most podcast folders (a common folder name can
-    // turn up in many places; each scan runs here, in the GUI thread)
-    QStringList candidates = bases.mid(0, 12);
-    for (int i = 0; i < m_gpodderSearchRoots.size(); ++i) {
-        const QString root = QDir::cleanPath(m_gpodderSearchRoots.at(i));
-        if (!candidates.contains(root)) {
-            candidates << root;
-        }
-    }
     struct Place { QString base; GpodderFilesReport report; QSet<qint64> usable; };
+    QStringList candidates;
+    int next = 0;
     QList<Place> places;
     QSet<qint64> wanted;        // episodes of Sailcast that gPodder has as downloaded, not here yet
     int total = 0;
@@ -10806,36 +10857,80 @@ void AppCore::onGpodderBasesFound(int serial, const QStringList &bases)
     int alreadyHere = 0;
     bool any = false;
     QString error;
-    for (int i = 0; i < candidates.size(); ++i) {
-        if (!QFileInfo(candidates.at(i)).isDir()) {
-            continue;
-        }
-        Place place;
-        place.base = candidates.at(i);
-        place.report = GpodderFiles::scan(m_database, m_gpodderSearchDb, place.base, false);
-        if (!place.report.ok) {
-            error = place.report.error;
-            continue;
-        }
-        if (!any) {
-            any = true;
-            total = place.report.total;
-            unknown = place.report.unknown;
-            alreadyHere = place.report.alreadyHere;
-        }
-        for (int k = 0; k < place.report.entries.size(); ++k) {
-            const GpodderFileEntry &entry = place.report.entries.at(k);
-            if (entry.status == GpodderFileEntry::Found || entry.status == GpodderFileEntry::SizeDiffers) {
-                place.usable.insert(entry.episodeId);
-                wanted.insert(entry.episodeId);
-            } else if (entry.status == GpodderFileEntry::Missing) {
-                wanted.insert(entry.episodeId);
-            }
-        }
-        if (!place.usable.isEmpty()) {
-            places.append(place);
+};
+
+void AppCore::onGpodderBasesFound(int serial, const QStringList &bases)
+{
+    if (serial != m_gpodderSearchSerial) {
+        return;     // an older search
+    }
+    // The folders with the most podcast folders (a common folder name can
+    // turn up in many places). (431) The scans need the database, so they run
+    // here, but one place per pass of the event loop: the page stays alive
+    m_gpodderScan = QSharedPointer<GpodderScanState>::create();
+    QStringList candidates = bases.mid(0, 12);
+    for (int i = 0; i < m_gpodderSearchRoots.size(); ++i) {
+        const QString root = QDir::cleanPath(m_gpodderSearchRoots.at(i));
+        if (!candidates.contains(root)) {
+            candidates << root;
         }
     }
+    m_gpodderScan->candidates = candidates;
+    gpodderSearchStep(serial);
+}
+
+void AppCore::gpodderSearchStep(int serial)
+{
+    if (serial != m_gpodderSearchSerial || !m_gpodderScan || m_gpodderCancel.load()) {
+        return;     // an older search, or the app is closing
+    }
+    GpodderScanState &state = *m_gpodderScan;
+    if (state.next < state.candidates.size()) {
+        const QString base = state.candidates.at(state.next++);
+        if (QFileInfo(base).isDir()) {
+            GpodderScanState::Place place;
+            place.base = base;
+            place.report = GpodderFiles::scan(m_database, m_gpodderSearchDb, place.base, false);
+            if (!place.report.ok) {
+                state.error = place.report.error;
+            } else {
+                if (!state.any) {
+                    state.any = true;
+                    state.total = place.report.total;
+                    state.unknown = place.report.unknown;
+                    state.alreadyHere = place.report.alreadyHere;
+                }
+                for (int k = 0; k < place.report.entries.size(); ++k) {
+                    const GpodderFileEntry &entry = place.report.entries.at(k);
+                    if (entry.status == GpodderFileEntry::Found || entry.status == GpodderFileEntry::SizeDiffers) {
+                        place.usable.insert(entry.episodeId);
+                        state.wanted.insert(entry.episodeId);
+                    } else if (entry.status == GpodderFileEntry::Missing) {
+                        state.wanted.insert(entry.episodeId);
+                    }
+                }
+                if (!place.usable.isEmpty()) {
+                    state.places.append(place);
+                }
+            }
+        }
+        QTimer::singleShot(0, this, [this, serial]() { gpodderSearchStep(serial); });
+        return;
+    }
+    gpodderSearchFinish();
+}
+
+void AppCore::gpodderSearchFinish()
+{
+    typedef GpodderScanState::Place Place;
+    QList<Place> places = m_gpodderScan->places;
+    const QSet<qint64> wanted = m_gpodderScan->wanted;
+    const int total = m_gpodderScan->total;
+    const int unknown = m_gpodderScan->unknown;
+    const int alreadyHere = m_gpodderScan->alreadyHere;
+    const bool any = m_gpodderScan->any;
+    const QString error = m_gpodderScan->error;
+    m_gpodderScan.clear();
     std::stable_sort(places.begin(), places.end(), [](const Place &a, const Place &b) {
         return a.usable.size() > b.usable.size();
     });
@@ -10898,9 +10993,16 @@ bool AppCore::gpodderFilesStart(const QString &gpodderDb, const QString &baseFol
     m_moveTargets.clear();
     m_moveSkippedAtStart = 0;
     m_moveSkippedTitle.clear();
-    m_importKeep += plan.keep;     // (an earlier list not done yet stays)
+    // (431, review) Only episodes without a download now: what the job takes over; one that
+    // has a file of Sailcast already must not be kept because of gPodder's mark
+    QList<qint64> keepIds = plan.keep;
     if (m_database->setting(QStringLiteral("gpodder.keepPlayed")) == QLatin1String("1")) {
-        m_importKeep += plan.played;    // (424) the played ones are kept too: the clean-up leaves them
+        keepIds += plan.played;    // (424) the played ones are kept too: the clean-up leaves them
+    }
+    for (int i = 0; i < keepIds.size(); ++i) {
+        if (!m_database->episode(keepIds.at(i)).downloaded) {
+            m_importKeep.append(keepIds.at(i));     // (an earlier list not done yet stays)
+        }
     }
     m_moveImport = true;
     if (!m_mover->start(plan.items)) {

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.7.2 (2026-12-10)
+
+A fixes-only release: copying a large podcast to the archive folder no longer freezes the app, and it now shows how far it is.
+
+### Fixed
+
+- **Archive copy no longer freezes the app:** copying a podcast with many episodes to the archive folder made Sailcast unresponsive for a minute or more when the Downloads page was part of the page ring. The Downloads page now shows the first six running and waiting downloads and "… and 98 more waiting" for the rest.
+- **Archive progress:** the podcast settings now say before you start that all episodes are loaded ("Loads all 104 episodes (about 14 GB) …"). While the copy runs they show the step (feed, cover, episodes, list of episodes), "12 of 104 episodes in the archive" and a progress bar that also moves while an episode is still loading.
+- **gPodder import:** the page stays responsive while searching. A file much smaller than gPodder noted is copied, not moved, so the only copy is never lost. Only episodes that are actually taken over are marked as Keep. A download no longer fails when its new folder was removed at the same moment by the empty-folder clean-up.
+- **Memory card back while streaming:** an episode on the memory card that was streamed because the card was not there plays on from its file when you press play after a pause and the card is back.
+- **Empty playlist with "Recently finished":** the "The playlist is empty" message no longer lies over the recently finished episodes. It is a short line above them (reported in the forum).
+- **Countdowns before actions that cannot be undone:** "Only the newest" on a new podcast, switching "Keep a log" off (deletes the log) and "Remove old card from Sailcast" now start a countdown you can cancel. After "Cancel" the question about the newest episode stays.
+- **Podcast settings:** "At most per update" appears as soon as you choose "Add new episodes to the playlist", without opening the page again.
+- **Restore from Nextcloud:** the page stays open until the backup is loaded, and a download that stops sending is ended after 60 s with a message.
+- **Downloads after a restart:** waiting downloads of the last session are no longer forgotten when a new download is started before they resume.
+- **"Download unplayed" for several podcasts:** if the memory card is missing, the podcasts on the phone still download, with one message about the card.
+- **Played once:** an episode that ended by itself is no longer counted twice in the listening statistics when the next one starts.
+- **Merged duplicate subscriptions:** the playlist buttons of the episodes are right at once.
+
 ## 1.7.1 (2026-12-08)
 
 Take over your gPodder downloads, tidier folders, and a round of polish for German and French and for large system fonts.

@@ -152,10 +152,6 @@
         <translation>Désactivé : le journal est supprimé et plus rien n’est enregistré. Les copies que vous avez enregistrées ou partagées restent.</translation>
     </message>
     <message>
-        <source>Log deleted</source>
-        <translation>Journal supprimé</translation>
-    </message>
-    <message>
         <source>Show log</source>
         <translation>Afficher le journal</translation>
     </message>
@@ -2552,6 +2548,13 @@
     <message>
         <source>waiting</source>
         <translation>en attente</translation>
+    </message>
+    <message numerus="yes">
+        <source>… and %n more waiting</source>
+        <translation>
+            <numerusform>… et %n autre en attente</numerusform>
+            <numerusform>… et %n autres en attente</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kept and archived: %1 · %2</source>
@@ -6247,16 +6250,16 @@
         <translation>Montrer tout</translation>
     </message>
     <message>
-        <source>Recently finished (%1)</source>
-        <translation>Terminés récemment (%1)</translation>
-    </message>
-    <message>
         <source>The playlist is empty</source>
         <translation>La liste de lecture est vide</translation>
     </message>
     <message>
         <source>Add episodes with &quot;Play next&quot; or &quot;Add to end of playlist&quot; in their menu</source>
         <translation>Ajoutez des épisodes avec « Lire ensuite » ou « Ajouter à la fin de la liste de lecture » dans leur menu</translation>
+    </message>
+    <message>
+        <source>Recently finished (%1)</source>
+        <translation>Terminés récemment (%1)</translation>
     </message>
 </context>
 <context>
@@ -6895,9 +6898,42 @@
         <source>Archive</source>
         <translation>Archive</translation>
     </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes (about %1) with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Charge l’épisode (environ %1) avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs</numerusform>
+            <numerusform>Charge les %n épisodes (environ %1) avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Loads all %n episodes with the feed and cover into a folder you can back up elsewhere</source>
+        <translation>
+            <numerusform>Charge l’épisode avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs</numerusform>
+            <numerusform>Charge les %n épisodes avec le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Copies the episodes, feed and cover into a folder you can back up elsewhere</source>
-        <translation>Copie les épisodes, le flux et la pochette dans un dossier que vous pouvez sauvegarder ailleurs</translation>
+        <source>Updating the feed …</source>
+        <translation>Mise à jour du flux …</translation>
+    </message>
+    <message>
+        <source>Saving the cover …</source>
+        <translation>Enregistrement de la pochette …</translation>
+    </message>
+    <message>
+        <source>Writing the list of episodes …</source>
+        <translation>Écriture de la liste des épisodes …</translation>
+    </message>
+    <message>
+        <source>%1 of %2 episodes in the archive</source>
+        <translation>%1 épisodes sur %2 dans l’archive</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n failed</source>
+        <translation>
+            <numerusform>%n échec</numerusform>
+            <numerusform>%n échecs</numerusform>
+        </translation>
     </message>
     <message>
         <source>Another podcast is being copied – wait until it is done</source>
@@ -9818,6 +9854,21 @@ Nouveau dossier : tirez vers le bas</translation>
     <message>
         <source>Marking older episodes as played</source>
         <translation>Marquage des plus vieux épisodes comme écoutés</translation>
+    </message>
+    <message>
+        <source>Deleting the log</source>
+        <translation>Suppression du journal</translation>
+    </message>
+    <message>
+        <source>Log deleted</source>
+        <translation>Journal supprimé</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n entries</source>
+        <translation>
+            <numerusform>Retrait de %n entrée</numerusform>
+            <numerusform>Retrait de %n entrées</numerusform>
+        </translation>
     </message>
     <message>
         <source>Resetting statistics</source>

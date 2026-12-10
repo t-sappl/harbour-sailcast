@@ -10,6 +10,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 #include <QXmlStreamReader>
 
@@ -128,8 +129,26 @@ void WebDavBackup::fetch(const QString &server, const QString &user, const QStri
     }
     QNetworkReply *reply = send("GET", m_folderUrl + QLatin1Char('/')
                                 + QString::fromLatin1(QUrl::toPercentEncoding(name)));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, localPath]() {
+    // (433, review) The restore page waits for this answer (no back gesture
+    // meanwhile): a reply that stops sending (Wi-Fi gone) is ended after 60 s
+    // without data, so the page is free again
+    QTimer *stall = new QTimer(reply);
+    stall->setSingleShot(true);
+    stall->setInterval(60000);
+    stall->setProperty("fired", false);
+    connect(stall, &QTimer::timeout, reply, [reply, stall]() {
+        stall->setProperty("fired", true);
+        reply->abort();
+    });
+    connect(reply, &QNetworkReply::downloadProgress, stall, [stall]() { stall->start(); });
+    stall->start();
+    connect(reply, &QNetworkReply::finished, this, [this, reply, localPath, stall]() {
         reply->deleteLater();
+        stall->stop();
+        if (stall->property("fired").toBool()) {
+            emit fetched(false, localPath, QStringLiteral("No answer from the server for 60 s"));
+            return;
+        }
         if (reply->error() != QNetworkReply::NoError) {
             emit fetched(false, localPath, errorText(reply));
             return;
