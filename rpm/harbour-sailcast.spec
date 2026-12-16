@@ -66,7 +66,14 @@ Custom:
 %setup -q -n %{name}-%{version}
 
 %build
+# (Chum, 16 Dec 2026) The Chum build updates through Chum: like the Jolla
+# Store build without the app update from GitHub (CONFIG(store) removes
+# only that)
+%if "%{?vendor}" == "chum"
+%qmake5 CONFIG+=store
+%else
 %qmake5 %{?with_store:CONFIG+=store}
+%endif
 make %{?_smp_mflags}
 
 %install
