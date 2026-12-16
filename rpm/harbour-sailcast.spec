@@ -56,6 +56,8 @@ Screenshots:
 Url:
  Homepage: https://github.com/t-sappl/harbour-sailcast
  Bugtracker: https://github.com/t-sappl/harbour-sailcast/issues
+AIRating: V
+AINote: Developed by Thomas Sappl together with Claude (Anthropic) - analysis, design, code, reviews and tests.
 Custom:
  Repo: https://github.com/t-sappl/harbour-sailcast
 %endif
