@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.7.2
+Version:    1.7.3
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -92,6 +92,18 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 18 2026 Thomas Sappl <sailcast@proton.me> - 1.7.3-1
+- Import subscriptions, listening state and downloaded files from
+  Podcatcher and PodQast; open an OPML list from the file manager, mail
+  or chat; share a podcast or a folder as a web page or OPML list and
+  share bookmarks; copy the feed address
+- "Hide from New episodes" page and switch; a stream paused for more
+  than 90 s is loaded again at once; pausing in the last seconds counts
+  the episode as played only after five minutes
+- Duplicate subscriptions are merged, old episodes delivered later are
+  not new, the big export no longer stalls the app, import pages check
+  their file; database version 19
+
 * Thu Dec 10 2026 Thomas Sappl <sailcast@proton.me> - 1.7.2-1
 - Copying a large podcast to the archive folder no longer freezes the
   app; the podcast settings show the step, the episodes done and a

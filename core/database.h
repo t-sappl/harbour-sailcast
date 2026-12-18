@@ -229,6 +229,11 @@ public:
     // Finds a podcast by feed URL; http and https count as the same feed.
     // Returns -1 if there is none.
     qint64 findPodcast(const QString &url) const;
+    // (434) The key two spellings of one feed address share: no scheme (http and
+    // https), no "feed:", lower case, no trailing slash, and the percent
+    // codes of harmless characters (%3D = "=", %3A, %40, %2C and letters) decoded -
+    // "…/feed%3Dpodcast.xml" and "…/feed=podcast.xml" are one feed. Empty for an empty URL.
+    static QString feedKey(const QString &url);
     // Adds a podcast (returns the existing id if already subscribed), -1 on
     // error. With queueForSync and a configured sync account, the change is
     // also put into the sync outbox (not when the sync itself adds it).
@@ -498,6 +503,10 @@ public:
     bool mergeListeningState(qint64 episodeId, bool played, int position, qint64 timestamp,
                              qint64 lastPlayed);
     qint64 findEpisodeByGuid(qint64 podcastId, const QString &guid) const;
+    // (434) The episode of a podcast with this media address (imports of apps without a guid)
+    qint64 findEpisodeByUrl(qint64 podcastId, const QString &url) const;
+    // (435) media address, address without query, then title within two days
+    qint64 findEpisodeMatch(qint64 podcastId, const QString &url, const QString &title, qint64 published) const;
     bool setPodcastMetadata(qint64 podcastId, const QString &title, const QString &link,
                             const QString &description, const QString &author,
                             const QString &coverUrl);
@@ -554,7 +563,10 @@ public:
     // the sync server). Changed states are queued for the sync. Returns
     // false on a database error (nothing changed then).
     bool mergePodcasts(qint64 from, qint64 into);
-    // (248) Pairs of subscriptions whose addresses differ only in case:
+    // (444) After mergePodcasts: episodes of the old subscription whose download went to an
+    // episode of the remaining one (old id -> new id); marks kept by id follow them
+    QList<QPair<qint64, qint64> > lastMergeDownloads() const { return m_lastMergeDownloads; }
+    // (248, 434) Pairs of subscriptions whose addresses differ only in case or spelling (feedKey):
     // (from, into) - into = the one with more listened time (else the older)
     QList<QPair<qint64, qint64>> caseDuplicates() const;
     bool isSyncConfigured() const;
@@ -608,6 +620,9 @@ private:
     mutable QHash<qint64, bool> m_notesShown;   // (1.7) podcast id -> chapters from the show notes shown?
     bool m_showHiddenOnHome = false;    // (398e) not stored
     mutable QString m_lastError;
+    QList<QPair<qint64, qint64> > m_lastMergeDownloads;   // (444) see lastMergeDownloads()
+    mutable QString m_feedKeyList;              // (434) "id url" lines the keys below were made from
+    mutable QHash<QString, qint64> m_feedKeys;  // (434) feedKey -> podcast id (findPodcast)
 };
 
 #endif // DATABASE_H

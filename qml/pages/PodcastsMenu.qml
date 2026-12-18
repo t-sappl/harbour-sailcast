@@ -22,7 +22,7 @@ PullDownMenu {
     // podcasts yet (first steps: OPML or gPodder import)
     MenuItem {
         visible: core.podcastCount === 0
-        text: qsTr("Import and export")
+        text: qsTr("Import, export and sharing")
         onClicked: pageStack.push(Qt.resolvedUrl("ImportExportPage.qml"))
     }
     // (314) Order (all pulleys): settings, own data, tools of the page,

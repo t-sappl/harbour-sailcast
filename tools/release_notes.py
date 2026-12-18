@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 INSTALL = """### Install
-Sailcast tells you about new versions itself (About page, from 1.5 on). By hand: allow untrusted software once (Settings → Untrusted software), download the RPM for your device and tap it in Downloads – `aarch64` for 64-bit devices (Jolla Phone (2026), Jolla C2), `armv7hl` for 32-bit installations (older Xperias), `i486` for the Jolla Tablet. Updating keeps your podcasts, settings and listening state."""
+From SailfishOS:Chum: [Sailcast in Chum](https://sailfishos-chum.github.io/apps/harbour-sailcast/) – updates come through Chum. From GitHub: Sailcast tells you about new versions itself (About page, from 1.5 on). By hand: allow untrusted software once (Settings → Untrusted software), download the RPM for your device and tap it in Downloads – `aarch64` for 64-bit devices (Jolla Phone (2026), Jolla C2), `armv7hl` for 32-bit installations (older Xperias), `i486` for the Jolla Tablet. Updating keeps your podcasts, settings and listening state."""
 
 CREDIT = "Developed by Thomas Sappl together with Claude (Anthropic) – analysis, design, code, reviews and tests."
 

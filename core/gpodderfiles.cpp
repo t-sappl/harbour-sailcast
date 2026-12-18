@@ -168,12 +168,6 @@ GpodderFilesReport scan(Database *database, const QString &gpodderDb, const QStr
                         entry.podcastId = podcastId;
                         entry.episodeId = episodeId;
                         const EpisodeRow row = database->episode(episodeId);
-                        if (row.id && row.downloaded) {
-                            entry.status = GpodderFileEntry::AlreadyHere;
-                            ++report.alreadyHere;
-                            report.entries.append(entry);
-                            continue;
-                        }
                         qint64 size = -1;
                         if (safeName(entry.fileName)) {
                             if (safeName(entry.folder)) {
@@ -184,6 +178,15 @@ GpodderFilesReport scan(Database *database, const QString &gpodderDb, const QStr
                                 entry.source = QDir(baseFolder).filePath(entry.fileName);
                                 size = fileSize(entry.source);
                             }
+                        }
+                        if (row.id && row.downloaded) {
+                            // (434) The original too, if it is still here: "exists twice"
+                            entry.status = GpodderFileEntry::AlreadyHere;
+                            entry.source = size > 0 ? entry.source : QString();
+                            entry.size = size > 0 ? size : 0;
+                            ++report.alreadyHere;
+                            report.entries.append(entry);
+                            continue;
                         }
                         if (size <= 0) {
                             entry.source.clear();

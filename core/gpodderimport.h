@@ -16,6 +16,11 @@ struct GpodderImportResult
     int episodesMerged = 0;    // already known, playback state merged
     int played = 0;
     int inProgress = 0;
+    // (434) The other apps (AppImport)
+    int favorites = 0;          // PodQast favorites
+    int favoritesNoFile = 0;    // ... that have no file here: Sailcast has no favorites
+    int queued = 0;             // PodQast queue entries put into the playlist
+    int notImported = 0;        // not subscribed / archived in the other app
 };
 
 // One-off import from the database of gpodder-sailfish (gPodder 4,

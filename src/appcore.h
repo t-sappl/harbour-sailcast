@@ -794,6 +794,8 @@ public:
     // folders) ---
     // [{folderId, name, manualUpdate, podcastCount}] by order
     Q_INVOKABLE QVariantList folders() const;
+    // (435) The copy of another app's database is still there (the file search needs it)
+    Q_INVOKABLE bool importDbPresent(const QString &path) const;
     Q_INVOKABLE int createFolder(const QString &name);    // existing id for an existing name
     Q_INVOKABLE void renameFolder(int folderId, const QString &name);
     Q_INVOKABLE void moveFolder(int folderId, int step);
@@ -851,13 +853,34 @@ public:
     // the newest episode of each is marked as played (setting
     // "import.markOlder" holds the podcasts still waiting for their episodes)
     Q_INVOKABLE void importOpml(const QString &path, int folderId = 0, bool markOlder = false);
+    // (440) An OPML file opened from outside (file manager, sharing menu): what is in it,
+    // for the question before the import. {ok, name, error, total, added, folders}
+    Q_INVOKABLE QVariantMap opmlInfo(const QString &path) const;
     // Database of gpodder-sailfish (copied to a readable place first)
     Q_INVOKABLE bool importGpodder(const QString &path);   // (422) true = imported
     // (419) The downloaded files of gPodder: what the folder holds (nothing is
     // changed), and the copy (or, on the same file system, the move) of them
     // to the places of the podcasts. gpodderDb: the copied database again
     Q_INVOKABLE QVariantMap gpodderFilesReport(const QString &gpodderDb, const QString &baseFolder);
-    Q_INVOKABLE bool gpodderFilesStart(const QString &gpodderDb, const QString &baseFolder, const QString &mode);
+    Q_INVOKABLE bool gpodderFilesStart(const QString &gpodderDb, const QString &baseFolder, const QString &mode,
+                                       const QVariantList &podcastIds = QVariantList());
+    // (434) Import from another app: "gpodder", "podcatcher" or "podqast". The database file
+    // is checked by its content first (the wrong app's file: a clear message). Result:
+    // ok, error, app (the app the file belongs to)
+    Q_INVOKABLE QVariantMap importApp(const QString &app, const QString &path);
+    Q_INVOKABLE QVariantMap appImportInfo(const QString &app) const;
+    // (434) The downloads of Podcatcher / PodQast: where their database says, else in
+    // baseFolder (copied there: Sailjail). The map as gpodderFilesReport, plus podcasts,
+    // leave*, duplicates*
+    // podcastIds: the figures for these only (the list "podcasts" always has all)
+    Q_INVOKABLE QVariantMap appFilesReport(const QString &app, const QString &baseFolder,
+                                           const QVariantList &podcastIds = QVariantList());
+    // mode "leave", "copy" or "move"; podcastIds: only these (empty = all)
+    Q_INVOKABLE bool appFilesStart(const QString &app, const QString &baseFolder, const QString &mode,
+                                   const QVariantList &podcastIds = QVariantList());
+    // (434) Originals of files that are in Sailcast already, with the same size: deleted
+    // (never the file Sailcast uses). Returns how many went.
+    Q_INVOKABLE int appFilesDeleteOriginals(const QString &app, const QString &baseFolder);
     // (421) Looks for gPodder's files in Downloads, Music, Videos, on the
     // cards and in extraFolder (chosen by hand; may be empty): in a worker,
     // then one report per place (gpodderSearch.locations)
@@ -907,6 +930,28 @@ public:
     Q_INVOKABLE QVariantList htmlExportPodcasts(const QVariantList &folderIds) const;
     Q_INVOKABLE void startHtmlExport(const QVariantList &folderIds, const QVariantMap &options);
     Q_INVOKABLE void cancelHtmlExport();
+    // (434) "Share …" of one podcast: its own web page / OPML file in Downloads (name with the
+    // podcast); the page is built like the big one (htmlExportFinished says when). false: not
+    // possible (a feed with a login or a key, or not subscribed)
+    // (436) replace: an existing file of the same name is overwritten, else
+    // the new file gets "-2", "-3" … (exportFileInfo says whether it exists)
+    Q_INVOKABLE bool startHtmlExportPodcast(int podcastId, bool replace = false);
+    Q_INVOKABLE QString exportPodcastOpml(int podcastId, bool replace = false);
+    Q_INVOKABLE bool podcastIsPrivate(int podcastId) const;   // login or personal link
+    // (436) "Share …" of a folder: its web page (only this folder, open) and
+    // an OPML file of its podcasts; feeds with a login or a key stay out.
+    // folderShareInfo: {name, podcasts, private}
+    Q_INVOKABLE QVariantMap folderShareInfo(int folderId) const;
+    Q_INVOKABLE bool startHtmlExportFolder(int folderId, bool replace = false);
+    Q_INVOKABLE QString exportFolderOpml(int folderId, bool replace = false);
+    // (436) The file an export writes, before it starts: kind "html" (Share
+    // my podcasts), "podcastHtml", "podcastOpml", "folderHtml", "folderOpml";
+    // {name, exists, newName} (newName: the name with "-2", "-3" …)
+    Q_INVOKABLE QVariantMap exportFileInfo(const QString &kind, int id) const;
+    // (436) Sharing bookmarks as text: {subject, text}; the link only where
+    // shareLink gives one (never a private feed's address)
+    Q_INVOKABLE QVariantMap bookmarkShareText(int bookmarkId) const;
+    Q_INVOKABLE QVariantMap episodeBookmarksShareText(int episodeId) const;
     Q_INVOKABLE QString exportDatabase();
 
     // --- Automatic database backup (83) ---
@@ -1099,6 +1144,12 @@ private:
     const QSet<qint64> &keptByHand() const;
     void setKeptByHand(qint64 episodeId, bool kept, bool save = true);
     void saveKeptByHand();
+    const QSet<qint64> &keptInPlace() const;            // (434)
+    void setKeptInPlace(qint64 episodeId, bool kept, bool save = true);
+    void saveKeptInPlace();
+    mutable QSet<qint64> m_keptInPlaceIds;     // (434) files of another app left where they lie
+    mutable bool m_keptInPlaceLoaded = false;
+    bool m_keptInPlaceDirty = false;
     mutable QSet<qint64> m_keptByHandIds;
     mutable bool m_keptByHandLoaded = false;
     bool m_keptByHandDirty = false;
@@ -1206,8 +1257,10 @@ private:
         QList<qint64> played;       // (424) the other played ones: kept too when "Keep played ones" is on
         QSet<qint64> podcasts;
         qint64 bytes = 0;           // of the items
-        bool canMove = true;        // every item is a rename (same file system / same card)
+        bool canMove = true;        // (434) there is something to move (per file since 434)
+        int copiedInstead = 0;      // (434) of a move: files copied (a link, cut off, read-only card)
         int notFit = 0;             // left out: no room at the target
+        qint64 notFitBytes = 0;     // (434) their size
         int cardUnavailable = 0;    // left out: a card is not there / not usable
         int tooBig = 0;             // left out: 4 GB or more for a FAT32 card
         int skipped = 0;            // left out: videos for a card, no target, onto itself
@@ -1216,6 +1269,12 @@ private:
     };
     GpodderFilesPlan gpodderFilesPlan(const GpodderFilesReport &report, bool move);
     QVariantMap gpodderReportMap(const GpodderFilesReport &report);
+    // (434) Shared by the three imports: the files of some podcasts only (empty = all), the
+    // report of an app, "Leave where they are", the start of a copy or move
+    static GpodderFilesReport onlyPodcasts(const GpodderFilesReport &report, const QVariantList &podcastIds);
+    GpodderFilesReport filesReportOf(const QString &app, const QString &base);
+    int leaveInPlace(const GpodderFilesReport &report, int *failed);
+    bool startTakeOver(const GpodderFilesReport &report, bool move, const QString &app);
     QString gpodderPlaceName(const QString &folder) const;
     void keepImported();
     void onMoveFinished(const MoveSummary &summary);
@@ -1337,6 +1396,11 @@ private:
     HtmlExport::Podcast buildHtmlPodcast(const PodcastRow &podcast, const QVariantMap &options) const;
     void stepHtmlExport();
     void writeHtmlExport();
+    // (436) Downloads/<name without extension> of an export (kind as in
+    // exportFileInfo; empty = unknown) and the path it writes to
+    QString exportStem(const QString &kind, int id) const;
+    QString exportPath(const QString &kind, int id, bool replace) const;
+    QString bookmarkLine(int position, const QString &title, const QString &note) const;
     HtmlExportJob *m_htmlJob = nullptr;
     void finishHtmlExport(bool cancelled);
     void fillHtmlStatistics(HtmlExport::Statistics *st, int level, const QHash<qint64, PodcastRow> &shared) const;

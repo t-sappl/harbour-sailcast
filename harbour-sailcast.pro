@@ -19,7 +19,8 @@ INCLUDEPATH += /usr/include/Sailfish
 # The core library (database, feeds, OPML, importers), shared with the
 # desktop test tool in cli/
 # (350) Jolla Store build: no app update (Harbour does not allow installing
-# packages); qmake CONFIG+=store, from the spec with "--with store"
+# packages); qmake CONFIG+=store, from the spec with "--with store".
+# (436) The Chum build too (spec: vendor "chum"): it updates through Chum
 CONFIG(store): DEFINES += SAILCAST_STORE
 
 include(core/core.pri)
@@ -92,6 +93,13 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/MovingVideo.qml \
     qml/VideoIcon.qml \
     qml/pages/MarkAllPlayedDialog.qml \
+    qml/pages/SharePodcastPage.qml \
+    qml/pages/AppImportPage.qml \
+    qml/pages/OtherAppsPage.qml \
+    qml/ImportFilesSection.qml \
+    qml/ExportResult.qml \
+    qml/pages/ExportFileDialog.qml \
+    qml/pages/OpmlOpenDialog.qml \
     qml/ActionPill.qml \
     qml/ScrollKeeper.qml \
     qml/CardMissingNotice.qml \

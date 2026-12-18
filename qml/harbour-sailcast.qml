@@ -327,6 +327,26 @@ ApplicationWindow {
         playerBar.sleepSelectorOpen = false
     }
 
+    // (435, device test) "Keep …" / "Stop keeping …" from an episode's context menu: as in
+    // the pulley of the episode page; here because the menu is gone when the dialog answers
+    function askKeep(episodeId) {
+        if (!core.keepMovesFile(episodeId)) {
+            core.keepEpisode(episodeId)
+            return
+        }
+        var info = core.episode(episodeId)
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/KeepConfirmDialog.qml"),
+                                    { podcastId: info.podcastId || 0, episodeId: episodeId })
+        dialog.accepted.connect(function() {
+            appWindow.withPlayerClosed(episodeId, function() { core.keepEpisode(episodeId) })
+        })
+    }
+    function askStopKeeping(episodeId) {
+        var info = core.episode(episodeId)
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/KeepConfirmDialog.qml"),
+                                    { podcastId: info.podcastId || 0, episodeId: episodeId, stop: true })
+        dialog.accepted.connect(function() { core.stopKeeping(episodeId) })
+    }
     function remorseDeleteDownload(episodeId) {
         // (390) The episode in the player: asked to close it first
         withPlayerClosed(episodeId, function() {
@@ -351,6 +371,25 @@ ApplicationWindow {
         episodeShare.title = qsTr("Share episode")
         episodeShare.resources = [{ "type": "text/x-url", "linkTitle": link.title, "status": link.url }]
         episodeShare.trigger()
+    }
+
+    // (436) Bookmarks as text (AppCore::bookmarkShareText): subject for mail,
+    // the text with the link in the format of episode sharing
+    function shareText(share) {
+        if (!share || !share.text) {
+            return
+        }
+        episodeShare.title = qsTr("Share bookmark")
+        // (437) No linkTitle: the share menu puts it into the text, so the
+        // first line stood twice (the text starts with it anyway)
+        episodeShare.resources = [{ "type": "text/x-url", "status": share.text }]
+        episodeShare.trigger()
+    }
+    function shareBookmark(bookmarkId) {
+        shareText(core.bookmarkShareText(bookmarkId))
+    }
+    function shareEpisodeBookmarks(episodeId) {
+        shareText(core.episodeBookmarksShareText(episodeId))
     }
 
     // (412) "By itself …" line of the sleep selector (bar and landscape panel):
@@ -434,6 +473,14 @@ ApplicationWindow {
     DBusAdaptor {
         service: appWindow.dbusName
         path: "/share/podcast"
+        iface: "org.sailfishos.share"
+        function share(shareConfiguration) { appWindow.receiveShare(shareConfiguration) }
+    }
+
+    // (440) The same for files (an OPML list): share method "opml"
+    DBusAdaptor {
+        service: appWindow.dbusName
+        path: "/share/opml"
         iface: "org.sailfishos.share"
         function share(shareConfiguration) { appWindow.receiveShare(shareConfiguration) }
     }
@@ -530,9 +577,32 @@ ApplicationWindow {
         if (list.length === 0 || ("" + list[0]).length === 0) {
             return
         }
+        // (440) A file (the file manager: "open with Sailcast" for an OPML list)
+        if (localFileOf(list[0]).length > 0) {
+            _openFile = localFileOf(list[0])
+            shareTimer.restart()
+            return
+        }
         _sharedText = podcastLinkAddress(list[0])
         // Same path as a shared link: "Search / add podcast" checks it
         shareTimer.restart()
+    }
+
+    // (440) The local path of file:///… or /… (empty for a web address or text)
+    property string _openFile: ""
+    function localFileOf(text) {
+        var t = ("" + text).trim()
+        if (t.indexOf("file://") === 0) {
+            try {
+                return decodeURIComponent(t.substring(7))
+            } catch (e) {
+                return t.substring(7)
+            }
+        }
+        // (444, review 1.7.3) A plain path only when the last part looks like a file name
+        // ("/r/podcasts" shared as text is text, not a file)
+        return (t.indexOf("/") === 0 && t.indexOf("://") < 0 && t.indexOf("\n") < 0
+                && /\/[^\/]+\.[A-Za-z0-9]{1,6}$/.test(t)) ? t : ""
     }
 
     // Only used to read a share configuration
@@ -579,6 +649,12 @@ ApplicationWindow {
             showMessage(qsTr("Nothing to add in the shared content"))
             return
         }
+        // (440) A file in the sharing menu (an OPML list from a mail or chat)
+        if (localFileOf(text).length > 0) {
+            _openFile = localFileOf(text)
+            shareTimer.restart()
+            return
+        }
         _sharedText = text
         // The page stack may still be starting (app started by the share)
         shareTimer.restart()
@@ -590,6 +666,14 @@ ApplicationWindow {
         onTriggered: {
             if (pageStack.depth === 0 || pageStack.busy) {
                 restart()
+                return
+            }
+            if (appWindow._openFile.length > 0) {
+                var file = appWindow._openFile
+                appWindow._openFile = ""
+                var dialog = pageStack.push(Qt.resolvedUrl("pages/OpmlOpenDialog.qml"),
+                                            { path: file, info: core.opmlInfo(file) })
+                dialog.accepted.connect(function() { core.importOpml(file, 0, dialog.markOlder) })
                 return
             }
             var text = appWindow._sharedText

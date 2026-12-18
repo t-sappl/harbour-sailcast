@@ -1,5 +1,38 @@
 # Nouveautés
 
+## 1.7.3 (2026-12-18)
+
+Reprendre vos podcasts depuis Podcatcher et PodQast, ouvrir une liste OPML de n’importe où, partager un podcast ou un dossier, et quelques améliorations du lecteur – presque tout suggéré sur le forum ou par message.
+
+### Nouveautés
+
+- **Import depuis Podcatcher et PodQast :** Réglages → Importer, exporter et partager → « Importer depuis une autre application ». En plus de gPodder, Sailcast reprend les abonnements, les épisodes écoutés, les positions et – si vous le souhaitez – les fichiers d’épisodes téléchargés. Les fichiers peuvent rester où ils sont (marqués « Conserver »), être copiés ou déplacés ; vous choisissez les podcasts, et la page indique avant le départ ce qui va se passer. « Conserver les épisodes écoutés » empêche le nettoyage de supprimer les épisodes déjà écoutés. Le premier démarrage de l’application y renvoie aussi.
+- **Ouvrir une liste OPML de l’extérieur :** Sailcast est une cible de partage pour les fichiers `.opml` (gestionnaire de fichiers, e-mail, messagerie). Avant l’import, il indique combien de podcasts contient le fichier et combien sont nouveaux, et peut marquer les anciens épisodes comme écoutés.
+- **Partager un podcast ou un dossier :** « Partager … » dans le menu du podcast ou par un appui long sur un en-tête de dossier : une page web (description, derniers épisodes, liens) ou une liste OPML ; les flux privés avec identifiant ou lien personnel n’y figurent jamais. Le fichier va dans Téléchargements sans écraser un ancien (« Nouveau fichier » ou « Remplacer »), et la page s’ouvre tout de suite dans le navigateur.
+- **Partager des signets :** un signet, ou tous les signets d’un épisode, sous forme de texte avec le lien vers l’endroit exact.
+- **Copier l’adresse du flux :** un appui sur l’adresse du flux sur la page du podcast la copie.
+
+### Modifications
+
+- **Masquer des « Nouveaux épisodes » :** une page avec les podcasts masqués en haut et les podcasts affichés en dessous, chacun avec son nombre de nouveaux épisodes. L’interrupteur est partout le même (réglages du podcast, abonnement, la page) : activé = masqué.
+- **Flux après une pause :** un épisode en streaming mis en pause plus de 90 secondes est rechargé aussitôt à la lecture, là où vous vous étiez arrêté – plus une demi-minute de silence pendant que la connexion se rétablit.
+- **Pause dans les dernières secondes :** un épisode mis en pause peu avant sa fin n’est compté comme écouté qu’après cinq minutes (ou quand vous en lancez un autre ou fermez l’application). Lire dans les cinq minutes reprend les dernières secondes au lieu de passer à l’épisode suivant.
+- **Pages d’import plus calmes :** des couleurs plus claires, une ligne « Choisir les podcasts » et le titre de page « Importer, exporter et partager ».
+
+### Corrections
+
+- **Abonnements en double** avec une adresse de flux légèrement différente (autre orthographe, « feed:// », une barre oblique finale) : ils sont reconnus et fusionnés ; l’état d’écoute, les signets et les favoris suivent.
+- **Anciens épisodes** qu’un flux livre plus tard : ils ne comptent plus comme nouveaux.
+- **Le gros export « Partager mes podcasts »** ne fige plus l’application (93 podcasts, 20 000 épisodes : environ trois secondes).
+- **Fichiers manquants :** une page d’import bloque « Importer » et indique « Fichier introuvable » quand le fichier choisi a disparu ; un export enregistré puis supprimé le dit au lieu de ne rien faire.
+- **Import et mises à jour :** un import attend que les flux soient à jour et la synchronisation terminée, pour que rien ne soit ajouté deux fois.
+
+### À savoir
+
+- Après la mise à jour, redémarrez le téléphone une fois : c’est alors que le menu de partage découvre la nouvelle cible « Importer une liste OPML ».
+- Dans le gestionnaire de fichiers, les fichiers OPML s’ouvrent par le symbole de partage ; un appui indique que le type n’est pas pris en charge (Sailfish ne propose des applications que pour les types ayant une application par défaut).
+- 1.7.3 modifie la base de données (version 19). Une ancienne version de Sailcast ne l’ouvre pas : faites une sauvegarde si vous voulez revenir à la 1.7.2.
+
 ## 1.7.2 (2026-12-10)
 
 Une version de corrections uniquement : copier un gros podcast dans le dossier d’archive ne fige plus l’application, et la progression est maintenant affichée.

@@ -69,7 +69,7 @@ Dialog {
     // archive would fill "Unplayed" with hundreds of episodes)
     // (398b, Thomas 25 Nov) With the download location of this podcast
     // ("" = as set globally)
-    onAccepted: core.subscribe(result.url, folderBox.folderId, !showInNew.checked,
+    onAccepted: core.subscribe(result.url, folderBox.folderId, hideFromNew.checked,
                                olderBox.visible ? olderBox.keepNewest : -1, locationBox.locationValue)
 
     function looksLikeUrl(text) {
@@ -290,10 +290,11 @@ Dialog {
         // (343, Thomas 17 Nov) As in the podcast settings, chosen right away
         // (e.g. a news podcast that goes to the playlist only)
         TextSwitch {
-            id: showInNew
+            id: hideFromNew
             visible: folderBox.visible
-            text: qsTr("Show in New episodes")
-            checked: true
+            // (440) On = hidden, like the podcast settings and the page "Hide from New episodes"
+            text: qsTr("Hide from New episodes")
+            checked: false
         }
 
         // (385, Abo-Umbau) What to do with the episodes that are already there:

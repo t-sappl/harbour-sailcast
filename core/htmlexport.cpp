@@ -133,9 +133,14 @@ static QString podcastHtml(const Podcast &p, const Options &options, const QStri
 {
     const Labels &l = options.labels;
     QString html;
-    html += QStringLiteral("<details class=\"pod\"><summary>"
-                           "<label class=\"hit\" onclick=\"event.stopPropagation()\"><input type=\"checkbox\" class=\"ck\" aria-label=\"%5\" data-f=\"%1\" data-t=\"%2\" data-u=\"%3\" data-h=\"%4\"></label>")
-                .arg(escape(folderName), escape(p.title), escape(p.feedUrl), escape(safeLink(p.link) ? p.link : QString()), escape(p.title));
+    if (options.onePodcast) {
+        // (435) The page of one podcast: open from the start, nothing to tick
+        html += QStringLiteral("<details class=\"pod\" open><summary>");
+    } else {
+        html += QStringLiteral("<details class=\"pod\"><summary>"
+                               "<label class=\"hit\" onclick=\"event.stopPropagation()\"><input type=\"checkbox\" class=\"ck\" aria-label=\"%5\" data-f=\"%1\" data-t=\"%2\" data-u=\"%3\" data-h=\"%4\"></label>")
+                    .arg(escape(folderName), escape(p.title), escape(p.feedUrl), escape(safeLink(p.link) ? p.link : QString()), escape(p.title));
+    }
     if (!p.coverDataUri.isEmpty()) {
         html += QStringLiteral("<img class=\"cv\" alt=\"\" src=\"%1\">").arg(p.coverDataUri);
     } else {
@@ -417,8 +422,11 @@ QString build(const QList<Folder> &folders, const Options &options)
         html += QStringLiteral("<img class=\"ic\" alt=\"\" src=\"%1\">").arg(options.iconDataUri);
     }
     html += QStringLiteral("<div><h1>%1</h1><div class=\"mu\">%2</div></div></div>\n").arg(escape(title), escape(subtitle));
-    if (!l.intro.isEmpty()) {
-        html += QStringLiteral("<div class=\"intro\"><p>%1</p>").arg(escape(l.intro));
+    if (!l.intro.isEmpty() || !l.introPoints.isEmpty()) {
+        html += QStringLiteral("<div class=\"intro\">");
+        if (!l.intro.isEmpty()) {
+            html += QStringLiteral("<p>%1</p>").arg(escape(l.intro));
+        }
         if (!l.introPoints.isEmpty()) {
             html += QStringLiteral("<ul>");
             for (int i = 0; i < l.introPoints.size(); ++i) {
@@ -433,7 +441,7 @@ QString build(const QList<Folder> &folders, const Options &options)
         }
         html += QStringLiteral("</div>\n");
     }
-    html += opmlLink(folders, QStringLiteral("sailcast-subscriptions.opml"),
+    html += opmlLink(folders, options.opmlFileName.isEmpty() ? QStringLiteral("sailcast-subscriptions.opml") : options.opmlFileName,
                      orDefault(l.opmlAll, "All podcasts (OPML)"), QStringLiteral("lnk top")) + QLatin1Char('\n');
     if (!l.privateNote.isEmpty()) {
         html += QStringLiteral("<div class=\"note\">%1</div>\n").arg(escape(l.privateNote));
@@ -463,11 +471,13 @@ QString build(const QList<Folder> &folders, const Options &options)
         }
         html += card ? QStringLiteral("</details>\n") : QStringLiteral("</div>\n");
     }
-    html += QStringLiteral("<div class=\"bar2\" id=\"bar\"><span class=\"n\" id=\"n\" data-t=\"%1\"></span>"
-                           "<button id=\"all\">%2</button><button id=\"none\">%3</button><button id=\"sv\">%4</button></div>\n")
-                .arg(escape(orDefault(l.selected, "%1 selected")), escape(orDefault(l.all, "All")),
-                     escape(orDefault(l.none, "Deselect")), escape(orDefault(l.saveSelection, "Save selection as OPML")));
-    html += QString::fromLatin1(kScript);
+    if (!options.onePodcast) {      // (435) nothing to tick on the page of one podcast
+        html += QStringLiteral("<div class=\"bar2\" id=\"bar\"><span class=\"n\" id=\"n\" data-t=\"%1\"></span>"
+                               "<button id=\"all\">%2</button><button id=\"none\">%3</button><button id=\"sv\">%4</button></div>\n")
+                    .arg(escape(orDefault(l.selected, "%1 selected")), escape(orDefault(l.all, "All")),
+                         escape(orDefault(l.none, "Deselect")), escape(orDefault(l.saveSelection, "Save selection as OPML")));
+        html += QString::fromLatin1(kScript);
+    }
     // The box: "Made with Sailcast ..." first, a blank line, the text about Sailcast and
     // Sailfish OS, then a new line of two pills: the project on GitHub, Sailfish OS
     const QString madeWith = escape(orDefault(l.madeWith, "Made with Sailcast for Sailfish OS"));

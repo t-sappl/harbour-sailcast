@@ -1374,6 +1374,11 @@ Item {
             if (episodeId !== _playedId) {
                 countAsPlayedIfNearEnd()
             }
+            // (444, review 1.7.3) A waiting count of the pause belongs to the episode
+            // left (counted just now): it must not hit it again after coming back
+            countAtPauseTimer.stop()
+            _deferId = -1
+            _deferAt = 0
             // (253) The episode left goes into "Recently heard" at once
             // (before only at its end or when skipped) - "Previous" in the
             // player bar comes back to it
@@ -1579,7 +1584,21 @@ Item {
             return
         }
         var longPause = _pausedAt > 0 && Date.now() - _pausedAt > 5 * 60000
+        // (443) How long it was paused (a stream is loaded again after a longer pause)
+        var pauseMs = _pausedAt > 0 ? Date.now() - _pausedAt : 0
         _pausedAt = 0
+        // (443) Paused near the end: the count waits for 5 minutes (see pause()).
+        // Play within that time goes on with this episode; after it (or when the
+        // timer was held up by a suspended phone) the count is made first
+        if (countAtPauseTimer.running || _deferId === episodeId && _deferAt > 0) {
+            var waited = _deferAt > 0 ? Date.now() - _deferAt : 0
+            countAtPauseTimer.stop()
+            if (waited > 5 * 60000 && _deferId === episodeId && !_needsLoad) {
+                _applyCountAtPause()
+            }
+            _deferId = -1
+            _deferAt = 0
+        }
         if (_needsLoad && _playedEnd) {
             // (288, Thomas 9 Nov) Counted as played by the pause near the end:
             // play goes on with the playlist instead of starting this episode
@@ -1646,6 +1665,21 @@ Item {
                 _userPlay()     // (409)
                 return
             }
+            // (443, Thomas 10 Dec, log) A stream after a longer pause: the server has
+            // closed the connection meanwhile, the buffer is empty and playing on
+            // would stand for ~25 s until the guard loads it again. Load it again
+            // at once, from where it was paused (minus the rewind)
+            if (pauseMs > 90000 && player.seekable && ("" + player.source).indexOf("file:") !== 0
+                    && player.source.toString() !== "" && Math.max(player.position, _pausedPosition) > 0) {
+                var baseS = Math.max(player.position, _pausedPosition)
+                console.warn("Resume: stream paused for " + Math.round(pauseMs / 1000)
+                             + " s - loading it again at " + Math.round(baseS / 1000) + " s")
+                _pausedPosition = -1
+                _pendingSeek = Math.max(0, baseS - back * 1000)
+                _restart("long pause")
+                _userPlay()
+                return
+            }
             _pausedPosition = -1
             // (review 382) Speed changed while paused and play within the
             // check: the jump to the key frame is undone here
@@ -1691,7 +1725,39 @@ Item {
         _pendingAfterPause(waitingKind)
         save()
         // (253) Counted as played: the bar shows the end (0 left) like a
-        // played episode; the next "play" starts it again from the beginning
+        // played episode; the next "play" starts it again from the beginning.
+        // (443, Thomas 9 Dec) Not at once: play within 5 minutes goes on with
+        // the last seconds of this episode (before, the NEXT one of the playlist
+        // started). The count is made after the 5 minutes, when another episode
+        // is loaded and when the app closes (both already call
+        // countAsPlayedIfNearEnd)
+        if (_nearEnd()) {
+            _deferId = episodeId
+            _deferAt = Date.now()
+            countAtPauseTimer.restart()
+        } else {
+            countAtPauseTimer.stop()
+            _deferId = -1
+            _deferAt = 0
+        }
+    }
+    // (443) The count of the pause near the end
+    property int _deferId: -1
+    property real _deferAt: 0
+    Timer {
+        id: countAtPauseTimer
+        interval: 5 * 60000
+        repeat: false
+        onTriggered: controller._applyCountAtPause()
+    }
+    function _applyCountAtPause() {
+        var id = _deferId
+        _deferId = -1
+        _deferAt = 0
+        // Still the same episode, still paused (nothing started meanwhile)
+        if (id < 0 || id !== episodeId || !hasEpisode || _playingState || _playWhenLoaded || _needsLoad) {
+            return
+        }
         if (countAsPlayedIfNearEnd()) {
             var end = duration
             _stopPlayer("counted as played at the pause")
@@ -1714,12 +1780,16 @@ Item {
     // marked played (and leaves the playlist) without the next one following.
     // Only for episodes clearly longer than the limit; the real end goes
     // through _finished()
-    function countAsPlayedIfNearEnd() {
+    // (443) The condition alone (pause() waits with the count)
+    function _nearEnd() {
         var limit = countPlayedBelow * 1000
         if (limit <= 0 || !hasEpisode || _needsLoad || player.duration <= 0 || player.position <= 0) {
             return false
         }
-        if (player.duration <= 4 * limit || player.duration - player.position > limit) {
+        return !(player.duration <= 4 * limit || player.duration - player.position > limit)
+    }
+    function countAsPlayedIfNearEnd() {
+        if (!_nearEnd()) {
             return false
         }
         console.warn("Episode " + episodeId + " counts as played (" + Math.round((player.duration - player.position) / 1000) + " s left)")

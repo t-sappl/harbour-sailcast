@@ -218,7 +218,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show in New episodes</source>
+        <source>Hide from New episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -716,6 +716,41 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n files taken over where they are, %1 not</source>
+        <translation>
+            <numerusform>%n file taken over where it is, %1 not</numerusform>
+            <numerusform>%n files taken over where they are, %1 not</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files taken over where they are</source>
+        <translation>
+            <numerusform>%n file taken over where it is</numerusform>
+            <numerusform>%n files taken over where they are</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts added, %1 episodes, %2 played</source>
+        <translation>
+            <numerusform>%n podcast added, %1 episodes, %2 played</numerusform>
+            <numerusform>%n podcasts added, %1 episodes, %2 played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n originals deleted, %1 could not be deleted</source>
+        <translation>
+            <numerusform>%n original deleted, %1 could not be deleted</numerusform>
+            <numerusform>%n originals deleted, %1 could not be deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n originals deleted</source>
+        <translation>
+            <numerusform>%n original deleted</numerusform>
+            <numerusform>%n originals deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n gPodder files could not be kept</source>
         <translation>
             <numerusform>%n gPodder file could not be kept</numerusform>
@@ -727,6 +762,13 @@
         <translation>
             <numerusform>Database taken over: %n podcast</numerusform>
             <numerusform>Database taken over: %n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n private feeds (with a password or a personal link) were left out</source>
+        <translation>
+            <numerusform>%n private feed (with a password or a personal link) was left out</numerusform>
+            <numerusform>%n private feeds (with a password or a personal link) were left out</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -751,10 +793,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n private feeds (with a password or a personal link) were left out</source>
+        <source>%n bookmarks:</source>
         <translation>
-            <numerusform>%n private feed (with a password or a personal link) was left out</numerusform>
-            <numerusform>%n private feeds (with a password or a personal link) were left out</numerusform>
+            <numerusform>%n bookmark:</numerusform>
+            <numerusform>%n bookmarks:</numerusform>
         </translation>
     </message>
     <message>
@@ -1206,6 +1248,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>File not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast may only read files in Downloads, Music, Videos and on the memory card. Move the file to Downloads and open it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No feeds in %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1234,6 +1284,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This is a database of Podcatcher, not of this app. Use the Podcatcher entry for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a database of PodQast, not of this app. Use the PodQast entry for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a Podcatcher database. The file is called podcatcher.sql.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a PodQast database. The file is called podqast.sqlite.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Please wait until updates and downloads are finished</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1254,7 +1320,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This feed has a login or a personal link and is not shared</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This feed has a login or a personal link and is not put on a web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder has no podcast that can be put on a web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder has no podcast that can be shared</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1395,6 +1477,14 @@
     </message>
     <message>
         <source>Save all as a list (OPML)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as a list: a file (OPML) with this podcast that almost every podcast app can import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as a list (OPML)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1543,6 +1633,211 @@
     </message>
     <message>
         <source>%1 (from %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>from %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>AppImportPage</name>
+    <message numerus="yes">
+        <source>%n podcasts</source>
+        <translation>
+            <numerusform>%n podcast</numerusform>
+            <numerusform>%n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts were not subscribed in %1 and are left out.</source>
+        <translation>
+            <numerusform>%n podcast was not subscribed in %1 and is left out.</numerusform>
+            <numerusform>%n podcasts were not subscribed in %1 and are left out.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads in %1</source>
+        <translation>
+            <numerusform>%n download in %1</numerusform>
+            <numerusform>%n downloads in %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files were not found – most likely still in %1&apos;s own folder, which Sailcast may not read. See below how to bring them here.</source>
+        <translation>
+            <numerusform>%n file was not found – most likely still in %1&apos;s own folder, which Sailcast may not read. See below how to bring it here.</numerusform>
+            <numerusform>%n files were not found – most likely still in %1&apos;s own folder, which Sailcast may not read. See below how to bring them here.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n from podcasts that are not in Sailcast</source>
+        <translation>
+            <numerusform>%n from a podcast that is not in Sailcast</numerusform>
+            <numerusform>%n from podcasts that are not in Sailcast</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder picker is not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Look for the files again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscriptions and history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Takes over podcasts, listened episodes, positions, chapters, the queue (into the playlist) and favorites. Favorites are kept for a later version of Sailcast; the ones with a file are kept as downloads. External audio files are not taken over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Takes over podcasts and finished episodes. Podcatcher does not store where you stopped in an episode, so positions cannot be taken over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Database file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None chosen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting until the update and the sync are finished …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in progress</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 begun (without position)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in the playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported today, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Where do I find the database?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Because of the app protection (Sailjail), Sailcast cannot look into %1&apos;s folder. Close %1, then copy its database to Downloads once, in the terminal or with a file manager:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy command</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Command copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Available after the import.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All taken over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 already in Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To take over the downloads of %1, Sailcast needs the copy of its database in Downloads again (see &quot;Where do I find the database?&quot; above).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot read it: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It goes on when you leave this page. What is taken over stays; after a stop, the rest is offered again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files not found?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PodQast keeps its files in its own folder, which Sailcast may not read. Copy them to Downloads first, for example in the terminal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast looks where Podcatcher saved each file, and in the folder below. If Podcatcher saved them in a folder Sailcast may not read, copy them there first, for example in the terminal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“mv” instead of “cp” moves them and saves space (%1 then no longer finds them). Then look for the files again (pull down).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder with the copied files</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1849,6 +2144,14 @@
     </message>
     <message>
         <source>Rename / note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share all bookmarks of the episode …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2808,6 +3111,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Keep …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop keeping …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Delete several …</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3270,6 +3581,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>End search</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3414,7 +3729,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Feed address</source>
+        <source>Feed address (tap to copy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feed address copied</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3435,6 +3754,60 @@
     </message>
     <message>
         <source>Mark this group as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ExportFileDialog</name>
+    <message>
+        <source>The file already exists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is already in Downloads.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The earlier file is overwritten</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ExportResult</name>
+    <message>
+        <source>Share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved as %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is no longer there</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3658,6 +4031,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Move up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3747,11 +4124,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import OPML or gPodder</source>
+        <source>Import from another app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Bring your subscription list (a file) from another podcast app</source>
+        <source>Subscriptions, listening state and downloads from gPodder, Podcatcher or PodQast – or a list (OPML) as a file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3848,13 +4225,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes (%1)</source>
-        <translation>
-            <numerusform>%n episode (%1)</numerusform>
-            <numerusform>%n episodes (%1)</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%n of them also in a place above</source>
         <translation>
             <numerusform>%n of them also in a place above</numerusform>
@@ -3883,31 +4253,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n belong on the memory card, which is not ready</source>
-        <translation>
-            <numerusform>%n belongs on the memory card, which is not ready</numerusform>
-            <numerusform>%n belong on the memory card, which is not ready</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files of 4 GB or more do not fit on the memory card (FAT32)</source>
-        <translation>
-            <numerusform>%n file of 4 GB or more does not fit on the memory card (FAT32)</numerusform>
-            <numerusform>%n files of 4 GB or more do not fit on the memory card (FAT32)</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</source>
         <translation>
             <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n day (setting “Delete played downloads”, or the podcast’s own).</numerusform>
             <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Copy %n files</source>
-        <translation>
-            <numerusform>Copy %n file</numerusform>
-            <numerusform>Copy %n files</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3958,6 +4307,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>File not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting until the update and the sync are finished …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 played</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3990,6 +4347,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>To take over the downloads of %1, Sailcast needs the copy of its database in Downloads again (see &quot;Where do I find the database?&quot; above).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot read it: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4007,26 +4368,6 @@
     </message>
     <message>
         <source>Marks the played episodes you take over as Keep (never deleted automatically). Files from the download folder move to the Music folder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only %1 of %2 fit – the newest unheard ones first. Free some space and search again for the rest.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Move instead</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Moving the files of gPodder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy: needs %1 more space, the files stay here too. Move: hardly any extra space (one file at a time), but they are then no longer in gPodder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy: needs %1 more space, the files stay here too (delete them here to free it).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4214,7 +4555,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import and export</source>
+        <source>Import, export and sharing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4475,10 +4816,6 @@
         <source>Save to Downloads</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Share</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>HtmlExportPodcastsPage</name>
@@ -4533,7 +4870,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import and export</source>
+        <source>Import, export and sharing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4565,11 +4902,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>gPodder import</source>
+        <source>Import from another app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Subscriptions, listening state and downloaded episode files from the old gPodder app.</source>
+        <source>Subscriptions, listening state and downloaded episodes from gPodder, Podcatcher or PodQast.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4613,11 +4950,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share my podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>An overview of your podcasts with covers, latest episodes and links – to send on or keep. Podcasts with a login are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A single podcast or a folder: Share … in its menu (podcast page, or press and hold the folder header).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4638,6 +4983,212 @@
     </message>
     <message>
         <source>Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. Own backups: Backup and restore.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ImportFilesSection</name>
+    <message numerus="yes">
+        <source>%n files to take over (%1)</source>
+        <translation>
+            <numerusform>%n file to take over (%1)</numerusform>
+            <numerusform>%n files to take over (%1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>All %n podcasts</source>
+        <translation>
+            <numerusform>All %n podcasts</numerusform>
+            <numerusform>All %n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n file</numerusform>
+            <numerusform>%n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</source>
+        <translation>
+            <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n day (setting “Delete played downloads”, or the podcast’s own).</numerusform>
+            <numerusform>%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Afterwards: %n files in %1, none in Sailcast&apos;s folders. Space needed: none.</source>
+        <translation>
+            <numerusform>Afterwards: %n file in %1, none in Sailcast&apos;s folders. Space needed: none.</numerusform>
+            <numerusform>Afterwards: %n files in %1, none in Sailcast&apos;s folders. Space needed: none.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Afterwards: %n files in Sailcast&apos;s folders, the originals stay.</source>
+        <translation>
+            <numerusform>Afterwards: %n file in Sailcast&apos;s folders, the original stays.</numerusform>
+            <numerusform>Afterwards: %n files in Sailcast&apos;s folders, the originals stay.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Afterwards: %n files in Sailcast&apos;s folders, gone from %1.</source>
+        <translation>
+            <numerusform>Afterwards: %n file in Sailcast&apos;s folders, gone from %1.</numerusform>
+            <numerusform>Afterwards: %n files in Sailcast&apos;s folders, gone from %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n copied instead.</source>
+        <translation>
+            <numerusform>%n copied instead.</numerusform>
+            <numerusform>%n copied instead.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unheard ones go first. Free some space and take over the rest later, or leave them where they are.</source>
+        <translation>
+            <numerusform>Fits: %1 files. Does not fit: %n file (%2) – it stays where it is; the newest unheard ones go first. Free some space and take over the rest later, or leave it where it is.</numerusform>
+            <numerusform>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unheard ones go first. Free some space and take over the rest later, or leave them where they are.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n belong on the memory card, which is not ready</source>
+        <translation>
+            <numerusform>%n belongs on the memory card, which is not ready</numerusform>
+            <numerusform>%n belong on the memory card, which is not ready</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files of 4 GB or more do not fit on the memory card (FAT32)</source>
+        <translation>
+            <numerusform>%n file of 4 GB or more does not fit on the memory card (FAT32)</numerusform>
+            <numerusform>%n files of 4 GB or more do not fit on the memory card (FAT32)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Take over %n files</source>
+        <translation>
+            <numerusform>Take over %n file</numerusform>
+            <numerusform>Take over %n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %n files</source>
+        <translation>
+            <numerusform>Copy %n file</numerusform>
+            <numerusform>Copy %n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n files</source>
+        <translation>
+            <numerusform>Move %n file</numerusform>
+            <numerusform>Move %n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files (%1) exist twice: in Sailcast and here as the original.</source>
+        <translation>
+            <numerusform>%n file (%1) exists twice: in Sailcast and here as the original.</numerusform>
+            <numerusform>%n files (%1) exist twice: in Sailcast and here as the original.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n originals</source>
+        <translation>
+            <numerusform>Delete %n original</numerusform>
+            <numerusform>Delete %n originals</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n originals</source>
+        <translation>
+            <numerusform>Deleting %n original</numerusform>
+            <numerusform>Deleting %n originals</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving the files of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They lie in: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to take over only some of the podcasts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Leave them where they are</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy them to Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move them to Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast plays the files from where they lie now and marks them as Keep: they are never deleted automatically and need no extra space. They stay in %1&apos;s folder: if you delete them there (or in %1), they are gone in Sailcast too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast copies the files into its own folders (as set for each podcast: phone, Music folder or memory card). The originals stay where they are – delete them later to free the space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast moves the files into its own folders: afterwards they are no longer in %1. A file that cannot be moved (a link, a file cut off, a read-only card) is copied instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep played ones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marks the played episodes you take over as Keep (never deleted automatically).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Needs %1. Free: %2 on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>needs %1 of %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting the originals frees the space. Only originals with exactly the size of Sailcast&apos;s file are deleted; Sailcast&apos;s files stay. %1 no longer finds them.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5809,10 +6360,24 @@
 <context>
     <name>NewHiddenPage</name>
     <message numerus="yes">
+        <source>%n new hidden</source>
+        <translation>
+            <numerusform>%n new hidden</numerusform>
+            <numerusform>%n new hidden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n new</source>
         <translation>
             <numerusform>%n new</numerusform>
             <numerusform>%n new</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unplayed hidden</source>
+        <translation>
+            <numerusform>%n unplayed hidden</numerusform>
+            <numerusform>%n unplayed hidden</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5823,15 +6388,27 @@
         </translation>
     </message>
     <message>
-        <source>Show in New episodes</source>
+        <source>no new ones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Off: the podcast&apos;s episodes stay out of the page New episodes (both views). Playlist, downloads and the podcast page work as usual.</source>
+        <source>no unplayed ones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All</source>
+        <source>latest episode %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide from New episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On: the podcast&apos;s episodes stay out of the page New episodes (both views). Playlist, downloads and the podcast page work as usual.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5839,7 +6416,90 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Hidden (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shown (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No podcasts yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OpmlOpenDialog</name>
+    <message numerus="yes">
+        <source>%n podcasts in the file</source>
+        <translation>
+            <numerusform>%n podcast in the file</numerusform>
+            <numerusform>%n podcasts in the file</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new</source>
+        <translation>
+            <numerusform>%n new</numerusform>
+            <numerusform>%n new</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n folder</numerusform>
+            <numerusform>%n folders</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Import subscriptions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>all already subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark older episodes as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>After the import, all older episodes of the new podcasts are marked as played.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OtherAppsPage</name>
+    <message>
+        <source>imported</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import from another app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Takes over your podcasts, what you listened to and the downloaded episodes. The other app is not changed. Can be repeated: nothing is added twice.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscriptions, listening state, positions and downloaded files of gpodder-sailfish.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscriptions, finished episodes and downloaded files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscriptions, listening state, positions, chapters, the queue, favorites and downloaded files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another app: most podcast apps can export an OPML file (the list of podcasts); import it under “OPML file”.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6461,6 +7121,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unsubscribe</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6712,11 +7376,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show in New episodes</source>
+        <source>Hide from New episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Off: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.</source>
+        <source>On: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6983,7 +7647,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import and export</source>
+        <source>Import, export and sharing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8312,11 +8976,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import and export</source>
+        <source>Import, export and sharing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OPML · gpodder-sailfish · Archive folder</source>
+        <source>OPML · Other apps · Share my podcasts · Archive folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8831,6 +9495,60 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Then you can share the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SharePodcastPage</name>
+    <message numerus="yes">
+        <source>%n private feeds (with a password or a personal link) are left out.</source>
+        <translation>
+            <numerusform>%n private feed (with a password or a personal link) is left out.</numerusform>
+            <numerusform>%n private feeds (with a password or a personal link) are left out.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share as OPML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share as website</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Making the page …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not possible: only feeds with a login or a personal link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A web page with the podcasts of this folder, their latest episodes and links</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not possible: the feed has a login or a personal link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A web page with the description, the latest episodes and links</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A file that almost every podcast app can import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feed address copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy feed address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9798,6 +10516,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Share episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

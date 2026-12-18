@@ -24,6 +24,8 @@ ContextMenu {
     // (review 348) The episode is gone (e.g. removed by a sync while the
     // search results were shown): no actions on it
     readonly property bool known: ep !== undefined && ep !== null && ep.episodeId > 0
+    // (435, device test) Keep state from the core (the list's "kept" role is only a hint)
+    readonly property var keepInfo: known && ep.downloaded ? core.episode(ep.episodeId) : ({})
     MenuItem {
         visible: !menu.known
         enabled: false
@@ -127,6 +129,17 @@ ContextMenu {
         // menu is destroyed - the countdown ran, the row went blank,
         // but nothing was deleted (25)
         onClicked: appWindow.remorseDeleteDownload(ep.episodeId)
+    }
+    // (435, device test: looked for here, it was only in the episode page's pulley)
+    MenuItem {
+        visible: menu.known && menu.keepInfo.downloaded === true && menu.keepInfo.kept !== true
+        text: qsTr("Keep …")
+        onClicked: appWindow.askKeep(ep.episodeId)
+    }
+    MenuItem {
+        visible: menu.known && menu.keepInfo.kept === true && core.canStopKeeping(ep.episodeId)
+        text: qsTr("Stop keeping …")
+        onClicked: appWindow.askStopKeeping(ep.episodeId)
     }
     // (313) Starts the selection mode with this row marked; (314)
     // named after what it is for. "… of this podcast": all its

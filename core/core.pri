@@ -37,6 +37,7 @@ HEADERS += \
     $$PWD/folderextras.h \
     $$PWD/foryou.h \
     $$PWD/fyyd.h \
+    $$PWD/appimport.h \
     $$PWD/gpodderfiles.h \
     $$PWD/gpodderimport.h \
     $$PWD/netutil.h \
@@ -74,6 +75,7 @@ SOURCES += \
     $$PWD/folderextras.cpp \
     $$PWD/foryou.cpp \
     $$PWD/fyyd.cpp \
+    $$PWD/appimport.cpp \
     $$PWD/gpodderfiles.cpp \
     $$PWD/gpodderimport.cpp \
     $$PWD/opml.cpp \
@@ -94,8 +96,8 @@ exists($$PWD/../podcastindex.pri) {
     include($$PWD/../podcastindex.pri)
 }
 
-# (350) Update check of the GitHub build; not in the Jolla Store build
-# (qmake CONFIG+=store, see rpm spec "--with store")
+# (350) Update check of the GitHub build; not in the Jolla Store and (436)
+# Chum builds (qmake CONFIG+=store, see rpm spec "--with store" and "chum")
 !CONFIG(store) {
     HEADERS += $$PWD/updatechecker.h
     SOURCES += $$PWD/updatechecker.cpp

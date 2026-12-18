@@ -163,6 +163,13 @@ Column {
                     onClicked: appWindow.renameFolder(section.folderId, section.name)
                 }
                 MenuItem {
+                    // (436, Thomas 14 Dec) Web page and OPML of this folder
+                    visible: section.folderId > 0 && section.podcastCount > 0
+                    text: qsTr("Share …")
+                    onClicked: pageStack.push(Qt.resolvedUrl("pages/SharePodcastPage.qml"),
+                                              { folderId: section.folderId, folderName: section.name })
+                }
+                MenuItem {
                     visible: section.canMoveUp
                     text: qsTr("Move up")
                     onClicked: core.moveFolder(section.folderId, -1)

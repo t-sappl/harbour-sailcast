@@ -1,5 +1,38 @@
 # Änderungen
 
+## 1.7.3 (2026-12-18)
+
+Podcasts aus Podcatcher und PodQast übernehmen, eine OPML-Liste von überall öffnen, einen Podcast oder Ordner teilen und ein paar Verbesserungen am Player – fast alles auf Anregung im Forum oder per Nachricht.
+
+### Neu
+
+- **Import aus Podcatcher und PodQast:** Einstellungen → Import, Export und Teilen → „Aus anderer App importieren“. Neben gPodder übernimmt Sailcast jetzt Abos, gehörte Folgen, Positionen und – wenn du willst – die heruntergeladenen Folgendateien. Die Dateien können dort bleiben (als Behalten markiert), kopiert oder verschoben werden; du wählst die Podcasts, und die Seite sagt vor dem Start, was passiert. „Gehörte Folgen behalten“ verhindert, dass das Aufräumen bereits gehörte Folgen löscht. Auch der erste Start der App weist darauf hin.
+- **OPML-Liste von außen öffnen:** Sailcast ist Teilen-Ziel für `.opml`-Dateien (Dateimanager, Mail, Chat). Vor dem Import zeigt es, wie viele Podcasts in der Datei stehen und wie viele neu sind, und kann ältere Folgen als gehört markieren.
+- **Podcast oder Ordner teilen:** „Teilen …“ im Menü des Podcasts oder durch langes Drücken auf eine Ordnerzeile: eine Webseite (Beschreibung, neueste Folgen, Links) oder eine OPML-Liste; private Feeds mit Anmeldung oder persönlichem Link sind nie dabei. Die Datei landet in Downloads, ohne eine ältere zu überschreiben („Neue Datei“ oder „Ersetzen“), und die Seite lässt sich gleich im Browser öffnen.
+- **Lesezeichen teilen:** ein Lesezeichen oder alle Lesezeichen einer Folge als Text mit dem Link zur genauen Stelle.
+- **Feed-Adresse kopieren:** ein Tipp auf die Feed-Adresse auf der Podcast-Seite kopiert sie.
+
+### Geändert
+
+- **In „Neue Folgen“ ausblenden:** eine Seite mit den ausgeblendeten Podcasts oben und den angezeigten darunter, jeweils mit der Zahl neuer Folgen. Der Schalter ist überall gleich (Podcast-Einstellungen, Abo-Dialog, die Seite): an = ausgeblendet.
+- **Streams nach einer Pause:** eine gestreamte Folge, die länger als 90 Sekunden pausiert war, wird bei Play sofort neu geladen, von der Stelle, an der du aufgehört hast – keine halbe Minute Stille mehr, bis die Verbindung wieder steht.
+- **Pause in den letzten Sekunden:** eine Folge, die kurz vor dem Ende pausiert wird, zählt erst nach fünf Minuten als gehört (oder wenn du eine andere startest oder die App schließt). Play innerhalb von fünf Minuten spielt die letzten Sekunden weiter, statt zur nächsten Folge zu springen.
+- **Ruhigere Importseiten:** klarere Farben, eine Zeile „Podcasts wählen“ und der Seitentitel „Import, Export und Teilen“.
+
+### Behoben
+
+- **Doppelte Abos** mit leicht anderer Feed-Adresse (andere Schreibweise, „feed://“, ein Schrägstrich am Ende) werden erkannt und zusammengeführt; Hörstand, Lesezeichen und Favoriten wandern mit.
+- **Alte Folgen**, die ein Feed nachträglich liefert, zählen nicht mehr als neu.
+- **Der große Export „Meine Podcasts teilen“** blockiert die App nicht mehr (93 Podcasts, 20.000 Folgen: etwa drei Sekunden).
+- **Fehlende Dateien:** eine Importseite sperrt „Importieren“ und meldet „Datei nicht gefunden“, wenn die gewählte Datei weg ist; ein gespeicherter Export, den du gelöscht hast, sagt das, statt nichts zu tun.
+- **Import und Aktualisierung:** ein Import wartet, bis die Feeds aktualisiert und der Abgleich fertig sind, damit nichts doppelt hinzukommt.
+
+### Gut zu wissen
+
+- Nach dem Update das Telefon einmal neu starten: dann lernt das Teilen-Menü das neue Ziel „OPML-Liste importieren“.
+- Im Dateimanager öffnen sich OPML-Dateien über das Teilen-Symbol; ein Antippen meldet, der Typ werde nicht unterstützt (Sailfish bietet nur für Typen mit Standard-App Programme an).
+- 1.7.3 ändert die Datenbank (Version 19). Eine ältere Sailcast-Version öffnet sie nicht: mach eine Sicherung, wenn du zu 1.7.2 zurückwillst.
+
 ## 1.7.2 (2026-12-10)
 
 Ein reines Fehlerbehebungs-Release: Das Kopieren eines großen Podcasts in den Archivordner friert die App nicht mehr ein und zeigt jetzt, wie weit es ist.

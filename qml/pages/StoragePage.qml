@@ -207,8 +207,9 @@ Page {
                 copy[places[i] + "Bytes"] = 0
             }
         }
-        copy.keptCount = 0          // not split by place
-        copy.archivedCount = 0
+        // (435, device test) kept and archived per place (were left out: "not split by place")
+        copy.keptCount = row[place + "Kept"] || 0
+        copy.archivedCount = row[place + "Archived"] || 0
         if (place !== "card") {
             copy.earlierCount = 0
         }

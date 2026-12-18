@@ -78,7 +78,7 @@ Column {
     ActionPill {
         kind: "secondary"
         x: (parent.width - width) / 2
-        text: qsTr("Import OPML or gPodder")
+        text: qsTr("Import from another app")
         onClicked: pageStack.push(Qt.resolvedUrl("pages/ImportExportPage.qml"))
     }
 
@@ -91,9 +91,10 @@ Column {
         wrapMode: Text.Wrap
         font.pixelSize: Theme.fontSizeExtraSmall
         color: Theme.secondaryHighlightColor
-        text: qsTr("Bring your subscription list (a file) from another podcast app")
+        text: qsTr("Subscriptions, listening state and downloads from gPodder, Podcatcher or PodQast – or a list (OPML) as a file")
     }
 
+    // (440) The button names the apps (gPodder, Podcatcher, PodQast) and the OPML file
     // (228) The buttons go with the first podcast - where to find all
     // three later
     Label {

@@ -32,7 +32,7 @@ namespace {
 // Must be raised with every new SchemaV* step (130: was left at 8 in 123 -
 // a migrated database was refused as "from a newer Sailcast" on the next
 // start; tools/sqlcheck.py checks it now)
-const int SchemaVersion = 18;
+const int SchemaVersion = 19;
 
 // Schema version 1. Text columns are NOT NULL with '' as default so that
 // the code never has to tell NULL and empty apart (exception: last_error,
@@ -312,6 +312,17 @@ const char *const SchemaV17[] = {
 const char *const SchemaV18[] = {
     "ALTER TABLE episodes ADD COLUMN chapters_source INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE episodes ADD COLUMN notes_checked INTEGER NOT NULL DEFAULT 0",
+    nullptr
+};
+
+// Schema version 19 (434): favorites - episodes the user marked with a heart.
+// Local only (not synced), deleted with their episode. 1.7.3 only fills it
+// (import from PodQast); the heart and the list come with 1.8. A backup of
+// schema 19 cannot be restored by 1.7.2 or older.
+const char *const SchemaV19[] = {
+    "CREATE TABLE favorites ("
+    " episode_id INTEGER PRIMARY KEY REFERENCES episodes(id) ON DELETE CASCADE,"
+    " added INTEGER NOT NULL DEFAULT 0)",
     nullptr
 };
 
@@ -754,11 +765,78 @@ bool Database::migrate()
             return fail(QStringLiteral("migrate v18"), db.lastError().text());
         }
     }
-    // Future steps: if (version < 19) { ... PRAGMA user_version = 19 ... }
+    if (version < 19) {
+        db.transaction();
+        for (int i = 0; SchemaV19[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV19[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 19"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v19"), db.lastError().text());
+        }
+    }
+    // Future steps: if (version < 20) { ... PRAGMA user_version = 20 ... }
     return true;
 }
 
 // --- Subscriptions ---------------------------------------------------------
+
+QString Database::feedKey(const QString &url)
+{
+    QString text = url.trimmed();
+    if (text.isEmpty()) {
+        return QString();
+    }
+    if (text.startsWith(QLatin1String("feed://"), Qt::CaseInsensitive)) {
+        text = text.mid(7);
+    } else if (text.startsWith(QLatin1String("feed:"), Qt::CaseInsensitive)) {
+        text = text.mid(5);
+        const int scheme = text.indexOf(QLatin1String("://"));
+        if (scheme > 0) {
+            text = text.mid(scheme + 3);
+        }
+    } else {
+        const int scheme = text.indexOf(QLatin1String("://"));
+        if (scheme > 0 && scheme < 10) {
+            text = text.mid(scheme + 3);
+        }
+    }
+    // Percent codes: characters that mean the same written plainly are decoded,
+    // the others (/ ? # & + %) stay, with upper-case hex digits
+    QString out;
+    out.reserve(text.size());
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar c = text.at(i);
+        if (c == QLatin1Char('%') && i + 2 < text.size()) {
+            bool ok = false;
+            const int value = text.mid(i + 1, 2).toInt(&ok, 16);
+            if (ok) {
+                const QChar d = QChar(value);
+                const bool plain = (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z')
+                        || (value >= '0' && value <= '9') || QString::fromLatin1("-._~=:@,;!$'()*").contains(d);
+                if (plain) {
+                    out += d;
+                } else {
+                    out += QLatin1Char('%') + text.mid(i + 1, 2).toUpper();
+                }
+                i += 2;
+                continue;
+            }
+        }
+        out += c;
+    }
+    // A slash at the end of the path (before a query)
+    const int query = out.indexOf(QLatin1Char('?'));
+    QString path = query >= 0 ? out.left(query) : out;
+    const QString tail = query >= 0 ? out.mid(query) : QString();
+    while (path.endsWith(QLatin1Char('/')) && path.count(QLatin1Char('/')) > 0 && path.size() > 1) {
+        path.chop(1);
+    }
+    return (path + tail).toLower();
+}
 
 qint64 Database::findPodcast(const QString &url) const
 {
@@ -774,7 +852,37 @@ qint64 Database::findPodcast(const QString &url) const
     if (q.exec() && q.next()) {
         return q.value(0).toLongLong();
     }
-    return -1;
+    // (434) Another spelling of the same address (%3D and "=", a slash at the end, feed://)
+    const QString key = feedKey(trimmed);
+    if (key.isEmpty()) {
+        return -1;
+    }
+    // (434, review) The keys of all podcasts are made once and kept while the list of
+    // addresses stays the same (one short query per miss instead of a key per podcast:
+    // sync actions, Discover rows and the gPodder search ask thousands of times)
+    QSqlQuery all(handle());
+    all.setForwardOnly(true);
+    if (!all.exec(QStringLiteral("SELECT group_concat(id || ' ' || url, char(10))"
+                                 " FROM (SELECT id, url FROM podcasts ORDER BY id)")) || !all.next()) {
+        return -1;
+    }
+    const QString list = all.value(0).toString();
+    if (list != m_feedKeyList) {
+        m_feedKeyList = list;
+        m_feedKeys.clear();
+        const QStringList rows = list.split(QLatin1Char('\n'), QString::SkipEmptyParts);
+        for (int i = 0; i < rows.size(); ++i) {
+            const int space = rows.at(i).indexOf(QLatin1Char(' '));
+            if (space <= 0) {
+                continue;
+            }
+            const QString rowKey = feedKey(rows.at(i).mid(space + 1));
+            if (!rowKey.isEmpty() && !m_feedKeys.contains(rowKey)) {
+                m_feedKeys.insert(rowKey, rows.at(i).left(space).toLongLong());   // the oldest one
+            }
+        }
+    }
+    return m_feedKeys.value(key, -1);
 }
 
 qint64 Database::addPodcast(const QString &url, const QString &title, bool queueForSync, bool provisional)
@@ -959,7 +1067,10 @@ QList<QPair<qint64, qint64>> Database::caseDuplicates() const
     QHash<QString, int> seen;     // lower-case URL -> index in rows
     QSet<qint64> used;
     for (int i = 0; i < rows.size(); ++i) {
-        const QString key = rows.at(i).url.trimmed().toLower();
+        const QString key = feedKey(rows.at(i).url);    // (434) spelling, not only case
+        if (key.isEmpty()) {
+            continue;
+        }
         if (!seen.contains(key)) {
             seen.insert(key, i);
             continue;
@@ -1031,6 +1142,7 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
     }
 
     QList<qint64> changed;      // target episodes whose listening state changed
+    m_lastMergeDownloads.clear();
     db.transaction();
     const auto run = [&](QSqlQuery &q) {
         if (!q.exec()) {
@@ -1095,7 +1207,15 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
                 db.rollback();
                 return false;
             }
+            m_lastMergeDownloads.append(qMakePair(s.id, m.id));
         }
+        // (444, review 1.7.3) Favorites follow the episode (else the cascade of the delete
+        // below removes them); one the target has already stays as it is
+        QSqlQuery fav(db);
+        fav.prepare(QStringLiteral("UPDATE OR IGNORE favorites SET episode_id = ? WHERE episode_id = ?"));
+        fav.addBindValue(m.id);
+        fav.addBindValue(s.id);
+        run(fav);
         // Bookmarks and the listening log follow the episode
         QSqlQuery bm(db);
         bm.prepare(QStringLiteral("UPDATE bookmarks SET episode_id = ? WHERE episode_id = ?"));
@@ -2136,6 +2256,19 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             newestPublished = qMax(newestPublished, feed.episodes.at(i).published);
         }
     }
+    // (434) Later updates: an episode that comes in much older than the newest one
+    // already stored is a back catalog the feed added afterwards (a feed that was
+    // cut short before), not a new episode: unplayed, but not "new"
+    qint64 newestStored = 0;
+    if (!state.neverUpdated) {
+        QSqlQuery newest(db);
+        newest.prepare(QStringLiteral("SELECT COALESCE(MAX(published), 0) FROM episodes WHERE podcast_id = ?"));
+        newest.addBindValue(podcastId);
+        if (newest.exec() && newest.next()) {
+            newestStored = qMin<qint64>(newest.value(0).toLongLong(), timestamp);
+        }
+    }
+    const qint64 backCatalogBefore = newestStored > 0 ? newestStored - qint64(30) * 86400 : 0;
 
     if (!db.transaction()) {
         fail(QStringLiteral("applyFeed"), db.lastError().text());
@@ -2186,6 +2319,37 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             }
         }
     }
+
+    // (434) Episodes imported from an app without the feed's guid (Podcatcher,
+    // PodQast's hash): guid "import:<media address>". The feed's episode with
+    // that address takes the row over (its guid replaces the placeholder).
+    // (434, review) Matched without the query too: tracking parameters (?aid=…) change
+    // (435, device test) or by title and date: Podcatcher stores the address a redirect led
+    // to (acast: stitcher2…?aid=<guid> instead of sphinx…/e/<guid>/media.mp3)
+    QHash<QString, qint64> imported;
+    QHash<QString, qint64> importedBare;
+    QMultiHash<QString, QPair<qint64, qint64>> importedTitles;     // lower title -> (id, published)
+    {
+        QSqlQuery placeholders(db);
+        placeholders.prepare(QStringLiteral("SELECT id, guid, title, published FROM episodes"
+                                            " WHERE podcast_id = ? AND guid LIKE 'import:%'"));
+        placeholders.addBindValue(podcastId);
+        if (placeholders.exec()) {
+            while (placeholders.next()) {
+                const qint64 id = placeholders.value(0).toLongLong();
+                const QString address = placeholders.value(1).toString().mid(7);
+                imported.insert(address, id);
+                importedBare.insert(withoutQuery(address), id);
+                const QString title = placeholders.value(2).toString().trimmed().toLower();
+                if (!title.isEmpty() && placeholders.value(3).toLongLong() > 0) {
+                    importedTitles.insert(title, qMakePair(id, placeholders.value(3).toLongLong()));
+                }
+            }
+        }
+    }
+    QSet<qint64> adopted;
+    QSqlQuery adopt(db);
+    adopt.prepare(QStringLiteral("UPDATE episodes SET guid = ? WHERE id = ?"));
 
     // (1.7) Episodes whose chapters come from the show notes: a podcast:chapters
     // URL that appears later replaces them (the file is loaded afterwards)
@@ -2248,6 +2412,33 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
         const int sourceToStore = (fromNotes && !chaptersToStore.isEmpty()) ? 1 : 0;
         const int checkedToStore = e.notesParsed ? int(ShownotesChapters::RulesVersion) : 0;
 
+        qint64 importedId = -1;
+        if (!existing.contains(e.guid) && !importedBare.isEmpty() && !e.url.isEmpty() && !e.guid.isEmpty()) {
+            importedId = imported.value(e.url, importedBare.value(withoutQuery(e.url), -1));
+            if (importedId < 0 && e.published > 0) {
+                // (435) Same title, at most two days apart
+                const QList<QPair<qint64, qint64>> same = importedTitles.values(e.title.trimmed().toLower());
+                qint64 best = 2 * 86400 + 1;
+                for (int k = 0; k < same.size(); ++k) {
+                    const qint64 apart = qAbs(same.at(k).second - e.published);
+                    if (apart < best && !adopted.contains(same.at(k).first)) {
+                        best = apart;
+                        importedId = same.at(k).first;
+                    }
+                }
+            }
+            if (adopted.contains(importedId)) {
+                importedId = -1;        // taken by an earlier episode of this feed
+            }
+        }
+        if (importedId > 0) {
+            adopted.insert(importedId);
+            adopt.addBindValue(sqlText(e.guid));
+            adopt.addBindValue(importedId);
+            if (adopt.exec()) {
+                existing.insert(e.guid, qMakePair(importedId, QString()));     // updated below (hash differs)
+            }
+        }
         if (existing.contains(e.guid)) {
             const QPair<qint64, QString> stored = existing.value(e.guid);
             if (stored.second == hash) {
@@ -2288,8 +2479,9 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             }
             writeChapters = !keepChapters;
         } else {
-            const bool isNew = !state.neverUpdated || (e.published == newestPublished && e.published > 0)
-                    || (newestPublished == 0 && i == 0);
+            const bool isNew = state.neverUpdated
+                    ? ((e.published == newestPublished && e.published > 0) || (newestPublished == 0 && i == 0))
+                    : (e.published <= 0 || e.published >= backCatalogBefore);
             insert.addBindValue(podcastId);
             insert.addBindValue(sqlText(e.guid));
             insert.addBindValue(sqlText(e.url));
@@ -4109,6 +4301,62 @@ qint64 Database::findEpisodeByGuid(qint64 podcastId, const QString &guid) const
     q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND guid = ? LIMIT 1"));
     q.addBindValue(podcastId);
     q.addBindValue(sqlText(guid));
+    if (q.exec() && q.next()) {
+        return q.value(0).toLongLong();
+    }
+    return -1;
+}
+
+// (435, device test) An episode of another app: by its media address, the address
+// without the query, then by title within two days (Podcatcher stores the address a
+// redirect led to, e.g. acast's stitcher2…?aid=<guid> for sphinx…/e/<guid>/media.mp3)
+qint64 Database::findEpisodeMatch(qint64 podcastId, const QString &url, const QString &title,
+                                  qint64 published) const
+{
+    if (!url.isEmpty()) {
+        QSqlQuery q(handle());
+        q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND (url = ? OR guid = ?"
+                                 " OR (instr(url, '?') > 0 AND substr(url, 1, instr(url, '?') - 1) = ?)"
+                                 " OR (instr(guid, '?') > 0 AND guid LIKE 'import:%'"
+                                 " AND substr(guid, 8, instr(guid, '?') - 8) = ?))"
+                                 " ORDER BY url = ? DESC LIMIT 1"));
+        const QString bare = withoutQuery(url);
+        q.addBindValue(podcastId);
+        q.addBindValue(sqlText(url));
+        q.addBindValue(sqlText(QStringLiteral("import:") + url));
+        q.addBindValue(sqlText(bare));
+        q.addBindValue(sqlText(bare));
+        q.addBindValue(sqlText(url));
+        if (q.exec() && q.next()) {
+            return q.value(0).toLongLong();
+        }
+    }
+    const QString trimmed = title.trimmed();
+    if (trimmed.isEmpty() || published <= 0) {
+        return -1;
+    }
+    QSqlQuery t(handle());
+    t.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND trim(title) = ? COLLATE NOCASE"
+                             " AND abs(published - ?) <= 172800 ORDER BY abs(published - ?) LIMIT 1"));
+    t.addBindValue(podcastId);
+    t.addBindValue(sqlText(trimmed));
+    t.addBindValue(published);
+    t.addBindValue(published);
+    if (t.exec() && t.next()) {
+        return t.value(0).toLongLong();
+    }
+    return -1;
+}
+
+qint64 Database::findEpisodeByUrl(qint64 podcastId, const QString &url) const
+{
+    if (url.isEmpty()) {
+        return -1;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND url = ? LIMIT 1"));
+    q.addBindValue(podcastId);
+    q.addBindValue(sqlText(url));
     if (q.exec() && q.next()) {
         return q.value(0).toLongLong();
     }

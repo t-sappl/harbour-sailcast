@@ -8,3 +8,9 @@ moc_*
 qrc_*
 cli/sailcast-cli
 RPMS/
+# Test build output (made by qmake/make in tests/)
+tests/.qmake.stash
+tests/*/target_wrapper.sh
+tests/archivetest/tst_archivetest
+tests/datatest/tst_datatest
+tests/*/*.moc

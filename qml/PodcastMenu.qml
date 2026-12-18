@@ -29,6 +29,11 @@ ContextMenu {
         onClicked: appWindow.movePodcastToFolder(podcastId)
     }
     MenuItem {
+        text: qsTr("Share …")
+        onClicked: pageStack.push(Qt.resolvedUrl("pages/SharePodcastPage.qml"),
+                                  { podcastId: podcastId, podcastTitle: title })
+    }
+    MenuItem {
         text: qsTr("Unsubscribe")
         onClicked: appWindow.remorseUnsubscribe(podcastId, title)
     }

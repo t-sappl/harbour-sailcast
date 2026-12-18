@@ -339,7 +339,7 @@ Page {
             }
             MenuItem {
                 visible: core.podcastCount === 0
-                text: qsTr("Import and export")
+                text: qsTr("Import, export and sharing")
                 onClicked: pageStack.push(Qt.resolvedUrl("ImportExportPage.qml"))
             }
             // Bookmarks: in the playlist pulley since 73, here too since 255

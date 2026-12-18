@@ -114,7 +114,7 @@ Page {
             width: parent.width
 
             PageHeader {
-                title: qsTr("Import and export")
+                title: qsTr("Import, export and sharing")
             }
 
             // (331, Thomas: "zu unübersichtlich"; Gemini challenge) Three
@@ -153,11 +153,12 @@ Page {
             }
 
             // (422) The old app on a page of its own: database (subscriptions,
-            // played episodes, positions) on top, the downloaded files below
+            // played episodes, positions) on top, the downloaded files below.
+            // (434) gPodder, Podcatcher and PodQast behind one row
             ImportExportItem {
-                title: qsTr("gPodder import")
-                description: qsTr("Subscriptions, listening state and downloaded episode files from the old gPodder app.")
-                onClicked: pageStack.push(Qt.resolvedUrl("GpodderFilesPage.qml"))
+                title: qsTr("Import from another app")
+                description: qsTr("Subscriptions, listening state and downloaded episodes from gPodder, Podcatcher or PodQast.")
+                onClicked: pageStack.push(Qt.resolvedUrl("OtherAppsPage.qml"))
             }
 
             // (327, Gemini) The archive folders on a page of their own: the list
@@ -235,7 +236,10 @@ Page {
                 }
             }
 
-            Item { width: 1; height: Theme.paddingMedium }
+            // ---------------------------------------------------------
+            // (438, Thomas 16 Dec) The page is called "Import, export and
+            // sharing": its own section, with the way to the share menus
+            SectionHeader { text: qsTr("Share") }
 
             // (294) Web page: own page (switches, chapter loading, progress);
             // (330) with its own folder choice there ("OPML folders" above is
@@ -246,6 +250,17 @@ Page {
                 enabled: core.podcastCount > 0
                 onClicked: pageStack.push(Qt.resolvedUrl("HtmlExportPage.qml"), { folders: [] })
             }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("A single podcast or a folder: Share … in its menu (podcast page, or press and hold the folder header).")
+            }
+
+            Item { width: 1; height: Theme.paddingLarge }
 
             // ---------------------------------------------------------
             // (331, Gemini) Rare and far-reaching: at the end of the page.

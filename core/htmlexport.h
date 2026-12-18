@@ -128,6 +128,8 @@ struct Options
     bool statistics = false;    // time listened per podcast
     QString iconDataUri;        // small app icon next to the title, empty = none
     int visibleEpisodes = 5;    // shown directly, the rest folded under "More episodes"
+    bool onePodcast = false;    // (435) the page of one podcast: open, no tick boxes, one list file
+    QString opmlFileName;       // (435) name of the list file of the top button (default sailcast-subscriptions.opml)
     Statistics stats;
     Labels labels;
 };

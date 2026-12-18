@@ -161,7 +161,9 @@ void FeedUpdater::pump()
 
 void FeedUpdater::startJob(qint64 podcastId)
 {
-    if (m_blocked.contains(podcastId)) {    // (391) queued before the removal began
+    // (391) queued before the removal began; (435) or the podcast is gone since it was
+    // queued (merged into another subscription at start-up): skipped without a message
+    if (m_blocked.contains(podcastId) || m_database->feedState(podcastId).url.isEmpty()) {
         JobPtr skipped(new Job);
         skipped->id = m_nextJobId++;
         skipped->podcastId = podcastId;

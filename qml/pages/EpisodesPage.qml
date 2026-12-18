@@ -238,6 +238,13 @@ Page {
                                           { podcastId: page.podcastId, podcastTitle: page.podcast.title || "",
                                             unplayMode: (page.podcast.unplayed || 0) === 0 })
             }
+            // (434) A web page, an OPML file or the feed address of this podcast
+            MenuItem {
+                visible: page.podcast.provisional !== true
+                text: qsTr("Share …")
+                onClicked: pageStack.push(Qt.resolvedUrl("SharePodcastPage.qml"),
+                                          { podcastId: page.podcastId, podcastTitle: page.podcast.title || "" })
+            }
             // (314) Search and Update at the bottom, as on the Podcasts page;
             // the two mass changes above
             MenuItem {
@@ -635,15 +642,27 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: Theme.secondaryHighlightColor
-                    text: qsTr("Feed address")
+                    text: qsTr("Feed address (tap to copy)")
                 }
-                Label {
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    wrapMode: Text.WrapAnywhere
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: Theme.highlightColor
-                    text: core.maskUrl(page.podcast.url || "")
+                // (434) A tap copies the address as it is shown (login data masked)
+                BackgroundItem {
+                    id: feedAddressItem
+                    width: parent.width
+                    height: feedAddressLabel.height + 2 * Theme.paddingSmall
+                    onClicked: {
+                        Clipboard.text = feedAddressLabel.text
+                        appWindow.showMessage(qsTr("Feed address copied"))
+                    }
+                    Label {
+                        id: feedAddressLabel
+                        x: Theme.horizontalPageMargin
+                        y: Theme.paddingSmall
+                        width: parent.width - 2 * Theme.horizontalPageMargin
+                        wrapMode: Text.WrapAnywhere
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.highlightColor
+                        text: core.maskUrl(page.podcast.url || "")
+                    }
                 }
 
                 Item { width: 1; height: Theme.paddingLarge }

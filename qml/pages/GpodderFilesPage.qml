@@ -31,9 +31,18 @@ Page {
     // through it); chosenDb: what the file picker gave, imported by "Import"
     property string dbPath: core.setting("gpodder.dbPath", "")
     property string chosenDb: dbPath
+    // (440, Thomas 17 Dec) The chosen file is looked at when the page opens and after a
+    // choice: gone (deleted, renamed) = no import, a hint under the name
+    property bool chosenMissing: false
+    function checkChosen() {
+        chosenMissing = chosenDb !== "" && !core.importDbPresent(chosenDb)
+    }
+    onChosenDbChanged: checkChosen()
     property int revision: 0
     readonly property var importInfo: revision >= 0 ? core.gpodderImportInfo() : ({})
     readonly property bool imported: importInfo.imported === true && dbPath !== ""
+    // (435, device test) The copy in Downloads was removed after the import: no search, a hint
+    readonly property bool dbMissing: revision >= 0 && imported && !core.importDbPresent(dbPath)
     property string extraFolder: core.setting("gpodder.filesBase", "")
     property var search: core.gpodderSearch
     property bool showHelp: false
@@ -73,6 +82,10 @@ Page {
         return path.replace(/^\/home\/[^\/]+/, "~")
     }
     function startSearch() {
+        page.revision++     // (435) the copy may be back (or gone)
+        if (page.dbMissing) {
+            return
+        }
         core.gpodderFilesSearch(page.dbPath, page.extraFolder)     // (no file: clears)
     }
     function chooseDb() {
@@ -110,6 +123,7 @@ Page {
     onStatusChanged: {
         if (status === PageStatus.Active) {
             appWindow.cardPickerOpen = false
+            checkChosen()
             if (pendingDb.length > 0) {
                 chosenDb = pendingDb     // (422) only imported by the button
                 pendingDb = ""
@@ -204,9 +218,30 @@ Page {
             ActionPill {
                 x: Theme.horizontalPageMargin
                 kind: "primary"
-                enabled: page.chosenDb !== "" && !page.running && !remorse.visible
+                enabled: page.chosenDb !== "" && !page.chosenMissing && !page.running && !remorse.visible
+                         && !core.updating && !core.syncing
                 text: qsTr("Import")
                 onClicked: page.importDb()
+            }
+            Label {
+                visible: page.chosenMissing
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.errorColor
+                text: qsTr("File not found: %1").arg(page.chosenDb)
+            }
+            // (436, AL28) While feeds update or sync, the import waits (it
+            // would be refused); the button comes back by itself
+            Label {
+                visible: page.chosenDb !== "" && (core.updating || core.syncing)
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Waiting until the update and the sync are finished …")
             }
             Label {
                 visible: (page.importInfo.error || "") !== ""
@@ -222,7 +257,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
-                color: Theme.highlightColor
+                color: Theme.primaryColor
                 text: qsTr("%n podcasts", "", page.importInfo.podcasts || 0) + " · "
                       + TimeFormat.grouped(qsTr("%n episodes", "", page.importInfo.episodes || 0), page.importInfo.episodes || 0) + " · "
                       + TimeFormat.grouped(qsTr("%1 played").arg(page.importInfo.played || 0), page.importInfo.played || 0)
@@ -269,7 +304,7 @@ Page {
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeExtraSmall
                     font.family: "monospace"
-                    color: Theme.highlightColor
+                    color: Theme.primaryColor
                     text: "cp ~/.local/share/harbour-org.gpodder.sailfish/Database.minidb ~/Downloads/".replace(/\//g, "/\u200b")
                 }
             }
@@ -310,7 +345,15 @@ Page {
                 }
             }
             Label {
-                visible: page.searched && !page.searching && (page.search.error || "") !== ""
+                visible: page.dbMissing && !page.running
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.secondaryColor
+                text: qsTr("To take over the downloads of %1, Sailcast needs the copy of its database in Downloads again (see \"Where do I find the database?\" above).").arg("gPodder")
+            }
+            Label {
+                visible: !page.dbMissing && page.searched && !page.searching && (page.search.error || "") !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -321,7 +364,7 @@ Page {
             // --- What was found (not while the job runs) -------------
             Column {
                 id: result
-                visible: page.searched && !page.searching && !page.running && (page.search.error || "") === ""
+                visible: !page.dbMissing && page.searched && !page.searching && !page.running && (page.search.error || "") === ""
                 width: parent.width
                 spacing: Theme.paddingSmall
 
@@ -330,7 +373,7 @@ Page {
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
-                    color: Theme.highlightColor
+                    color: Theme.primaryColor
                     text: {
                         var inGpodder = qsTr("%n downloads in gPodder", "", page.search.total || 0)
                         if (page.locations.length === 0 && page.notFound === 0 && (page.search.alreadyHere || 0) > 0)
@@ -374,13 +417,6 @@ Page {
                             text: place.loc.place || ""
                         }
                         Label {
-                            x: Theme.horizontalPageMargin
-                            width: parent.width - 2 * Theme.horizontalPageMargin
-                            wrapMode: Text.Wrap
-                            color: Theme.highlightColor
-                            text: qsTr("%n episodes (%1)", "", place.loc.usable || 0).arg(page.size(place.loc.usableBytes))
-                        }
-                        Label {
                             visible: text !== ""
                             x: Theme.horizontalPageMargin
                             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -401,25 +437,6 @@ Page {
                                 return l.join("\n")
                             }
                         }
-                        Label {
-                            visible: text !== ""
-                            x: Theme.horizontalPageMargin
-                            width: parent.width - 2 * Theme.horizontalPageMargin
-                            wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeExtraSmall
-                            color: Theme.errorColor
-                            text: {
-                                var l = []
-                                if ((place.loc.cardUnavailable || 0) > 0)
-                                    l = l.concat([qsTr("%n belong on the memory card, which is not ready", "", place.loc.cardUnavailable)])
-                                if ((place.loc.tooBig || 0) > 0)
-                                    l = l.concat([qsTr("%n files of 4 GB or more do not fit on the memory card (FAT32)", "", place.loc.tooBig)])
-                                if ((place.loc.notFit || 0) > 0)
-                                    l = l.concat([qsTr("Only %1 of %2 fit – the newest unheard ones first. Free some space and search again for the rest.")
-                                                  .arg(place.planned).arg(place.loc.usable || 0)])
-                                return l.join("\n")
-                            }
-                        }
                         // (424) Said before the buttons: what the clean-up does with the played ones
                         Label {
                             visible: (place.loc.playedCount || 0) > 0 && !page.keepPlayed && page.cleanupDays >= 0
@@ -431,44 +448,23 @@ Page {
                             text: qsTr("%1 of them are already played. Without “Keep played ones”, Sailcast deletes them after %n days (setting “Delete played downloads”, or the podcast’s own).", "", page.cleanupDays)
                                   .arg(place.loc.playedCount || 0)
                         }
-                        Flow {
-                            visible: place.planned > 0
-                            x: Theme.horizontalPageMargin
-                            width: parent.width - 2 * Theme.horizontalPageMargin
-                            spacing: Theme.paddingMedium
-                            ActionPill {
-                                kind: "primary"
-                                enabled: page.canStart
-                                text: qsTr("Copy %n files", "", place.planned)
-                                onClicked: core.gpodderFilesStart(page.dbPath, place.loc.base, "copy")
-                            }
-                            ActionPill {
-                                visible: place.loc.canMove === true
-                                enabled: page.canStart
-                                text: qsTr("Move instead")
-                                // The place of this block and the file of now,
-                                // not what is chosen during the countdown
-                                onClicked: {
-                                    var db = page.dbPath
-                                    var base = place.loc.base
-                                    remorse.execute(qsTr("Moving the files of gPodder"), function() {
-                                        core.gpodderFilesStart(db, base, "move")
-                                    })
+                        // (434) The choice of podcasts, what happens with the files (leave
+                        // them where they are, copy, move per file), the preview and the start;
+                        // shared with the Podcatcher and PodQast pages
+                        ImportFilesSection {
+                            app: "gpodder"
+                            appName: "gPodder"
+                            folder: place.loc.base || ""
+                            report: place.loc
+                            canStart: page.canStart
+                            remorse: remorse
+                            onStarted: {
+                                if (core.moveStatus.running === true) {
+                                    page.wasRunning = true
+                                } else {
+                                    page.startSearch()
                                 }
                             }
-                        }
-                        Label {
-                            visible: place.planned > 0
-                            x: Theme.horizontalPageMargin
-                            width: parent.width - 2 * Theme.horizontalPageMargin
-                            wrapMode: Text.Wrap
-                            font.pixelSize: Theme.fontSizeExtraSmall
-                            color: Theme.secondaryColor
-                            text: place.loc.canMove === true
-                                  ? qsTr("Copy: needs %1 more space, the files stay here too. Move: hardly any extra space (one file at a time), but they are then no longer in gPodder.")
-                                    .arg(page.size(place.loc.copyBytes))
-                                  : qsTr("Copy: needs %1 more space, the files stay here too (delete them here to free it).")
-                                    .arg(page.size(place.loc.copyBytes))
                         }
                     }
                 }
@@ -484,7 +480,7 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.highlightColor
+                    color: Theme.secondaryColor
                     text: qsTr("%n episodes are not in Downloads, Music, Videos or on the memory card – most likely still in gPodder's own folder, which Sailcast may not read. See below how to bring them here, then search again (pull down).", "", page.notFound)
                 }
                 Label {
@@ -571,7 +567,7 @@ Page {
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeExtraSmall
                     font.family: "monospace"
-                    color: Theme.highlightColor
+                    color: Theme.primaryColor
                     text: "cd ~/.local/share/harbour-org.gpodder.sailfish\nmkdir -p ~/Downloads/gpodder\ncp -r */ ~/Downloads/gpodder/".replace(/\//g, "/\u200b")
                 }
                 Label {

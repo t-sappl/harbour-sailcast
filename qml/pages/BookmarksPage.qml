@@ -12,6 +12,16 @@ Page {
     objectName: "bookmarksPage"
 
     property var bookmarkList: core.bookmarks(0)
+    // (436) Bookmarks of one episode in the list ("Share all …" from two on)
+    function countOf(episodeId) {
+        var n = 0
+        for (var i = 0; i < bookmarkList.length; i++) {
+            if (bookmarkList[i].episodeId === episodeId) {
+                n++
+            }
+        }
+        return n
+    }
 
     Connections {
         target: core
@@ -55,6 +65,17 @@ Page {
                     MenuItem {
                         text: qsTr("Rename / note")
                         onClicked: appWindow.editBookmark(modelData)
+                    }
+                    // (436, Thomas 14 Dec) As text: the place, its note and the link
+                    // from there (only the text for a private feed)
+                    MenuItem {
+                        text: qsTr("Share …")
+                        onClicked: appWindow.shareBookmark(modelData.bookmarkId)
+                    }
+                    MenuItem {
+                        visible: page.countOf(modelData.episodeId) > 1
+                        text: qsTr("Share all bookmarks of the episode …")
+                        onClicked: appWindow.shareEpisodeBookmarks(modelData.episodeId)
                     }
                     MenuItem {
                         text: qsTr("Delete bookmark")

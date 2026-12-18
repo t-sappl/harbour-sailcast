@@ -4,7 +4,7 @@ import Sailfish.Silica 1.0
 import "../"
 
 // (348, Thomas 17 Nov) Share my podcasts: which podcasts of the chosen
-// folders go into the web page. Like "Show in New episodes" (340): one page,
+// folders go into the web page. Like "Hide from New episodes" (340, 437): one page,
 // a switch per podcast, All / None; the list is read once so the rows keep
 // their place. The choice is a list of podcasts left out (`excluded`,
 // setting htmlExport.excluded) - a podcast subscribed later is in.

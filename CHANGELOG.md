@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.7.3 (2026-12-18)
+
+Take your podcasts over from Podcatcher and PodQast, open an OPML list from anywhere, share a podcast or a folder, and a few player improvements – almost all of it suggested in the forum or by message.
+
+### New
+
+- **Import from Podcatcher and PodQast:** Settings → Import, export and sharing → "Import from another app". Besides gPodder, Sailcast now takes over subscriptions, listened episodes, positions and – if you want – the downloaded episode files. The files can stay where they are (marked as Keep), be copied or be moved; you choose which podcasts, and the page tells you what happens before you start. "Keep played ones" stops the clean-up from deleting the episodes you have already heard. A first start of the app points to it as well.
+- **Open an OPML list from outside:** Sailcast is a share target for `.opml` files (file manager, mail, chat). It shows how many podcasts are in the file and how many are new, and can mark older episodes as played, before it imports.
+- **Share a podcast or a folder:** "Share …" in the podcast's menu or by pressing and holding a folder header: a web page (description, latest episodes, links) or an OPML list; private feeds with a login or personal link are never included. The file goes to Downloads without overwriting an older one ("New file" or "Replace"), and you can open the page in the browser right away.
+- **Share bookmarks:** one bookmark, or all bookmarks of an episode, as text with the link to the exact position.
+- **Copy the feed address:** a tap on the feed address on the podcast page copies it.
+
+### Changed
+
+- **Hide from "New episodes":** one page with the hidden podcasts at the top and the shown ones below, each with its number of new episodes. The switch is the same everywhere (podcast settings, subscribe dialog, the page): on = hidden.
+- **Streams after a pause:** a streamed episode paused for more than 90 seconds is loaded again at once when you press play, from where you stopped – no half minute of silence while the connection is rebuilt.
+- **Pause in the last seconds:** an episode paused shortly before its end is only counted as played after five minutes (or when you start another one or close the app). Play within five minutes goes on with its last seconds instead of jumping to the next episode.
+- **Calmer import pages:** clearer colours, a row "Choose podcasts", and the page title "Import, export and sharing".
+
+### Fixed
+
+- **Duplicate subscriptions** with a slightly different feed address (other spelling, "feed://", a slash at the end) are found and merged; their listening state, bookmarks and favorites move along.
+- **Old episodes** that a feed delivers later are no longer counted as new.
+- **The big "Share my podcasts" export** no longer stalls the app (93 podcasts, 20,000 episodes: about three seconds).
+- **Missing files:** an import page locks "Import" and says "File not found" when the chosen file is gone; a saved export that was deleted says so instead of doing nothing.
+- **Import and updates:** an import waits until feeds are updated and the sync is done, so nothing is added twice.
+
+### Good to know
+
+- After the update, restart the phone once: that is when the sharing menu learns the new "Import OPML list" target.
+- In the file manager, OPML files open through the share symbol; tapping one says the type is not supported (Sailfish offers apps only for types with a default app).
+- 1.7.3 changes the database (version 19). An older version of Sailcast does not open it: keep a backup if you want to go back to 1.7.2.
+
 ## 1.7.2 (2026-12-10)
 
 A fixes-only release: copying a large podcast to the archive folder no longer freezes the app, and it now shows how far it is.

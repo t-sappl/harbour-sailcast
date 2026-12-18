@@ -24,6 +24,7 @@
 
 #define private public
 #include "appcore.h"
+#include "appimport.h"
 #include "archiver.h"
 #include "cardfolder.h"
 #include "database.h"
@@ -226,6 +227,27 @@ private slots:
     // S1: playlist after a move
     void folders_otherPodcastDuringMove_writtenAfterMove();
     void folders_movedPodcastGetsPlaylistInNewFolder();
+
+    // (434) 1.7.3: one feed in two spellings, back catalog, Podcatcher and PodQast
+    void feedKey_spellings();
+    void feedKey_duplicateFoundAndNotAddedTwice();
+    void applyFeed_backCatalogIsNotNew();
+    void appimport_detect();
+    void podcatcher_import_andTwice();
+    void podqast_import_favoritesQueueChapters();
+    void appimport_placeholderGuidTakenOverByFeed();
+    void appimport_redirectMatchedByTitle();
+    void podqast_files_linkResolvedOnce();
+    void podcatcher_files_baseFolderAndAlreadyHere();
+    void appfiles_leaveInPlace_keptNeverCleanedUp();
+    void appfiles_deleteOriginals_onlySecondCopies();
+    // (436) Export file names, sharing a folder and bookmarks, "Show in New episodes"
+    void export_fileNameNumberedOrReplaced();
+    void folderShare_privateFeedsLeftOut();
+    void bookmarkShare_textAndLink();
+    void newChoice_hiddenFirstWithNewest();
+    void opmlInfo_sailjailHintOutsideAllowedFolders();
+    void mergePodcasts_favoritesAndDownloadFollow();
 
 private:
     // --- fixture ---------------------------------------------------------
@@ -519,6 +541,8 @@ void DataTest::buildV17(const QString &path)
         q.finish();
         QVERIFY2(q.exec(QStringLiteral("ALTER TABLE episodes DROP COLUMN chapters_source")), qPrintable(q.lastError().text()));
         QVERIFY2(q.exec(QStringLiteral("ALTER TABLE episodes DROP COLUMN notes_checked")), qPrintable(q.lastError().text()));
+        // (434) and schema 19: the table favorites
+        QVERIFY2(q.exec(QStringLiteral("DROP TABLE favorites")), qPrintable(q.lastError().text()));
         QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 17")));
         q.finish();
         q.exec(QStringLiteral("PRAGMA journal_mode=DELETE"));
@@ -581,13 +605,17 @@ void DataTest::migration_v17_copyAndNothingLost()
         QCOMPARE(dumpAll(raw), before);
     });
     QCOMPARE(fileBytes(copy).size(), v17Bytes.size());      // a copy of the file, not an export
-    // The migrated database: schema 18, all old data, the new columns at their defaults
-    QCOMPARE(userVersionOf(path), 18);
+    // The migrated database: schema 19, all old data, the new columns at their defaults
+    QCOMPARE(userVersionOf(path), 19);
     withRaw(path, true, [&](QSqlDatabase &raw) {
         const QStringList episodeColumns = columnsOf(raw, QStringLiteral("episodes"));
         QVERIFY(episodeColumns.contains(QStringLiteral("chapters_source")));
         QVERIFY(episodeColumns.contains(QStringLiteral("notes_checked")));
-        QCOMPARE(dumpAll(raw, beforeColumns), before);      // every old cell of every table is unchanged
+        QMap<QString, QStringList> after = dumpAll(raw, beforeColumns);
+        QVERIFY(after.contains(QStringLiteral("favorites")));      // (434) schema 19: new and empty
+        QVERIFY(after.value(QStringLiteral("favorites")).isEmpty());
+        after.remove(QStringLiteral("favorites"));
+        QCOMPARE(after, before);      // every old cell of every table is unchanged
         QSqlQuery q(raw);
         QVERIFY(q.exec(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE chapters_source <> 0 OR notes_checked <> 0")));
         QVERIFY(q.next());
@@ -630,7 +658,7 @@ void DataTest::migration_freshDatabaseHasNoCopy()
         Database d;
         QVERIFY(d.open(path));
     }
-    QCOMPARE(userVersionOf(path), 18);
+    QCOMPARE(userVersionOf(path), 19);
     QVERIFY(QDir(m_home).entryList(QStringList() << QStringLiteral("fresh.db.before-*")).isEmpty());
 }
 
@@ -1912,7 +1940,10 @@ void DataTest::gfiles_copy_toCard_andNotFitKeepsNewestUnheard()
     const QVariantMap report = m_core->gpodderFilesReport(file, base);
     QCOMPARE(report.value(QStringLiteral("planned")).toInt(), 2);
     QCOMPARE(report.value(QStringLiteral("notFit")).toInt(), 2);
-    QVERIFY(!report.value(QStringLiteral("canMove")).toBool());     // phone -> card: no rename
+    // (434) Move per file: phone -> card fills the card with every file, as a copy does
+    QCOMPARE(report.value(QStringLiteral("movePlanned")).toInt(), 2);
+    QCOMPARE(report.value(QStringLiteral("moveNotFit")).toInt(), 2);
+    QCOMPARE(report.value(QStringLiteral("leave")).toInt(), 4);      // left where they are: no room needed
     // The plan (the mover itself asks the system whether the card is a mount: not possible in a test)
     const AppCore::GpodderFilesPlan plan = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), false);
     QCOMPARE(plan.items.size(), 2);
@@ -1955,6 +1986,9 @@ void DataTest::gfiles_move_sameFileSystem_sourceFolderStays()
     QVERIFY(!QFile::exists(a0));
 }
 
+// (434) Until 433 a move was all or nothing (only renames); now per file: phone -> card is a
+// copy and then the source goes. The mover itself is not started (it asks the system whether the
+// card is a mount: not possible in a test), the plan is checked.
 void DataTest::gfiles_move_notOfferedAcrossFileSystems()
 {
     const Show s = addShow(QStringLiteral("Show"), 2);
@@ -1966,10 +2000,20 @@ void DataTest::gfiles_move_notOfferedAcrossFileSystems()
     const QString file = makeGpodderFiles(joined(m_home, QStringLiteral("gp.db")), urlOf(s.id), QStringLiteral("Folder"), QList<GpEntry>()
         << GpEntry{guidOf(s.id, 0), QStringLiteral("a0.mp3"), 60, 1, 0}
         << GpEntry{guidOf(s.id, 1), QStringLiteral("a1.mp3"), 60, 1, 0});
-    QVERIFY(!m_core->gpodderFilesReport(file, base).value(QStringLiteral("canMove")).toBool());
-    QVERIFY(!m_core->gpodderFilesStart(file, base, QStringLiteral("move")));        // all or nothing
-    QVERIFY(QFile::exists(a0));
-    QVERIFY(!row(s.episodes.at(0)).downloaded);
+    const QVariantMap report = m_core->gpodderFilesReport(file, base);
+    QVERIFY(report.value(QStringLiteral("canMove")).toBool());
+    QCOMPARE(report.value(QStringLiteral("movePlanned")).toInt(), 2);
+    QCOMPARE(report.value(QStringLiteral("moveCopied")).toInt(), 0);
+    const AppCore::GpodderFilesPlan plan = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), true);
+    QCOMPARE(plan.items.size(), 2);
+    for (int i = 0; i < plan.items.size(); ++i) {
+        QVERIFY(!plan.items.at(i).keepSource && !plan.items.at(i).rename);      // copy, then the source goes
+    }
+    // a link is copied, not moved (the link would be moved as the link)
+    QVERIFY(QFile::remove(a0));
+    QVERIFY(QFile::link(joined(base, QStringLiteral("Folder/a1.mp3")), a0));
+    const AppCore::GpodderFilesPlan linked = m_core->gpodderFilesPlan(GpodderFiles::scan(db(), file, base), true);
+    QCOMPARE(linked.copiedInstead, 1);
     QVERIFY(QDir(card).entryList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
     QVERIFY(!m_core->gpodderFilesStart(file, base, QStringLiteral("nonsense")));
 }
@@ -2210,6 +2254,549 @@ void DataTest::ef_importEmptyFile()
     QVERIFY(!m_core->gpodderImportInfo().value(QStringLiteral("imported")).toBool());
 }
 
+// (435, device test 12 Dec) Podcatcher stores the address a redirect led to (acast):
+// the episode is found by title + date, both when it is in Sailcast already and when
+// the podcast comes from the import and the feed is loaded afterwards
+void DataTest::appimport_redirectMatchedByTitle()
+{
+    const QString folder = joined(m_home, QStringLiteral("Music/podcasts"));
+    touch(joined(folder, QStringLiteral("c108.mp3")), QByteArray(6, 'x'));
+    const QString file = QDir(m_home).filePath(QStringLiteral("acast.sql"));
+    withRaw(file, false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        q.exec(QStringLiteral("CREATE TABLE channels (id INTEGER PRIMARY KEY, title TEXT, rssurl TEXT, description TEXT, logo TEXT)"));
+        q.exec(QStringLiteral("CREATE TABLE episodes (id INTEGER PRIMARY KEY, channelid INTEGER, title TEXT, description TEXT,"
+                              " published INTEGER, duration TEXT, downloadLink TEXT, downloadSize INTEGER, playLocation TEXT,"
+                              " lastPlayed INTEGER, finished INTEGER)"));
+        q.exec(QStringLiteral("INSERT INTO channels VALUES (1, 'His', 'https://feeds.acast.example/his', '', '')"));
+        q.exec(QStringLiteral("INSERT INTO channels VALUES (2, 'New', 'https://feeds.acast.example/new', '', '')"));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (1, 1, 'His#250 - Emilie', '', 1794196800, '', "
+                              "'https://stitcher2.acast.example/livestitches/c108.mp3?aid=6af0&chid=1', 6, '%1/c108.mp3', 0, 0)").arg(folder));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (2, 2, 'New#1', '', 1794196800, '', "
+                              "'https://stitcher2.acast.example/livestitches/n1.mp3?aid=n1', 1, '', 0, 1)"));
+    });
+    // In Sailcast already, with the feed's address
+    const qint64 his = db()->addPodcast(QStringLiteral("https://feeds.acast.example/his"), QStringLiteral("His"), false);
+    ParsedFeed feed;
+    ParsedEpisode e;
+    e.guid = QStringLiteral("6af0");
+    e.title = QStringLiteral("His#250 - Emilie");
+    e.url = QStringLiteral("https://sphinx.acast.example/p/open/s/1/e/6af0/media.mp3");
+    e.published = 1794193200;           // one hour apart
+    feed.episodes.append(e);
+    QVERIFY(db()->applyFeed(his, feed, QString(), QString()) >= 0);
+    const qint64 real = db()->findEpisodeByGuid(his, QStringLiteral("6af0"));
+    QVERIFY(real > 0);
+    const GpodderImportResult r = AppImport::run(AppImport::Podcatcher, db(), file);
+    QVERIFY2(r.ok, qPrintable(r.error));
+    QCOMPARE(db()->episodes(his).size(), 1);        // merged, not a second row
+    const GpodderFilesReport report = AppImport::files(AppImport::Podcatcher, db(), file);
+    QCOMPARE(report.found, 1);
+    QCOMPARE(report.entries.first().episodeId, real);
+    // A podcast from the import: the feed's episode takes the placeholder over by title
+    const qint64 fresh = db()->findPodcast(QStringLiteral("https://feeds.acast.example/new"));
+    QVERIFY(fresh > 0);
+    const qint64 placeholder = db()->episodes(fresh).first().id;
+    ParsedFeed feed2;
+    ParsedEpisode n;
+    n.guid = QStringLiteral("n1");
+    n.title = QStringLiteral("New#1");
+    n.url = QStringLiteral("https://sphinx.acast.example/p/open/s/2/e/n1/media.mp3");
+    n.published = 1794196800 + 600;
+    feed2.episodes.append(n);
+    QVERIFY(db()->applyFeed(fresh, feed2, QString(), QString()) >= 0);
+    QCOMPARE(db()->episodes(fresh).size(), 1);
+    QCOMPARE(db()->findEpisodeByGuid(fresh, QStringLiteral("n1")), placeholder);
+    QVERIFY(row(placeholder).played);
+}
+
 QTEST_GUILESS_MAIN(DataTest)
+
+// ---------------------------------------------------------------- (434) 1.7.3
+
+void DataTest::feedKey_spellings()
+{
+    const QString a = Database::feedKey(QStringLiteral("https://example.org/?feed%3Dpodcast"));
+    QCOMPARE(Database::feedKey(QStringLiteral("https://example.org/?feed=podcast")), a);
+    QCOMPARE(Database::feedKey(QStringLiteral("http://Example.org/?feed=podcast")), a);
+    QCOMPARE(Database::feedKey(QStringLiteral("feed://example.org/?feed=podcast")), a);
+    QCOMPARE(Database::feedKey(QStringLiteral("https://example.org/feed/")),
+             Database::feedKey(QStringLiteral("https://example.org/feed")));
+    // a real difference stays one: another path, another query, an encoded slash
+    QVERIFY(Database::feedKey(QStringLiteral("https://example.org/a.xml")) != Database::feedKey(QStringLiteral("https://example.org/b.xml")));
+    QVERIFY(Database::feedKey(QStringLiteral("https://example.org/?feed=a")) != Database::feedKey(QStringLiteral("https://example.org/?feed=b")));
+    QVERIFY(Database::feedKey(QStringLiteral("https://example.org/a%2Fb")) != Database::feedKey(QStringLiteral("https://example.org/a/b")));
+    QVERIFY(Database::feedKey(QString()).isEmpty());
+}
+
+void DataTest::feedKey_duplicateFoundAndNotAddedTwice()
+{
+    const qint64 id = db()->addPodcast(QStringLiteral("http://www.airplanegeeks.com/?feed=podcast"), QStringLiteral("Geeks"), false);
+    QVERIFY(id > 0);
+    QCOMPARE(db()->findPodcast(QStringLiteral("https://www.airplanegeeks.com/?feed%3Dpodcast")), id);
+    // two rows written earlier (before 1.7.3): the start-up merge finds them as one
+    QSqlQuery q(db()->handle());
+    QVERIFY(q.exec(QStringLiteral("INSERT INTO podcasts (url, title, added) VALUES ('https://www.airplanegeeks.com/?feed%3Dpodcast', 'Geeks 2', 1)")));
+    const auto groups = db()->caseDuplicates();
+    QCOMPARE(groups.size(), 1);
+}
+
+void DataTest::applyFeed_backCatalogIsNotNew()
+{
+    const qint64 id = db()->addPodcast(QStringLiteral("https://example.org/back.xml"), QStringLiteral("Back"), false);
+    const qint64 day = 86400;
+    const qint64 newest = 1780000000;
+    ParsedFeed feed;
+    for (int i = 0; i < 3; ++i) {
+        ParsedEpisode e;
+        e.guid = QStringLiteral("e%1").arg(i);
+        e.title = e.guid;
+        e.url = QStringLiteral("https://example.org/%1.mp3").arg(e.guid);
+        e.published = newest - i * day;
+        feed.episodes.append(e);
+    }
+    QVERIFY(db()->applyFeed(id, feed, QString(), QString()) >= 0);     // first update: only the newest is new
+    QVERIFY(db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("e0"))).isNew);
+    QVERIFY(!db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("e1"))).isNew);
+    // later: a new episode, one 20 days older than the newest stored, one from the back catalog
+    const auto add = [&](const QString &guid, qint64 published) {
+        ParsedEpisode e;
+        e.guid = guid;
+        e.title = guid;
+        e.url = QStringLiteral("https://example.org/%1.mp3").arg(guid);
+        e.published = published;
+        feed.episodes.prepend(e);
+    };
+    add(QStringLiteral("fresh"), newest + day);
+    add(QStringLiteral("late"), newest - 20 * day);
+    add(QStringLiteral("old"), newest - 400 * day);
+    add(QStringLiteral("nodate"), 0);
+    QVERIFY(db()->applyFeed(id, feed, QString(), QString()) >= 0);
+    QVERIFY(db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("fresh"))).isNew);
+    QVERIFY(db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("late"))).isNew);
+    QVERIFY(!db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("old"))).isNew);
+    QVERIFY(db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("nodate"))).isNew);
+    QVERIFY(db()->episode(db()->findEpisodeByGuid(id, QStringLiteral("e0"))).isNew);       // flags already set stay
+}
+
+namespace {
+
+// Podcatcher's tables (as on the device, 11 Dec 2026); finished episodes have no file
+QString makePodcatcher(const QString &path, const QString &folder)
+{
+    QFile::remove(path);
+    withRaw(path, false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        q.exec(QStringLiteral("CREATE TABLE channels (id INTEGER PRIMARY KEY, title TEXT, rssurl TEXT, description TEXT, logo TEXT)"));
+        q.exec(QStringLiteral("CREATE TABLE episodes (id INTEGER PRIMARY KEY, channelid INTEGER, title TEXT, description TEXT,"
+                              " published INTEGER, duration TEXT, downloadLink TEXT, downloadSize INTEGER, playLocation TEXT,"
+                              " lastPlayed INTEGER, finished INTEGER)"));
+        q.exec(QStringLiteral("INSERT INTO channels VALUES (1, 'Catcher', 'https://catcher.example/feed?x%3D1', 'd', '')"));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (1, 1, 'Heard', '', 1700000000, '01:02:03', 'https://catcher.example/1.mp3', 100, '', 1700001000, 1)"));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (2, 1, 'Loaded', '', 1700100000, '10:00', 'https://catcher.example/2.mp3', 5, '%1/2.mp3', 0, 0)").arg(folder));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (3, 1, 'Begun', '', 1700200000, '', 'https://catcher.example/3.mp3', 7, '%1/3.mp3', 1700300000, 0)").arg(folder));
+        q.exec(QStringLiteral("INSERT INTO episodes VALUES (4, -1, 'Orphan', '', 1, '', 'https://catcher.example/o.mp3', 1, '', 0, 0)"));
+    });
+    return path;
+}
+
+// PodQast (peewee): a subscribed and an unsubscribed podcast, a real and a hashed guid,
+// position in ms, a favorite with and one without a file, an external audio row, the queue
+QString makePodqast(const QString &path, const QString &folder)
+{
+    QFile::remove(path);
+    withRaw(path, false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        q.exec(QStringLiteral("CREATE TABLE podcast (id INTEGER PRIMARY KEY, url TEXT, title TEXT, link TEXT, description TEXT,"
+                              " logo_url TEXT, subscribed INTEGER)"));
+        q.exec(QStringLiteral("CREATE TABLE podpost (id INTEGER PRIMARY KEY, podcast_id INTEGER, guid TEXT, href TEXT, title TEXT,"
+                              " plainpart TEXT, length INTEGER, published INTEGER, duration INTEGER, position INTEGER,"
+                              " listened INTEGER, favorite INTEGER, file_path TEXT, percentage REAL, isaudio INTEGER)"));
+        q.exec(QStringLiteral("CREATE TABLE podpostchapter (id INTEGER PRIMARY KEY, podpost_id INTEGER, start_millis INTEGER, title TEXT, selected INTEGER)"));
+        q.exec(QStringLiteral("CREATE TABLE queuedata (id INTEGER PRIMARY KEY, queue_as_json TEXT)"));
+        q.exec(QStringLiteral("INSERT INTO podcast VALUES (1, 'https://pq.example/feed.xml', 'PQ', 'https://pq.example', 'd', '', 1)"));
+        q.exec(QStringLiteral("INSERT INTO podcast VALUES (2, 'https://pq.example/other.xml', 'Not subscribed', '', '', '', 0)"));
+        const QString hash = QString(64, QLatin1Char('a'));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (10, 1, 'g-heard', 'https://pq.example/10.mp3', 'Heard', '', 9, 1700000000, 600000, 0, 1, 0, NULL, 0, 0)"));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (11, 1, 'g-half', 'https://pq.example/11.mp3', 'Half', '', 9, 1700100000, 600000, 125500, 0, 0, NULL, 0, 0)"));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (12, 1, '%1', 'https://pq.example/12.mp3', 'Hashed', '', 9, 1700200000, 0, 0, 0, 1, NULL, 0, 0)").arg(hash));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (13, 1, 'g-file', 'https://pq.example/13.mp3', 'Fav file', '', 6, 1700300000, 0, 0, 0, 1, '%1/abc.mp3', 100, 0)").arg(folder));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (14, 1, 'g-ext', 'file:///music/x.mp3', 'External', '', 1, 1, 0, 0, 0, 0, NULL, 0, 1)"));
+        q.exec(QStringLiteral("INSERT INTO podpost VALUES (15, 1, 'g-near-end', 'https://pq.example/15.mp3', 'Near end', '', 9, 1700400000, 600000, 590000, 0, 0, NULL, 0, 0)"));
+        q.exec(QStringLiteral("INSERT INTO podpostchapter VALUES (1, 11, 0, 'Intro', 1)"));
+        q.exec(QStringLiteral("INSERT INTO podpostchapter VALUES (2, 11, 61000, 'Main', 1)"));
+        q.exec(QStringLiteral("INSERT INTO queuedata VALUES (1, '[11, 10, 13]')"));
+    });
+    return path;
+}
+
+} // namespace
+
+void DataTest::appimport_detect()
+{
+    const QString catcher = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")), m_home);
+    const QString podqast = makePodqast(QDir(m_home).filePath(QStringLiteral("podqast.sqlite")), m_home);
+    const QString gpodder = makeGpodder(QDir(m_home).filePath(QStringLiteral("Database.minidb")), false);
+    QCOMPARE(int(AppImport::detect(catcher)), int(AppImport::Podcatcher));
+    QCOMPARE(int(AppImport::detect(podqast)), int(AppImport::Podqast));
+    QCOMPARE(int(AppImport::detect(gpodder)), int(AppImport::Unknown));
+    QCOMPARE(int(AppImport::detect(QDir(m_home).filePath(QStringLiteral("none")))), int(AppImport::Unknown));
+    const GpodderImportResult wrong = AppImport::run(AppImport::Podqast, db(), catcher);
+    QVERIFY(!wrong.ok);
+}
+
+void DataTest::podcatcher_import_andTwice()
+{
+    const QString file = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")), m_home);
+    const GpodderImportResult r = AppImport::run(AppImport::Podcatcher, db(), file);
+    QVERIFY2(r.ok, qPrintable(r.error));
+    QCOMPARE(r.podcastsAdded, 1);
+    QCOMPARE(r.episodesAdded, 3);       // the orphan row is not taken
+    QCOMPARE(r.played, 1);
+    QCOMPARE(r.inProgress, 1);          // counted only: Podcatcher keeps no position
+    const qint64 p = db()->findPodcast(QStringLiteral("https://catcher.example/feed?x=1"));
+    QVERIFY(p > 0);
+    const EpisodeRow heard = row(db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/1.mp3")));
+    QVERIFY(heard.played);
+    QVERIFY(!heard.isNew);
+    QCOMPARE(heard.duration, 3723);
+    QCOMPARE(heard.guid, QStringLiteral("import:https://catcher.example/1.mp3"));
+    QCOMPARE(row(db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/2.mp3"))).duration, 600);
+    // twice: nothing new
+    const int episodes = db()->stats().episodes;
+    const GpodderImportResult second = AppImport::run(AppImport::Podcatcher, db(), file);
+    QVERIFY2(second.ok, qPrintable(second.error));
+    QCOMPARE(second.podcastsAdded, 0);
+    QCOMPARE(second.episodesAdded, 0);
+    QCOMPARE(second.episodesMerged, 3);
+    QCOMPARE(db()->stats().episodes, episodes);
+}
+
+void DataTest::podqast_import_favoritesQueueChapters()
+{
+    const QString file = makePodqast(QDir(m_home).filePath(QStringLiteral("podqast.sqlite")), m_home);
+    const GpodderImportResult r = AppImport::run(AppImport::Podqast, db(), file);
+    QVERIFY2(r.ok, qPrintable(r.error));
+    QCOMPARE(r.podcastsAdded, 1);
+    QCOMPARE(r.notImported, 1);         // not subscribed
+    QCOMPARE(r.episodesAdded, 5);       // not the external audio file
+    QCOMPARE(r.played, 2);              // listened, and 10 s before the end
+    QCOMPARE(r.inProgress, 1);
+    QCOMPARE(r.favorites, 2);
+    QCOMPARE(r.favoritesNoFile, 1);
+    QCOMPARE(r.queued, 2);              // 11 and 13; 10 is played
+    const qint64 p = db()->findPodcast(QStringLiteral("https://pq.example/feed.xml"));
+    const EpisodeRow half = row(db()->findEpisodeByGuid(p, QStringLiteral("g-half")));
+    QCOMPARE(half.position, 125);
+    QCOMPARE(half.chapterCount, 2);
+    QCOMPARE(half.duration, 600);
+    QVERIFY(!half.played);
+    const qint64 hashed = db()->findEpisodeByUrl(p, QStringLiteral("https://pq.example/12.mp3"));
+    QCOMPARE(row(hashed).guid, QStringLiteral("import:https://pq.example/12.mp3"));
+    QSqlQuery q(db()->handle());
+    QVERIFY(q.exec(QStringLiteral("SELECT COUNT(*) FROM favorites")));
+    QVERIFY(q.next());
+    QCOMPARE(q.value(0).toInt(), 2);
+    const QList<qint64> queue = db()->queueIds();
+    QCOMPARE(queue.size(), 2);
+    QCOMPARE(queue.at(0), half.id);     // PodQast's order
+    // (434, review) listened on in Sailcast and the playlist sorted by hand
+    QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET position = 400, position_updated = %1 WHERE id = %2")
+                   .arg(Database::now()).arg(half.id)));
+    QVERIFY(db()->queueMove(half.id, 1));
+    const QList<qint64> sorted = db()->queueIds();
+    // twice: no second favorite, no second queue entry, position and order kept
+    const GpodderImportResult second = AppImport::run(AppImport::Podqast, db(), file);
+    QVERIFY2(second.ok, qPrintable(second.error));
+    QCOMPARE(second.episodesAdded, 0);
+    QCOMPARE(second.queued, 0);
+    QVERIFY(q.exec(QStringLiteral("SELECT COUNT(*) FROM favorites")));
+    QVERIFY(q.next());
+    QCOMPARE(q.value(0).toInt(), 2);
+    QCOMPARE(db()->queueIds(), sorted);
+    QCOMPARE(row(half.id).position, 400);
+}
+
+void DataTest::appimport_placeholderGuidTakenOverByFeed()
+{
+    const QString file = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")), m_home);
+    QVERIFY(AppImport::run(AppImport::Podcatcher, db(), file).ok);
+    const qint64 p = db()->findPodcast(QStringLiteral("https://catcher.example/feed?x=1"));
+    const qint64 heardId = db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/1.mp3"));
+    ParsedFeed feed;
+    ParsedEpisode e;
+    e.guid = QStringLiteral("real-1");
+    e.title = QStringLiteral("Heard");
+    e.url = QStringLiteral("https://catcher.example/1.mp3");
+    e.published = 1700000000;
+    feed.episodes.append(e);
+    QVERIFY(db()->applyFeed(p, feed, QString(), QString()) >= 0);
+    QCOMPARE(db()->findEpisodeByGuid(p, QStringLiteral("real-1")), heardId);   // the same row
+    QVERIFY(row(heardId).played);
+    QCOMPARE(db()->episodes(p).size(), 3);
+    // (434, review) another tracking parameter in the address: still the same row
+    const qint64 secondId = db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/2.mp3"));
+    QVERIFY(secondId > 0);
+    ParsedEpisode e2;
+    e2.guid = QStringLiteral("real-2");
+    e2.title = QStringLiteral("Two");
+    e2.url = QStringLiteral("https://catcher.example/2.mp3?aid=xyz");
+    e2.published = 1700000100;
+    feed.episodes.append(e2);
+    QVERIFY(db()->applyFeed(p, feed, QString(), QString()) >= 0);
+    QCOMPARE(db()->findEpisodeByGuid(p, QStringLiteral("real-2")), secondId);
+    QCOMPARE(db()->episodes(p).size(), 3);
+}
+
+void DataTest::podqast_files_linkResolvedOnce()
+{
+    const QString folder = joined(m_home, QStringLiteral("pq"));
+    const QString real = touch(joined(folder, QStringLiteral("abc.mp3")), QByteArray(6, 'x'));
+    const QString favorites = joined(m_home, QStringLiteral("Music/podqast/favorites"));
+    QDir().mkpath(favorites);
+    QVERIFY(QFile::link(real, joined(favorites, QStringLiteral("Fav file.mp3"))));
+    const QString file = makePodqast(QDir(m_home).filePath(QStringLiteral("podqast.sqlite")), folder);
+    QVERIFY(AppImport::run(AppImport::Podqast, db(), file).ok);
+    // the database names the link: the real file is found
+    withRaw(file, false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        QVERIFY(q.exec(QStringLiteral("UPDATE podpost SET file_path = '%1' WHERE id = 13").arg(joined(favorites, QStringLiteral("Fav file.mp3")))));
+    });
+    const GpodderFilesReport report = AppImport::files(AppImport::Podqast, db(), file);
+    QVERIFY2(report.ok, qPrintable(report.error));
+    QCOMPARE(report.total, 1);
+    QCOMPARE(report.found, 1);
+    QCOMPARE(report.entries.at(0).source, QFileInfo(real).canonicalFilePath());
+    QVERIFY(report.entries.at(0).archive);      // a favorite: kept
+}
+
+void DataTest::podcatcher_files_baseFolderAndAlreadyHere()
+{
+    // Podcatcher's own folder is not readable (Sailjail): the files were copied to Downloads
+    const QString copied = joined(m_home, QStringLiteral("Downloads/podcatcher"));
+    touch(joined(copied, QStringLiteral("2.mp3")), QByteArray(5, 'x'));
+    touch(joined(copied, QStringLiteral("3.mp3")), QByteArray(9, 'x'));
+    const QString file = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")),
+                                        QStringLiteral("/home/nobody/.local/share/podcatcher"));
+    QVERIFY(AppImport::run(AppImport::Podcatcher, db(), file).ok);
+    const GpodderFilesReport none = AppImport::files(AppImport::Podcatcher, db(), file);
+    QCOMPARE(none.missing, 2);
+    const GpodderFilesReport report = AppImport::files(AppImport::Podcatcher, db(), file, copied);
+    QVERIFY2(report.ok, qPrintable(report.error));
+    QCOMPARE(report.total, 2);
+    QCOMPARE(report.found, 1);
+    QCOMPARE(report.sizeDiffers, 1);    // 9 bytes, the database says 7
+    QCOMPARE(report.usableBytes, qint64(14));
+}
+
+void DataTest::appfiles_leaveInPlace_keptNeverCleanedUp()
+{
+    // Podcatcher's files lie in ~/Music/podcasts (readable): taken over where they are
+    const QString music = joined(m_home, QStringLiteral("Music/podcasts"));
+    const QString two = touch(joined(music, QStringLiteral("2.mp3")), QByteArray(5, 'x'));
+    touch(joined(music, QStringLiteral("3.mp3")), QByteArray(7, 'x'));
+    const QString file = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")), music);
+    QVERIFY(m_core->importApp(QStringLiteral("podcatcher"), file).value(QStringLiteral("ok")).toBool());
+    const QVariantMap report = m_core->appFilesReport(QStringLiteral("podcatcher"), QString());
+    QCOMPARE(report.value(QStringLiteral("leave")).toInt(), 2);
+    QCOMPARE(report.value(QStringLiteral("podcasts")).toList().size(), 1);
+    const qint64 p = db()->findPodcast(QStringLiteral("https://catcher.example/feed?x=1"));
+    // only one podcast chosen: the other id takes nothing
+    QVERIFY(!m_core->appFilesStart(QStringLiteral("podcatcher"), QString(), QStringLiteral("leave"), QVariantList() << 999999));
+    QVERIFY(m_core->appFilesStart(QStringLiteral("podcatcher"), QString(), QStringLiteral("leave"), QVariantList() << p));
+    const qint64 id = db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/2.mp3"));
+    const EpisodeRow e = row(id);
+    QVERIFY(e.downloaded);
+    QCOMPARE(e.downloadPath, QFileInfo(two).canonicalFilePath());
+    QVERIFY(m_core->isKept(e));
+    // played and old: the clean-up leaves it (and the other app's file) alone
+    QVERIFY(db()->markPlayed(id));
+    m_core->cleanupDownloads(0);
+    QVERIFY(QFile::exists(two));
+    QVERIFY(row(id).downloaded);
+    // a second run: nothing left to take over, the files are "in Sailcast"
+    const QVariantMap again = m_core->appFilesReport(QStringLiteral("podcatcher"), QString());
+    QCOMPARE(again.value(QStringLiteral("leave")).toInt(), 0);
+    QCOMPARE(again.value(QStringLiteral("alreadyHere")).toInt(), 2);
+    QCOMPARE(again.value(QStringLiteral("twice")).toInt(), 0);      // the same file, not a second copy
+    QCOMPARE(m_core->appFilesDeleteOriginals(QStringLiteral("podcatcher"), QString()), 0);
+    QVERIFY(QFile::exists(two));
+}
+
+void DataTest::appfiles_deleteOriginals_onlySecondCopies()
+{
+    const QString music = joined(m_home, QStringLiteral("Music/podcasts"));
+    const QString two = touch(joined(music, QStringLiteral("2.mp3")), QByteArray(5, 'x'));
+    const QString three = touch(joined(music, QStringLiteral("3.mp3")), QByteArray(7, 'x'));
+    const QString file = makePodcatcher(QDir(m_home).filePath(QStringLiteral("podcatcher.sql")), music);
+    QVERIFY(m_core->importApp(QStringLiteral("podcatcher"), file).value(QStringLiteral("ok")).toBool());
+    const qint64 p = db()->findPodcast(QStringLiteral("https://catcher.example/feed?x=1"));
+    // copied earlier into Sailcast's folder: one with the same size, one cut off
+    const QString own = joined(m_home, QStringLiteral("sailcast"));
+    const qint64 id2 = db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/2.mp3"));
+    const qint64 id3 = db()->findEpisodeByUrl(p, QStringLiteral("https://catcher.example/3.mp3"));
+    QVERIFY(db()->setDownloaded(id2, touch(joined(own, QStringLiteral("a.mp3")), QByteArray(5, 'x'))));
+    QVERIFY(db()->setDownloaded(id3, touch(joined(own, QStringLiteral("b.mp3")), QByteArray(3, 'x'))));
+    const QVariantMap report = m_core->appFilesReport(QStringLiteral("podcatcher"), QString());
+    QCOMPARE(report.value(QStringLiteral("twice")).toInt(), 1);
+    QCOMPARE(report.value(QStringLiteral("twiceBytes")).toDouble(), 5.0);
+    QCOMPARE(m_core->appFilesDeleteOriginals(QStringLiteral("podcatcher"), QString()), 1);
+    QVERIFY(!QFile::exists(two));
+    QVERIFY(QFile::exists(three));          // another size: never deleted
+    QVERIFY(QFile::exists(row(id2).downloadPath));
+}
+
+// (436) Today's file there: a new export gets "-2", "-3"; "replace" writes over the first
+void DataTest::export_fileNameNumberedOrReplaced()
+{
+    const Show a = addShow(QStringLiteral("My Show"), 1);
+    QVariantMap info = m_core->exportFileInfo(QStringLiteral("podcastOpml"), int(a.id));
+    QVERIFY(!info.value(QStringLiteral("exists")).toBool());
+    const QString name = info.value(QStringLiteral("name")).toString();
+    QVERIFY(name.endsWith(QStringLiteral(".opml")));
+    QCOMPARE(info.value(QStringLiteral("newName")).toString(), name);
+    const QString first = m_core->exportPodcastOpml(int(a.id), false);
+    QVERIFY(QFile::exists(first));
+    QCOMPARE(QFileInfo(first).fileName(), name);
+    info = m_core->exportFileInfo(QStringLiteral("podcastOpml"), int(a.id));
+    QVERIFY(info.value(QStringLiteral("exists")).toBool());
+    const QString stem = name.left(name.size() - 5);
+    QCOMPARE(info.value(QStringLiteral("newName")).toString(), stem + QStringLiteral("-2.opml"));
+    const QString second = m_core->exportPodcastOpml(int(a.id), false);
+    QCOMPARE(QFileInfo(second).fileName(), stem + QStringLiteral("-2.opml"));
+    QCOMPARE(QFileInfo(m_core->exportPodcastOpml(int(a.id), false)).fileName(), stem + QStringLiteral("-3.opml"));
+    QCOMPARE(m_core->exportPodcastOpml(int(a.id), true), first);       // replaced, no new file
+    QVERIFY(!QFile::exists(QFileInfo(first).path() + QLatin1Char('/') + stem + QStringLiteral("-4.opml")));
+    // The web page of all podcasts has its own name
+    QVERIFY(m_core->exportFileInfo(QStringLiteral("html"), 0).value(QStringLiteral("name")).toString()
+            .startsWith(QStringLiteral("sailcast-subscriptions-")));
+    QVERIFY(m_core->exportFileInfo(QStringLiteral("nonsense"), 0).isEmpty());
+}
+
+// (436) A folder's OPML for others: never a feed with a login or a key
+void DataTest::folderShare_privateFeedsLeftOut()
+{
+    const Show open = addShow(QStringLiteral("Open Show"), 1);
+    const qint64 secret = db()->addPodcast(QStringLiteral("https://example.org/secret.xml?token=abc"),
+                                           QStringLiteral("Secret Show"), false);
+    const Show elsewhere = addShow(QStringLiteral("Other Folder Show"), 1);
+    const qint64 folder = db()->createFolder(QStringLiteral("Krimi"));
+    QVERIFY(folder > 0);
+    QVERIFY(db()->setPodcastFolder(open.id, folder));
+    QVERIFY(db()->setPodcastFolder(secret, folder));
+    const QVariantMap info = m_core->folderShareInfo(int(folder));
+    QCOMPARE(info.value(QStringLiteral("name")).toString(), QStringLiteral("Krimi"));
+    QCOMPARE(info.value(QStringLiteral("podcasts")).toInt(), 2);
+    QCOMPARE(info.value(QStringLiteral("private")).toInt(), 1);
+    const QString path = m_core->exportFolderOpml(int(folder), false);
+    QVERIFY(QFileInfo(path).fileName().startsWith(QStringLiteral("sailcast-Krimi-")));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(file.readAll());
+    QVERIFY(text.contains(urlOf(open.id)));
+    QVERIFY(!text.contains(QStringLiteral("secret.xml")));
+    QVERIFY(!text.contains(urlOf(elsewhere.id)));
+    QVERIFY(m_core->exportPodcastOpml(int(secret), false).isEmpty());     // (436, review) not alone either
+    QVERIFY(m_core->folderShareInfo(0).isEmpty());
+    QVERIFY(m_core->exportFolderOpml(int(folder) + 100, false).isEmpty());
+}
+
+// (436) One bookmark: place, name and note, the link from there; all of an
+// episode: by position; a private feed: the text without any address
+void DataTest::bookmarkShare_textAndLink()
+{
+    const Show a = addShow(QStringLiteral("Bookmark Show"), 1);
+    const qint64 late = db()->addBookmark(a.episodes.first(), 1395);
+    const qint64 early = db()->addBookmark(a.episodes.first(), 250);
+    QVERIFY(db()->setBookmarkNote(late, QStringLiteral("good point")));
+    QVERIFY(db()->setBookmarkTitle(early, QStringLiteral("Intro")));
+    QVariantMap one = m_core->bookmarkShareText(int(late));
+    const QString text = one.value(QStringLiteral("text")).toString();
+    QVERIFY2(text.startsWith(QStringLiteral("Bookmark Show: Episode 1\n")), qPrintable(text));
+    QVERIFY2(text.contains(QStringLiteral("0:23:15 – good point")), qPrintable(text));
+    QVERIFY2(text.endsWith(QStringLiteral(".mp3#t=0:23:15")), qPrintable(text));
+    QVERIFY(one.value(QStringLiteral("subject")).toString().contains(QStringLiteral("0:23:15")));
+    const QString all = m_core->episodeBookmarksShareText(int(a.episodes.first())).value(QStringLiteral("text")).toString();
+    QVERIFY2(all.indexOf(QStringLiteral("0:04:10 – Intro")) > 0, qPrintable(all));
+    QVERIFY2(all.indexOf(QStringLiteral("0:04:10")) < all.indexOf(QStringLiteral("0:23:15")), qPrintable(all));
+    QVERIFY2(!all.contains(QStringLiteral("#t=")), qPrintable(all));
+    // A feed with a key: only the text
+    const qint64 secret = db()->addPodcast(QStringLiteral("https://example.org/s.xml?token=abc"), QStringLiteral("Secret"), false);
+    ParsedFeed feed;
+    feed.title = QStringLiteral("Secret");
+    ParsedEpisode e;
+    e.guid = QStringLiteral("s1");
+    e.title = QStringLiteral("Hidden one");
+    e.url = QStringLiteral("https://example.org/s1.mp3?token=abc");
+    e.published = 1700000000;
+    feed.episodes << e;
+    db()->applyFeed(secret, feed, QString(), QString());
+    const qint64 se = db()->findEpisodeByGuid(secret, QStringLiteral("s1"));
+    const qint64 sb = db()->addBookmark(se, 60);
+    const QString secretText = m_core->bookmarkShareText(int(sb)).value(QStringLiteral("text")).toString();
+    QVERIFY2(secretText.contains(QStringLiteral("0:01:00")), qPrintable(secretText));
+    QVERIFY2(!secretText.contains(QStringLiteral("http")), qPrintable(secretText));
+    QVERIFY(m_core->bookmarkShareText(999999).isEmpty());
+}
+
+// (436) "Show in New episodes": hidden ones first, each part by title, with the newest date
+// (444, review 1.7.3) Two duplicate subscriptions merged: the favorite of the old episode and the
+// download taken over by the remaining one are not lost (the old id is told for the kept marks)
+void DataTest::mergePodcasts_favoritesAndDownloadFollow()
+{
+    const Show from = addShow(QStringLiteral("Old"), 2);
+    const Show into = addShow(QStringLiteral("New"), 2);
+    QSqlQuery q(db()->handle());
+    // the first episode of both is the same one (same guid)
+    QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET guid = 'same-1' WHERE id IN (%1, %2)")
+                   .arg(from.episodes.at(0)).arg(into.episodes.at(0))));
+    QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET download_state = 2, download_path = '/tmp/x.mp3' WHERE id = %1")
+                   .arg(from.episodes.at(0))));
+    QVERIFY(q.exec(QStringLiteral("INSERT INTO favorites (episode_id, added) VALUES (%1, 5)").arg(from.episodes.at(0))));
+    QVERIFY(db()->mergePodcasts(from.id, into.id));
+    QVERIFY(q.exec(QStringLiteral("SELECT COUNT(*) FROM favorites WHERE episode_id = %1").arg(into.episodes.at(0))));
+    QVERIFY(q.next());
+    QCOMPARE(q.value(0).toInt(), 1);
+    const auto moved = db()->lastMergeDownloads();
+    QCOMPARE(moved.size(), 1);
+    QCOMPARE(moved.at(0).first, from.episodes.at(0));
+    QCOMPARE(moved.at(0).second, into.episodes.at(0));
+}
+
+// (442) An OPML file outside Downloads/Music/Videos/card: Sailjail hides the folder, the answer
+// is the hint "move it to Downloads", not "not found"; in Downloads a missing file is "not found"
+void DataTest::opmlInfo_sailjailHintOutsideAllowedFolders()
+{
+    const QString home = QDir::homePath();
+    const QVariantMap outside = m_core->opmlInfo(home + QStringLiteral("/Documents/none-here.opml"));
+    QCOMPARE(outside.value(QStringLiteral("ok")).toBool(), false);
+    QVERIFY(outside.value(QStringLiteral("error")).toString().contains(QStringLiteral("Downloads")));
+    QVERIFY(!outside.value(QStringLiteral("error")).toString().contains(QStringLiteral("not found")));
+    const QVariantMap inside = m_core->opmlInfo(home + QStringLiteral("/Downloads/none-here.opml"));
+    QCOMPARE(inside.value(QStringLiteral("ok")).toBool(), false);
+    QVERIFY(inside.value(QStringLiteral("error")).toString().contains(QStringLiteral("not found")));
+}
+
+void DataTest::newChoice_hiddenFirstWithNewest()
+{
+    const Show b = addShow(QStringLiteral("Bravo"), 2);
+    const Show a = addShow(QStringLiteral("Alpha"), 1);
+    const Show z = addShow(QStringLiteral("Zulu"), 1);
+    const Show y = addShow(QStringLiteral("Yankee"), 1);
+    QVERIFY(db()->setHiddenFromNew(QList<qint64>() << z.id << y.id));
+    const QVariantList list = m_core->newChoicePodcasts(true);
+    QStringList order;
+    for (int i = 0; i < list.size(); ++i) {
+        order << list.at(i).toMap().value(QStringLiteral("title")).toString();
+    }
+    QCOMPARE(order, QStringList() << QStringLiteral("Yankee") << QStringLiteral("Zulu")
+                                  << QStringLiteral("Alpha") << QStringLiteral("Bravo"));
+    QVERIFY(list.at(0).toMap().value(QStringLiteral("hidden")).toBool());
+    QVERIFY(!list.at(2).toMap().value(QStringLiteral("hidden")).toBool());
+    // Bravo's newest episode: the second (published a day later), in ms
+    QCOMPARE(qint64(list.at(3).toMap().value(QStringLiteral("newest")).toDouble()), qint64(1700000000 + 86400) * 1000);
+    Q_UNUSED(a)
+    Q_UNUSED(b)
+}
 
 #include "tst_datatest.moc"

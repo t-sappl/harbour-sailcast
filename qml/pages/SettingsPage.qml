@@ -169,9 +169,9 @@ Page {
             SettingsEntry {
                 icon: page.icons.importExport
                 showIcon: page.iconsOn
-                title: qsTr("Import and export")
+                title: qsTr("Import, export and sharing")
                 // (312) Its own line for "Share your podcasts"
-                summary: qsTr("OPML · gpodder-sailfish · Archive folder")
+                summary: qsTr("OPML · Other apps · Share my podcasts · Archive folder")   // (437, Thomas 16 Dec: sharing belongs in the name)
                 target: Qt.resolvedUrl("ImportExportPage.qml")
             }
 

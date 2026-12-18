@@ -29,7 +29,10 @@ Nextcloud with the app **GPodder Sync** or a gpodder.net compatible server.
 
 ## Install and update
 
-Packages for every release are on the
+Sailcast is in [SailfishOS:Chum](https://sailfishos-chum.github.io/apps/harbour-sailcast/):
+install it with the Chum app; updates come through Chum.
+
+Packages for every release are also on the
 [GitHub release page](https://github.com/t-sappl/harbour-sailcast/releases):
 
 1. Once: Settings → Untrusted software → allow.
@@ -41,7 +44,8 @@ Packages for every release are on the
 
 From 1.5 on, Sailcast tells you about a new version itself (About page and a
 line on the Podcasts page – once a day at GitHub, can be switched off) and
-installs it with one tap. The Jolla Store version updates through the store.
+installs it with one tap. The Jolla Store and Chum versions update through
+the store and Chum.
 
 ## Features
 

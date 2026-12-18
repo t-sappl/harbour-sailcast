@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import Sailfish.Share 1.0
 import "../"
 
 // (294) The web page of the subscriptions: one HTML file (folders, covers,
@@ -40,7 +39,8 @@ Page {
     property bool building: false
     property int buildDone: 0
     property int buildTotal: 0
-    property bool share: false
+    // (436) The file of the last export, shown with "Open in browser" / "Share …"
+    property string resultPath: ""
     property int done: 0
     property int total: 0
 
@@ -66,35 +66,61 @@ Page {
         return JSON.stringify(page.folders) + JSON.stringify(page.options())
     }
 
-    function start(toShare) {
+    // (436, Thomas 14 Dec) Save, then the page shows the file with "Open in
+    // browser" and "Share …" (ExportResult) - the share menu has no "Open".
+    // Today's file already there: replace it or a new one ("-2", "-3" …).
+    function start() {
         if (page.lastPath.length > 0 && page.lastKey === page.choiceKey()) {
-            if (toShare) {
-                shareAction.resources = [page.lastPath]
-                shareAction.trigger()
-            } else {
-                appWindow.showMessage(qsTr("Saved as %1").arg(page.lastPath.substring(page.lastPath.lastIndexOf("/") + 1)))
-            }
+            appWindow.showMessage(qsTr("Saved as %1").arg(page.lastPath.substring(page.lastPath.lastIndexOf("/") + 1)))
             return
         }
-        page.share = toShare
         page._pendingKey = page.choiceKey()
+        var replace = false
         var go = function() {
             page.running = true
             page.building = false
             page.done = 0
             page.total = 0
-            core.startHtmlExport(page.folders, page.options())
+            var options = page.options()
+            options.replace = replace
+            core.startHtmlExport(page.folders, options)
         }
         var loads = episodesBox.currentIndex > 0 && chaptersSwitch.checked && page.chaptersToLoad > 0
-        if (!loads || core.downloadAllowed()) {
-            go()
+        var checkData = function() {
+            if (!loads || core.downloadAllowed()) {
+                go()
+                return
+            }
+            var dialog = pageStack.push(Qt.resolvedUrl("MobileDataDialog.qml"), {
+                acceptLabel: qsTr("Load"),
+                message: qsTr("Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?", "", page.chaptersToLoad)
+            })
+            dialog.accepted.connect(go)
+        }
+        var info = core.exportFileInfo("html", 0)
+        if (!info.exists) {
+            checkData()
             return
         }
-        var dialog = pageStack.push(Qt.resolvedUrl("MobileDataDialog.qml"), {
-            acceptLabel: qsTr("Load"),
-            message: qsTr("Downloads are set to Wi-Fi only. Load the chapters of %n episodes over mobile data anyway?", "", page.chaptersToLoad)
+        var fileDialog = pageStack.push(Qt.resolvedUrl("ExportFileDialog.qml"), { info: info })
+        fileDialog.accepted.connect(function() {
+            replace = fileDialog.replace
+            // The second question only once the first dialog has gone
+            page.whenIdle(checkData)
         })
-        dialog.accepted.connect(go)
+    }
+    function whenIdle(fn) {
+        if (!pageStack.busy) {
+            fn()
+            return
+        }
+        var wait = function() {
+            if (!pageStack.busy) {
+                pageStack.busyChanged.disconnect(wait)
+                fn()
+            }
+        }
+        pageStack.busyChanged.connect(wait)
     }
 
     // Chapters still to load for the chosen episodes
@@ -158,22 +184,13 @@ Page {
             // A cancelled export (chapters only partly loaded) is not kept
             page.lastPath = cancelled ? "" : path
             page.lastKey = cancelled ? "" : page._pendingKey
-            if (page.share) {
-                shareAction.resources = [path]
-                shareAction.trigger()
-            } else {
-                appWindow.showMessage(cancelled
-                                      ? qsTr("Saved as %1 (with the chapters loaded so far)").arg(name)
-                                      : qsTr("Saved as %1").arg(name))
+            page.resultPath = path
+            if (cancelled) {
+                appWindow.showMessage(qsTr("Saved as %1 (with the chapters loaded so far)").arg(name))
             }
         }
     }
 
-    ShareAction {
-        id: shareAction
-        title: qsTr("Share my podcasts")
-        mimeType: "text/html"
-    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -334,18 +351,15 @@ Page {
                 kind: "primary"
                 x: Theme.horizontalPageMargin
                 text: qsTr("Save to Downloads")
-                onClicked: page.start(false)
+                onClicked: page.start()
             }
 
-            Item { width: 1; height: Theme.paddingSmall; visible: !page.running }
+            Item { width: 1; height: Theme.paddingLarge; visible: page.resultPath.length > 0 && !page.running }
 
-            ActionPill {
-                visible: !page.running
-                enabled: page.preview.podcasts > 0
-                kind: "secondary"
-                x: Theme.horizontalPageMargin
-                text: qsTr("Share")
-                onClicked: page.start(true)
+            ExportResult {
+                visible: page.resultPath.length > 0 && !page.running
+                path: page.resultPath
+                shareTitle: qsTr("Share my podcasts")
             }
         }
         VerticalScrollDecorator {}

@@ -396,19 +396,19 @@ Page {
             // (412) Moved here from "Update": they say what is shown, not what is updated
             // (302) Hidden podcasts: setting home.hiddenPodcasts
             TextSwitch {
-                // (323, blind test) Positive, not "Don't show" (switching it off
-                // was a double negative); what is stored stays "hidden"
-                text: qsTr("Show in New episodes")
-                description: qsTr("Off: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.")
-                checked: !core.hiddenFromNew(page.podcastId)
+                // (440, Thomas 17 Dec) Like the page "Hide from New episodes" (437): on = hidden
+                // (323 had it positive, "Show in …"); what is stored stays "hidden"
+                text: qsTr("Hide from New episodes")
+                description: qsTr("On: its episodes are hidden from New episodes. Playlist, downloads and the podcast page are unaffected.")
+                checked: core.hiddenFromNew(page.podcastId)
                 automaticCheck: false
                 onClicked: {
                     checked = !checked
-                    core.setHiddenFromNew(page.podcastId, !checked)
+                    core.setHiddenFromNew(page.podcastId, checked)
                 }
             }
 
-            // (334) Positive like "Show in New episodes"; what is stored is
+            // (334) Positive ("Show in statistics"); what is stored is
             // "hidden" (stats.hiddenPodcasts)
             TextSwitch {
                 text: qsTr("Show in statistics")
