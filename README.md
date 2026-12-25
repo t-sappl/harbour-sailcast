@@ -22,6 +22,8 @@ Nextcloud with the app **GPodder Sync** or a gpodder.net compatible server.
 <img src="screenshots/player-bar.png" width="19%" alt="Expanded player bar with chapters and sleep timer">
 <img src="screenshots/discover.png" width="19%" alt="Discover: For you">
 </p>
+<details>
+<summary>More screenshots</summary>
 <p>
 <img src="screenshots/saved.png" width="19%" alt="Saved: bookmarks with notes and quotes">
 <img src="screenshots/tasks.png" width="19%" alt="Downloads and storage: What would you like to do?">
@@ -38,6 +40,7 @@ Nextcloud with the app **GPodder Sync** or a gpodder.net compatible server.
 <p>
 <img src="screenshots/landscape.png" width="58%" alt="Landscape with the player column">
 </p>
+</details>
 
 ## Install and update
 
