@@ -936,8 +936,15 @@ ApplicationWindow {
 
     function remorseMarkAllPlayed(podcastId, title) {
         var n = core.unplayedCount(podcastId)
-        remorseMarking(n, qsTr("Marking %n episodes of %1 as played", "", n).arg(title),
+        remorseMarking(n, (core.isLocalBook(podcastId) ? qsTr("Marking %n files of %1 as played", "", n)     // (484)
+                                                       : qsTr("Marking %n episodes of %1 as played", "", n)).arg(title),
                        function() { core.markAllPlayed(podcastId) })
+    }
+
+    // (485) Here and not in the menu: it is gone before the countdown ends
+    function remorseStopFilling(listId, name) {
+        windowRemorse.execute(qsTr("Deleting the rule of \"%1\"").arg(name),
+                              function() { core.removeListRules(listId) })
     }
 
     function remorseMarkFolderPlayed(folderId, name) {

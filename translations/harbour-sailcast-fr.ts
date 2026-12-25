@@ -124,6 +124,14 @@
         <translation>votre version</translation>
     </message>
     <message>
+        <source>%1 · new for you</source>
+        <translation>%1 · nouveau pour vous</translation>
+    </message>
+    <message>
+        <source>new for you</source>
+        <translation>nouveau pour vous</translation>
+    </message>
+    <message>
         <source>Show less</source>
         <translation>Afficher moins</translation>
     </message>
@@ -697,6 +705,14 @@
         <translation>Introuvable (HTTP %1)</translation>
     </message>
     <message>
+        <source>The server answered with an error</source>
+        <translation>Le serveur a répondu par une erreur</translation>
+    </message>
+    <message>
+        <source>The server answered with an error (%1)</source>
+        <translation>Le serveur a répondu par une erreur (%1)</translation>
+    </message>
+    <message>
         <source>Not available (HTTP %1)</source>
         <translation>Non disponible (HTTP %1)</translation>
     </message>
@@ -922,6 +938,13 @@
         <translation>
             <numerusform>%n épisode marqué comme écouté</numerusform>
             <numerusform>%n épisodes marqués comme écoutés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files marked as played</source>
+        <translation>
+            <numerusform>%n fichier marqué comme écouté</numerusform>
+            <numerusform>%n fichiers marqués comme écoutés</numerusform>
         </translation>
     </message>
     <message>
@@ -1395,14 +1418,25 @@
         <translation>Sera lu ensuite – déplacé de « %1 » vers la liste de lecture</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer filled automatically</source>
+        <translation>« %1 » n’est plus remplie automatiquement</translation>
+    </message>
+    <message>
         <source>The episodes of &quot;%1&quot; could not be checked</source>
         <translation>Les épisodes de « %1 » n’ont pas pu être vérifiés</translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes added to &quot;%1&quot;</source>
+        <source>%n episodes moved to &quot;%1&quot;</source>
         <translation>
-            <numerusform>%n épisode ajouté à « %1 »</numerusform>
-            <numerusform>%n épisodes ajoutés à « %1 »</numerusform>
+            <numerusform>%n épisode déplacé vers « %1 »</numerusform>
+            <numerusform>%n épisodes déplacés vers « %1 »</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n added</source>
+        <translation>
+            <numerusform>%n ajouté</numerusform>
+            <numerusform>%n ajoutés</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1410,6 +1444,13 @@
         <translation>
             <numerusform>%n retiré</numerusform>
             <numerusform>%n retirés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes added to &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%n épisode ajouté à « %1 »</numerusform>
+            <numerusform>%n épisodes ajoutés à « %1 »</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1461,8 +1502,12 @@
         <translation>Rien n’est encore ajouté tout seul. Choisissez certains podcasts ou dossiers, ou saisissez un mot.</translation>
     </message>
     <message>
-        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out are not enough.</source>
-        <translation>Il manque encore quelque chose : choisissez certains podcasts ou dossiers, ou saisissez un mot à chercher. Les mots exclus ne suffisent pas.</translation>
+        <source>No episode is at least %1 and at most %2 minutes long. Change one of the two.</source>
+        <translation>Aucun épisode ne dure à la fois au moins %1 et au plus %2 minutes. Modifiez l’une des deux valeurs.</translation>
+    </message>
+    <message>
+        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out or a length are not enough.</source>
+        <translation>Il manque encore quelque chose : choisissez certains podcasts ou dossiers, ou saisissez un mot à chercher. Les mots exclus ou une durée ne suffisent pas.</translation>
     </message>
     <message>
         <source>New episodes from all podcasts with %1 in the title, podcast name or description.</source>
@@ -1505,6 +1550,18 @@
         <translation>Exclus : épisodes avec %1 dans le titre ou le nom du podcast.</translation>
     </message>
     <message>
+        <source>Only episodes of at most %1 minutes.</source>
+        <translation>Seulement les épisodes de %1 minutes au plus.</translation>
+    </message>
+    <message>
+        <source>Only episodes of at least %1 minutes.</source>
+        <translation>Seulement les épisodes de %1 minutes au moins.</translation>
+    </message>
+    <message>
+        <source>Only episodes of %1 to %2 minutes.</source>
+        <translation>Seulement les épisodes de %1 à %2 minutes.</translation>
+    </message>
+    <message>
         <source>Only the newest of each podcast stays.</source>
         <translation>De chaque podcast, seul le plus récent reste.</translation>
     </message>
@@ -1527,6 +1584,18 @@
     <message>
         <source>%1, without %2</source>
         <translation>%1, sans %2</translation>
+    </message>
+    <message>
+        <source>%2, at most %1 min</source>
+        <translation>%2, %1 min au plus</translation>
+    </message>
+    <message>
+        <source>%2, at least %1 min</source>
+        <translation>%2, %1 min au moins</translation>
+    </message>
+    <message>
+        <source>%3, %1 to %2 min</source>
+        <translation>%3, de %1 à %2 min</translation>
     </message>
     <message>
         <source>%1, only the newest</source>
@@ -7692,6 +7761,22 @@
 <context>
     <name>ListRulePreviewPage</name>
     <message>
+        <source>Will be added (%1)</source>
+        <translation>Seront ajoutés (%1)</translation>
+    </message>
+    <message>
+        <source>Matches, is not added (%1)</source>
+        <translation>Correspondent, non ajoutés (%1)</translation>
+    </message>
+    <message>
+        <source>From the playlist (%1)</source>
+        <translation>De la playlist (%1)</translation>
+    </message>
+    <message>
+        <source>Stays where it is (%1)</source>
+        <translation>Restent où ils sont (%1)</translation>
+    </message>
+    <message>
         <source>No longer matching</source>
         <translation>Ne correspondent plus</translation>
     </message>
@@ -7704,20 +7789,16 @@
         <translation>Ceux-ci quittent la liste si vous enregistrez avec l’option activée. Ils restent non écoutés et les téléchargements sont conservés. L’épisode en cours, ceux déjà commencés et ceux que vous avez ajoutés vous-même ne sont jamais retirés.</translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have: the newest %1 of %2.</source>
-        <translation>Exemples parmi les épisodes déjà présents : les %1 plus récents sur %2.</translation>
+        <source>The newest %1 of %2.</source>
+        <translation>Les %1 plus récents sur %2.</translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have.</source>
-        <translation>Exemples parmi les épisodes déjà présents.</translation>
+        <source>Nothing is changed here.</source>
+        <translation>Rien n’est modifié ici.</translation>
     </message>
     <message>
-        <source>New ones come when podcasts are updated. Nothing is changed here.</source>
-        <translation>Les nouveaux arrivent lors des mises à jour. Rien n’est modifié ici.</translation>
-    </message>
-    <message>
-        <source>Pale: already in the playlist, in a list or playing, stays there.</source>
-        <translation>Pâle : déjà dans la liste de lecture, dans une liste ou en lecture, y reste.</translation>
+        <source>These stay in the playlist while &quot;Move from the playlist&quot; is off.</source>
+        <translation>Ils restent dans la liste de lecture tant que « Déplacer de la liste de lecture » est désactivé.</translation>
     </message>
     <message>
         <source>today</source>
@@ -7726,6 +7807,14 @@
     <message>
         <source>yesterday</source>
         <translation>hier</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
     </message>
     <message>
         <source>playing now</source>
@@ -7797,6 +7886,14 @@
 <context>
     <name>ListRulesDialog</name>
     <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation>Sans limite</translation>
+    </message>
+    <message>
         <source>Fill &quot;%1&quot; automatically</source>
         <translation>Remplir « %1 » automatiquement</translation>
     </message>
@@ -7831,12 +7928,41 @@
         </translation>
     </message>
     <message>
-        <source>Once, when you save, from the newest %1. Off: only episodes of the next updates.</source>
-        <translation>Une seule fois, à l’enregistrement, parmi les %1 plus récents. Désactivé : seulement les épisodes des prochaines mises à jour.</translation>
+        <source>Once, when you save, and only from the newest %1.</source>
+        <translation>Une seule fois, à l’enregistrement, et seulement parmi les %1 plus récents.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of those are already in this list.</source>
+        <translation>
+            <numerusform>%n d’entre eux est déjà dans cette liste.</numerusform>
+            <numerusform>%n d’entre eux sont déjà dans cette liste.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n older ones are left out.</source>
+        <translation>
+            <numerusform>%n plus ancien est laissé de côté.</numerusform>
+            <numerusform>%n plus anciens sont laissés de côté.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Off: only episodes of the next updates.</source>
+        <translation>Désactivé : seulement les épisodes des prochaines mises à jour.</translation>
     </message>
     <message>
         <source>Once, when you save. Off: only episodes of the next updates.</source>
         <translation>Une seule fois, à l’enregistrement. Désactivé : seulement les épisodes des prochaines mises à jour.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n episodes from the playlist</source>
+        <translation>
+            <numerusform>Déplacer %n épisode de la liste de lecture</numerusform>
+            <numerusform>Déplacer %n épisodes de la liste de lecture</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Once, when you save, also those you added yourself. Started and pinned ones and the one playing stay. A tap on the matching episodes above shows them.</source>
+        <translation>Une seule fois, à l’enregistrement, y compris ceux que vous avez ajoutés vous-même. Les épisodes commencés ou épinglés et celui en cours de lecture restent. Touchez les épisodes correspondants ci-dessus pour les voir.</translation>
     </message>
     <message numerus="yes">
         <source>%n of the newest %1 are already in this list.</source>
@@ -7857,6 +7983,13 @@
         <translation>
             <numerusform>%n reste à sa place : dans la liste de lecture, dans une autre liste ou en cours de lecture.</numerusform>
             <numerusform>%n restent à leur place : dans la liste de lecture, dans une autre liste ou en cours de lecture.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more are left out because their length is not known.</source>
+        <translation>
+            <numerusform>%n autre est laissé de côté, car sa durée est inconnue.</numerusform>
+            <numerusform>%n autres sont laissés de côté, car leur durée est inconnue.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7930,6 +8063,22 @@
         <translation>Sinon seulement dans le titre et le nom du podcast. Trouve davantage, y compris des épisodes qui ne font que mentionner un mot.</translation>
     </message>
     <message>
+        <source>Length of the episode (optional)</source>
+        <translation>Durée de l’épisode (facultatif)</translation>
+    </message>
+    <message>
+        <source>At least</source>
+        <translation>Au moins</translation>
+    </message>
+    <message>
+        <source>At most</source>
+        <translation>Au plus</translation>
+    </message>
+    <message>
+        <source>As in the lists of episodes, at normal speed. With a limit, episodes of unknown length are left out.</source>
+        <translation>Comme dans les listes d’épisodes, à vitesse normale. Avec une limite, les épisodes de durée inconnue sont laissés de côté.</translation>
+    </message>
+    <message>
         <source>How many</source>
         <translation>Combien</translation>
     </message>
@@ -7963,6 +8112,10 @@
     <message>
         <source>Fill automatically …</source>
         <translation>Remplir automatiquement …</translation>
+    </message>
+    <message>
+        <source>Stop filling automatically</source>
+        <translation>Ne plus remplir automatiquement</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -10041,6 +10194,10 @@
         <translation>Remplir automatiquement …</translation>
     </message>
     <message>
+        <source>Stop filling automatically</source>
+        <translation>Ne plus remplir automatiquement</translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
@@ -11790,6 +11947,10 @@ Nouveau dossier : + au-dessus de la liste</translation>
         <translation>Découvrir est l’une des pages principales – pour la retirer : Paramètres → Pages et navigation</translation>
     </message>
     <message>
+        <source>Podnews has no list at the moment. Sailcast leaves it out for a few days and then tries again.</source>
+        <translation>Podnews n’a pas de liste pour le moment. Sailcast la laisse de côté quelques jours, puis réessaie.</translation>
+    </message>
+    <message>
         <source>Cannot load the episodes: %1</source>
         <translation>Impossible de charger les épisodes : %1</translation>
     </message>
@@ -11975,6 +12136,10 @@ Nouveau dossier : + au-dessus de la liste</translation>
     <message>
         <source>No suggestions yet</source>
         <translation>Pas encore de suggestions</translation>
+    </message>
+    <message>
+        <source>Nothing from Podnews right now</source>
+        <translation>Rien de Podnews pour le moment</translation>
     </message>
     <message>
         <source>Podnews cannot be reached</source>
@@ -15160,11 +15325,22 @@ Nouveau dossier : + au-dessus de la liste</translation>
         <translation>Impossible de se désabonner tant qu’un épisode de ce podcast est chargé dans le lecteur</translation>
     </message>
     <message numerus="yes">
+        <source>Marking %n files of %1 as played</source>
+        <translation>
+            <numerusform>%1 : marquage de %n fichier comme écouté</numerusform>
+            <numerusform>%1 : marquage de %n fichiers comme écoutés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Marking %n episodes of %1 as played</source>
         <translation>
             <numerusform>%1 : marquage de %n épisode comme écouté</numerusform>
             <numerusform>%1 : marquage de %n épisodes comme écoutés</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Deleting the rule of &quot;%1&quot;</source>
+        <translation>Suppression de la règle de « %1 »</translation>
     </message>
     <message numerus="yes">
         <source>Marking %n episodes in %1 as played</source>

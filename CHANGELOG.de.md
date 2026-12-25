@@ -1,5 +1,28 @@
 # Änderungen
 
+## 1.8.1 (2026-12-25)
+
+Ein kleines Update für die Listen, die sich selbst füllen.
+
+### Neu
+
+- **Länge der Folge:** Eine Liste, die sich selbst füllt, kann eine Mindest- und eine Höchstlänge haben, zum Beispiel höchstens 45 Minuten für den Arbeitsweg.
+- **Aus der Playlist in die Liste:** Passende Folgen, die schon in der Playlist sind, lassen sich beim Speichern in die Liste verschieben. Angefangene und fixierte Folgen und die Folge im Player bleiben, wo sie sind.
+- **„Nicht mehr automatisch füllen“:** Eine Liste wird wieder von Hand gefüllt und behält ihre Folgen. Halte dazu die Liste gedrückt oder öffne „Listen verwalten“.
+
+### Geändert
+
+- **„Passende Folgen“:** Die Vorschau zeigt jetzt Cover und was mit jeder Folge passiert: Sie wird hinzugefügt, aus der Playlist verschoben oder bleibt, wo sie ist. Das gefundene Wort ist hervorgehoben, und ein Tipp zeigt den ganzen Titel.
+- **Versionsverlauf:** Nach einem Update über mehrere Versionen zeigt die Seite „Über Sailcast“ alles, was für dich neu ist, nicht nur die letzte Version.
+- **Zahlen erklärt:** Passen mehr als 50 Folgen, steht jetzt dabei, dass nur die neuesten 50 hinzukommen und wie viele ältere draußen bleiben.
+
+### Behoben
+
+- **„Automatisch füllen“** springt nicht mehr, wenn du die Länge oder einen Schalter änderst.
+- **Entdecken, „Neu“ auf Englisch:** Podnews bietet derzeit keine Liste an. Sailcast sagt das und versucht es alle drei Tage wieder, statt einen Fehler zu zeigen.
+- **Serverfehler** wie „Gateway Timeout“ erscheinen als klare Meldung in deiner Sprache.
+- **Hörbuch als gehört markieren** zählt jetzt „Dateien“ statt „Folgen“.
+
 ## 1.8 (2026-12-25)
 
 Das Weihnachts-Release: auf dein Podcast-Jahr zurückblicken, eigene Hörbücher hören, Transkripte mitlesen, eigene Listen anlegen und alles auf ein neues Telefon oder eine neue Speicherkarte mitnehmen.

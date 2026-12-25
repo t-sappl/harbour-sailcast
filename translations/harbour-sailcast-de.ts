@@ -124,6 +124,14 @@
         <translation>deine Version</translation>
     </message>
     <message>
+        <source>%1 · new for you</source>
+        <translation>%1 · neu für dich</translation>
+    </message>
+    <message>
+        <source>new for you</source>
+        <translation>neu für dich</translation>
+    </message>
+    <message>
         <source>Show less</source>
         <translation>Weniger anzeigen</translation>
     </message>
@@ -697,6 +705,14 @@
         <translation>Nicht gefunden (HTTP %1)</translation>
     </message>
     <message>
+        <source>The server answered with an error</source>
+        <translation>Der Server hat mit einem Fehler geantwortet</translation>
+    </message>
+    <message>
+        <source>The server answered with an error (%1)</source>
+        <translation>Der Server hat mit einem Fehler geantwortet (%1)</translation>
+    </message>
+    <message>
         <source>Not available (HTTP %1)</source>
         <translation>Nicht verfügbar (HTTP %1)</translation>
     </message>
@@ -922,6 +938,13 @@
         <translation>
             <numerusform>%n Folge als gehört markiert</numerusform>
             <numerusform>%n Folgen als gehört markiert</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files marked as played</source>
+        <translation>
+            <numerusform>%n Datei als gehört markiert</numerusform>
+            <numerusform>%n Dateien als gehört markiert</numerusform>
         </translation>
     </message>
     <message>
@@ -1395,14 +1418,25 @@
         <translation>Als Nächstes – aus „%1“ in die Playlist verschoben</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer filled automatically</source>
+        <translation>„%1“ wird nicht mehr automatisch gefüllt</translation>
+    </message>
+    <message>
         <source>The episodes of &quot;%1&quot; could not be checked</source>
         <translation>Die Folgen von „%1“ konnten nicht geprüft werden</translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes added to &quot;%1&quot;</source>
+        <source>%n episodes moved to &quot;%1&quot;</source>
         <translation>
-            <numerusform>%n Folge zu „%1“ hinzugefügt</numerusform>
-            <numerusform>%n Folgen zu „%1“ hinzugefügt</numerusform>
+            <numerusform>%n Folge nach „%1“ verschoben</numerusform>
+            <numerusform>%n Folgen nach „%1“ verschoben</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n added</source>
+        <translation>
+            <numerusform>%n hinzugefügt</numerusform>
+            <numerusform>%n hinzugefügt</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1410,6 +1444,13 @@
         <translation>
             <numerusform>%n entfernt</numerusform>
             <numerusform>%n entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes added to &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%n Folge zu „%1“ hinzugefügt</numerusform>
+            <numerusform>%n Folgen zu „%1“ hinzugefügt</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1461,8 +1502,12 @@
         <translation>Noch kommt nichts von selbst dazu. Wähle bestimmte Podcasts oder Ordner oder gib ein Wort ein.</translation>
     </message>
     <message>
-        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out are not enough.</source>
-        <translation>Es fehlt noch etwas: Wähle bestimmte Podcasts oder Ordner oder gib ein Wort ein, nach dem gesucht wird. Ausgeschlossene Wörter allein reichen nicht.</translation>
+        <source>No episode is at least %1 and at most %2 minutes long. Change one of the two.</source>
+        <translation>Keine Folge ist mindestens %1 und höchstens %2 Minuten lang. Ändere eine der beiden Angaben.</translation>
+    </message>
+    <message>
+        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out or a length are not enough.</source>
+        <translation>Es fehlt noch etwas: Wähle bestimmte Podcasts oder Ordner oder gib ein Wort ein, nach dem gesucht wird. Ausgeschlossene Wörter oder eine Länge allein reichen nicht.</translation>
     </message>
     <message>
         <source>New episodes from all podcasts with %1 in the title, podcast name or description.</source>
@@ -1505,6 +1550,18 @@
         <translation>Ausgelassen: Folgen mit %1 im Titel oder Podcast-Namen.</translation>
     </message>
     <message>
+        <source>Only episodes of at most %1 minutes.</source>
+        <translation>Nur Folgen mit höchstens %1 Minuten.</translation>
+    </message>
+    <message>
+        <source>Only episodes of at least %1 minutes.</source>
+        <translation>Nur Folgen mit mindestens %1 Minuten.</translation>
+    </message>
+    <message>
+        <source>Only episodes of %1 to %2 minutes.</source>
+        <translation>Nur Folgen mit %1 bis %2 Minuten.</translation>
+    </message>
+    <message>
         <source>Only the newest of each podcast stays.</source>
         <translation>Von jedem Podcast bleibt nur die neueste.</translation>
     </message>
@@ -1527,6 +1584,18 @@
     <message>
         <source>%1, without %2</source>
         <translation>%1, ohne %2</translation>
+    </message>
+    <message>
+        <source>%2, at most %1 min</source>
+        <translation>%2, höchstens %1 min</translation>
+    </message>
+    <message>
+        <source>%2, at least %1 min</source>
+        <translation>%2, mindestens %1 min</translation>
+    </message>
+    <message>
+        <source>%3, %1 to %2 min</source>
+        <translation>%3, %1 bis %2 min</translation>
     </message>
     <message>
         <source>%1, only the newest</source>
@@ -7692,6 +7761,22 @@
 <context>
     <name>ListRulePreviewPage</name>
     <message>
+        <source>Will be added (%1)</source>
+        <translation>Wird hinzugefügt (%1)</translation>
+    </message>
+    <message>
+        <source>Matches, is not added (%1)</source>
+        <translation>Passt, wird nicht hinzugefügt (%1)</translation>
+    </message>
+    <message>
+        <source>From the playlist (%1)</source>
+        <translation>Aus der Playlist (%1)</translation>
+    </message>
+    <message>
+        <source>Stays where it is (%1)</source>
+        <translation>Bleibt, wo es ist (%1)</translation>
+    </message>
+    <message>
         <source>No longer matching</source>
         <translation>Passen nicht mehr</translation>
     </message>
@@ -7704,20 +7789,16 @@
         <translation>Diese verlassen die Liste, wenn du mit eingeschaltetem Schalter speicherst. Sie bleiben ungehört, Downloads bleiben erhalten. Die laufende Folge, angefangene und selbst hinzugefügte werden nie entfernt.</translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have: the newest %1 of %2.</source>
-        <translation>Beispiele aus den Folgen, die schon da sind: die neuesten %1 von %2.</translation>
+        <source>The newest %1 of %2.</source>
+        <translation>Die neuesten %1 von %2.</translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have.</source>
-        <translation>Beispiele aus den Folgen, die schon da sind.</translation>
+        <source>Nothing is changed here.</source>
+        <translation>Hier wird nichts geändert.</translation>
     </message>
     <message>
-        <source>New ones come when podcasts are updated. Nothing is changed here.</source>
-        <translation>Neue kommen beim Aktualisieren dazu. Hier wird nichts geändert.</translation>
-    </message>
-    <message>
-        <source>Pale: already in the playlist, in a list or playing, stays there.</source>
-        <translation>Blass: schon in der Playlist, in einer Liste oder im Player, bleibt dort.</translation>
+        <source>These stay in the playlist while &quot;Move from the playlist&quot; is off.</source>
+        <translation>Diese bleiben in der Playlist, solange „Aus der Playlist verschieben“ aus ist.</translation>
     </message>
     <message>
         <source>today</source>
@@ -7726,6 +7807,14 @@
     <message>
         <source>yesterday</source>
         <translation>gestern</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 Std. %2 Min.</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
     </message>
     <message>
         <source>playing now</source>
@@ -7797,6 +7886,14 @@
 <context>
     <name>ListRulesDialog</name>
     <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation>Keine Grenze</translation>
+    </message>
+    <message>
         <source>Fill &quot;%1&quot; automatically</source>
         <translation>„%1“ automatisch füllen</translation>
     </message>
@@ -7831,12 +7928,41 @@
         </translation>
     </message>
     <message>
-        <source>Once, when you save, from the newest %1. Off: only episodes of the next updates.</source>
-        <translation>Einmalig, beim Speichern, aus den neuesten %1. Aus: nur Folgen der nächsten Aktualisierungen.</translation>
+        <source>Once, when you save, and only from the newest %1.</source>
+        <translation>Einmalig, beim Speichern, und nur aus den neuesten %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of those are already in this list.</source>
+        <translation>
+            <numerusform>%n davon ist schon in dieser Liste.</numerusform>
+            <numerusform>%n davon sind schon in dieser Liste.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n older ones are left out.</source>
+        <translation>
+            <numerusform>%n ältere bleibt draußen.</numerusform>
+            <numerusform>%n ältere bleiben draußen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Off: only episodes of the next updates.</source>
+        <translation>Aus: nur Folgen der nächsten Aktualisierungen.</translation>
     </message>
     <message>
         <source>Once, when you save. Off: only episodes of the next updates.</source>
         <translation>Einmalig, beim Speichern. Aus: nur Folgen der nächsten Aktualisierungen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n episodes from the playlist</source>
+        <translation>
+            <numerusform>%n Folge aus der Playlist verschieben</numerusform>
+            <numerusform>%n Folgen aus der Playlist verschieben</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Once, when you save, also those you added yourself. Started and pinned ones and the one playing stay. A tap on the matching episodes above shows them.</source>
+        <translation>Einmalig, beim Speichern, auch selbst hinzugefügte. Angefangene, fixierte und die Folge im Player bleiben. Tippe oben auf die passenden Folgen, um sie zu sehen.</translation>
     </message>
     <message numerus="yes">
         <source>%n of the newest %1 are already in this list.</source>
@@ -7857,6 +7983,13 @@
         <translation>
             <numerusform>%n bleibt, wo sie ist: in der Playlist, in einer anderen Liste oder gerade im Player.</numerusform>
             <numerusform>%n bleiben, wo sie sind: in der Playlist, in einer anderen Liste oder gerade im Player.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more are left out because their length is not known.</source>
+        <translation>
+            <numerusform>%n weitere fehlt, weil ihre Länge nicht bekannt ist.</numerusform>
+            <numerusform>%n weitere fehlen, weil ihre Länge nicht bekannt ist.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7930,6 +8063,22 @@
         <translation>Sonst nur im Titel und im Podcast-Namen. Findet mehr, auch Folgen, die ein Wort nur erwähnen.</translation>
     </message>
     <message>
+        <source>Length of the episode (optional)</source>
+        <translation>Länge der Folge (optional)</translation>
+    </message>
+    <message>
+        <source>At least</source>
+        <translation>Mindestens</translation>
+    </message>
+    <message>
+        <source>At most</source>
+        <translation>Höchstens</translation>
+    </message>
+    <message>
+        <source>As in the lists of episodes, at normal speed. With a limit, episodes of unknown length are left out.</source>
+        <translation>Wie in den Folgenlisten, bei normalem Tempo. Mit einer Grenze bleiben Folgen mit unbekannter Länge draußen.</translation>
+    </message>
+    <message>
         <source>How many</source>
         <translation>Wie viele</translation>
     </message>
@@ -7963,6 +8112,10 @@
     <message>
         <source>Fill automatically …</source>
         <translation>Automatisch füllen …</translation>
+    </message>
+    <message>
+        <source>Stop filling automatically</source>
+        <translation>Nicht mehr automatisch füllen</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -10041,6 +10194,10 @@
         <translation>Automatisch füllen …</translation>
     </message>
     <message>
+        <source>Stop filling automatically</source>
+        <translation>Nicht mehr automatisch füllen</translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
@@ -11790,6 +11947,10 @@ Neuer Ordner: + über der Liste</translation>
         <translation>Entdecken ist eine der Wischseiten – herausnehmen: Einstellungen → Seiten und Navigation</translation>
     </message>
     <message>
+        <source>Podnews has no list at the moment. Sailcast leaves it out for a few days and then tries again.</source>
+        <translation>Podnews hat gerade keine Liste. Sailcast lässt sie ein paar Tage weg und versucht es dann erneut.</translation>
+    </message>
+    <message>
         <source>Cannot load the episodes: %1</source>
         <translation>Die Folgen lassen sich nicht laden: %1</translation>
     </message>
@@ -11975,6 +12136,10 @@ Neuer Ordner: + über der Liste</translation>
     <message>
         <source>No suggestions yet</source>
         <translation>Noch keine Vorschläge</translation>
+    </message>
+    <message>
+        <source>Nothing from Podnews right now</source>
+        <translation>Gerade nichts von Podnews</translation>
     </message>
     <message>
         <source>Podnews cannot be reached</source>
@@ -15160,11 +15325,22 @@ Neuer Ordner: + über der Liste</translation>
         <translation>Abbestellen nicht möglich, solange eine Folge dieses Podcasts im Player geladen ist</translation>
     </message>
     <message numerus="yes">
+        <source>Marking %n files of %1 as played</source>
+        <translation>
+            <numerusform>%n Datei von %1 wird als gehört markiert</numerusform>
+            <numerusform>%n Dateien von %1 werden als gehört markiert</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Marking %n episodes of %1 as played</source>
         <translation>
             <numerusform>%n Folge von %1 wird als gehört markiert</numerusform>
             <numerusform>%n Folgen von %1 werden als gehört markiert</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Deleting the rule of &quot;%1&quot;</source>
+        <translation>Regel von „%1“ wird gelöscht</translation>
     </message>
     <message numerus="yes">
         <source>Marking %n episodes in %1 as played</source>

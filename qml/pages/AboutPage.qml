@@ -28,9 +28,10 @@ Page {
     // (347) Read once when the page opens
     property var history: []
     Component.onCompleted: history = core.changelog()
-    // (358) The running version and the older ones apart
-    readonly property var currentHistory: history.filter(function(v) { return v.current === true })
-    readonly property var earlierHistory: history.filter(function(v) { return v.current !== true })
+    // (358) The running version and the older ones apart. (487) With the running one also those that
+    // came with the same update, e.g. 1.8 when 1.7.3 was updated to 1.8.1, until they are read
+    readonly property var currentHistory: history.filter(function(v) { return v.current === true || v.isNew === true })
+    readonly property var earlierHistory: history.filter(function(v) { return v.current !== true && v.isNew !== true })
     property bool earlierOpen: false
     // (360) The running version's notes were read ("… Show all")
     readonly property bool notesSeen: currentHistory.length > 0
@@ -296,10 +297,11 @@ Page {
                     // (360, Thomas 18 Nov) Open only until read: "… Show all"
                     // marks the running version as read (about.notesSeen),
                     // afterwards it starts folded like the older ones
-                    property bool open: modelData.current === true && !page.notesSeen
+                    readonly property bool isNew: modelData.isNew === true
+                    property bool open: isNew || (modelData.current === true && !page.notesSeen)
                     // (357, Thomas 18 Nov) The running version opens with its
                     // first lines only; "… Show all" for the rest
-                    property bool full: modelData.current !== true
+                    property bool full: modelData.current !== true && !isNew
                     readonly property var allBlocks: modelData.blocks || []
                     readonly property int shortCount: {
                         var lines = 0
@@ -318,7 +320,9 @@ Page {
                         title: "Sailcast " + modelData.version
                         subtitle: modelData.current ? (modelData.dateText !== "" ? qsTr("%1 · your version").arg(modelData.dateText)
                                                                                  : qsTr("your version"))
-                                                    : modelData.dateText
+                                                    : versionColumn.isNew ? (modelData.dateText !== "" ? qsTr("%1 · new for you").arg(modelData.dateText)
+                                                                                                       : qsTr("new for you"))
+                                                                          : modelData.dateText
                         open: parent.open
                         onClicked: parent.open = !parent.open
                     }
@@ -364,12 +368,14 @@ Page {
                     }
                     // (357) "… Show all" / "Show less" for the running version
                     BackgroundItem {
-                        visible: parent.open && modelData.current === true && versionColumn.shortCount < versionColumn.allBlocks.length
+                        visible: parent.open && (modelData.current === true || versionColumn.isNew) && versionColumn.shortCount < versionColumn.allBlocks.length
                         width: parent.width
                         height: Theme.itemSizeExtraSmall
                         onClicked: {
                             versionColumn.full = !versionColumn.full
-                            if (versionColumn.full) {
+                            if (versionColumn.full && versionColumn.isNew) {
+                                core.setNotesRead(modelData.version)
+                            } else if (versionColumn.full) {
                                 core.setSetting("about.notesSeen", modelData.version)
                             }
                         }

@@ -27,11 +27,18 @@ struct ListRules
     // (477) Of each podcast only the newest matching episode counts; a newer one drives out the
     // older one (see ListEntry). No restriction by itself: isEmpty() does not look at it
     bool newestOnly = false;
+    // (484) Length in minutes as the lists show it, 0 = no limit. No rule by itself, like excluded
+    // words. While a limit is set, episodes of unknown length are left out
+    int atLeast = 0;
+    int atMost = 0;
 
+    bool hasLength() const { return atLeast > 0 || atMost > 0; }
+    bool lengthPossible() const { return atLeast <= 0 || atMost <= 0 || atLeast <= atMost; }
+    bool lengthFits(int seconds) const;
     bool hasSources() const { return !podcasts.isEmpty() || !folders.isEmpty(); }
-    bool isEmpty() const { return !hasSources() && words.isEmpty() && without.isEmpty() && !sourcesLost; }
-    // Excluded words alone are no rule
-    bool isActive() const { return !sourcesLost && (hasSources() || !words.isEmpty()); }
+    bool isEmpty() const { return !hasSources() && words.isEmpty() && without.isEmpty() && !sourcesLost && !hasLength(); }
+    // Excluded words or a length alone are no rule
+    bool isActive() const { return !sourcesLost && lengthPossible() && (hasSources() || !words.isEmpty()); }
     bool concerns(qint64 podcastId, qint64 folderId) const
     {
         return isActive() && (!hasSources() || podcasts.contains(podcastId) || folders.contains(folderId));
@@ -80,6 +87,10 @@ struct RuleHit
     qint64 published = 0;       // seconds
     qint64 listId = -1;         // where it waits already: 0 the playlist, else a list; -1 nowhere
     bool playing = false;
+    int duration = 0;           // (484) seconds, 0 = unknown
+    // (484) Waits in the playlist and may be moved into the list: not started, pinned or playing
+    bool movable = false;
+    int queuePosition = 0;
     QList<RuleRange> inTitle;
     QList<RuleRange> inPodcast;     // (478) in the name of the podcast
     QString excerpt;            // only when no word is in the title or name: the place in the description
@@ -138,10 +149,21 @@ struct RuleMatches
     QList<RuleHit> hits;
     int waiting() const;        // hits that are not placed()
     int inList() const;         // (478) hits that are in list listId already
-    // (477) What the rule put into list listId before and does not match now, newest first
-    QList<RuleHit> leaving;
-    // The same when the hits not placed are added as well: with newestOnly they drive out older ones
-    QList<RuleHit> leavingAfterAdding;
+    int unknownLength = 0;      // (484) match but for their length, which nobody knows
+    // (484) All that match and may be moved out of the playlist, in its order; not limited to the
+    // newest, so an older one is not left behind without a word
+    QList<RuleHit> fromPlaylist;
+    // (477) What the rule put into list listId before and does not match now, newest first. With
+    // newestOnly the hits added, and those moved from the playlist (484), drive out older ones. A
+    // podcast has one hit then, added or moved, so both together are the two sets joined
+    QList<RuleHit> leaving(bool adding, bool moving) const;
+    struct Leaver {
+        RuleHit hit;
+        bool always;
+        bool byAdding;
+        bool byMoving;
+    };
+    QList<Leaver> leavers;
 };
 typedef QSharedPointer<RuleMatches> RuleMatchesPtr;
 Q_DECLARE_METATYPE(RuleMatchesPtr)

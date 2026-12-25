@@ -124,6 +124,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 · new for you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>new for you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Show less</source>
         <translation type="unfinished"></translation>
     </message>
@@ -621,6 +629,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n files marked as played</source>
+        <translation>
+            <numerusform>%n file marked as played</numerusform>
+            <numerusform>%n files marked as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n transcripts loaded</source>
         <translation>
             <numerusform>%n transcript loaded</numerusform>
@@ -775,10 +790,17 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n episodes added to &quot;%1&quot;</source>
+        <source>%n episodes moved to &quot;%1&quot;</source>
         <translation>
-            <numerusform>%n episode added to &quot;%1&quot;</numerusform>
-            <numerusform>%n episodes added to &quot;%1&quot;</numerusform>
+            <numerusform>%n episode moved to &quot;%1&quot;</numerusform>
+            <numerusform>%n episodes moved to &quot;%1&quot;</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n added</source>
+        <translation>
+            <numerusform>%n added</numerusform>
+            <numerusform>%n added</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -786,6 +808,13 @@
         <translation>
             <numerusform>%n removed</numerusform>
             <numerusform>%n removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes added to &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%n episode added to &quot;%1&quot;</numerusform>
+            <numerusform>%n episodes added to &quot;%1&quot;</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1184,6 +1213,14 @@
     </message>
     <message>
         <source>Not found (HTTP %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server answered with an error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server answered with an error (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1599,6 +1636,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer filled automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The episodes of &quot;%1&quot; could not be checked</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1627,7 +1668,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out are not enough.</source>
+        <source>No episode is at least %1 and at most %2 minutes long. Change one of the two.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out or a length are not enough.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1671,6 +1716,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Only episodes of at most %1 minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only episodes of at least %1 minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only episodes of %1 to %2 minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Only the newest of each podcast stays.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1692,6 +1749,18 @@
     </message>
     <message>
         <source>%1, without %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%2, at most %1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%2, at least %1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%3, %1 to %2 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7692,6 +7761,22 @@
 <context>
     <name>ListRulePreviewPage</name>
     <message>
+        <source>Will be added (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Matches, is not added (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From the playlist (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stays where it is (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No longer matching</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7704,19 +7789,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have: the newest %1 of %2.</source>
+        <source>The newest %1 of %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Examples from the episodes you already have.</source>
+        <source>Nothing is changed here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>New ones come when podcasts are updated. Nothing is changed here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pale: already in the playlist, in a list or playing, stays there.</source>
+        <source>These stay in the playlist while &quot;Move from the playlist&quot; is off.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7725,6 +7806,14 @@
     </message>
     <message>
         <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7811,6 +7900,27 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n of those are already in this list.</source>
+        <translation>
+            <numerusform>%n of those is already in this list.</numerusform>
+            <numerusform>%n of those are already in this list.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n older ones are left out.</source>
+        <translation>
+            <numerusform>%n older one is left out.</numerusform>
+            <numerusform>%n older ones are left out.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n episodes from the playlist</source>
+        <translation>
+            <numerusform>Move %n episode from the playlist</numerusform>
+            <numerusform>Move %n episodes from the playlist</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n of the newest %1 are already in this list.</source>
         <translation>
             <numerusform>%n of the newest %1 is already in this list.</numerusform>
@@ -7832,6 +7942,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n more are left out because their length is not known.</source>
+        <translation>
+            <numerusform>%n more is left out because its length is not known.</numerusform>
+            <numerusform>%n more are left out because their length is not known.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n episodes in the list no longer match</source>
         <translation>
             <numerusform>%n episode in the list no longer matches</numerusform>
@@ -7844,6 +7961,14 @@
             <numerusform>Remove %n episode that no longer matches</numerusform>
             <numerusform>Remove %n episodes that no longer match</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Fill &quot;%1&quot; automatically</source>
@@ -7866,11 +7991,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Once, when you save, from the newest %1. Off: only episodes of the next updates.</source>
+        <source>Once, when you save, and only from the newest %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off: only episodes of the next updates.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Once, when you save. Off: only episodes of the next updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Once, when you save, also those you added yourself. Started and pinned ones and the one playing stay. A tap on the matching episodes above shows them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7930,6 +8063,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Length of the episode (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At least</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At most</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As in the lists of episodes, at normal speed. With a limit, episodes of unknown length are left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>How many</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7969,6 +8118,10 @@
     </message>
     <message>
         <source>Fill automatically …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop filling automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10041,6 +10194,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Stop filling automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11795,6 +11952,10 @@ New folder: + above the list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Podnews has no list at the moment. Sailcast leaves it out for a few days and then tries again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot load the episodes: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11972,6 +12133,10 @@ New folder: + above the list</source>
     </message>
     <message>
         <source>No suggestions yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing from Podnews right now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15050,6 +15215,13 @@ New folder: + above the list</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>Marking %n files of %1 as played</source>
+        <translation>
+            <numerusform>Marking %n file of %1 as played</numerusform>
+            <numerusform>Marking %n files of %1 as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Marking %n episodes of %1 as played</source>
         <translation>
             <numerusform>Marking %n episode of %1 as played</numerusform>
@@ -15225,6 +15397,10 @@ New folder: + above the list</source>
     </message>
     <message>
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting the rule of &quot;%1&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

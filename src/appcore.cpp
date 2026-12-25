@@ -250,6 +250,9 @@ AppCore::AppCore(QObject *parent)
     connect(this, &AppCore::settingsChanged, this, [this]() { m_podcastCacheValid = false; });
     removeLeftovers();      // (472)
     openDatabase();
+    if (m_database->isOpen()) {
+        rememberVersion(m_database->openedSchema());
+    }
     // (478)
     m_localScanner = new LocalScanner(this);
     connect(m_localScanner, &LocalScanner::finished, this, &AppCore::onLocalScan);
@@ -464,6 +467,10 @@ AppCore::AppCore(QObject *parent)
             list.append(map);
         }
         emit newReady(QStringLiteral("en"), list);
+    });
+    connect(m_podnews, &Podnews::gone, this, [this]() {
+        m_database->setSetting(QStringLiteral("discover.podnewsGoneAt"),
+                               QString::number(QDateTime::currentMSecsSinceEpoch() / 1000));
     });
     connect(m_podnews, &Podnews::failed, this, [this](const QString &error) {
         emit newFailed(QStringLiteral("en"), error);
@@ -1631,7 +1638,7 @@ QString AppCore::archiveRoot() const
 
 QString AppCore::versionText()
 {
-    return QStringLiteral("1.8");
+    return QStringLiteral("1.8.1");
 }
 
 QString AppCore::version() const
@@ -1694,6 +1701,13 @@ QString AppCore::shownError(const QString &error)
     if (status == QLatin1String("404") || error.endsWith(QLatin1String("server replied: Not Found"))) {
         return tr("Not found (HTTP %1)").arg(404);
     }
+    // (484) The rest of what Qt says so: "Error transferring <address> - server replied: Gateway Timeout"
+    const int replied = error.indexOf(QLatin1String("server replied:"));
+    if (replied >= 0) {
+        const QString reason = error.mid(replied + 15).simplified().left(60);
+        return reason.isEmpty() ? tr("The server answered with an error")
+                                : tr("The server answered with an error (%1)").arg(reason);
+    }
     if (error.startsWith(QLatin1String("Not available (HTTP"))) {
         return tr("Not available (HTTP %1)").arg(status);
     }
@@ -1707,6 +1721,13 @@ QString AppCore::shownError(const QString &error)
         return tr("Not a podcast feed");
     }
     return error;
+}
+
+bool AppCore::podnewsAway() const
+{
+    const qint64 at = m_database->setting(QStringLiteral("discover.podnewsGoneAt")).toLongLong();
+    const qint64 since = QDateTime::currentMSecsSinceEpoch() / 1000 - at;
+    return at > 0 && since >= 0 && since < 3 * 24 * 3600;
 }
 
 QVariantList AppCore::failedPodcasts() const
@@ -4953,7 +4974,8 @@ void AppCore::markAllPlayed(int podcastId)
         m_metadataTimer->start();
     }
     emit dataChanged();
-    emitMessage(tr("%n episodes marked as played", "", count));
+    emitMessage(isLocalBook(podcastId) ? tr("%n files marked as played", "", count)     // (484)
+                                       : tr("%n episodes marked as played", "", count));
 }
 
 void AppCore::setNotesChapters(int podcastId, const QString &value)
@@ -10423,6 +10445,8 @@ ListRules AppCore::rulesFrom(const QVariantMap &map)
     rules.inDescription = map.value(QStringLiteral("description")).toBool();
     rules.sourcesLost = map.value(QStringLiteral("lost")).toBool() && !rules.hasSources();
     rules.newestOnly = map.value(QStringLiteral("newest")).toBool();
+    rules.atLeast = qMax(0, map.value(QStringLiteral("atLeast")).toInt());
+    rules.atMost = qMax(0, map.value(QStringLiteral("atMost")).toInt());
     return rules;
 }
 
@@ -10445,13 +10469,15 @@ QVariantMap AppCore::listRules(int listId) const
     map.insert(QStringLiteral("description"), rules.inDescription);
     map.insert(QStringLiteral("lost"), rules.sourcesLost);
     map.insert(QStringLiteral("newest"), rules.newestOnly);
+    map.insert(QStringLiteral("atLeast"), rules.atLeast);
+    map.insert(QStringLiteral("atMost"), rules.atMost);
     return map;
 }
 
 int AppCore::listRulesState(const QVariantMap &map) const
 {
     const ListRules rules = rulesFrom(map);
-    return rules.sourcesLost ? 3 : (rules.isActive() ? 0 : (rules.isEmpty() ? 1 : 2));
+    return rules.sourcesLost ? 3 : !rules.lengthPossible() ? 4 : (rules.isActive() ? 0 : (rules.isEmpty() ? 1 : 2));
 }
 
 bool AppCore::listRulesChanged(int listId, const QVariantMap &map) const
@@ -10459,18 +10485,36 @@ bool AppCore::listRulesChanged(int listId, const QVariantMap &map) const
     return rulesFrom(map).toJson() != m_database->listRules(listId).toJson();
 }
 
-void AppCore::setListRules(int listId, const QVariantMap &map, bool fill, bool remove)
+void AppCore::setListRules(int listId, const QVariantMap &map, bool fill, bool remove, bool move)
 {
     ListRules rules = rulesFrom(map);
     m_database->dropMissingSources(&rules);
+    if (rules.isEmpty()) {
+        removeListRules(listId);
+        return;
+    }
     if (m_restoring || listId <= 0 || !m_database->setListRules(listId, rules)) {
         return;
     }
     stopFillingList(listId);        // with the rule before
     emit listsChanged();
-    if ((fill || remove) && rules.isActive()) {
-        fillList(listId, rules, fill, remove);
+    if ((fill || remove || move) && rules.isActive()) {
+        fillList(listId, rules, fill, remove, move);
     }
+}
+
+void AppCore::removeListRules(int listId)
+{
+    if (m_restoring || listId <= 0 || !m_database->dropListRules(listId)) {
+        return;
+    }
+    stopFillingList(listId);
+    for (qint64 id : m_database->queueIds(listId)) {
+        m_autoAdded.remove(int(id));
+    }
+    emit listsChanged();
+    emit queueChanged();
+    emitMessage(tr("\"%1\" is no longer filled automatically").arg(m_database->listName(listId)));
 }
 
 void AppCore::stopFillingList(qint64 listId)
@@ -10481,18 +10525,26 @@ void AppCore::stopFillingList(qint64 listId)
     }
 }
 
+// (476) A list that had run to its end does not take over again because the rule filled it
+void AppCore::listRanOut(qint64 listId)
+{
+    if (listId == m_lastList) {
+        m_lastListEnded = true;
+        m_database->setSetting(QStringLiteral("player.listEnded"), QStringLiteral("1"));
+    }
+}
+
 // The episodes keep "new", as with Auto-Add
 QList<qint64> AppCore::addByRule(const QList<qint64> &episodeIds, qint64 listId)
 {
-    const bool ranOut = listId == m_lastList && m_database->queueIds(listId).isEmpty();
+    const bool wasEmpty = m_database->queueIds(listId).isEmpty();
     const QList<qint64> added = m_database->queueAddAll(episodeIds, listId, true);
     for (qint64 id : added) {
         m_queue.insert(int(id));
         m_autoAdded.insert(int(id));
     }
-    if (ranOut && !added.isEmpty()) {
-        m_lastListEnded = true;
-        m_database->setSetting(QStringLiteral("player.listEnded"), QStringLiteral("1"));
+    if (wasEmpty && !added.isEmpty()) {
+        listRanOut(listId);
     }
     return added;
 }
@@ -10512,18 +10564,18 @@ QList<qint64> AppCore::removeByRule(const QList<qint64> &episodeIds, qint64 list
     return removed;
 }
 
-void AppCore::fillList(qint64 listId, const ListRules &rules, bool add, bool remove)
+void AppCore::fillList(qint64 listId, const ListRules &rules, bool add, bool remove, bool move)
 {
     ListRuleSearcher *searcher = new ListRuleSearcher(this);
     m_ruleFillers.insert(listId, searcher);
-    connect(searcher, &ListRuleSearcher::finished, this, [this, add, remove](const RuleMatchesPtr &matches) {
-        onListFillFound(matches, add, remove);
+    connect(searcher, &ListRuleSearcher::finished, this, [this, add, remove, move](const RuleMatchesPtr &matches) {
+        onListFillFound(matches, add, remove, move);
     });
     // Not the episode playing: when it ends, the list would go on by itself
     searcher->start(databasePath(), rules, m_currentEpisode, listId);
 }
 
-void AppCore::onListFillFound(const RuleMatchesPtr &matches, bool add, bool remove)
+void AppCore::onListFillFound(const RuleMatchesPtr &matches, bool add, bool remove, bool move)
 {
     const qint64 listId = matches->listId;
     stopFillingList(listId);
@@ -10535,6 +10587,19 @@ void AppCore::onListFillFound(const RuleMatchesPtr &matches, bool add, bool remo
         emitMessage(tr("The episodes of \"%1\" could not be checked").arg(name));
         return;
     }
+    // (484) First those of the playlist, in its order: pins and the Auto-Add mark follow from the
+    // row, a download goes on
+    QList<qint64> waiting;
+    for (int i = 0; move && i < matches->fromPlaylist.size(); ++i) {
+        if (matches->fromPlaylist.at(i).id != m_currentEpisode) {
+            waiting.append(matches->fromPlaylist.at(i).id);
+        }
+    }
+    const bool wasEmpty = m_database->queueIds(listId).isEmpty();
+    const QList<qint64> moved = m_database->queueTakeFromPlaylist(waiting, listId);
+    if (wasEmpty && !moved.isEmpty()) {
+        listRanOut(listId);
+    }
     // At the end like everything new, the newest last
     QList<qint64> ids;
     for (int i = matches->hits.size() - 1; add && i >= 0; --i) {
@@ -10544,22 +10609,38 @@ void AppCore::onListFillFound(const RuleMatchesPtr &matches, bool add, bool remo
     }
     // First added, then removed: a list that ran last must not look run out in between
     const QList<qint64> added = addByRule(ids, listId);
-    const QList<RuleHit> &found = add ? matches->leavingAfterAdding : matches->leaving;
+    // (487) "Newest only": an older one leaves for a newer one only when all of those have arrived; one
+    // of them may have been started, pinned or put elsewhere while this was searching
+    int offered = 0;
+    for (int i = 0; i < matches->hits.size(); ++i) {
+        offered += matches->hits.at(i).placed() ? 0 : 1;
+    }
+    const QList<RuleHit> found = matches->leaving(add && added.size() == offered,
+                                                  move && moved.size() == matches->fromPlaylist.size());
     QList<qint64> leaving;
     for (int i = 0; remove && i < found.size(); ++i) {
         leaving.append(found.at(i).id);
     }
     const QList<qint64> removed = removeByRule(leaving, listId);
-    if (!added.isEmpty() || !removed.isEmpty()) {
+    if (!added.isEmpty() || !removed.isEmpty() || !moved.isEmpty()) {
         emit queueChanged();
         emit dataChanged();
     }
-    if (!added.isEmpty()) {
+    if (!moved.isEmpty()) {
+        QString text = tr("%n episodes moved to \"%1\"", "", moved.size()).arg(name);
+        if (!added.isEmpty()) {
+            text += QStringLiteral(", ") + tr("%n added", "", added.size());
+        }
+        if (!removed.isEmpty()) {
+            text += QStringLiteral(", ") + tr("%n removed", "", removed.size());
+        }
+        emitMessage(text);
+    } else if (!added.isEmpty()) {
         const QString text = tr("%n episodes added to \"%1\"", "", added.size()).arg(name);
         emitMessage(removed.isEmpty() ? text : text + QStringLiteral(", ") + tr("%n removed", "", removed.size()));
     } else if (!removed.isEmpty()) {
         emitMessage(tr("%n episodes removed from \"%1\"", "", removed.size()).arg(name));
-    } else if (add) {
+    } else if (add || move) {
         emitMessage(tr("Nothing added to \"%1\"").arg(name));
     }
 }
@@ -10574,8 +10655,8 @@ int AppCore::countListRules(const QVariantMap &map, int listId)
         connect(m_ruleCounter, &ListRuleSearcher::finished, this, [this](const RuleMatchesPtr &matches) {
             m_ruleMatches = matches;
             emit listRulesCounted(matches->number, matches->ok ? matches->matching : -1,
-                                  matches->ok ? matches->waiting() : 0, matches->ok ? matches->leaving.size() : 0,
-                                  matches->ok ? matches->leavingAfterAdding.size() : 0,
+                                  matches->ok ? matches->waiting() : 0, matches->ok ? matches->leaving(false, false).size() : 0,
+                                  matches->ok ? matches->leaving(true, false).size() : 0,
                                   matches->ok ? matches->inList() : 0);
         });
     }
@@ -10603,26 +10684,76 @@ QVariantList AppCore::listRulePreview(const QString &color, int which) const
         }
         return html + text.mid(from).toHtmlEscaped();
     };
+    // (485) From just before the first place: for one line, which is cut at its end
+    const auto brief = [&marked](const QString &text, const QList<RuleRange> &ranges) {
+        const int at = ranges.isEmpty() ? 0 : ranges.first().at;
+        int start = 0;
+        if (at > 20) {
+            const int space = text.indexOf(QLatin1Char(' '), at - 16);
+            start = space >= 0 && space < at ? space + 1 : at;
+        }
+        const QString lead = start > 0 ? QStringLiteral("… ") : QString();
+        QList<RuleRange> moved;
+        for (const RuleRange &range : ranges) {
+            moved.append(RuleRange { range.at - start + lead.size(), range.length });
+        }
+        return marked(lead + text.mid(start), moved);
+    };
     QVariantList list;
     if (!m_ruleMatches || !m_ruleMatches->ok) {
         return list;
     }
-    const QList<RuleHit> &hits = which == 0 ? m_ruleMatches->hits
-                               : which == 1 ? m_ruleMatches->leaving : m_ruleMatches->leavingAfterAdding;
+    const QList<RuleHit> hits = which == 0 ? m_ruleMatches->hits
+                              : which == 5 ? m_ruleMatches->fromPlaylist
+                                           : m_ruleMatches->leaving(which == 2 || which == 4, which >= 3);
     for (int i = 0; i < hits.size(); ++i) {
         const RuleHit &hit = hits.at(i);
         QVariantMap map;
         map.insert(QStringLiteral("title"), marked(hit.title, hit.inTitle));
         map.insert(QStringLiteral("excerpt"), marked(hit.excerpt, hit.inExcerpt));
+        // (485) One line: from the description, or from the title, for one so long that the word is cut off
+        map.insert(QStringLiteral("brief"), hit.inTitle.isEmpty() ? brief(hit.excerpt, hit.inExcerpt)
+                                                                  : brief(hit.title, hit.inTitle));
+        map.insert(QStringLiteral("wordAt"), hit.inTitle.isEmpty() ? -1 : hit.inTitle.first().at);
+        // (486) To see whether the word is in the lines shown, with the dots a cut line ends with
+        if (!hit.inTitle.isEmpty()) {
+            const RuleRange first = hit.inTitle.first();
+            map.insert(QStringLiteral("upToWord"), QString(marked(hit.title.left(first.at + first.length), QList<RuleRange>() << first)
+                                                           + QStringLiteral("…")));
+        } else {
+            map.insert(QStringLiteral("upToWord"), QString());
+        }
+        map.insert(QStringLiteral("imageUrl"), m_database->episode(hit.id).displayImageUrl);
+        map.insert(QStringLiteral("podcastName"), hit.podcast);
         map.insert(QStringLiteral("podcast"), marked(hit.podcast, hit.inPodcast));
         map.insert(QStringLiteral("published"), double(hit.published) * 1000.0);
         map.insert(QStringLiteral("placed"), hit.placed());
         map.insert(QStringLiteral("playing"), hit.playing);
+        map.insert(QStringLiteral("movable"), hit.movable);
+        map.insert(QStringLiteral("duration"), hit.duration);
         map.insert(QStringLiteral("listId"), int(hit.listId));
-        map.insert(QStringLiteral("listName"), hit.listId > 0 ? m_database->listName(hit.listId).toHtmlEscaped() : QString());
+        map.insert(QStringLiteral("listName"), hit.listId > 0 ? m_database->listName(hit.listId) : QString());
         list.append(map);
     }
     return list;
+}
+
+QVariantMap AppCore::listRuleCounts() const
+{
+    const bool ok = m_ruleMatches && m_ruleMatches->ok;
+    int shown = 0;
+    for (int i = 0; ok && i < m_ruleMatches->hits.size(); ++i) {
+        shown += m_ruleMatches->hits.at(i).movable ? 1 : 0;
+    }
+    QVariantMap map;
+    map.insert(QStringLiteral("movable"), ok ? m_ruleMatches->fromPlaylist.size() : 0);
+    map.insert(QStringLiteral("movableShown"), shown);
+    // (487) Fewer than 50 with "newest only": those are gone for which the list has a newer one
+    map.insert(QStringLiteral("shown"), ok ? m_ruleMatches->hits.size() : 0);
+    map.insert(QStringLiteral("unknownLength"), ok ? m_ruleMatches->unknownLength : 0);
+    map.insert(QStringLiteral("leavingMoving"), ok ? m_ruleMatches->leaving(false, true).size() : 0);
+    map.insert(QStringLiteral("leavingBoth"), ok ? m_ruleMatches->leaving(true, true).size() : 0);
+    return map;
 }
 
 // alone: not within a sentence ("from …"); other languages need another case there (479)
@@ -10674,8 +10805,11 @@ QString AppCore::listRuleSentence(const QVariantMap &map) const
     if (rules.isEmpty()) {
         return tr("Nothing is added by itself yet. Choose certain podcasts or folders, or enter a word.");
     }
+    if (!rules.lengthPossible()) {
+        return tr("No episode is at least %1 and at most %2 minutes long. Change one of the two.").arg(rules.atLeast).arg(rules.atMost);
+    }
     if (!rules.isActive()) {
-        return tr("Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out are not enough.");
+        return tr("Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out or a length are not enough.");
     }
     const QString sources = sourcesText(rules, 3);
     const QString words = wordsText(rules.words, 3);
@@ -10698,6 +10832,12 @@ QString AppCore::listRuleSentence(const QVariantMap &map) const
                 + (rules.inDescription ? tr("Left out: episodes with %1 in the title, podcast name or description.")
                                        : tr("Left out: episodes with %1 in the title or podcast name.")).arg(wordsText(rules.without, 3));
     }
+    if (rules.hasLength()) {
+        sentence += QLatin1Char(' ')
+                + (rules.atLeast <= 0 ? tr("Only episodes of at most %1 minutes.").arg(rules.atMost)
+                   : rules.atMost <= 0 ? tr("Only episodes of at least %1 minutes.").arg(rules.atLeast)
+                                       : tr("Only episodes of %1 to %2 minutes.").arg(rules.atLeast).arg(rules.atMost));
+    }
     if (rules.newestOnly) {
         sentence += QLatin1Char(' ') + tr("Only the newest of each podcast stays.");
     }
@@ -10718,7 +10858,13 @@ QString AppCore::listRuleSummary(int listId) const
     const QString text = !rules.hasSources() ? tr("From all podcasts, with %1").arg(words)
                        : (words.isEmpty() ? tr("All from %1").arg(sources)
                                           : tr("From %1, with %2").arg(sources, words));
-    const QString full = rules.without.isEmpty() ? text : tr("%1, without %2").arg(text, wordsText(rules.without, 1));
+    QString full = rules.without.isEmpty() ? text : tr("%1, without %2").arg(text, wordsText(rules.without, 1));
+    if (rules.hasLength()) {
+        // The numbers first: a name may hold a placeholder
+        full = (rules.atLeast <= 0 ? tr("%2, at most %1 min").arg(rules.atMost)
+                : rules.atMost <= 0 ? tr("%2, at least %1 min").arg(rules.atLeast)
+                                    : tr("%3, %1 to %2 min").arg(rules.atLeast).arg(rules.atMost)).arg(full);
+    }
     return rules.newestOnly ? tr("%1, only the newest").arg(full) : full;
 }
 
@@ -10737,12 +10883,14 @@ void AppCore::applyListRules(qint64 podcastId, int newEpisodes)
     QList<qint64> listIds;
     QList<RuleMatcher> matchers;
     QList<bool> newestOnly;     // (477)
+    QList<ListRules> rules;     // (484) for the length
     bool withDescription = false;
     for (int i = 0; i < all.size(); ++i) {
         if (all.at(i).second.concerns(podcastId, podcast.folderId)) {
             listIds.append(all.at(i).first);
             matchers.append(RuleMatcher(all.at(i).second));
             newestOnly.append(all.at(i).second.newestOnly);
+            rules.append(all.at(i).second);
             withDescription = withDescription || matchers.last().needsDescription();
         }
     }
@@ -10757,7 +10905,8 @@ void AppCore::applyListRules(qint64 podcastId, int newEpisodes)
     for (int r = 0; r < rows.size(); ++r) {
         for (int i = 0; i < matchers.size(); ++i) {
             // The list further up wins
-            if (matchers.at(i).matches(rows.at(r).title, rows.at(r).description, podcast.title)) {
+            if (rules.at(i).lengthFits(rows.at(r).duration)
+                    && matchers.at(i).matches(rows.at(r).title, rows.at(r).description, podcast.title)) {
                 if (newestOnly.at(i)) {
                     // (477) The rows come oldest first: the last one is left. None at all when the
                     // list has a newer one (a feed that delivers late)
@@ -16033,14 +16182,6 @@ struct AppCore::HtmlExportJob
     bool cancelled = false;
 };
 
-void AppCore::deleteHtmlJob()
-{
-    delete m_htmlJob;
-    m_htmlJob = nullptr;
-    delete m_overviewJob;
-    m_overviewJob = nullptr;
-}
-
 namespace {
 struct HtmlNeeds
 {
@@ -16754,6 +16895,15 @@ struct AppCore::OverviewJob
     QList<qint64> waiting;                  // covers to read, one per step
     QHash<qint64, QByteArray> covers;
 };
+
+// (485) Here, where both jobs are known: before, the one of the overview was not destroyed properly
+void AppCore::deleteHtmlJob()
+{
+    delete m_htmlJob;
+    m_htmlJob = nullptr;
+    delete m_overviewJob;
+    m_overviewJob = nullptr;
+}
 
 void AppCore::overviewRange(const QString &period, QDate *from, QDate *to) const
 {
@@ -20166,6 +20316,41 @@ static QString localizedUpdateNotes(const UpdateInfo &info)
 }
 #endif
 
+// (487) Before 1.8.1 the version was not stored: then the schema tells 1.8 (24) from anything older,
+// which counts as 1.7.3. A new installation has nothing before.
+void AppCore::rememberVersion(int openedSchema)
+{
+    const QString running = version().section(QLatin1Char(' '), 0, 0);
+    QString last = m_database->setting(QStringLiteral("app.version"));
+    if (last == running) {
+        return;
+    }
+    if (last.isEmpty() && openedSchema > 0) {
+        last = openedSchema < 24 ? QStringLiteral("1.7.3") : QStringLiteral("1.8");
+    }
+    m_database->setSetting(QStringLiteral("app.previousVersion"), last);
+    m_database->setSetting(QStringLiteral("app.notesRead"), QString());
+    m_database->setSetting(QStringLiteral("app.version"), running);
+}
+
+bool AppCore::isNewForUser(const QString &version) const
+{
+    const QString before = m_database->setting(QStringLiteral("app.previousVersion"));
+    return !before.isEmpty()
+            && ReleaseNotes::compareVersions(version, before) > 0
+            && ReleaseNotes::compareVersions(version, versionText()) < 0
+            && !m_database->setting(QStringLiteral("app.notesRead")).split(QLatin1Char('\n')).contains(version);
+}
+
+void AppCore::setNotesRead(const QString &version)
+{
+    QStringList read = m_database->setting(QStringLiteral("app.notesRead")).split(QLatin1Char('\n'), QString::SkipEmptyParts);
+    if (!read.contains(version)) {
+        read.append(version);
+        m_database->setSetting(QStringLiteral("app.notesRead"), read.join(QLatin1Char('\n')));
+    }
+}
+
 QVariantList AppCore::changelog() const
 {
     // Installed next to the qml folder (harbour-sailcast.pro, INSTALLS)
@@ -20227,6 +20412,7 @@ QVariantList AppCore::changelog() const
         }
         entry.insert(QStringLiteral("blocks"), blockList);
         entry.insert(QStringLiteral("current"), ReleaseNotes::compareVersions(s.version, running) == 0);
+        entry.insert(QStringLiteral("isNew"), isNewForUser(s.version));
         result << entry;
     }
     return result;

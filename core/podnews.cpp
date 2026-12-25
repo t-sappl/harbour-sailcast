@@ -167,6 +167,9 @@ void Podnews::onFinished(QNetworkReply *reply, bool retried)
         message = QStringLiteral("no connection to Podnews (network error %1)").arg(int(reply->error()));
     }
     qWarning("Podnews: %s", qPrintable(message));
+    if (status == 404 || status == 410) {
+        emit gone();
+    }
     emit failed(message);
 }
 

@@ -1,5 +1,28 @@
 # Nouveautés
 
+## 1.8.1 (2026-12-25)
+
+Une petite mise à jour pour les listes qui se remplissent seules.
+
+### Nouveautés
+
+- **Durée de l’épisode :** une liste qui se remplit seule peut avoir une durée minimale et une durée maximale, par exemple 45 minutes au plus pour le trajet.
+- **De la liste de lecture vers la liste :** les épisodes correspondants déjà présents dans la liste de lecture peuvent être déplacés dans la liste à l’enregistrement. Les épisodes commencés ou épinglés et celui du lecteur restent où ils sont.
+- **« Ne plus remplir automatiquement » :** une liste se remplit de nouveau à la main et garde ses épisodes. Appuyez longuement sur la liste ou ouvrez la gestion des listes.
+
+### Modifications
+
+- **« Épisodes correspondants » :** l’aperçu montre maintenant les pochettes et ce que devient chaque épisode : ajouté, déplacé depuis la liste de lecture ou laissé où il est. Le mot trouvé est mis en évidence, et un toucher affiche le titre entier.
+- **Historique des versions :** après une mise à jour sur plusieurs versions, la page « À propos » montre tout ce qui est nouveau pour vous, pas seulement la dernière version.
+- **Nombres expliqués :** quand plus de 50 épisodes correspondent, Sailcast indique que seuls les 50 plus récents sont ajoutés et combien de plus anciens sont laissés de côté.
+
+### Corrections
+
+- **« Remplir automatiquement »** ne saute plus quand vous changez la durée ou un interrupteur.
+- **Découvrir, « Nouveautés » en anglais :** Podnews ne propose pas de liste en ce moment. Sailcast l’indique et réessaie tous les trois jours au lieu d’afficher une erreur.
+- **Les erreurs de serveur** comme « Gateway Timeout » s’affichent sous forme de message clair dans votre langue.
+- **Marquer un livre audio comme écouté** compte maintenant des « fichiers » au lieu d’« épisodes ».
+
 ## 1.8 (2026-12-25)
 
 La version de Noël : revivez votre année en podcasts, écoutez vos propres livres audio, lisez les transcriptions en même temps, créez vos listes et emportez le tout sur un nouveau téléphone ou une nouvelle carte mémoire.

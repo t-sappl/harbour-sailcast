@@ -204,14 +204,18 @@ public:
     // --- (476) The rule that fills a list. As a map: podcasts, folders (ids; 0 = without a
     // folder), words, without (texts, commas between the entries), description, lost (the
     // podcasts or folders chosen are gone: the rule rests), newest (477: only the newest episode
-    // of each podcast) ---
+    // of each podcast), atLeast, atMost (484: minutes, 0 = no limit) ---
     Q_INVOKABLE QVariantMap listRules(int listId) const;
-    // 0 a rule, 1 empty (filled by hand only), 2 excluded words alone, 3 lost
+    // 0 a rule, 1 empty (filled by hand only), 2 excluded words or a length alone, 3 lost, 4 at least
+    // longer than at most (484)
     Q_INVOKABLE int listRulesState(const QVariantMap &rules) const;
     // fill: also those of the newest 50 matching ones that wait nowhere yet, now (in the background, a
     // message says how many); remove (477): what the rule put there before and does not match now
-    // leaves the list - unplayed, with its download
-    Q_INVOKABLE void setListRules(int listId, const QVariantMap &rules, bool fill, bool remove = false);
+    // leaves the list - unplayed, with its download; move (484): what matches and waits in the playlist
+    // goes into the list, once, except started and pinned ones and the one playing
+    Q_INVOKABLE void setListRules(int listId, const QVariantMap &rules, bool fill, bool remove = false, bool move = false);
+    // (485) "Stop filling automatically": the rule goes, every episode stays and counts as added by hand
+    Q_INVOKABLE void removeListRules(int listId);
     // (477) They differ from what is stored
     Q_INVOKABLE bool listRulesChanged(int listId, const QVariantMap &rules) const;
     // Counts in the background: listRulesCounted() with the number returned; a new count ends the one before
@@ -221,8 +225,12 @@ public:
     // The episodes of the last count, newest first, at most 50: title, excerpt (HTML, the words found in
     // this color), podcast, published (ms), placed, listId (-1 = in none), listName, playing. Added when
     // filling are exactly those not placed. leaving (477): which: instead those that would leave the list
-    // (1), or that would leave it when the others are added as well (2)
+    // (1), or that would leave it when the others are added as well (2), those of the playlist moved
+    // (3), or both (4); 5 = all that can be moved out of the playlist, in its order (484)
     Q_INVOKABLE QVariantList listRulePreview(const QString &color, int which = 0) const;
+    // (484) The rest of the last count: movable (in the playlist), movableShown (those of them among the
+    // newest 50), unknownLength, leavingMoving, leavingBoth (as leaving, with those moved)
+    Q_INVOKABLE QVariantMap listRuleCounts() const;
     // What the rule does, as a sentence: "New episodes from the folder Tech with "AI" in the title.";
     // without a rule what is missing
     Q_INVOKABLE QString listRuleSentence(const QVariantMap &rules) const;
@@ -260,7 +268,9 @@ public:
     Q_INVOKABLE void dismissAppUpdate();
     // (347) The installed CHANGELOG.md by version, newest first, up to the
     // running version: {version, dateText, text, current} (also Store build)
+    // (487) isNew: came with this update as well (from 1.7.3 to 1.8.1 also 1.8), not read yet
     Q_INVOKABLE QVariantList changelog() const;
+    Q_INVOKABLE void setNotesRead(const QString &version);
     // (354) Log page: the header with the player settings + the last lines
     // of the log; and the (possibly edited) text into the Downloads folder
     Q_INVOKABLE QString logText() const;
@@ -274,6 +284,9 @@ public:
     // (355) Podcasts of "Update" whose last update failed: [{podcastId, title, error}]
     // (482) A stored feed or download error in the language of the app
     Q_INVOKABLE static QString shownError(const QString &error);
+    // (484) Podnews' list was not there within the last three days: "New" leaves English out until
+    // then, and tries again after that
+    Q_INVOKABLE bool podnewsAway() const;
     Q_INVOKABLE QVariantList failedPodcasts() const;
 
     // --- Feeds ---
@@ -1847,6 +1860,9 @@ private:
     void endRestore(bool ok, const QString &text);
     void stampBackup();                     // which phone a copy is from (464)
     void removeLeftovers();
+    // (487) Which version ran before this one, for "Version history"
+    void rememberVersion(int openedSchema);
+    bool isNewForUser(const QString &version) const;
     void packBackupsLater();                // (473)
     void packBackups();
     void packCardBackups();
@@ -2264,8 +2280,9 @@ private:
     QString sourcesText(const ListRules &rules, int most, bool alone = false) const;
     // "climate", "heat pump" or 3 more words
     QString wordsText(const QStringList &words, int most) const;
-    void fillList(qint64 listId, const ListRules &rules, bool add, bool remove);
-    void onListFillFound(const RuleMatchesPtr &matches, bool add, bool remove);
+    void fillList(qint64 listId, const ListRules &rules, bool add, bool remove, bool move);
+    void listRanOut(qint64 listId);
+    void onListFillFound(const RuleMatchesPtr &matches, bool add, bool remove, bool move);
     void stopFillingList(qint64 listId);
     ListRuleSearcher *m_ruleCounter = nullptr;
     RuleMatchesPtr m_ruleMatches;       // of the last count, for the preview

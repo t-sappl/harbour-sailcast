@@ -344,6 +344,7 @@ class DataTest : public QObject
 private slots:
     void init();
     void cleanup();
+    void versionHistory_newForTheUser();
 
     // (454) language of exports and shared texts
     void exportLanguage_shareTextAndHtml();
@@ -383,6 +384,17 @@ private slots:
     void listRules_newestOnlyAddAndRemove();
     void listRules_whatNoLongerMatches();
     void listRules_changed();
+    void shownError_serverReplied();
+    void podnews_leftOutWhileGone();
+    void listRules_length();
+    void listRules_lengthAtUpdates();
+    void listRules_moveFromPlaylist();
+    void listRules_moveNewestOnly();
+    void listRules_newerOneDoesNotCome();
+    void listRules_numbersWithNewestOnly();
+    void listRules_moveIntoAFinishedList();
+    void listRules_stopFilling();
+    void listRules_previewRows();
     void listDownloads();
     void listRules_podcastName();
     void downloads_holdWithoutWifi();
@@ -8742,6 +8754,357 @@ void DataTest::listRules_matching()
     QCOMPARE(RuleMatcher(without).matches(title, QString()), !hit);
 }
 
+// (484) What Qt says about an error of the server is not shown raw, without the address
+void DataTest::shownError_serverReplied()
+{
+    const QString start = QStringLiteral("Error transferring https://example.org/feed?key=abc - server replied:");
+    QCOMPARE(AppCore::shownError(start + QStringLiteral(" Gateway Timeout")),
+             QStringLiteral("The server answered with an error (Gateway Timeout)"));
+    QCOMPARE(AppCore::shownError(start), QStringLiteral("The server answered with an error"));
+    QCOMPARE(AppCore::shownError(start + QStringLiteral(" Not Found")), QStringLiteral("Not found (HTTP 404)"));
+    QCOMPARE(AppCore::shownError(QStringLiteral("Connection refused")), QStringLiteral("Connection refused"));
+}
+
+void DataTest::podnews_leftOutWhileGone()
+{
+    QVERIFY(!m_core->podnewsAway());
+    emit m_core->m_podnews->gone();
+    QVERIFY(m_core->podnewsAway());
+    const qint64 now = QDateTime::currentMSecsSinceEpoch() / 1000;
+    const QString key = QStringLiteral("discover.podnewsGoneAt");
+    m_core->setSetting(key, QString::number(now - 4 * 24 * 3600));
+    QVERIFY(!m_core->podnewsAway());
+    m_core->setSetting(key, QString::number(now + 3600));       // the clock was wrong
+    QVERIFY(!m_core->podnewsAway());
+}
+
+// (484) Length: as rounded as the lists show it; no rule by itself; unknown ones are counted
+void DataTest::listRules_length()
+{
+    ListRules rules;
+    QVERIFY(rules.lengthFits(0) && rules.lengthFits(9999));
+    rules.atMost = 45;
+    QVERIFY(!rules.isEmpty() && !rules.isActive());
+    QVERIFY(rules.lengthFits(45 * 60 + 29) && !rules.lengthFits(45 * 60 + 30) && rules.lengthFits(1) && !rules.lengthFits(0));
+    rules.atLeast = 20;
+    QVERIFY(rules.lengthFits(19 * 60 + 30) && !rules.lengthFits(19 * 60 + 29));
+    const ListRules read = ListRules::fromJson(rules.toJson());
+    QCOMPARE(read.atLeast, 20);
+    QCOMPARE(read.atMost, 45);
+    // What 1.8 stored has no limit
+    QVERIFY(!ListRules::fromJson(QStringLiteral("{\"words\":[\"x\"]}")).hasLength());
+
+    const Show a = addShow(QStringLiteral("Long"), 6);
+    const QList<int> seconds { 600, 1800, 2700, 5400, 0, 1200 };
+    withRaw(m_core->databasePath(), false, [&](QSqlDatabase &raw) {
+        QSqlQuery q(raw);
+        for (int i = 0; i < seconds.size(); ++i) {
+            QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET duration = %1 WHERE id = %2").arg(seconds.at(i)).arg(a.episodes.at(i))));
+        }
+    });
+    QVariantMap rule = ruleMap(QString());
+    rule.insert(QStringLiteral("atMost"), 45);
+    QCOMPARE(m_core->listRulesState(rule), 2);
+    rule = ruleMap(QString(), QString(), QList<qint64>() << a.id);
+    rule.insert(QStringLiteral("atMost"), 45);
+    QCOMPARE(m_core->listRulesState(rule), 0);
+    QVERIFY(m_core->listRuleSentence(rule).endsWith(QLatin1String("Only episodes of at most 45 minutes.")));
+    rule.insert(QStringLiteral("atLeast"), 60);
+    QCOMPARE(m_core->listRulesState(rule), 4);
+    QVERIFY(m_core->listRuleSentence(rule).contains(QLatin1String("at least 60 and at most 45")));
+    rule.insert(QStringLiteral("atLeast"), 20);
+    QVERIFY(m_core->listRuleSentence(rule).endsWith(QLatin1String("Only episodes of 20 to 45 minutes.")));
+
+    const int list = m_core->createList(QStringLiteral("L"));
+    const int emptied = m_core->createList(QStringLiteral("M"));
+    m_core->setListRules(emptied, rule, false);
+    QCOMPARE(m_core->listRuleSummary(emptied), QStringLiteral("All from Long, 20 to 45 min"));
+    QCOMPARE(m_core->listRules(emptied).value(QStringLiteral("atLeast")).toInt(), 20);
+    QVERIFY(!m_core->listRulesChanged(emptied, rule));
+    const RuleMatches found = ListRuleSearcher::look(dbPath(), db()->listRules(emptied), -1);
+    QCOMPARE(found.matching, 3);
+    QCOMPARE(found.unknownLength, 1);
+    QCOMPARE(found.hits.first().id, a.episodes.at(5));
+    // The newest that fits, not the newest of all
+    rule.insert(QStringLiteral("atMost"), 90);
+    rule.insert(QStringLiteral("atLeast"), 60);
+    rule.insert(QStringLiteral("newest"), true);
+    m_core->setListRules(emptied, rule, false);
+    const RuleMatches newest = ListRuleSearcher::look(dbPath(), db()->listRules(emptied), -1);
+    QCOMPARE(newest.matching, 1);
+    QCOMPARE(newest.hits.first().id, a.episodes.at(3));
+
+    // A limit set later: what the rule put there and is too long may leave
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    m_core->setListRules(list, ruleMap(QString(), QString(), QList<qint64>() << a.id), true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 1, 5000);
+    rule = ruleMap(QString(), QString(), QList<qint64>() << a.id);
+    rule.insert(QStringLiteral("atMost"), 45);
+    m_core->setListRules(list, rule, false, true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 2, 5000);
+    QCOMPARE(QSet<qint64>::fromList(db()->queueIds(list)), QSet<qint64>() << a.episodes.at(0) << a.episodes.at(1)
+                                                                       << a.episodes.at(2) << a.episodes.at(5));
+}
+
+void DataTest::listRules_lengthAtUpdates()
+{
+    const Show a = addShow(QStringLiteral("Upd"), 3);
+    const int list = m_core->createList(QStringLiteral("L"));
+    QVariantMap rule = ruleMap(QString(), QString(), QList<qint64>() << a.id);
+    rule.insert(QStringLiteral("atMost"), 45);
+    m_core->setListRules(list, rule, false);
+    ParsedFeed feed;
+    feed.title = QStringLiteral("Upd");
+    const QList<int> seconds { 2700, 3600, 0 };
+    for (int i = 0; i < seconds.size(); ++i) {
+        ParsedEpisode e;
+        e.guid = QStringLiteral("len-%1").arg(i);
+        e.title = QStringLiteral("New %1").arg(i);
+        e.published = 1710000000 + i;
+        e.duration = seconds.at(i);
+        feed.episodes.append(e);
+    }
+    QCOMPARE(db()->applyFeed(a.id, feed, QString(), QString()), 3);
+    emit m_core->m_updater->podcastUpdated(a.id, 3);
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << db()->findEpisodeByGuid(a.id, QStringLiteral("len-0")));
+}
+
+// (484) Out of the playlist once, in its order, also older than the newest 50; the mark "added by
+// hand" stays, so the rule never takes such an episode out of the list
+void DataTest::listRules_moveFromPlaylist()
+{
+    m_core->setSetting(QStringLiteral("playlist.download"), QStringLiteral("0"));
+    const Show a = addShow(QStringLiteral("Move"), 60);
+    const Show b = addShow(QStringLiteral("Stay"), 2);
+    const int list = m_core->createList(QStringLiteral("L"));
+    const int other = m_core->createList(QStringLiteral("Other"));
+    const QList<int> queued { 58, 3, 57, 56, 55, 1 };
+    for (int i : queued) {
+        m_core->queueAddDefault(int(a.episodes.at(i)));
+    }
+    m_core->queueAddDefault(int(b.episodes.at(0)));
+    m_core->moveToList(int(a.episodes.at(54)), other);
+    db()->recordPlayback(a.episodes.at(57), 0, 60, 600);            // started
+    db()->queueSetPinned(a.episodes.at(56), true);
+    m_core->setCurrentEpisode(int(a.episodes.at(55)));              // playing
+    db()->queueSetAuto(a.episodes.at(1), true);                     // by Auto-Add
+    m_core->reloadQueue();
+
+    const QVariantMap rule = ruleMap(QString(), QString(), QList<qint64>() << a.id);
+    QSignalSpy counted(m_core.get(), SIGNAL(listRulesCounted(int, int, int, int, int, int)));
+    m_core->countListRules(rule, list);
+    QVERIFY(counted.wait(5000));
+    const QVariantMap counts = m_core->listRuleCounts();
+    QCOMPARE(counts.value(QStringLiteral("movable")).toInt(), 3);
+    QCOMPARE(counts.value(QStringLiteral("movableShown")).toInt(), 1);
+    QList<qint64> expected;
+    for (qint64 id : db()->queueIds()) {
+        if (id == a.episodes.at(58) || id == a.episodes.at(3) || id == a.episodes.at(1)) {
+            expected << id;
+        }
+    }
+    const QVariantList preview = m_core->listRulePreview(QStringLiteral("#fff"), 5);
+    QCOMPARE(preview.size(), 3);
+    for (int i = 0; i < 3; ++i) {
+        QCOMPARE(m_core->m_ruleMatches->fromPlaylist.at(i).id, expected.at(i));
+    }
+    QCOMPARE(db()->queueListOf(a.episodes.at(58)), qint64(0));      // looking changes nothing
+
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    m_core->setListRules(list, rule, false, false, true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 1, 5000);
+    QCOMPARE(db()->queueIds(list), expected);
+    QCOMPARE(db()->queueIds().size(), 4);
+    QCOMPARE(db()->queueListOf(a.episodes.at(54)), qint64(other));
+    QVERIFY(!m_core->isAutoAdded(int(a.episodes.at(58))) && m_core->isAutoAdded(int(a.episodes.at(1))));
+    QVERIFY(m_core->isQueued(int(a.episodes.at(58))));
+    // Another rule: only the one of Auto-Add may leave, those added by hand stay
+    m_core->setListRules(list, ruleMap(QString(), QString(), QList<qint64>() << b.id), false, true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 2, 5000);
+    QVERIFY(!db()->queueIds(list).contains(a.episodes.at(1)));
+    QCOMPARE(db()->queueIds(list).size(), 2);
+    // Nothing is taken at an update
+    update(b, QStringList() << QStringLiteral("New"));
+    QCOMPARE(db()->queueListOf(b.episodes.at(0)), qint64(0));
+    // Changed since the search: checked again
+    db()->queueSetPinned(b.episodes.at(0), true);
+    QVERIFY(db()->queueTakeFromPlaylist(QList<qint64>() << b.episodes.at(0) << b.episodes.at(1), list).isEmpty());
+}
+
+// (484) "Newest only": the one moved drives out the older one; not taken when the list has a newer
+void DataTest::listRules_moveNewestOnly()
+{
+    m_core->setSetting(QStringLiteral("playlist.download"), QStringLiteral("0"));
+    const Show a = addShow(QStringLiteral("A"), 4);
+    const Show b = addShow(QStringLiteral("B"), 4);
+    const int list = m_core->createList(QStringLiteral("L"));
+    db()->queueAddAll(QList<qint64>() << a.episodes.at(1) << b.episodes.at(1), list, true);
+    m_core->queueAddDefault(int(a.episodes.at(3)));
+    m_core->queueAddDefault(int(a.episodes.at(2)));                 // not the newest: stays
+    m_core->reloadQueue();
+    QVariantMap rule = ruleMap(QString(), QString(), QList<qint64>() << a.id << b.id);
+    rule.insert(QStringLiteral("newest"), true);
+    QSignalSpy counted(m_core.get(), SIGNAL(listRulesCounted(int, int, int, int, int, int)));
+    m_core->countListRules(rule, list);
+    QVERIFY(counted.wait(5000));
+    QCOMPARE(counted.last().at(3).toInt(), 0);
+    QCOMPARE(counted.last().at(4).toInt(), 1);
+    QVariantMap counts = m_core->listRuleCounts();
+    QCOMPARE(counts.value(QStringLiteral("movable")).toInt(), 1);
+    QCOMPARE(counts.value(QStringLiteral("leavingMoving")).toInt(), 1);
+    QCOMPARE(counts.value(QStringLiteral("leavingBoth")).toInt(), 2);
+    QCOMPARE(m_core->listRulePreview(QStringLiteral("#fff"), 4).size(), 2);
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    m_core->setListRules(list, rule, true, true, true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 1, 5000);
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << a.episodes.at(3) << b.episodes.at(3));
+    QCOMPARE(db()->queueIds(), QList<qint64>() << a.episodes.at(2));
+    // The list has a newer one that does not match but stays
+    rule.insert(QStringLiteral("without"), db()->episode(a.episodes.at(3)).title);
+    m_core->countListRules(rule, list);
+    QVERIFY(counted.wait(5000));
+    counts = m_core->listRuleCounts();
+    QCOMPARE(counts.value(QStringLiteral("movable")).toInt(), 0);
+    QCOMPARE(counts.value(QStringLiteral("movableShown")).toInt(), 0);
+}
+
+// (487) The newer one is pinned while the search runs: it stays in the playlist, the older one in the list
+void DataTest::listRules_newerOneDoesNotCome()
+{
+    m_core->setSetting(QStringLiteral("playlist.download"), QStringLiteral("0"));
+    const Show a = addShow(QStringLiteral("A"), 4);
+    const Show b = addShow(QStringLiteral("B"), 4);
+    const int list = m_core->createList(QStringLiteral("L"));
+    db()->queueAddAll(QList<qint64>() << a.episodes.at(1) << b.episodes.at(1), list, true);
+    m_core->queueAddDefault(int(a.episodes.at(3)));
+    m_core->reloadQueue();
+    QVariantMap rule = ruleMap(QString(), QString(), QList<qint64>() << a.id << b.id);
+    rule.insert(QStringLiteral("newest"), true);
+    QSignalSpy counted(m_core.get(), SIGNAL(listRulesCounted(int, int, int, int, int, int)));
+    m_core->countListRules(rule, list);
+    QVERIFY(counted.wait(5000));
+    QCOMPARE(m_core->listRuleCounts().value(QStringLiteral("leavingBoth")).toInt(), 2);
+    QSqlQuery q(db()->handle());
+    QVERIFY(q.exec(QStringLiteral("UPDATE queue SET pinned = 1 WHERE episode_id = %1").arg(a.episodes.at(3))));
+    m_core->onListFillFound(m_core->m_ruleMatches, true, true, true);
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << a.episodes.at(1) << b.episodes.at(3));
+    QCOMPARE(db()->queueIds(), QList<qint64>() << a.episodes.at(3));
+}
+
+// (487) "Newest only" with more than 50 podcasts: the numbers go by the episodes that are really offered
+void DataTest::listRules_numbersWithNewestOnly()
+{
+    const int list = m_core->createList(QStringLiteral("L"));
+    QList<qint64> ids;
+    for (int i = 0; i < 60; ++i) {
+        const Show show = addShow(QStringLiteral("S%1").arg(i), 2);
+        ids.append(show.id);
+        if (i < 5) {    // the list has one by hand that is newer than what matches
+            QSqlQuery q(db()->handle());
+            QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET title = 'other', published = published + 100000000 WHERE id = %1").arg(show.episodes.at(1))));
+            QVERIFY(q.exec(QStringLiteral("UPDATE episodes SET published = published + 50000000 WHERE id = %1").arg(show.episodes.at(0))));
+            m_core->moveToList(int(show.episodes.at(1)), list);
+        }
+    }
+    QVariantMap rule = ruleMap(QString(), QStringLiteral("other"), ids);
+    rule.insert(QStringLiteral("newest"), true);
+    QSignalSpy counted(m_core.get(), SIGNAL(listRulesCounted(int, int, int, int, int, int)));
+    m_core->countListRules(rule, list);
+    QVERIFY(counted.wait(5000));
+    QCOMPARE(counted.last().at(1).toInt(), 55);
+    QCOMPARE(counted.last().at(2).toInt(), 45);
+    QCOMPARE(m_core->listRuleCounts().value(QStringLiteral("shown")).toInt(), 45);
+}
+
+// (484) As when the rule adds: a list that ran out does not take over again
+void DataTest::listRules_moveIntoAFinishedList()
+{
+    m_core->setSetting(QStringLiteral("playlist.download"), QStringLiteral("0"));
+    const Show a = addShow(QStringLiteral("Night"), 4);
+    const int list = m_core->createList(QStringLiteral("L"));
+    m_core->moveToList(int(a.episodes.at(0)), list);
+    m_core->setCurrentEpisode(int(a.episodes.at(0)));
+    QCOMPARE(m_core->queueNext(int(a.episodes.at(0))), -1);
+    m_core->queueRemove(int(a.episodes.at(0)));
+    m_core->queueAddDefault(int(a.episodes.at(1)));
+    QVERIFY(!m_core->m_lastListEnded);
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    m_core->setListRules(list, ruleMap(QString(), QString(), QList<qint64>() << a.id), false, false, true);
+    QTRY_COMPARE_WITH_TIMEOUT(messages.count(), 1, 5000);
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << a.episodes.at(1));
+    QVERIFY(m_core->m_lastListEnded);
+}
+
+// (485) "Stop filling automatically": the rule goes, the episodes stay and count as added by hand
+void DataTest::listRules_stopFilling()
+{
+    m_core->setSetting(QStringLiteral("playlist.download"), QStringLiteral("0"));
+    const Show a = addShow(QStringLiteral("Night"), 3);
+    const int list = m_core->createList(QStringLiteral("L"));
+    const int other = m_core->createList(QStringLiteral("M"));
+    QSignalSpy messages(m_core.get(), SIGNAL(message(QString)));
+    m_core->removeListRules(list);          // no rule yet: nothing happens
+    QCOMPARE(messages.count(), 0);
+    m_core->setListRules(list, ruleMap(QString(), QString(), QList<qint64>() << a.id), true);
+    QTRY_COMPARE_WITH_TIMEOUT(db()->queueIds(list).size(), 3, 5000);
+    m_core->moveToList(int(a.episodes.at(0)), other);
+    QVERIFY(db()->queueSetAuto(a.episodes.at(0), true));
+    QVERIFY(m_core->isAutoAdded(int(a.episodes.at(1))));
+    messages.clear();
+    m_core->removeListRules(list);
+    QCOMPARE(messages.count(), 1);
+    QVERIFY(db()->listRules(list).isEmpty());
+    QCOMPARE(db()->queueIds(list).size(), 2);
+    QVERIFY(!m_core->isAutoAdded(int(a.episodes.at(1))));
+    QCOMPARE(db()->queueAutoIds(), QList<qint64>() << a.episodes.at(0));   // only this list
+    // Emptied on the page: the same
+    m_core->setListRules(list, ruleMap(QStringLiteral("nothing"), QString()), false);
+    QVERIFY(!db()->listRules(list).isEmpty());
+    m_core->setListRules(list, ruleMap(QString(), QString()), false);
+    QVERIFY(db()->listRules(list).isEmpty());
+    // The podcasts of the rule are gone: "Save" is blocked there, this works
+    QVariantMap lost = ruleMap(QString(), QString());
+    lost.insert(QStringLiteral("lost"), true);
+    m_core->setListRules(list, lost, false);
+    QVERIFY(!db()->listRules(list).isEmpty());
+    m_core->removeListRules(list);
+    QVERIFY(db()->listRules(list).isEmpty());
+    // (487) A rule on an empty list goes away too
+    const int empty = m_core->createList(QStringLiteral("E"));
+    m_core->setListRules(empty, ruleMap(QStringLiteral("nothing"), QString()), false);
+    m_core->removeListRules(empty);
+    QVERIFY(db()->listRules(empty).isEmpty());
+    // (487) No rule, but episodes: no message, and they stay marked as automatic
+    QVERIFY(db()->queueSetAuto(a.episodes.at(0), true));
+    messages.clear();
+    m_core->removeListRules(other);
+    QCOMPARE(messages.count(), 0);
+    QVERIFY(db()->queueAutoIds().contains(a.episodes.at(0)));
+}
+
+// (485) One line for a word in a long title or in the description: it begins just before the word
+void DataTest::listRules_previewRows()
+{
+    const Show a = addShow(QStringLiteral("Night"), 1);
+    const QString title = QStringLiteral("A very long title that goes on and on before it comes to Japan & more");
+    QSqlQuery q(db()->handle());
+    q.prepare(QStringLiteral("UPDATE episodes SET title = ? WHERE id = ?"));
+    q.addBindValue(title);
+    q.addBindValue(a.episodes.at(0));
+    QVERIFY(q.exec());
+    QSignalSpy counted(m_core.get(), SIGNAL(listRulesCounted(int,int,int,int,int,int)));
+    QVERIFY(m_core->countListRules(ruleMap(QStringLiteral("Japan"), QString()), 0) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(counted.count(), 1, 5000);
+    const QVariantMap row = m_core->listRulePreview(QStringLiteral("#fff")).first().toMap();
+    QCOMPARE(row.value(QStringLiteral("wordAt")).toInt(), title.indexOf(QStringLiteral("Japan")));
+    QCOMPARE(row.value(QStringLiteral("brief")).toString(),
+             QStringLiteral("… it comes to <b><font color=\"#fff\">Japan</font></b> &amp; more"));
+    QCOMPARE(row.value(QStringLiteral("upToWord")).toString(),
+             QStringLiteral("A very long title that goes on and on before it comes to <b><font color=\"#fff\">Japan</font></b>…"));
+    QCOMPARE(row.value(QStringLiteral("podcastName")).toString(), QStringLiteral("Night"));
+    QVERIFY(row.contains(QStringLiteral("imageUrl")));
+}
+
 // (478) The words also count in the name of the podcast, with and without
 void DataTest::listRules_podcastName()
 {
@@ -10518,6 +10881,34 @@ void DataTest::local_nestedAndRemovedBooks()
     QCOMPARE(db()->localBooks().size(), 1);
     QVERIFY(addBooks(root));
     QCOMPARE(db()->localBooks().size(), 2);
+}
+
+// (487) 1.7.3 to 1.8.1: 1.8 is new as well; from 1.8 or as a new installation it is not
+void DataTest::versionHistory_newForTheUser()
+{
+    const QString v18 = QStringLiteral("1.8");
+    const QString v173 = QStringLiteral("1.7.3");
+    const QString version = QStringLiteral("app.version");
+    QCOMPARE(db()->setting(version), m_core->version());        // the start has stored it
+    QVERIFY(!m_core->isNewForUser(v18));                        // new installation
+    db()->setSetting(version, QString());
+    m_core->rememberVersion(24);
+    QVERIFY(!m_core->isNewForUser(v18));
+    db()->setSetting(version, QString());
+    m_core->rememberVersion(19);
+    QVERIFY(m_core->isNewForUser(v18));
+    QVERIFY(!m_core->isNewForUser(v173));
+    QVERIFY(!m_core->isNewForUser(m_core->version()));          // the running one is "your version"
+    m_core->rememberVersion(24);                                // the next start changes nothing
+    QVERIFY(m_core->isNewForUser(v18));
+    m_core->setNotesRead(v18);
+    QVERIFY(!m_core->isNewForUser(v18));
+    // Later updates: by the stored version, whatever the schema says
+    db()->setSetting(version, QStringLiteral("1.7.2"));
+    m_core->rememberVersion(24);
+    QVERIFY(m_core->isNewForUser(v18));
+    QVERIFY(m_core->isNewForUser(v173));
+    QVERIFY(!m_core->isNewForUser(QStringLiteral("1.7.2")));
 }
 
 #include "tst_datatest.moc"

@@ -89,6 +89,11 @@ Page {
                         onClicked: page.openRules(model.listId, model.name)
                     }
                     MenuItem {
+                        visible: model.hasRule      // (485) also one whose podcasts are gone
+                        text: qsTr("Stop filling automatically")
+                        onClicked: appWindow.remorseStopFilling(model.listId, model.name)
+                    }
+                    MenuItem {
                         text: qsTr("Rename")
                         onClicked: appWindow.renameList(model.listId, model.name)
                     }

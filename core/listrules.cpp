@@ -212,6 +212,19 @@ bool ListRules::replacePodcast(qint64 from, qint64 into)
     return true;
 }
 
+// (484) Rounded as TimeFormat.length() does: what is shown as 45 min is 45 minutes long
+bool ListRules::lengthFits(int seconds) const
+{
+    if (!hasLength()) {
+        return true;
+    }
+    if (seconds <= 0) {
+        return false;
+    }
+    const int minutes = qMax(1, (seconds + 30) / 60);
+    return minutes >= atLeast && (atMost <= 0 || minutes <= atMost);
+}
+
 QString ListRules::toJson() const
 {
     if (isEmpty()) {
@@ -239,6 +252,12 @@ QString ListRules::toJson() const
     if (newestOnly) {
         object.insert(QStringLiteral("newest"), true);
     }
+    if (atLeast > 0) {
+        object.insert(QStringLiteral("atLeast"), atLeast);
+    }
+    if (atMost > 0) {
+        object.insert(QStringLiteral("atMost"), atMost);
+    }
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
@@ -256,6 +275,8 @@ ListRules ListRules::fromJson(const QString &json)
     rules.inDescription = object.value(QStringLiteral("description")).toBool();
     rules.sourcesLost = object.value(QStringLiteral("lost")).toBool() && !rules.hasSources();
     rules.newestOnly = object.value(QStringLiteral("newest")).toBool();
+    rules.atLeast = qMax(0, object.value(QStringLiteral("atLeast")).toInt());
+    rules.atMost = qMax(0, object.value(QStringLiteral("atMost")).toInt());
     return rules;
 }
 
@@ -469,6 +490,18 @@ int RuleMatches::waiting() const
     return n;
 }
 
+QList<RuleHit> RuleMatches::leaving(bool adding, bool moving) const
+{
+    QList<RuleHit> list;
+    for (int i = 0; i < leavers.size(); ++i) {
+        const Leaver &leaver = leavers.at(i);
+        if (leaver.always || (adding && leaver.byAdding) || (moving && leaver.byMoving)) {
+            list.append(leaver.hit);
+        }
+    }
+    return list;
+}
+
 int RuleMatches::inList() const
 {
     int count = 0;
@@ -608,7 +641,7 @@ bool lookInList(const QSqlDatabase &db, const ListRules &rules, const RuleMatche
     q.setForwardOnly(true);
     q.prepare(QStringLiteral("SELECT e.id, e.title, e.published, e.podcast_id, COALESCE(p.folder_id, 0),"
                              " q.auto_added = 0 OR e.position > 0 OR e.played <> 0,"
-                             " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url), ")
+                             " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url), e.duration, ")
               + (matcher.needsDescription() ? QStringLiteral("COALESCE(NULLIF(e.description_html, ''), e.description)") : QStringLiteral("''"))
               + QStringLiteral(" FROM queue q JOIN episodes e ON e.id = q.episode_id JOIN podcasts p ON p.id = e.podcast_id"
                                " WHERE q.list_id = ? ORDER BY e.published DESC, e.id DESC"));
@@ -628,6 +661,7 @@ bool lookInList(const QSqlDatabase &db, const ListRules &rules, const RuleMatche
         hit.podcastId = q.value(3).toLongLong();
         hit.podcast = q.value(6).toString();
         hit.listId = listId;
+        hit.duration = q.value(7).toInt();
         hits.append(hit);
         ListEntry entry;
         entry.id = hit.id;
@@ -635,15 +669,18 @@ bool lookInList(const QSqlDatabase &db, const ListRules &rules, const RuleMatche
         entry.published = hit.published;
         entry.fixed = q.value(5).toBool() || hit.id == without;
         if (entry.fixed || (rules.concerns(hit.podcastId, q.value(4).toLongLong())
-                            && matcher.matches(hit.title, q.value(7).toString(), hit.podcast))) {
+                            && rules.lengthFits(hit.duration)
+                            && matcher.matches(hit.title, q.value(8).toString(), hit.podcast))) {
             staying.append(entry);
         } else {
             gone.insert(hit.id);
         }
     }
-    QSet<qint64> goneAfterAdding = gone;
+    QSet<qint64> goneByAdding;
+    QSet<qint64> goneByMoving;
     if (rules.newestOnly) {
         QList<ListEntry> withAdded = staying;
+        QList<ListEntry> withMoved = staying;
         for (int i = result->hits.size() - 1; i >= 0; --i) {
             const RuleHit &hit = result->hits.at(i);
             if (hit.placed()) {
@@ -661,15 +698,32 @@ bool lookInList(const QSqlDatabase &db, const ListRules &rules, const RuleMatche
                 withAdded.append(entry);
             }
         }
+        for (int i = result->fromPlaylist.size() - 1; i >= 0; --i) {
+            const RuleHit &hit = result->fromPlaylist.at(i);
+            ListEntry entry;
+            entry.id = hit.id;
+            entry.podcastId = hit.podcastId;
+            entry.published = hit.published;
+            if (ListEntry::notNewest(QList<ListEntry>(staying) << entry).contains(entry.id)) {
+                for (int h = 0; h < result->hits.size(); ++h) {
+                    if (result->hits.at(h).id == entry.id) {
+                        result->hits[h].movable = false;    // stays in the playlist
+                    }
+                }
+                result->fromPlaylist.removeAt(i);
+            } else {
+                withMoved.append(entry);
+            }
+        }
         gone += QSet<qint64>::fromList(ListEntry::notNewest(staying));
-        goneAfterAdding += QSet<qint64>::fromList(ListEntry::notNewest(withAdded));
+        goneByAdding = QSet<qint64>::fromList(ListEntry::notNewest(withAdded));
+        goneByMoving = QSet<qint64>::fromList(ListEntry::notNewest(withMoved));
     }
     for (int i = 0; i < hits.size(); ++i) {
-        if (gone.contains(hits.at(i).id)) {
-            result->leaving.append(hits.at(i));
-        }
-        if (goneAfterAdding.contains(hits.at(i).id)) {
-            result->leavingAfterAdding.append(hits.at(i));
+        const qint64 id = hits.at(i).id;
+        const RuleMatches::Leaver leaver { hits.at(i), gone.contains(id), goneByAdding.contains(id), goneByMoving.contains(id) };
+        if (leaver.always || leaver.byAdding || leaver.byMoving) {
+            result->leavers.append(leaver);
         }
     }
     return true;
@@ -688,11 +742,13 @@ void lookIn(const QSqlDatabase &db, const ListRules &rules, qint64 without,
     }
     QSqlQuery q(db);
     q.setForwardOnly(true);
-    if (!q.exec(QStringLiteral("SELECT e.id, e.title, e.published,"
-                               " (SELECT list_id FROM queue WHERE episode_id = e.id),"
+    if (!q.exec(QStringLiteral("SELECT e.id, e.title, e.published, w.list_id,"
                                " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url), e.podcast_id, ")
                 + (matcher.needsDescription() ? QStringLiteral("COALESCE(NULLIF(e.description_html, ''), e.description)") : QStringLiteral("''"))
-                + QStringLiteral(", ") + Database::isBookSql(QStringLiteral("p")) + QStringLiteral(" FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                + QStringLiteral(", ") + Database::isBookSql(QStringLiteral("p"))
+                + QStringLiteral(", e.duration, e.position, w.position, w.pinned"
+                                 " FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                                 " LEFT JOIN queue w ON w.episode_id = e.id"
                                  " WHERE e.played = 0 AND p.archived = 0 AND p.provisional = 0")
                 // (478) Files of the user (audiobooks) only when their folder is chosen, and never
                 // for "newest only": a book has an order, no news
@@ -712,15 +768,27 @@ void lookIn(const QSqlDatabase &db, const ListRules &rules, qint64 without,
         if (rules.newestOnly && podcasts.contains(podcastId)) {
             continue;       // the rows come newest first
         }
+        const int duration = q.value(8).toInt();
+        const bool fits = rules.lengthFits(duration);
+        if (!fits && duration > 0) {
+            continue;
+        }
         const QString title = q.value(1).toString();
         const QString description = q.value(6).toString();
         const QString podcast = q.value(4).toString();
         if (!matcher.matches(title, description, podcast)) {
             continue;
         }
+        if (!fits) {
+            ++result->unknownLength;
+            continue;
+        }
         podcasts.insert(podcastId);
         ++result->matching;
-        if (result->hits.size() < ListRuleSearcher::FillLimit) {
+        const bool movable = !q.value(3).isNull() && q.value(3).toLongLong() == 0 && q.value(9).toInt() <= 0
+                && !q.value(11).toBool() && q.value(0).toLongLong() != without;
+        const bool among = result->hits.size() < ListRuleSearcher::FillLimit;
+        if (among || movable) {
             RuleHit hit;
             hit.id = q.value(0).toLongLong();
             hit.podcastId = podcastId;
@@ -728,10 +796,21 @@ void lookIn(const QSqlDatabase &db, const ListRules &rules, qint64 without,
             hit.listId = q.value(3).isNull() ? -1 : q.value(3).toLongLong();
             hit.podcast = podcast;
             hit.playing = hit.id == without;
+            hit.duration = duration;
+            hit.movable = movable;
+            hit.queuePosition = q.value(10).toInt();
             matcher.explain(title, description, &hit, podcast);
-            result->hits.append(hit);
+            if (among) {
+                result->hits.append(hit);
+            }
+            if (movable) {
+                result->fromPlaylist.append(hit);
+            }
         }
     }
+    std::stable_sort(result->fromPlaylist.begin(), result->fromPlaylist.end(), [](const RuleHit &a, const RuleHit &b) {
+        return a.queuePosition < b.queuePosition;
+    });
     result->ok = listId <= 0 || lookInList(db, rules, matcher, without, listId, result);
 }
 

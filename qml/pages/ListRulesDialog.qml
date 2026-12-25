@@ -7,7 +7,8 @@ import "../"
 // option only those with or without certain words. On top a sentence says what this means, and
 // how many unplayed episodes match now (counted in the background, a tap shows them): both stay
 // in view above the keyboard. Directly below (477) the offers to add those now and to take out
-// what the rule put into the list before and does not match any more.
+// what the rule put into the list before and does not match any more; (484) also to move what
+// matches out of the playlist, once.
 Dialog {
     id: dialog
     objectName: "listRulesDialog"
@@ -21,13 +22,28 @@ Dialog {
     property var folders: stored.folders
     // The podcasts or folders chosen were deleted: nothing is saved before a new choice
     property bool lost: stored.lost === true
+    // (484) Length in minutes, 0 = no limit
+    property int atLeast: stored.atLeast
+    property int atMost: stored.atMost
+    readonly property var lengthSteps: {
+        var steps = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120]
+        // One a later version may have stored
+        var own = [stored.atLeast, stored.atMost]
+        for (var i = 0; i < own.length; i++) {
+            if (steps.indexOf(own[i]) < 0) {
+                steps.push(own[i])
+            }
+        }
+        return steps.sort(function(a, b) { return a - b })
+    }
 
     readonly property var rules: ({ podcasts: podcasts, folders: folders, words: wordsField.text,
                                     without: withoutField.text, description: descriptionSwitch.checked, lost: lost,
-                                    newest: newestSwitch.checked })
-    // 0 a rule, 1 empty, 2 excluded words alone, 3 lost
+                                    newest: newestSwitch.checked, atLeast: atLeast, atMost: atMost })
+    // 0 a rule, 1 empty, 2 excluded words or a length alone, 3 lost, 4 at least longer than at most
     readonly property int ruleState: core.listRulesState(rules)
-    canAccept: ruleState < 2
+    // (484) Nothing is moved whose number was not on the screen: saving waits for the count
+    canAccept: ruleState < 2 && !(ruleState === 0 && moveNow && busy)
 
     property int counting: 0        // number of the count that runs, 0 = none
     property int matching: -1       // -1 = not known yet
@@ -36,10 +52,19 @@ Dialog {
     property int leavingOnly: 0
     property int leavingAfterAdding: 0
     property int alreadyHere: 0     // (478) of the newest 50: in this list already
-    readonly property int elsewhere: Math.max(0, shown - waiting - alreadyHere)
+    // (484) AppCore::listRuleCounts
+    property int movable: 0         // in the playlist, all of them
+    property int movableShown: 0    // among the newest 50
+    property int unknownLength: 0
+    property int leavingMoving: 0
+    property int leavingBoth: 0
+    readonly property int elsewhere: Math.max(0, shown - waiting - alreadyHere - (moves ? movableShown : 0))
     readonly property bool adds: canFill && addNow
-    readonly property int leaving: adds ? leavingAfterAdding : leavingOnly
-    readonly property int fillLimit: 50     // ListRuleSearcher::FillLimit
+    readonly property bool moves: canMove && moveNow
+    readonly property int leaving: moves ? (adds ? leavingBoth : leavingMoving)
+                                         : (adds ? leavingAfterAdding : leavingOnly)
+    readonly property bool canMove: ruleState === 0 && matching >= 0 && movable > 0
+    property bool moveNow: false
     readonly property bool canFill: ruleState === 0 && matching >= 0 && waiting > 0
     readonly property bool canRemove: ruleState === 0 && matching >= 0 && leaving > 0
     // (477) -1 = as proposed: "add" for a list that is still empty, "remove" after a change of the
@@ -57,12 +82,43 @@ Dialog {
     }
     readonly property bool changed: core.listRulesChanged(listId, rules)
     readonly property bool addNow: addChoice < 0 ? listEmpty : addChoice === 1
-    readonly property bool removeNow: removeChoice < 0 ? changed || (adds && newestSwitch.checked) : removeChoice === 1
+    readonly property bool removeNow: removeChoice < 0 ? changed || ((adds || moves) && newestSwitch.checked) : removeChoice === 1
     // The keyboard is open: no explanations between the number and the fields
     readonly property bool typing: wordsField.activeFocus || withoutField.activeFocus
     readonly property bool busy: counting > 0 || countTimer.running
-    // Those the preview shows and "add now" takes from
-    readonly property int shown: Math.min(matching, fillLimit)
+    // (485) A switch that was there once stays, pale while there is nothing for it: else the fields
+    // below jump with every change of the length
+    property bool showAdd: false
+    property bool showMove: false
+    property bool showRemove: false
+    onCanFillChanged: if (canFill) showAdd = true
+    onCanMoveChanged: if (canMove) showMove = true
+    onCanRemoveChanged: if (canRemove) showRemove = true
+    // (485) What was used last stays at its place on the screen when something above it gets higher
+    // or lower
+    property Item held: null
+    property real heldY: 0
+    function hold(item) {
+        held = item
+        heldY = item.y
+    }
+    function keepHeld() {
+        if (held && (status === PageStatus.Active || status === PageStatus.Activating)) {
+            var delta = held.y - heldY
+            heldY = held.y
+            if (delta !== 0) {
+                flickable.contentY = Math.max(0, flickable.contentY + delta)
+            }
+        }
+    }
+    onTypingChanged: if (typing) held = null    // then the field with the keyboard is what counts
+    onStatusChanged: if (status === PageStatus.Active) keepHeld()
+    // Those the preview shows and "add now" takes from: the newest 50, fewer with "newest only" (487)
+    property int shown: 0
+
+    function lengthText(minutes) {
+        return minutes > 0 ? qsTr("%1 min").arg(minutes) : qsTr("No limit")
+    }
 
     onRulesChanged: {
         core.stopCountingListRules()
@@ -85,11 +141,18 @@ Dialog {
         onListRulesCounted: {
             if (number === dialog.counting) {
                 dialog.counting = 0
+                var counts = core.listRuleCounts()
+                dialog.shown = counts.shown     // before "matching": no text in between that is not true
                 dialog.matching = matching
                 dialog.waiting = waiting
                 dialog.leavingOnly = leaving
                 dialog.leavingAfterAdding = leavingAfterAdding
                 dialog.alreadyHere = inList
+                dialog.movable = counts.movable
+                dialog.movableShown = counts.movableShown
+                dialog.unknownLength = counts.unknownLength
+                dialog.leavingMoving = counts.leavingMoving
+                dialog.leavingBoth = counts.leavingBoth
             }
         }
     }
@@ -97,12 +160,23 @@ Dialog {
     // Saved while it still counts: adding is what the switch says; nothing is removed whose number
     // was not on the screen
     onAccepted: core.setListRules(listId, rules, (busy ? ruleState === 0 : canFill) && addNow,
-                                  !busy && canRemove && removeNow)
+                                  !busy && canRemove && removeNow, !busy && moves)
 
     SilicaFlickable {
         id: flickable
         anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
+        // (484) While another page covers this one (the lengths), Silica's items get lower for a moment;
+        // the page would be moved up. Its height stays until it is shown again
+        property real coveredHeight: 0
+        contentHeight: Math.max(column.height, dialog.status === PageStatus.Active ? 0 : coveredHeight) + Theme.paddingLarge
+        Connections {
+            target: dialog
+            onStatusChanged: {
+                if (dialog.status === PageStatus.Deactivating) {
+                    flickable.coveredHeight = column.height
+                }
+            }
+        }
 
         Column {
             id: column
@@ -115,6 +189,8 @@ Dialog {
                     if (below > 0) {
                         flickable.contentY += below
                     }
+                } else {
+                    dialog.keepHeld()
                 }
             }
 
@@ -129,7 +205,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 // Two lines at least: the fields below do not jump with the first words
                 height: Math.max(implicitHeight, 2 * sentenceMetrics.height)
-                color: dialog.canAccept ? Theme.highlightColor : Theme.errorColor
+                color: dialog.ruleState < 2 ? Theme.highlightColor : Theme.errorColor
                 text: core.listRuleSentence(dialog.rules)
                 FontMetrics {
                     id: sentenceMetrics
@@ -147,7 +223,7 @@ Dialog {
                         return
                     }
                     pageStack.push(Qt.resolvedUrl("ListRulePreviewPage.qml"),
-                                   { listId: dialog.listId, matching: dialog.matching })
+                                   { listId: dialog.listId, matching: dialog.matching, adds: dialog.adds, moves: dialog.moves })
                 }
                 Label {
                     id: matchLabel
@@ -171,19 +247,36 @@ Dialog {
                 PageArrow { visible: matchRow.enabled }
             }
             TextSwitch {
-                visible: dialog.canFill
-                enabled: !dialog.busy   // the number is being counted
+                visible: dialog.showAdd
+                enabled: dialog.canFill && !dialog.busy   // the number is being counted
                 automaticCheck: false
                 checked: dialog.addNow
                 onClicked: dialog.addChoice = checked ? 0 : 1
                 text: qsTr("Add %n episodes now", "", dialog.waiting)
                 description: dialog.typing ? ""
-                             : (dialog.matching > dialog.fillLimit
-                                ? qsTr("Once, when you save, from the newest %1. Off: only episodes of the next updates.").arg(dialog.fillLimit)
+                             : (dialog.matching > dialog.shown
+                                // (486) Why it is not the number of matching ones above
+                                ? qsTr("Once, when you save, and only from the newest %1.").arg(dialog.shown) + " "
+                                  + (dialog.alreadyHere > 0
+                                     ? qsTr("%n of those are already in this list.", "", dialog.alreadyHere) + " " : "")
+                                  + qsTr("%n older ones are left out.", "", dialog.matching - dialog.shown) + " "
+                                  + qsTr("Off: only episodes of the next updates.")
                                 : qsTr("Once, when you save. Off: only episodes of the next updates."))
             }
+            // (484) Once, as "Add now": later the rule takes new episodes before they get into the
+            // playlist, so it would only take what the user put there
+            TextSwitch {
+                visible: dialog.showMove
+                enabled: dialog.canMove && !dialog.busy
+                automaticCheck: false
+                checked: dialog.moveNow
+                onClicked: dialog.moveNow = !checked
+                text: qsTr("Move %n episodes from the playlist", "", dialog.movable)
+                description: dialog.typing ? ""
+                             : qsTr("Once, when you save, also those you added yourself. Started and pinned ones and the one playing stay. A tap on the matching episodes above shows them.")
+            }
             Label {
-                visible: dialog.ruleState === 0 && dialog.shown > dialog.waiting && !dialog.typing
+                visible: dialog.ruleState === 0 && dialog.matching >= 0 && text !== "" && !dialog.typing
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 height: implicitHeight + Theme.paddingMedium
@@ -192,31 +285,36 @@ Dialog {
                 color: Theme.secondaryHighlightColor
                 text: {
                     var parts = []
-                    if (dialog.alreadyHere > 0) {
-                        parts.push(dialog.matching > dialog.fillLimit
-                                   ? qsTr("%n of the newest %1 are already in this list.", "", dialog.alreadyHere).arg(dialog.fillLimit)
+                    // (486) With more than the newest 50 the switch above says it
+                    if (dialog.alreadyHere > 0 && !(dialog.canFill && dialog.matching > dialog.shown)) {
+                        parts.push(dialog.matching > dialog.shown
+                                   ? qsTr("%n of the newest %1 are already in this list.", "", dialog.alreadyHere).arg(dialog.shown)
                                    : qsTr("%n of them are already in this list.", "", dialog.alreadyHere))
                     }
                     if (dialog.elsewhere > 0) {
                         parts.push(qsTr("%n stay where they are: in the playlist, in another list or playing.", "",
                                         dialog.elsewhere))
                     }
+                    if (dialog.unknownLength > 0) {
+                        parts.push(qsTr("%n more are left out because their length is not known.", "",
+                                        dialog.unknownLength))
+                    }
                     return parts.join(" ")
                 }
             }
             BackgroundItem {
                 id: leavingRow
-                visible: dialog.canRemove && !dialog.typing     // the switch below says the number too
+                visible: dialog.showRemove && !dialog.typing     // the switch below says the number too
                 width: parent.width
                 height: Math.max(Theme.itemSizeExtraSmall, leavingLabel.height + 2 * Theme.paddingSmall)
-                enabled: !dialog.busy
+                enabled: dialog.canRemove && !dialog.busy
                 onClicked: {
                     focus = true
                     if (dialog.busy) {
                         return
                     }
                     pageStack.push(Qt.resolvedUrl("ListRulePreviewPage.qml"),
-                                   { listId: dialog.listId, leaving: dialog.adds ? 2 : 1 })
+                                   { listId: dialog.listId, leaving: dialog.moves ? (dialog.adds ? 4 : 3) : (dialog.adds ? 2 : 1) })
                 }
                 Label {
                     id: leavingLabel
@@ -230,14 +328,14 @@ Dialog {
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeSmall
                     color: leavingRow.enabled && !leavingRow.highlighted ? Theme.primaryColor : Theme.secondaryHighlightColor
-                    opacity: dialog.busy ? 0.5 : 1.0
+                    opacity: leavingRow.enabled ? 1.0 : 0.5
                     text: qsTr("%n episodes in the list no longer match", "", dialog.leaving)
                 }
                 PageArrow { visible: leavingRow.enabled }
             }
             TextSwitch {
-                visible: dialog.canRemove
-                enabled: !dialog.busy
+                visible: dialog.showRemove
+                enabled: dialog.canRemove && !dialog.busy
                 automaticCheck: false
                 checked: dialog.removeNow
                 onClicked: dialog.removeChoice = checked ? 0 : 1
@@ -250,6 +348,7 @@ Dialog {
                 width: parent.width
                 height: Math.max(Theme.itemSizeSmall, sourceColumn.height + 2 * Theme.paddingMedium)
                 onClicked: {
+                    dialog.hold(sourceRow)
                     var page = pageStack.push(Qt.resolvedUrl("ListRuleSourcesPage.qml"),
                                               { podcasts: dialog.podcasts, folders: dialog.folders, undecided: dialog.lost })
                     page.chosen.connect(function() {
@@ -335,6 +434,50 @@ Dialog {
                 text: qsTr("Also look in the description")
                 description: qsTr("Else only in the title and the podcast name. Finds more, also episodes that only mention a word.")
                 checked: dialog.stored.description === true
+                onClicked: dialog.hold(descriptionSwitch)
+            }
+
+            // (484)
+            SectionHeader {
+                text: qsTr("Length of the episode (optional)")
+            }
+            ComboBox {
+                id: atLeastBox
+                onClicked: dialog.hold(atLeastBox)
+                label: qsTr("At least")
+                currentIndex: dialog.lengthSteps.indexOf(dialog.atLeast)
+                menu: ContextMenu {
+                    Repeater {
+                        model: dialog.lengthSteps
+                        MenuItem {
+                            text: dialog.lengthText(modelData)
+                            onClicked: dialog.atLeast = modelData
+                        }
+                    }
+                }
+            }
+            ComboBox {
+                id: atMostBox
+                onClicked: dialog.hold(atMostBox)
+                label: qsTr("At most")
+                currentIndex: dialog.lengthSteps.indexOf(dialog.atMost)
+                menu: ContextMenu {
+                    Repeater {
+                        model: dialog.lengthSteps
+                        MenuItem {
+                            text: dialog.lengthText(modelData)
+                            onClicked: dialog.atMost = modelData
+                        }
+                    }
+                }
+            }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("As in the lists of episodes, at normal speed. With a limit, episodes of unknown length are left out.")
             }
 
             // (477)
@@ -346,6 +489,7 @@ Dialog {
                 text: qsTr("Keep only the newest episode of each podcast")
                 description: qsTr("For news: when a newer one comes in, the older one leaves the list. It is not marked as played. Started episodes and those you added yourself stay.")
                 checked: dialog.stored.newest === true
+                onClicked: dialog.hold(newestSwitch)
             }
         }
         VerticalScrollDecorator {}

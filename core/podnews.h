@@ -52,6 +52,7 @@ public:
 signals:
     void trailersReady(const QList<PodnewsTrailer> &trailers);
     void failed(const QString &error);
+    void gone();        // (484) before failed(): the list is not there (404, 410), and none is stored
 
 private:
     void send(bool retried);

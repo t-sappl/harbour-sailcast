@@ -45,6 +45,7 @@ Page {
     property var newRequested: ({})
     property string newState: ""
     property string newError: ""
+    property bool newGone: false     // (485) reached, but there is no list
     // ▶ in "Neu": the guid (193: or the Podnews show's feed) being loaded
     // for "Anhören ohne Abo"
     property string newPlaying: ""
@@ -54,10 +55,13 @@ Page {
     // in the settings (read when Discover is shown); (193) English too -
     // Podnews' "New Podcasts"; with both, switchable as "Im Trend"
     property bool newTabSetting: core.setting("ui.discoverNewTab", "1") === "1"
+    // (484) Podnews had no list the last time: English is left out for some days. Read with the
+    // settings, so the page that says it does not vanish at once
+    property bool podnewsAway: core.podnewsAway()
     readonly property var newLanguages: {
         var list = []
         for (var i = 0; i < trendLanguages.length; i++) {
-            if (trendLanguages[i] === "de" || trendLanguages[i] === "en") {
+            if (trendLanguages[i] === "de" || (trendLanguages[i] === "en" && !podnewsAway)) {
                 list.push(trendLanguages[i])
             }
         }
@@ -363,6 +367,15 @@ Page {
             }
             _viaCard = false
             newTabSetting = core.setting("ui.discoverNewTab", "1") === "1"
+            podnewsAway = core.podnewsAway()
+            // (484) English went or came back: a language that is there
+            if (newLanguages.length > 0 && newLanguages.indexOf(newLanguage) < 0) {
+                newLanguage = newLanguages[0]
+                if (newState !== "") {
+                    newState = ""
+                    startNew()
+                }
+            }
             // (229) Discover is a ring page by default - how to take it out
             if (ringMember) {
                 // (239) Users coming from 1.1 (they stored the old player
@@ -724,7 +737,9 @@ Page {
         onNewFailed: {
             if (page.newState === "loading" && language === (page.newLanguage === "en" ? "en" : "de")) {
                 page.newState = "failed"
-                page.newError = error
+                page.newGone = language === "en" && core.podnewsAway()
+                page.newError = page.newGone
+                        ? qsTr("Podnews has no list at the moment. Sailcast leaves it out for a few days and then tries again.") : error
             }
         }
         onNewPodcastReady: {
@@ -1616,7 +1631,8 @@ Page {
         ViewPlaceholder {
             enabled: discoverList.count === 0 && (page.tabState === "done" || page.tabState === "failed")
             text: page.tab === "forYou" ? qsTr("No suggestions yet")
-                : page.tab === "new" ? (page.newState === "failed" ? (page.newLanguage === "en" ? qsTr("Podnews cannot be reached")
+                : page.tab === "new" ? (page.newState === "failed" ? (page.newLanguage === "en" ? (page.newGone ? qsTr("Nothing from Podnews right now")
+                                                                                                                  : qsTr("Podnews cannot be reached"))
                                                                                                  : qsTr("fyyd cannot be reached"))
                                                       : qsTr("Nothing new right now"))
                 : qsTr("Nothing trending")

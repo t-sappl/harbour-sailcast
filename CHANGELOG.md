@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.8.1 (2026-12-25)
+
+A small update for the lists that fill themselves.
+
+### New
+
+- **Length of the episode:** a list that fills itself can have a minimum and a maximum length, for example at most 45 minutes for the commute.
+- **From the playlist into the list:** matching episodes that are already in the playlist can be moved into the list when you save. Started and pinned episodes and the one in the player stay where they are.
+- **"Stop filling automatically":** a list goes back to being filled by hand and keeps its episodes. Press and hold the list, or open "Manage lists".
+
+### Changed
+
+- **"Matching episodes":** the preview now shows covers and what happens to each episode: added, moved from the playlist, or left where it is. The word that was found is highlighted, and a tap shows the whole title.
+- **Version history:** after an update over several versions, the About page shows everything that is new for you, not only the last version.
+- **Numbers explained:** when more than 50 episodes match, Sailcast says that only the newest 50 are added and how many older ones are left out.
+
+### Fixed
+
+- **"Fill automatically"** no longer jumps while you change the length or a switch.
+- **Discover, "New" in English:** Podnews offers no list at the moment. Sailcast says so and tries again every three days instead of showing an error.
+- **Server errors** such as "Gateway Timeout" are shown as a clear message in your language.
+- **Marking an audiobook as played** counts "files" instead of "episodes".
+
 ## 1.8 (2026-12-25)
 
 The Christmas release: look back at your year in podcasts, listen to your own audiobooks, read along with transcripts, make your own lists, and take everything with you to a new phone or a new memory card.

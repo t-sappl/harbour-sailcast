@@ -265,6 +265,8 @@ public:
     // (472) While a backup is being restored: reading works, every change is refused
     void setReadOnly(bool readOnly);
     static int schemaVersion();
+    // (487) The schema the file had when it was opened, before the migration; 0 = a new database
+    int openedSchema() const { return m_openedSchema; }
     bool isOpen() const;
     QString lastError() const { return m_lastError; }
     QSqlDatabase handle() const;
@@ -719,6 +721,9 @@ public:
     // podcast is replaced (removePodcast, deleteFolder, mergePodcasts)
     ListRules listRules(qint64 id) const;
     bool setListRules(qint64 id, const ListRules &rules);
+    // (485) No rule any more; what it had put into the list counts as added by hand from now on. False
+    // when there was none
+    bool dropListRules(qint64 id);
     QList<QPair<qint64, ListRules> > allListRules() const;     // lists with a rule, in their order
     // The rows the last update inserted (the highest ids) that are new, unplayed and in no list,
     // oldest first
@@ -727,6 +732,7 @@ public:
         QString title;
         QString description;            // only when asked for; the text the episode page shows (HTML)
         qint64 published = 0;           // (477)
+        int duration = 0;               // (484) seconds, 0 = unknown
     };
     QList<RuleEpisode> updateRows(qint64 podcastId, int newEpisodes, bool withDescription) const;
     // Behind what the list has, in one transaction; leaves out what is queued anywhere, played
@@ -737,6 +743,10 @@ public:
     // (477) Taken out by the rule, in one transaction: only what it put there and nobody has
     // started. Returns the ones removed
     QList<qint64> queueRemoveAuto(const QList<qint64> &episodeIds, qint64 listId);
+    // (484) Out of the playlist to the end of a list, in this order and one transaction: only what
+    // waits there now, not started and not pinned. Added by hand or by itself stays as it was, so
+    // the rule never takes out what the user chose. Returns the ones moved
+    QList<qint64> queueTakeFromPlaylist(const QList<qint64> &episodeIds, qint64 listId);
     // Podcasts and folders deleted while the rule was being edited
     void dropMissingSources(ListRules *rules) const;
     QStringList sourceNames(const ListRules &rules) const;     // folders (0: empty), then podcasts
@@ -835,6 +845,7 @@ private:
     bool fail(const QString &context, const QString &error) const;
 
     QString m_connection;
+    int m_openedSchema = 0;     // (487)
     mutable QHash<qint64, bool> m_notesShown;   // (1.7) podcast id -> chapters from the show notes shown?
     bool m_showHiddenOnHome = false;    // (398e) not stored
     mutable QString m_lastError;

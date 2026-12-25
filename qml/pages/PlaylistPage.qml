@@ -533,6 +533,11 @@ Page {
                                                   { listId: chipMenu.entry.listId, listName: chipMenu.entry.name })
                     }
                     MenuItem {
+                        visible: chipMenu.entry !== null && chipMenu.entry.hasRule === true     // (485)
+                        text: qsTr("Stop filling automatically")
+                        onClicked: appWindow.remorseStopFilling(chipMenu.entry.listId, chipMenu.entry.name)
+                    }
+                    MenuItem {
                         text: qsTr("Rename")
                         onClicked: appWindow.renameList(chipMenu.entry.listId, chipMenu.entry.name)
                     }

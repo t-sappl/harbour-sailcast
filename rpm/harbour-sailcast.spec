@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.8
+Version:    1.8.1
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -48,7 +48,7 @@ Type: desktop-application
 Categories:
  - Audio
  - Music
-Icon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
+PackageIcon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
 Screenshots:
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/new-episodes.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/playlist.png
@@ -97,6 +97,12 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 25 2026 Thomas Sappl <sailcast@proton.me> - 1.8.1-1
+- Lists that fill themselves: minimum and maximum episode length, move
+  matching episodes from the playlist, stop filling automatically,
+  clearer preview; the page no longer jumps
+- Podnews: no error while its list is missing; clearer server errors
+
 * Fri Dec 25 2026 Thomas Sappl <sailcast@proton.me> - 1.8-1
 - "My year in podcasts" overview; own lists, also ones that fill
   themselves; audiobooks and lectures from a folder; "Download all"

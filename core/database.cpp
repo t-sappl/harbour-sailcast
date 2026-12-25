@@ -613,6 +613,7 @@ bool Database::migrate(bool keepCopies)
         return fail(QStringLiteral("user_version"), q.lastError().text());
     }
     const int version = q.value(0).toInt();
+    m_openedSchema = version;
     q.finish();
     if (version > SchemaVersion) {
         return fail(QStringLiteral("migrate"),
@@ -6185,6 +6186,39 @@ bool Database::setListRules(qint64 id, const ListRules &rules)
     return q.numRowsAffected() > 0;
 }
 
+bool Database::dropListRules(qint64 id)
+{
+    QSqlDatabase db = handle();
+    if (id <= 0 || !db.transaction()) {
+        return false;
+    }
+    QSqlQuery rule(db);
+    rule.prepare(QStringLiteral("UPDATE lists SET rules = '' WHERE id = ? AND rules <> ''"));
+    rule.addBindValue(id);
+    QSqlQuery episodes(db);
+    episodes.prepare(QStringLiteral("UPDATE queue SET auto_added = 0 WHERE list_id = ?"));
+    episodes.addBindValue(id);
+    // (487) Asked before the next statement: SQLite only knows the number of the last one
+    bool ok = rule.exec();
+    const bool dropped = ok && rule.numRowsAffected() > 0;
+    ok = ok && episodes.exec();
+    if (!ok) {
+        fail(QStringLiteral("dropListRules"), rule.lastError().text() + episodes.lastError().text());
+        db.rollback();
+        return false;
+    }
+    if (!dropped) {
+        db.rollback();
+        return false;
+    }
+    if (!db.commit()) {
+        fail(QStringLiteral("dropListRules"), db.lastError().text());
+        db.rollback();
+        return false;
+    }
+    return true;
+}
+
 QList<QPair<qint64, ListRules> > Database::allListRules() const
 {
     QList<QPair<qint64, ListRules> > all;
@@ -6214,10 +6248,10 @@ QList<Database::RuleEpisode> Database::updateRows(qint64 podcastId, int newEpiso
     QSqlQuery q(handle());
     q.setForwardOnly(true);
     q.prepare(withDescription
-              ? QStringLiteral("SELECT id, title, COALESCE(NULLIF(description_html, ''), description), published FROM (SELECT * FROM episodes WHERE podcast_id = ?"
+              ? QStringLiteral("SELECT id, title, COALESCE(NULLIF(description_html, ''), description), published, duration FROM (SELECT * FROM episodes WHERE podcast_id = ?"
                                " ORDER BY id DESC LIMIT ?) WHERE is_new = 1 AND played = 0"
                                " AND id NOT IN (SELECT episode_id FROM queue) ORDER BY published, id")
-              : QStringLiteral("SELECT id, title, '', published FROM (SELECT id, title, published, is_new, played FROM episodes"
+              : QStringLiteral("SELECT id, title, '', published, duration FROM (SELECT id, title, published, duration, is_new, played FROM episodes"
                                " WHERE podcast_id = ? ORDER BY id DESC LIMIT ?) WHERE is_new = 1 AND played = 0"
                                " AND id NOT IN (SELECT episode_id FROM queue) ORDER BY published, id"));
     q.addBindValue(podcastId);
@@ -6232,6 +6266,7 @@ QList<Database::RuleEpisode> Database::updateRows(qint64 podcastId, int newEpiso
         row.title = q.value(1).toString();
         row.description = q.value(2).toString();
         row.published = q.value(3).toLongLong();
+        row.duration = q.value(4).toInt();
         rows.append(row);
     }
     return rows;
@@ -6325,6 +6360,38 @@ QList<qint64> Database::queueRemoveAuto(const QList<qint64> &episodeIds, qint64 
         return QList<qint64>();
     }
     return removed;
+}
+
+QList<qint64> Database::queueTakeFromPlaylist(const QList<qint64> &episodeIds, qint64 listId)
+{
+    QList<qint64> moved;
+    QSqlDatabase db = handle();
+    if (episodeIds.isEmpty() || listId <= 0 || !db.transaction()) {
+        return moved;
+    }
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("UPDATE queue SET position = (SELECT COALESCE(MAX(position), 0) + 1 FROM queue WHERE list_id = ?),"
+                             " list_id = ? WHERE episode_id = ? AND list_id = 0 AND pinned = 0"
+                             " AND EXISTS (SELECT 1 FROM episodes e WHERE e.id = queue.episode_id AND e.position <= 0 AND e.played = 0)"));
+    for (int i = 0; i < episodeIds.size(); ++i) {
+        q.addBindValue(listId);
+        q.addBindValue(listId);
+        q.addBindValue(episodeIds.at(i));
+        if (!q.exec()) {
+            fail(QStringLiteral("queueTakeFromPlaylist"), q.lastError().text());
+            db.rollback();
+            return QList<qint64>();
+        }
+        if (q.numRowsAffected() > 0) {
+            moved.append(episodeIds.at(i));
+        }
+    }
+    if (!db.commit()) {
+        fail(QStringLiteral("queueTakeFromPlaylist"), db.lastError().text());
+        db.rollback();
+        return QList<qint64>();
+    }
+    return moved;
 }
 
 void Database::dropMissingSources(ListRules *rules) const
