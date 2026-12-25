@@ -144,7 +144,7 @@ Dialog {
 
             DialogHeader {
                 title: dialog.unplayMode ? qsTr("Mark as unplayed") : qsTr("Mark as played")
-                acceptText: dialog.unplayMode ? qsTr("Mark unplayed") : qsTr("Mark played")
+                acceptText: dialog.unplayMode ? qsTr("Mark as unplayed") : qsTr("Mark as played")
             }
 
             Label {
@@ -156,6 +156,7 @@ Dialog {
             }
 
             // (170) What to mark
+            SectionHeader { text: qsTr("Which episodes") }
             Flow {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -178,7 +179,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingSmall
                 Chip {
-                    text: qsTr("All")
+                    text: qsTr("Select all")
                     on: dialog.shown.length > 0 && dialog.chosen.length === dialog.shown.length
                     onClicked: dialog.selectAll(true)
                 }
@@ -189,7 +190,7 @@ Dialog {
                     onClicked: dialog.selectAllButNewest()
                 }
                 Chip {
-                    text: qsTr("None")
+                    text: qsTr("Select none")
                     on: dialog.chosen.length === 0
                     onClicked: dialog.selectAll(false)
                 }

@@ -129,6 +129,11 @@ static QString episodeHtml(const Episode &e, const Labels &l)
     return QStringLiteral("<details class=\"ep\"><summary>%1</summary>%2</details>").arg(head, inner);
 }
 
+static QString mainCategory(const Podcast &p)
+{
+    return p.categories.isEmpty() ? QString() : p.categories.first().section(QLatin1Char('/'), 0, 0).trimmed();
+}
+
 static QString podcastHtml(const Podcast &p, const Options &options, const QString &folderName)
 {
     const Labels &l = options.labels;
@@ -137,12 +142,22 @@ static QString podcastHtml(const Podcast &p, const Options &options, const QStri
         // (435) The page of one podcast: open from the start, nothing to tick
         html += QStringLiteral("<details class=\"pod\" open><summary>");
     } else {
-        html += QStringLiteral("<details class=\"pod\"><summary>"
+        html += QStringLiteral("<details class=\"pod\"%1><summary>")
+                    .arg(QStringLiteral(" data-q=\"%1\" data-f=\"%2\" data-c=\"%3\"")
+                         .arg(escape((p.title + QLatin1Char(' ') + p.author).toLower()), escape(folderName), escape(mainCategory(p))));
+        html += QStringLiteral(
                                "<label class=\"hit\" onclick=\"event.stopPropagation()\"><input type=\"checkbox\" class=\"ck\" aria-label=\"%5\" data-f=\"%1\" data-t=\"%2\" data-u=\"%3\" data-h=\"%4\"></label>")
                     .arg(escape(folderName), escape(p.title), escape(p.feedUrl), escape(safeLink(p.link) ? p.link : QString()), escape(p.title));
     }
     if (!p.coverDataUri.isEmpty()) {
-        html += QStringLiteral("<img class=\"cv\" alt=\"\" src=\"%1\">").arg(p.coverDataUri);
+        // (479) Grows under the mouse or by a tap and leads to the web page then
+        const bool link = safeLink(p.link);
+        html += QStringLiteral("<%1 class=\"cvw\"%2><img class=\"cv\" alt=\"\" src=\"%3\">%4</%1>")
+                    .arg(link ? QStringLiteral("a") : QStringLiteral("span"),
+                         link ? QStringLiteral(" target=\"_blank\" rel=\"noopener\" href=\"%1\" title=\"%2\"")
+                                .arg(escape(p.link), escape(p.title)) : QString(),
+                         p.coverDataUri,
+                         link ? QStringLiteral("<span class=\"go\">%1 \u203a</span>").arg(escape(orDefault(l.website, "Website"))) : QString());
     } else {
         html += QStringLiteral("<span class=\"cv\" aria-hidden=\"true\">%1</span>").arg(escape(p.title.trimmed().left(1).toUpper()));
     }
@@ -180,10 +195,12 @@ static QString podcastHtml(const Podcast &p, const Options &options, const QStri
     }
     html += QStringLiteral("<p class=\"links\">");
     if (safeLink(p.feedUrl)) {
+        // (479) "Subscribe" copies the feed address (without scripts it opens it)
+        html += QStringLiteral("<a class=\"lnk\" data-cp=\"%1\" data-ok=\"%2\" href=\"%1\">%3</a>")
+                    .arg(escape(p.feedUrl), escape(orDefault(l.copied, "Feed address copied")), escape(orDefault(l.subscribe, "Subscribe")));
         html += QStringLiteral("<a class=\"lnk\" href=\"podcast://%1\">%2</a>")
                     .arg(escape(p.feedUrl.mid(p.feedUrl.indexOf(QStringLiteral("://")) + 3)),
-                         escape(orDefault(l.subscribe, "Subscribe")));
-        html += QStringLiteral("<a target=\"_blank\" rel=\"noopener\" class=\"lnk\" href=\"%1\">%2</a>").arg(escape(p.feedUrl), escape(orDefault(l.feed, "Feed")));
+                         escape(orDefault(l.openInApp, "Open in podcast app")));
     }
     if (safeLink(p.link)) {
         html += QStringLiteral("<a target=\"_blank\" rel=\"noopener\" class=\"lnk\" href=\"%1\">%2</a>").arg(escape(p.link), escape(orDefault(l.website, "Website")));
@@ -230,7 +247,7 @@ static const char *kStyle =
     "main{max-width:720px;margin:0 auto;padding:20px 14px calc(70px + env(safe-area-inset-bottom))}h1{font-size:24px;margin:0}"
     ".hd{display:flex;align-items:center;gap:12px}.ic{width:32px;height:32px;border-radius:8px;flex:none}"
     ".mu{color:var(--mu);font-size:14px}"
-    ".card{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin:12px 0;overflow:hidden}"
+    ".card{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin:12px 0}"
     ".card>summary{padding:13px 16px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:center}"
     "summary{list-style:none}summary::-webkit-details-marker{display:none}"
     ".cnt{margin-left:auto;color:var(--mu);font-weight:400;font-size:13px}"
@@ -276,6 +293,14 @@ static const char *kStyle =
     "border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 4px 3px 6px;transition:transform .15s}"
     ".pod .tx{flex:1}"
     "details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}"
+    // (479) Growing covers, search and filters
+    ".cvw{position:relative;flex:none;display:block;width:48px;height:48px;color:inherit;text-decoration:none;transition:transform .15s;transform-origin:left center}"
+    ".cvw:hover,.cvw:focus,.cvw.on{transform:scale(2.8);z-index:5}"
+    ".go{display:none;position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:6px;line-height:1.4;text-align:center;border-radius:0 0 8px 8px}"
+    ".cvw:hover .go,.cvw:focus .go,.cvw.on .go{display:block}"
+    ".flt{display:none;flex-wrap:wrap;gap:8px;margin-top:14px}.js .flt{display:flex}"
+    ".flt input,.flt select{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:6px 12px;min-width:0;max-width:100%}.flt input{flex:1 1 200px}"
+    ".off{display:none!important}"
     ".sub>summary{display:flex;align-items:center}.sub>summary::after{width:5px;height:5px}";
 
 // Optional: tick podcasts, save them as OPML (the browser builds the file)
@@ -284,7 +309,7 @@ static const char *kScript =
     "var c=[].slice.call(document.querySelectorAll(\".ck\")),n=document.getElementById(\"n\"),t=n.getAttribute(\"data-t\");"
     "function u(){var k=c.filter(function(x){return x.checked}).length;n.textContent=t.replace(\"%1\",k);document.getElementById(\"bar\").className=k?\"bar2 on\":\"bar2\"}u();"
     "c.forEach(function(x){x.onchange=u});"
-    "document.getElementById(\"all\").onclick=function(){c.forEach(function(x){x.checked=true});u()};"
+    "document.getElementById(\"all\").onclick=function(){c.forEach(function(x){if(!x.parentNode.parentNode.parentNode.classList.contains(\"off\")){x.checked=true}});u()};"
     "document.getElementById(\"none\").onclick=function(){c.forEach(function(x){x.checked=false});u()};"
     "function q(s){return s.replace(/&/g,\"&amp;\").replace(/\"/g,\"&quot;\").replace(/</g,\"&lt;\")}"
     "function o(x){return '<outline type=\"rss\" text=\"'+q(x.dataset.t)+'\" xmlUrl=\"'+q(x.dataset.u)+'\"'+(x.dataset.h?' htmlUrl=\"'+q(x.dataset.h)+'\"':'')+'/>'}"
@@ -294,6 +319,75 @@ static const char *kScript =
     "for(var f in g){r+='<outline text=\"'+q(f)+'\">'+g[f].map(o).join('')+'</outline>'}"
     "r+='</body></opml>';var a=document.createElement(\"a\");a.href=\"data:text/x-opml;charset=utf-8,\"+encodeURIComponent(r);"
     "a.download=\"sailcast-selection.opml\";a.click()}})();</script>\n";
+
+// The feed address goes to the clipboard: the way of today, else the old one (a page opened as
+// a file), else shown to copy it by hand. Covers: a touch screen has no "mouse over", so the
+// first tap makes one grow and only the second one follows its link
+QString commonScript()
+{
+    return QStringLiteral(
+        "<script>(function(){"
+        "function done(a){var t=a.textContent;if(a.dataset.b){return}a.dataset.b=1;a.textContent=a.dataset.ok;"
+        "setTimeout(function(){a.textContent=t;delete a.dataset.b},2000)}"
+        "function old(a){var f=document.createElement(\"textarea\"),ok=false;f.value=a.dataset.cp;f.style.position=\"fixed\";f.style.opacity=0;"
+        "document.body.appendChild(f);f.select();try{ok=document.execCommand(\"copy\")}catch(e){}document.body.removeChild(f);"
+        "if(ok){done(a)}else{prompt(a.textContent,a.dataset.cp)}}"
+        "[].forEach.call(document.querySelectorAll(\"[data-cp]\"),function(a){a.onclick=function(e){e.preventDefault();"
+        "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(a.dataset.cp).then(function(){done(a)},function(){old(a)})}else{old(a)}}});"
+        "var c=[].slice.call(document.querySelectorAll(\".cvw\")),touch=window.matchMedia&&matchMedia(\"(hover:none)\").matches;"
+        "function off(k){c.forEach(function(x){if(x!==k){x.classList.remove(\"on\")}})}"
+        "c.forEach(function(x){x.addEventListener(\"click\",function(e){if(touch&&!x.classList.contains(\"on\")){e.preventDefault();off(x);x.classList.add(\"on\")}e.stopPropagation()})});"
+        "document.addEventListener(\"click\",function(){off(null)})})();</script>\n");
+}
+
+// (479) What is typed or chosen above the list; a folder without a hit is hidden
+static const char *kFilter =
+    "<script>(function(){var q=document.getElementById(\"q\"),f=document.getElementById(\"ff\"),c=document.getElementById(\"fc\"),"
+    "p=[].slice.call(document.querySelectorAll(\".pod\")),k=[].slice.call(document.querySelectorAll(\".card\")),was=null;"
+    "function go(){var t=q.value.trim().toLowerCase().split(/\\s+/),on=q.value.trim()!==\"\"||(f&&f.selectedIndex>0)||(c&&c.selectedIndex>0),n=0;"
+    "p.forEach(function(x){var hit=t.every(function(w){return x.dataset.q.indexOf(w)>=0})&&(!f||f.selectedIndex<1||x.dataset.f===f.value)&&(!c||c.selectedIndex<1||x.dataset.c===c.value);"
+    "x.classList.toggle(\"off\",!hit);n+=hit?1:0});"
+    "if(on&&!was){was=k.map(function(x){return x.open})}"
+    "k.forEach(function(x,i){x.classList.toggle(\"off\",on&&!x.querySelector(\".pod:not(.off)\"));if(\"open\" in x){x.open=on?true:(was?was[i]:x.open)}});"
+    "if(!on){was=null}document.getElementById(\"nf\").classList.toggle(\"off\",n>0)}"
+    "q.oninput=go;if(f){f.onchange=go}if(c){c.onchange=go}})();</script>\n";
+
+static QString selectHtml(const QString &id, const QString &first, const QList<QPair<QString, QString> > &values)
+{
+    QString html = QStringLiteral("<select id=\"%1\" aria-label=\"%2\"><option>%2</option>").arg(id, escape(first));
+    for (int i = 0; i < values.size(); ++i) {
+        html += QStringLiteral("<option value=\"%1\">%2</option>").arg(escape(values.at(i).first), escape(values.at(i).second));
+    }
+    return html + QStringLiteral("</select>");
+}
+
+static QString filterHtml(const QList<Folder> &folders, const Labels &l)
+{
+    QList<QPair<QString, QString> > names;
+    QStringList categories;
+    for (const Folder &folder : folders) {
+        if (folder.podcasts.isEmpty()) {
+            continue;
+        }
+        names.append(qMakePair(folder.name, folder.name.isEmpty() ? orDefault(l.otherPodcasts, "Other podcasts") : folder.name));
+        for (const Podcast &p : folder.podcasts) {
+            const QString category = mainCategory(p);
+            if (!category.isEmpty() && !categories.contains(category)) {
+                categories << category;
+            }
+        }
+    }
+    categories.sort(Qt::CaseInsensitive);
+    QList<QPair<QString, QString> > values;
+    for (const QString &category : categories) {
+        values.append(qMakePair(category, category));
+    }
+    const QString search = escape(orDefault(l.search, "Search podcasts"));
+    return QStringLiteral("<div class=\"flt\"><input id=\"q\" type=\"search\" autocomplete=\"off\" placeholder=\"%1\" aria-label=\"%1\">").arg(search)
+            + (names.size() > 1 ? selectHtml(QStringLiteral("ff"), orDefault(l.allFolders, "All folders"), names) : QString())
+            + (values.size() > 1 ? selectHtml(QStringLiteral("fc"), orDefault(l.allCategories, "All categories"), values) : QString())
+            + QStringLiteral("</div><div class=\"note off\" id=\"nf\">%1</div>\n").arg(escape(orDefault(l.nothingFound, "No podcast found")));
+}
 
 static QString box(const QString &value, const QString &label)
 {
@@ -447,6 +541,10 @@ QString build(const QList<Folder> &folders, const Options &options)
         html += QStringLiteral("<div class=\"note\">%1</div>\n").arg(escape(l.privateNote));
     }
     html += statisticsHtml(options.stats);
+    const bool filter = options.filter && !options.onePodcast && podcastCount > 1;
+    if (filter) {
+        html += filterHtml(folders, l);
+    }
     bool first = true;
     for (int f = 0; f < folders.size(); ++f) {
         const Folder &folder = folders.at(f);
@@ -478,6 +576,10 @@ QString build(const QList<Folder> &folders, const Options &options)
                          escape(orDefault(l.none, "Deselect")), escape(orDefault(l.saveSelection, "Save selection as OPML")));
         html += QString::fromLatin1(kScript);
     }
+    if (filter) {
+        html += QString::fromLatin1(kFilter);
+    }
+    html += commonScript();
     // The box: "Made with Sailcast ..." first, a blank line, the text about Sailcast and
     // Sailfish OS, then a new line of two pills: the project on GitHub, Sailfish OS
     const QString madeWith = escape(orDefault(l.madeWith, "Made with Sailcast for Sailfish OS"));

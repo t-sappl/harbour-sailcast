@@ -67,7 +67,11 @@ Flow {
                 Label {
                     width: parent.width
                     text: modelData.value
-                    wrapMode: Text.Wrap
+                    // (480) "fit: true": a short value stays in one line and gets smaller instead
+                    // of breaking inside a word ("10 h 24 mi / n" at a large font)
+                    wrapMode: modelData.fit === true ? Text.NoWrap : Text.Wrap
+                    fontSizeMode: modelData.fit === true ? Text.HorizontalFit : Text.FixedSize
+                    minimumPixelSize: Theme.fontSizeTiny / 2
                     font.pixelSize: Theme.fontSizeSmall
                     // (289) A tile with "warning: true" (little space left) in the warning colour
                     color: modelData.warning === true ? Theme.errorColor : Theme.highlightColor

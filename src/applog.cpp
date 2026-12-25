@@ -15,6 +15,15 @@
 
 #include <cstdio>
 
+#include <fcntl.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#if defined(__GLIBC__)
+#include <execinfo.h>
+#endif
+
 #include "../core/urlmask.h"
 
 namespace {
@@ -186,6 +195,21 @@ QString clean(const QString &line)
     return result;
 }
 
+// (478) The last run in this file ended without a word: killed by the system, or gone in a way no
+// handler sees. Checked before the new run writes its first line
+bool endedSilently(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() == 0) {
+        return false;
+    }
+    file.seek(qMax(qint64(0), file.size() - 64 * 1024));
+    const QByteArray end = file.readAll();
+    const QByteArray last = end.mid(qMax(0, end.lastIndexOf(" === Sailcast ")));
+    return !last.contains("Sailcast: closed normally") && !last.contains("Sailcast: ended by ")
+            && !last.contains("CRASH SIG");
+}
+
 void install(const QString &version)
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -195,7 +219,9 @@ void install(const QString &version)
         s_path = dir + QStringLiteral("/sailcast.log");
         // (372) Switched off: no file is opened, nothing is written
         s_enabled = !QFile::exists(dir + QStringLiteral("/log-off"));
+        bool silent = false;
         if (s_enabled) {
+            silent = endedSilently(s_path);
             openFile();
             rotateIfNeeded();
         } else {
@@ -209,6 +235,9 @@ void install(const QString &version)
                                   + QSysInfo::buildCpuArchitecture() + QStringLiteral(", ")
                                   + QSysInfo::prettyProductName() + QStringLiteral(")\n");
             s_file->write(start.toUtf8());
+            if (silent) {
+                s_file->write("The run before this one ended without a word (killed by the system?)\n");
+            }
             s_file->flush();
         }
     }
@@ -312,6 +341,96 @@ QString writeText(const QString &directory, const QString &text)
     }
     out.close();
     return target;
+}
+
+namespace {
+
+char s_crashPath[1024];
+bool s_closed = false;            // the normal end, only in the main thread
+char s_crashStack[64 * 1024];     // for a crash by a stack overflow
+
+// Only calls that are allowed in a signal handler (backtrace after it has been used once)
+void crashNote(int fd, const char *text)
+{
+    const ssize_t done = ::write(fd, text, strlen(text));
+    Q_UNUSED(done);
+}
+
+void onCrash(int number)
+{
+    const int fd = ::open(s_crashPath, O_WRONLY | O_APPEND | O_CLOEXEC);
+    if (fd >= 0) {
+        crashNote(fd, number == SIGSEGV ? "CRASH SIGSEGV" : number == SIGABRT ? "CRASH SIGABRT"
+                    : number == SIGBUS ? "CRASH SIGBUS" : number == SIGFPE ? "CRASH SIGFPE"
+                    : number == SIGILL ? "CRASH SIGILL" : "Sailcast: ended by SIGTERM");
+        if (number != SIGTERM) {
+            crashNote(fd, " - call stack:\n");
+#if defined(__GLIBC__)
+            void *frames[48];
+            const int count = backtrace(frames, 48);
+            backtrace_symbols_fd(frames, count, fd);
+#endif
+        } else {
+            crashNote(fd, "\n");
+        }
+        ::close(fd);
+    }
+    // SA_RESETHAND: the default again - the signal ends the process as before
+    raise(number);
+}
+
+// exit() from somewhere else, for example when the connection to the display is lost
+void onExit()
+{
+    if (s_closed) {
+        return;
+    }
+    const int fd = ::open(s_crashPath, O_WRONLY | O_APPEND | O_CLOEXEC);
+    if (fd < 0) {
+        return;
+    }
+    crashNote(fd, "Sailcast: ended by exit() - call stack:\n");
+#if defined(__GLIBC__)
+    void *frames[48];
+    const int count = backtrace(frames, 48);
+    backtrace_symbols_fd(frames, count, fd);
+#endif
+    ::close(fd);
+}
+
+} // namespace
+
+void noteClosed()
+{
+    s_closed = true;
+    qInfo("Sailcast: closed normally");
+}
+
+void installCrashHandler()
+{
+    const QByteArray path = QFile::encodeName(AppLog::path());
+    if (path.isEmpty() || path.size() >= int(sizeof s_crashPath) || !isEnabled()) {
+        return;
+    }
+    memcpy(s_crashPath, path.constData(), path.size() + 1);
+#if defined(__GLIBC__)
+    void *frames[4];
+    backtrace(frames, 4);       // the first call may load a library
+#endif
+    atexit(onExit);
+    stack_t stack;
+    stack.ss_sp = s_crashStack;
+    stack.ss_size = sizeof s_crashStack;
+    stack.ss_flags = 0;
+    sigaltstack(&stack, nullptr);
+    const int signalNumbers[] = { SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGTERM };
+    for (int number : signalNumbers) {
+        struct sigaction action;
+        sigemptyset(&action.sa_mask);
+        action.sa_handler = onCrash;
+        action.sa_flags = SA_RESETHAND | SA_NODEFER | SA_ONSTACK;
+        sigaction(number, &action, nullptr);
+    }
 }
 
 } // namespace AppLog

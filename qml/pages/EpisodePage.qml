@@ -52,9 +52,13 @@ Page {
     readonly property var tabList: {
         var list = []
         if ((episode.chapters || []).length > 0) list.push({ key: "chapters", text: qsTr("Chapters") })
-        if (("" + (episode.description || "")).length > 0) list.push({ key: "notes", text: qsTr("Shownotes") })
+        if (("" + (episode.description || "")).length > 0) list.push({ key: "notes", text: qsTr("Show notes") })
         if (bookmarkList.length > 0) list.push({ key: "bookmarks", text: qsTr("Bookmarks") })
-        if (isCurrent && upNextList.length > 0) list.push({ key: "next", text: qsTr("Up next") })
+        if (inBook) {
+            if ((bookPlace.next || []).length > 0) list.push({ key: "next", text: qsTr("Next in this book") })
+        } else if (isCurrent && upNextList.length > 0) {
+            list.push({ key: "next", text: qsTr("Up next") })
+        }
         return list
     }
     readonly property string curTab: {
@@ -66,6 +70,9 @@ Page {
         return first !== "" ? first : (tabList.length > 0 ? tabList[0].key : "")
     }
 
+    // (479) A file of a book: its place in the book and the next files
+    readonly property bool inBook: episode.book === true
+    readonly property var bookPlace: episode.book === true ? core.bookPlace(episode.episodeId) : ({})
     // (256) The next playlist episodes while this one plays
     property var upNextList: []
     function refreshUpNext() {
@@ -190,6 +197,8 @@ Page {
     property bool downloading: core.isDownloading(episodeId)
     property real downloadProgress: core.downloadProgress(episodeId)
     property bool queued: core.isQueued(episodeId)
+    // (475) The own list it waits in (-1: none, 0: the playlist)
+    property int queuedList: core.queueList(episodeId)
     // Bookmarks of this episode (47)
     property var bookmarkList: episodeId > 0 ? core.bookmarks(episodeId) : []
     // (291, Thomas 9 Nov: the page opened empty - no title, all bookmarks)
@@ -203,6 +212,7 @@ Page {
             downloading = core.isDownloading(episodeId)
             downloadProgress = core.downloadProgress(episodeId)
             queued = core.isQueued(episodeId)
+            queuedList = core.queueList(episodeId)
         } else {
             bookmarkList = []
         }
@@ -278,7 +288,11 @@ Page {
                 page.downloading = false
             }
         }
-        onQueueChanged: page.queued = core.isQueued(page.episodeId)
+        onQueueChanged: {
+            page.queued = core.isQueued(page.episodeId)
+            page.queuedList = core.queueList(page.episodeId)
+        }
+        onTranscriptChanged: if (episodeId === page.episodeId) page.episode = core.episode(page.episodeId)     // (468)
         // (393) The place line: a card put in or taken out
         onRemovableCardsChanged: {
             if (page.status === PageStatus.Active) page.episode = core.episode(page.episodeId)
@@ -354,26 +368,22 @@ Page {
                 onClicked: appWindow.subscribeWithFolder(page.episode.podcastUrl || "", page.episode.podcastTitle || "")
             }
             MenuItem {
-                text: qsTr("Show podcast")
-                onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: page.episode.podcastId })
+                text: page.episode.book === true ? qsTr("Show book") : qsTr("Show podcast")
+                onClicked: pageStack.push(appWindow.podcastPage(page.episode.podcastId), { podcastId: page.episode.podcastId })
             }
             // (83, 259) One entry: link, link from the shown position, file
             // (200) The position is taken before the menu opens and kept
             // while it is open: its text changed every second while
             // playing, and the pulley got stuck on a second pull
             MenuItem {
+                visible: page.episode.local !== true
                 text: qsTr("Share …")
                 onClicked: pageStack.push(Qt.resolvedUrl("ShareChoicePage.qml"),
                                           { episodeId: page.episodeId, position: page.sharePosition })
             }
             MenuItem {
                 visible: page.episode.downloaded === true && page.episode.kept !== true
-                // (245) Video files go to Videos
-                // (392) On the memory card: marked, the file stays on the card
-                text: page.episode.onCard === true ? qsTr("Keep on memory card")
-                      : ("" + (page.episode.mimeType || "")).indexOf("video/") === 0 ? qsTr("Keep in Videos folder")
-                      : core.archiveSeparate() ? qsTr("Keep in archive folder")     // (416)
-                      : qsTr("Keep in Music folder")
+                text: qsTr("Keep download …")     // (482) one name everywhere
                 onClicked: {
                     // (398b, Thomas 25 Nov) First what keeping means.
                     // (398c, Thomas 26 Nov) Only when the file moves (phone →
@@ -413,6 +423,13 @@ Page {
                 visible: page.episode.hasChaptersUrl === true && page.episode.chapterCount === 0
                 text: qsTr("Load chapters")
                 onClicked: core.loadChapters(page.episodeId)
+            }
+            // (470) With one there is the row above the tabs
+            MenuItem {
+                visible: page.episode.hasTranscript !== true
+                text: qsTr("Add transcript …")
+                onClicked: pageStack.push(Qt.resolvedUrl("TranscriptPage.qml"),
+                                          { episodeId: page.episodeId, fromPlaylist: page.fromPlaylist })
             }
         }
 
@@ -625,6 +642,23 @@ Page {
                 color: Theme.highlightColor
             }
 
+            // (479) The book this file belongs to
+            BackgroundItem {
+                visible: page.inBook
+                width: parent.width
+                height: bookName.height + 2 * Theme.paddingSmall
+                onClicked: pageStack.push(appWindow.podcastPage(page.episode.podcastId), { podcastId: page.episode.podcastId })
+                Label {
+                    id: bookName
+                    x: Theme.horizontalPageMargin
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    truncationMode: TruncationMode.Fade
+                    color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    text: (page.episode.podcastTitle || "") + " \u203a"
+                }
+            }
+
             Label {
                 visible: page.isCurrent && page.player.chapterTitle.length > 0
                 x: Theme.horizontalPageMargin
@@ -656,7 +690,17 @@ Page {
                     color: Theme.secondaryHighlightColor
                     text: {
                         var e = page.episode
-                        var parts = [TimeFormat.day(e.published, qsTr("today"), qsTr("yesterday"))]
+                        if (page.inBook) {
+                            var place = page.bookPlace
+                            var bookParts = []
+                            if (place.number > 0) bookParts.push(qsTr("file %1 of %2").arg(place.number).arg(place.files))
+                            if (e.duration > 0) bookParts.push(TimeFormat.length(e.duration, qsTr("%1 h %2 min"), qsTr("%1 min")))
+                            if (e.played) bookParts.push(qsTr("played"))
+                            if (place.left > 0) bookParts.push(qsTr("book: %1 left").arg(TimeFormat.length(place.left, qsTr("%1 h %2 min"), qsTr("%1 min"))))
+                            return bookParts.join(" \u00b7 ")
+                        }
+                        // (479) No date (a file of a folder): no lone dot
+                        var parts = e.published > 0 ? [TimeFormat.day(e.published, qsTr("today"), qsTr("yesterday"))] : []
                         // (274) What the camera stands for: HLS is a stream
                         // ("HLS" is a word for insiders), a file is plain
                         if (page.isVideoEpisode && e.videoKind) {
@@ -696,18 +740,19 @@ Page {
                 readonly property string place: page.episode.place || ""
                 readonly property bool missing: page.episode.cardMissing === true
                 readonly property bool readOnly: page.episode.placeReadOnly === true
-                visible: page.episode.downloaded === true && place !== ""
+                readonly property bool local: page.episode.local === true      // (478) a file of the user
+                visible: (page.episode.downloaded === true && place !== "") || local
                 width: parent.width
                 height: Math.max(Theme.itemSizeExtraSmall, placeRow.height + 2 * Theme.paddingSmall)
                 onClicked: {
-                    Clipboard.text = page.episode.placePath || ""
+                    Clipboard.text = (placeItem.local ? page.episode.localPath : page.episode.placePath) || ""
                     appWindow.showMessage(qsTr("Path copied"))
                 }
                 Row {
                     id: placeRow
                     x: Theme.horizontalPageMargin
                     width: placeItem.width - 2 * Theme.horizontalPageMargin
-                    anchors.verticalCenter: placeItem.verticalCenter
+                    y: (placeItem.height - height) / 2
                     spacing: Theme.paddingSmall
                     Image {
                         id: placeIcon
@@ -737,8 +782,11 @@ Page {
                         anchors.verticalCenter: parent.verticalCenter
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeExtraSmall
-                        color: placeItem.missing ? Theme.errorColor : Theme.secondaryHighlightColor
+                        color: placeItem.missing || page.episode.away === true ? Theme.errorColor : Theme.secondaryHighlightColor
                         text: {
+                            if (placeItem.local) {
+                                return page.episode.away === true ? qsTr("The file is not reachable") : qsTr("On this phone")
+                            }
                             var base = placeItem.place === "card" ? qsTr("Memory card")
                                      : placeItem.place === "music" ? qsTr("Music folder") : qsTr("Phone")
                             if (placeItem.place === "card" && (page.episode.placeCardName || "") !== "") {
@@ -775,18 +823,21 @@ Page {
                 text: {
                     switch (kind) {
                     case "kept": return qsTr("Kept – never deleted automatically")
-                    case "archived": return qsTr("Podcast archived – never deleted automatically")
+                    case "archived": return qsTr("Podcast ended – never deleted automatically")
                     case "delete":
                         return (info.dueAt || 0) * 1000 > Date.now()
                                ? qsTr("Deleted at the first start after %1").arg(TimeFormat.shortDate(info.dueAt * 1000))
                                : qsTr("Deleted at the next clean-up")
                     case "marked": return qsTr("Marked as played – never deleted automatically")
                     case "unplayed": return qsTr("Not played yet – not deleted automatically")
-                    case "never": return qsTr("Podcast set to never delete played episodes")
+                    case "never": return qsTr("Podcast: played downloads are never deleted")
                     case "off": return qsTr("Clean-up is off – not deleted automatically")
-                    case "queued": return qsTr("In your playlist – not deleted automatically")
+                    case "queued": return page.queuedList > 0
+                               ? qsTr("In your list %1 – not deleted automatically").arg(core.listName(page.queuedList))
+                               : qsTr("In your playlist – not deleted automatically")
                     case "playing": return qsTr("In the player – not deleted automatically")
                     case "card": return qsTr("On the memory card – not deleted automatically")
+                    case "favorite": return qsTr("Favorite – not deleted automatically")
                     }
                     return ""
                 }
@@ -818,7 +869,7 @@ Page {
                 id: toolbar
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                readonly property real cellWidth: width / 5
+                readonly property real cellWidth: width / (page.inBook ? 4 : page.episode.local === true ? 5 : 6)    // (445) six with the heart
 
                 ToolbarButton {
                     width: toolbar.cellWidth
@@ -834,6 +885,7 @@ Page {
                 }
                 ToolbarButton {
                     width: toolbar.cellWidth
+                    visible: page.episode.local !== true        // (478) it is on the device
                     enabled: !page.downloading || !page.episode.downloaded
                     iconSource: page.episode.downloaded ? "image://theme/icon-m-delete" : "image://theme/icon-m-cloud-download"
                     // (425) The caption "Download" has an invisible zero width space at its end: its own
@@ -859,6 +911,7 @@ Page {
                 }
                 ToolbarButton {
                     width: toolbar.cellWidth
+                    visible: !page.inBook       // (479) a book plays in its own order (the menu on its page stays)
                     active: page.queued
                     // (194) The playlist symbol of the lists (191) - highlighted
                     // when queued; the "+" sat in a filled disc among outlines.
@@ -870,16 +923,38 @@ Page {
                     HoldNameBubble {
                         id: queueBubble
                         attached: true
-                        readonly property bool loads: page.episode.downloaded !== true && !page.downloading
+                        readonly property bool loads: page.episode.downloaded !== true && !page.downloading && page.episode.local !== true
                                                       && core.setting("playlist.download", "1") === "1"
-                        name: page.queued ? qsTr("Remove from playlist")
+                        name: page.queuedList > 0 ? qsTr("Move to another list …")
+                            : page.queued ? qsTr("Remove from playlist")
                             : core.setting("playlist.addTo", "end") === "next"
                               ? (loads ? qsTr("Add to playlist as next and download") : qsTr("Add to playlist as next"))
                               : (loads ? qsTr("Add to end of playlist and download") : qsTr("Add to end of playlist"))
                     }
                     onClicked: {
                         if (queueBubble.takeHeld()) return
-                        page.queued ? core.queueRemove(page.episodeId) : core.queueAddDefault(page.episodeId)
+                        // (475) In an own list: the tap asks where
+                        if (page.queuedList > 0) {
+                            appWindow.chooseList(page.episodeId, page.episode.title)
+                        } else if (page.queued) {
+                            core.queueRemove(page.episodeId)
+                        } else {
+                            core.queueAddDefault(page.episodeId)
+                            appWindow.showAddedBanner(page.episodeId, page.episode.title)
+                        }
+                    }
+                }
+                // (445) Favorite: the whole episode (filled when it is one)
+                ToolbarButton {
+                    width: toolbar.cellWidth
+                    active: page.episode.favorite === true
+                    heartMark: page.episode.favorite === true ? 1 : 0
+                    label: page.showHints ? qsTr("Favorite") : ""
+                    HoldNameBubble { id: favoriteBubble; attached: true
+                                     name: page.episode.favorite === true ? qsTr("Remove from favorites") : qsTr("Add to favorites") }
+                    onClicked: {
+                        if (favoriteBubble.takeHeld()) return
+                        core.setFavorite(page.episodeId, page.episode.favorite !== true)
                     }
                 }
                 // Bookmark at the current position (47)
@@ -1042,7 +1117,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Speed, timer and skipping work once this episode is playing")
+                text: page.episode.book === true ? qsTr("Speed, timer and skipping work once this file is playing")
+                                                 : qsTr("Speed, timer and skipping work once this episode is playing")
             }
         }
 
@@ -1057,6 +1133,14 @@ Page {
                 visible: page.twoColumns
                 width: 1
                 height: Theme.paddingLarge
+            }
+
+            // (468) The transcript, on a page of its own: it is long and follows the playback
+            TranscriptEntry {
+                visible: page.episode.hasTranscript === true
+                width: infoColumn.width
+                onClicked: pageStack.push(Qt.resolvedUrl("TranscriptPage.qml"),
+                                          { episodeId: page.episodeId, fromPlaylist: page.fromPlaylist })
             }
 
             // (258) The tabs; one alone needs no bar
@@ -1156,8 +1240,53 @@ Page {
             // only, the next 10 of the playlist (as the player bar); a tap
             // plays one; "Full playlist ›" below. A Repeater, not a list
             // view inside the page's flickable (Qt 5.6 scroll conflicts).
+            // (479) The next files of the book
+            SectionHeader {
+                visible: page.inBook && page.curTab === "next" && page.tabList.length === 1
+                text: qsTr("Next in this book")
+            }
             Repeater {
-                model: page.isCurrent && page.curTab === "next" ? page.upNextList : []
+                model: page.inBook && page.curTab === "next" ? (page.bookPlace.next || []) : []
+                delegate: BackgroundItem {
+                    id: bookRow
+                    width: infoColumn.width
+                    height: Theme.itemSizeSmall
+                    onClicked: page.player.playOrToggle(modelData.episodeId, false)
+                    Label {
+                        id: bookRowNumber
+                        x: Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.iconSizeMedium
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: bookRow.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                        text: modelData.bookNumber
+                    }
+                    Column {
+                        anchors {
+                            left: bookRowNumber.right
+                            leftMargin: Theme.paddingMedium
+                            right: parent.right
+                            rightMargin: Theme.horizontalPageMargin
+                            verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            width: parent.width
+                            text: modelData.title
+                            truncationMode: TruncationMode.Fade
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: bookRow.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        }
+                        Label {
+                            visible: modelData.duration > 0
+                            text: TimeFormat.clock(modelData.duration)
+                            font.pixelSize: Theme.fontSizeTiny
+                            color: bookRow.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                        }
+                    }
+                }
+            }
+            Repeater {
+                model: page.isCurrent && !page.inBook && page.curTab === "next" ? page.upNextList : []
                 delegate: BackgroundItem {
                     id: upNextRow
                     width: infoColumn.width
@@ -1200,15 +1329,16 @@ Page {
                 }
             }
             BackgroundItem {
-                visible: page.isCurrent && page.curTab === "next" && page.upNextList.length > 0
+                visible: page.isCurrent && !page.inBook && page.curTab === "next" && page.upNextList.length > 0
                 width: infoColumn.width
                 height: Theme.itemSizeExtraSmall
-                onClicked: appWindow.showPlaylist()
+                onClicked: appWindow.showRunningList()     // (475)
                 Label {
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Full playlist") + " \u203a"
+                    text: (page.upNextList.length > 0 && core.contextList(page.episodeId) > 0
+                           ? qsTr("Full list") : qsTr("Full playlist")) + " \u203a"
                     font.pixelSize: Theme.fontSizeSmall
                     color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                 }

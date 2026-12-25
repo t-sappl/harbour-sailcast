@@ -175,6 +175,7 @@ Page {
             }
             // (255) Neighbours of the ring, below the header
             RingNeighbours { kind: "home"; ringMember: page.ringMember }
+            YearLine { kind: "home" }
             // (299) Sort by date / group by podcast: a switch on the page
             // (it was in the pulley, where "Sort by date" did nothing: the
             // setting signal already flipped the flag and the click flipped
@@ -317,7 +318,7 @@ Page {
                     font.pixelSize: Theme.fontSizeSmall
                     color: hiddenLine.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                     text: (page.hiddenPodcasts > 0 ? qsTr("%n podcasts hidden", "", page.hiddenPodcasts)
-                                                   : qsTr("All podcasts shown"))
+                                                   : qsTr("All podcasts shown · choose"))
                           // (398e) "Show hidden episodes" is on: say it here
                           + (page.hiddenPodcasts > 0 && core.showHiddenEpisodes ? " · " + qsTr("shown below")
                           : page.hiddenEpisodes > 0
@@ -342,12 +343,9 @@ Page {
                 text: qsTr("Import, export and sharing")
                 onClicked: pageStack.push(Qt.resolvedUrl("ImportExportPage.qml"))
             }
-            // Bookmarks: in the playlist pulley since 73, here too since 255
-            MenuItem {
-                visible: core.bookmarkCount > 0
-                text: qsTr("Bookmarks (%1)").arg(core.bookmarkCount)
-                onClicked: pageStack.push(Qt.resolvedUrl("BookmarksPage.qml"))
-            }
+            // Bookmarks: in the playlist pulley since 73, here too since 255;
+            // (445) one entry "Saved" for favorites and bookmarks
+            SavedMenuItem {}
             // (253) Downloads here too (in the playlist pulley since 73,
             // hard to find there - usability audit #10)
             DownloadsMenuItem {
@@ -380,7 +378,7 @@ Page {
             MenuItem {
                 visible: page.viewNew && page.newTotal > 0
                 // (335) With the download filter only what is shown
-                text: page.filtered ? qsTr("Clear %n shown", "", page.newTotal) : qsTr("Clear New")
+                text: page.filtered ? qsTr("Set aside %n shown", "", page.newTotal) : qsTr("Set all aside")
                 onClicked: {
                     // (322) Fixed at the tap: the number in the banner and what is cleared
                     var upTo = core.newEpisodesSnapshot()
@@ -388,15 +386,15 @@ Page {
                     if (page.filtered) {
                         // (336, review) The filter of the tap
                         var filter = page.downloadFilter
-                        removeAllRemorse.execute(qsTr("Clearing %n shown episodes", "", total),
+                        removeAllRemorse.execute(qsTr("Setting aside %n shown episodes", "", total),
                                                  function() { episodes.clearKept(); core.removeShownFromNew(upTo, filter) })
                     } else if (core.showHiddenEpisodes && page.hiddenEpisodes > 0) {
                         // (398e) The hidden ones are on the page, so they are cleared too
-                        removeAllRemorse.execute(qsTr("Clearing %n new episodes (%1 from hidden podcasts)", "", total)
+                        removeAllRemorse.execute(qsTr("Setting aside %n new episodes (%1 from hidden podcasts)", "", total)
                                                  .arg(page.hiddenEpisodes),
                                                  function() { episodes.clearKept(); core.removeAllFromNew(upTo) })
                     } else {
-                        removeAllRemorse.execute(qsTr("Clearing %n new episodes", "", total),
+                        removeAllRemorse.execute(qsTr("Setting aside %n new episodes", "", total),
                                                  function() { episodes.clearKept(); core.removeAllFromNew(upTo) })
                     }
                 }
@@ -455,7 +453,7 @@ Page {
                         list._keepTop = false
                         episodes.setGroupCollapsed(model.podcastId, !rowColumn.folded)
                     } else {
-                        pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: model.podcastId })
+                        pageStack.push(appWindow.podcastPage(model.podcastId), { podcastId: model.podcastId })
                     }
                 }
                 onMenuOpenChanged: { if (menuOpen) list._keepTop = false; else healHeaderTimer.restart() }
@@ -463,7 +461,7 @@ Page {
                     ContextMenu {
                         MenuItem {
                             text: qsTr("Open podcast")
-                            onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: model.podcastId })
+                            onClicked: pageStack.push(appWindow.podcastPage(model.podcastId), { podcastId: model.podcastId })
                         }
                         MenuItem {
                             // (321, code review) In "New" the head counts the new ones only, the
@@ -474,7 +472,7 @@ Page {
                         }
                         MenuItem {
                             text: qsTr("Podcast settings")
-                            onClicked: pageStack.push(Qt.resolvedUrl("PodcastSettingsPage.qml"),
+                            onClicked: pageStack.push(appWindow.podcastSettingsPage(model.podcastId),
                                                       { podcastId: model.podcastId, podcastTitle: model.podcastTitle })
                         }
                     }
@@ -564,7 +562,7 @@ Page {
                 height: visible ? Theme.itemSizeExtraSmall : 0
                 onClicked: {
                     if (open && more > 0) {
-                        pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: model.podcastId })
+                        pageStack.push(appWindow.podcastPage(model.podcastId), { podcastId: model.podcastId })
                     } else {
                         list._keepTop = false
                         episodes.unfoldGroup(model.podcastId, !open)

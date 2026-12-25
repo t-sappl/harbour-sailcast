@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sailplaybridge.h"
+#include "../core/localfolders.h"
 
 #include "database.h"
 #include "imagecache.h"
@@ -320,7 +321,8 @@ QVariantList SailplayBridge::folderItems(const QString &id, int want, QString *t
             return items;
         }
         *title = p.title;
-        for (const EpisodeRow &e : m_database->episodes(p.id, want, Database::AllEpisodes)) {
+        for (const EpisodeRow &e : m_database->episodes(p.id, want, Database::AllEpisodes,
+                                                        LocalFolders::isLocalUrl(p.url) && !m_database->isLocalShow(p.id))) {
             items << episodeItem(e, false, false, hints);
         }
         if (items.isEmpty()) *message = tr("No episodes");

@@ -10,6 +10,9 @@ Rectangle {
     property bool on: false
     property bool negative: false   // a "Nie" keyword: struck through
     signal clicked()
+    // (477) Press and hold; only where holdable is set, else a long press is a tap as before
+    property bool holdable: false
+    signal held()
 
     // (425) Never wider than the row it lies in: a long keyword or label is cut at its end
     // (a fixed cap, not parent.width: a Row around the chip takes its width from the chip)
@@ -35,5 +38,12 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         onClicked: chip.clicked()
+        onPressAndHold: {
+            if (chip.holdable) {
+                chip.held()
+            } else {
+                mouse.accepted = false
+            }
+        }
     }
 }

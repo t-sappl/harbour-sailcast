@@ -6,8 +6,6 @@ import "../"
 // Pull-down menu of the podcast page (shared by the grid and the list view)
 PullDownMenu {
     id: menu
-    // (329) Set by the page: true while there is no folder yet
-    property bool showNewFolder: true
 
     busy: core.updating || core.syncing
     // (253) The download count is read when the menu opens
@@ -37,23 +35,23 @@ PullDownMenu {
         text: qsTr("Listening statistics")
         onClicked: pageStack.push(Qt.resolvedUrl("StatisticsPage.qml"))
     }
-    // (329, Thomas: pulley too long) Bookmarks no longer here - they stay in
-    // the pulleys of the playlist and New episodes (here since 255)
+    // (475) "Saved" here again, as in the pulleys of the playlist and New
+    // episodes (329: bookmarks were taken out here to shorten the pulley)
+    SavedMenuItem {}
     // (253) Downloads here too (usability audit #10)
     DownloadsMenuItem {
         id: podcastsDownloads
     }
-    // (329) Only for the first folder; with folders it is the first entry of
-    // a folder header's menu (and "New folder …" in every folder choice)
+    // (478) Audiobooks, lectures or a podcast of the user's own files: a folder of the user.
+    // (479) "New folder" is a "+" in the row above the list
     MenuItem {
-        visible: menu.showNewFolder
-        text: qsTr("New folder")
-        onClicked: appWindow.newFolder()
+        text: qsTr("Add local podcast or audiobook …")
+        onClicked: appWindow.addLocalFolder()
     }
-    // Search and feed address in one page (51); only for adding
+    // Search and feed address in one page (51); (482) always here, also with
+    // Discover as a swipe page: "add a podcast" is looked for on this page
     MenuItem {
-        visible: !appWindow.discoverRingOn
-        text: qsTr("Discover")
+        text: qsTr("Add podcast")
         onClicked: pageStack.push(Qt.resolvedUrl("SearchPage.qml"))
     }
     // (237) Search on the device here too - Discover is a swipe page by

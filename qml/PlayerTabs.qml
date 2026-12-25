@@ -16,7 +16,14 @@ Column {
     property bool expanded: false
     property var bookmarkList: []
     property var upNextList: []
+    property bool inBook: false     // (479) the next files of the book instead of the playlist
     signal openPlaylist()
+    // (475) The list the episodes "Up next" come from (0 = the playlist); looked up again
+    // with the list of episodes
+    readonly property int upNextListId: upNextList.length >= 0 && player.hasEpisode ? core.contextList(player.episodeId) : 0
+    signal openTranscript()     // (469)
+    property bool hasTranscript: false
+    property real sideMargin: Theme.horizontalPageMargin
     // (268) Downward drag from the top of a tab: the owner may close
     signal swipedDown()
 
@@ -25,7 +32,9 @@ Column {
     // Show notes of the episode playing
     property string notes: ""
     function refreshNotes() {
-        notes = player.hasEpisode ? (core.episode(player.episodeId).description || "") : ""
+        var episode = player.hasEpisode ? core.episode(player.episodeId) : ({})
+        notes = episode.description || ""
+        hasTranscript = episode.hasTranscript === true
     }
     Component.onCompleted: refreshNotes()
 
@@ -38,12 +47,16 @@ Column {
             tabs.refreshNotes()
         }
     }
+    Connections {
+        target: core
+        onTranscriptChanged: if (episodeId === tabs.player.episodeId) tabs.refreshNotes()
+    }
     readonly property var tabList: {
         var list = []
         if (player.chapters.length > 0) list.push({ key: "chapters", text: qsTr("Chapters") })
-        if (notes.length > 0) list.push({ key: "notes", text: qsTr("Shownotes") })
+        if (notes.length > 0) list.push({ key: "notes", text: qsTr("Show notes") })
         if (bookmarkList.length > 0) list.push({ key: "bookmarks", text: qsTr("Bookmarks") })
-        list.push({ key: "next", text: qsTr("Up next") })
+        list.push({ key: "next", text: inBook ? qsTr("Next in this book") : qsTr("Up next") })
         return list
     }
     readonly property string currentTab: {
@@ -54,6 +67,14 @@ Column {
     }
 
     width: parent ? parent.width : 0
+
+    // (469) The transcript has a page of its own: a row as on the episode page, not a tab
+    TranscriptEntry {
+        visible: tabs.hasTranscript
+        width: parent.width
+        sideMargin: tabs.sideMargin
+        onClicked: tabs.openTranscript()
+    }
 
     // (178) Chapters, bookmarks and the next playlist episodes as
     // tabs over one area of fixed height (before: one below the
@@ -280,7 +301,7 @@ Column {
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Full playlist") + " \u203a"
+                    text: (tabs.inBook ? qsTr("Show book") : tabs.upNextListId > 0 ? qsTr("Full list") : qsTr("Full playlist")) + " \u203a"
                     font.pixelSize: Theme.fontSizeSmall
                     color: parent.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                 }
@@ -291,9 +312,9 @@ Column {
                 id: nextRow
                 width: upNextView.width
                 contentHeight: Theme.itemSizeSmall
-                onClicked: tabs.player.playOrToggle(modelData.episodeId, modelData.followUp !== true)
+                onClicked: tabs.player.playOrToggle(modelData.episodeId, modelData.followUp !== true && !tabs.inBook)
                 // (207) The trailer's follow-up is not in the playlist
-                menu: modelData.followUp === true ? null : queueMenu
+                menu: modelData.followUp === true || tabs.inBook ? null : queueMenu
                 Component {
                     id: queueMenu
                     ContextMenu {
@@ -304,13 +325,21 @@ Column {
                             onClicked: core.queueAddPlaced(modelData.episodeId, true)
                         }
                         MenuItem {
-                            text: qsTr("Remove from playlist")
+                            text: tabs.upNextListId > 0 ? qsTr("Remove from list") : qsTr("Remove from playlist")
                             onClicked: core.queueRemove(modelData.episodeId)
                         }
                     }
                 }
+                Label {
+                    visible: tabs.inBook
+                    anchors.centerIn: nextArt
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: nextRow.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                    text: modelData.bookNumber || ""
+                }
                 EpisodeArt {
                     id: nextArt
+                    opacity: tabs.inBook ? 0 : 1
                     x: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.iconSizeMedium
@@ -339,6 +368,7 @@ Column {
                         width: parent.width
                         text: modelData.followUp === true
                               ? qsTr("After the trailer · %1").arg(modelData.podcastTitle)
+                              : tabs.inBook ? (modelData.duration > 0 ? TimeFormat.clock(modelData.duration) : "")
                               : modelData.podcastTitle
                         truncationMode: TruncationMode.Fade
                         font.pixelSize: Theme.fontSizeTiny
@@ -354,7 +384,7 @@ Column {
             height: Theme.itemSizeSmall
             visible: tabs.currentTab === "next" && tabs.upNextList.length === 0
             verticalAlignment: Text.AlignVCenter
-            text: qsTr("The playlist is empty")
+            text: tabs.inBook ? qsTr("This is the last file") : qsTr("The playlist is empty")
             color: Theme.secondaryHighlightColor
             font.pixelSize: Theme.fontSizeSmall
             truncationMode: TruncationMode.Fade

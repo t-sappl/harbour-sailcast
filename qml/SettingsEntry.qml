@@ -10,8 +10,15 @@ BackgroundItem {
     id: root
 
     property alias title: titleLabel.text
-    property alias summary: summaryLabel.text
+    property string summary: ""     // (448) plain text; summaryParts wins when it has parts
+    property string shownSummary: ""
     property url target
+    // (448) Properties for the page that opens (e.g. scrollToSleep)
+    property var targetProperties: ({})
+    // (448) The summary as parts in the order of importance: the line is
+    // always one line, parts are left out from the end until it fits at any
+    // text size ("Wi-Fi only · Delete after 7 days · Phone")
+    property var summaryParts: []
     // (346) Theme icon name ("icon-m-sync"), empty: none. Shown when
     // showIcon is set (SettingsPage: always, decided 17 Nov, 350)
     property string icon: ""
@@ -21,7 +28,43 @@ BackgroundItem {
 
     width: parent ? parent.width : Screen.width
     height: Math.max(Theme.itemSizeMedium, textColumn.height + 2 * Theme.paddingMedium)
-    onClicked: if (target.toString() !== "") pageStack.push(target)
+    onClicked: if (target.toString() !== "") pageStack.push(target, targetProperties)
+
+    function fitSummary() {
+        var parts = []
+        for (var i = 0; i < summaryParts.length; ++i) {
+            if (summaryParts[i] !== "") {
+                parts.push(summaryParts[i])
+            }
+        }
+        if (parts.length === 0) {
+            shownSummary = summary
+            return
+        }
+        var text = parts.join(" · ")
+        var room = textColumn.width
+        if (room > 0) {
+            for (var n = parts.length; n >= 1; --n) {
+                text = parts.slice(0, n).join(" · ")
+                measure.text = text
+                if (measure.implicitWidth <= room) {
+                    break
+                }
+            }
+        }
+        shownSummary = text
+    }
+    onSummaryPartsChanged: fitSummary()
+    onSummaryChanged: fitSummary()
+    Component.onCompleted: fitSummary()
+
+    // Measures a candidate line (never shown)
+    Label {
+        id: measure
+        visible: false
+        wrapMode: Text.NoWrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+    }
 
     Image {
         id: iconImage
@@ -50,6 +93,7 @@ BackgroundItem {
             rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2
             verticalCenter: parent.verticalCenter
         }
+        onWidthChanged: root.fitSummary()
         Label {
             id: titleLabel
             width: parent.width
@@ -59,6 +103,7 @@ BackgroundItem {
         Label {
             id: summaryLabel
             width: parent.width
+            text: root.shownSummary
             visible: text !== ""
             // Up to two lines (92: a long user name cut off "last sync …")
             // (312) three: Import and export has a second line of its own

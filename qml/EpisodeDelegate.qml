@@ -20,6 +20,8 @@ ListItem {
     id: item
 
     property bool showPodcastTitle: true
+    // (460) "Mark as played / unplayed" in the menu (not on the page Saved)
+    property bool showMarkPlayed: true
     // (259, Thomas: made no sense in the playlist) "Remove from New episodes"
     // only on the New episodes page itself
     property bool newEpisodesList: false
@@ -84,9 +86,15 @@ ListItem {
 
     readonly property bool isCurrent: appWindow.player.episodeId === model.episodeId
     // (323) The file size of the row (empty: none shown)
-    readonly property string fileSizeText: showFileSize && model.fileBytes > 0
+    readonly property string fileSizeText: showFileSize && model.local === true ? qsTr("On this phone")     // (478)
+        : showFileSize && model.fileBytes > 0
         ? TimeFormat.size(model.fileBytes, qsTr("%1 MB"), qsTr("%1 GB")) : ""
     readonly property bool isPlaying: isCurrent && appWindow.player.playing
+    // (475) The own list the episode waits in (empty: the playlist or none)
+    readonly property string listName: model.listName || ""
+    // (475) Just added with ＋ and there are own lists: the status line offers another one
+    readonly property bool addedHint: !inPlaylist && !selectMode && model.queued === true && listName === ""
+                                      && appWindow.addedHintEpisode === model.episodeId
 
     // Live values for the episode playing now, else the stored ones
     readonly property bool liveProgress: isCurrent && appWindow.player.duration > 0 && appWindow.player.position > 0
@@ -122,6 +130,7 @@ ListItem {
             selectable: item.selectable
             showMarkOlder: item.showMarkOlder
             showPodcastTitle: item.showPodcastTitle
+            showMarkPlayed: item.showMarkPlayed
             onSelectStart: item.selectStart()
             onSelectPodcast: item.selectPodcast()
         }
@@ -279,6 +288,27 @@ ListItem {
                     color: Theme.highlightColor
                 }
             }
+
+            // (445) A favorite: the heart top left (the bookmark ribbon sits bottom right,
+            // the video camera bottom left)
+            Rectangle {
+                visible: model.favorite === true
+                anchors {
+                    left: parent.left
+                    top: parent.top
+                    margins: Theme.paddingSmall / 2
+                }
+                width: Theme.iconSizeSmall
+                height: width
+                radius: width / 2
+                color: Theme.rgba("black", 0.55)
+                HeartIcon {
+                    anchors.centerIn: parent
+                    width: Theme.iconSizeExtraSmall
+                    filled: true
+                    color: Theme.highlightColor
+                }
+            }
         }
 
         Column {
@@ -391,13 +421,63 @@ ListItem {
                     && statusLabel.implicitWidth
                        + (rowVideo.visible ? rowVideo.width + Theme.paddingSmall : 0)
                        + (rowBookmark.visible ? rowBookmark.width + Theme.paddingSmall : 0)
+                       + (rowHeart.visible ? rowHeart.width + Theme.paddingSmall : 0)
                        + (playedIcon.visible ? playedIcon.width + Theme.paddingSmall : 0)
+                       + (rowTranscript.visible ? rowTranscript.width + Theme.paddingSmall : 0)
                        + (downloadIconWanted ? Theme.iconSizeExtraSmall + Theme.paddingSmall : 0)
                        + (placeIconWanted ? placeIcon.implicitWidth + Theme.paddingSmall : 0)
                        + sizeLabel.implicitWidth + Theme.paddingMedium > width
 
+                // (475) In place of the status, for a few seconds after ＋; the row keeps its
+                // height. (476) "In playlist" is plain text, "Other list ›" a small outline pill
+                // that can be seen to be tapped; the touch area is larger than the pill
+                Label {
+                    id: addedLabel
+                    visible: item.addedHint
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, parent.width - addedPill.width - Theme.paddingMedium)
+                    text: qsTr("In playlist")
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                }
+                Rectangle {
+                    id: addedPill
+                    visible: item.addedHint
+                    anchors {
+                        left: addedLabel.right
+                        leftMargin: Theme.paddingMedium
+                        verticalCenter: parent.verticalCenter
+                    }
+                    width: addedPillLabel.implicitWidth + 2 * Theme.paddingMedium
+                    height: addedPillLabel.implicitHeight + Theme.paddingSmall / 2
+                    radius: height / 2
+                    color: addedArea.pressed ? Theme.rgba(Theme.highlightBackgroundColor, 0.3) : "transparent"
+                    border.width: 1
+                    border.color: Theme.rgba(Theme.highlightColor, addedArea.pressed ? 0.9 : 0.55)
+                    Label {
+                        id: addedPillLabel
+                        anchors.centerIn: parent
+                        text: qsTr("Other list ›")
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.highlightColor
+                    }
+                }
+                MouseArea {
+                    id: addedArea
+                    enabled: item.addedHint
+                    z: 1
+                    anchors {
+                        fill: addedPill
+                        margins: -Theme.paddingMedium
+                        rightMargin: -Theme.paddingLarge
+                    }
+                    onClicked: appWindow.chooseList(item.rowEpisodeId, model.title)
+                }
+
                 Label {
                     id: sizeLabel
+                    opacity: item.addedHint ? 0 : 1
                     visible: item.fileSizeText !== "" && !statusItem.sizeMoved
                     anchors.right: parent.right
                     // (345, review) On the last line of a two-line status
@@ -411,6 +491,7 @@ ListItem {
                 // (398b) as text, on the line of the size
                 Label {
                     id: placeIcon
+                    opacity: item.addedHint ? 0 : 1
                     visible: statusItem.placeIconWanted && !statusItem.sizeMoved
                     anchors {
                         right: sizeLabel.visible ? sizeLabel.left : parent.right
@@ -424,6 +505,7 @@ ListItem {
                 }
 
                 Row {
+                    opacity: item.addedHint ? 0 : 1
                     width: parent.width - (sizeLabel.visible ? sizeLabel.width + Theme.paddingMedium : 0)
                            - (placeIcon.visible ? placeIcon.width + Theme.paddingSmall : 0)
                     spacing: Theme.paddingSmall
@@ -454,6 +536,10 @@ ListItem {
                             } else if (model.duration > 0) {
                                 parts.push(TimeFormat.length(model.duration, qsTr("%1 h %2 min"), qsTr("%1 min")))
                             }
+                            // (475) An own list is named (the playlist has its symbol)
+                            if (item.listName !== "" && !item.inPlaylist) {
+                                parts.push(qsTr("list %1").arg(item.listName))
+                            }
                             // (191) "in playlist" is a symbol now (queueIcon) - the
                             // word was cut off next to date, time and download
                             // (333, code review) No empty date: it began with " · "
@@ -473,7 +559,9 @@ ListItem {
                         width: Math.min(implicitWidth, parent.width
                                         - (rowVideo.visible ? rowVideo.width + parent.spacing : 0)
                                         - (rowBookmark.visible ? rowBookmark.width + parent.spacing : 0)
+                                        - (rowHeart.visible ? rowHeart.width + parent.spacing : 0)
                                         - (playedIcon.visible ? playedIcon.width + parent.spacing : 0)
+                                        - (rowTranscript.visible ? rowTranscript.width + parent.spacing : 0)
                                         - (downloadIcon.visible ? downloadIcon.width + parent.spacing : 0))
                     }
 
@@ -498,6 +586,24 @@ ListItem {
                         width: Theme.iconSizeExtraSmall
                         filled: true
                         color: Theme.highlightColor
+                    }
+                    // (445) Without the cover the heart stands here
+                    HeartIcon {
+                        id: rowHeart
+                        visible: !item.showArt && model.favorite === true
+                        y: statusItem.lastLineCenter - height / 2
+                        width: Theme.iconSizeExtraSmall
+                        filled: true
+                        color: Theme.highlightColor
+                    }
+
+                    // (469) There is a transcript to read or to load
+                    TranscriptIcon {
+                        id: rowTranscript
+                        visible: model.transcript === true
+                        y: statusItem.lastLineCenter - height / 2
+                        width: Theme.iconSizeExtraSmall
+                        color: item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
                     }
 
                     Image {
@@ -687,16 +793,27 @@ ListItem {
             height: width
             onClicked: {
                 if (queueBubble.takeHeld()) return
-                model.queued ? core.queueRemove(model.episodeId) : core.queueAddDefault(model.episodeId)
+                // (475) In an own list: the tap asks where, it does not take it out
+                if (item.listName !== "") {
+                    appWindow.chooseList(model.episodeId, model.title)
+                } else if (model.queued) {
+                    appWindow.addedHintEpisode = 0
+                    core.queueRemove(model.episodeId)
+                } else {
+                    var id = model.episodeId
+                    core.queueAddDefault(id)
+                    appWindow.showAddedHint(id)
+                }
             }
             // (334, forum 16 Nov) Says that ➕ also downloads (setting
             // "Download playlist episodes"), so the setting can be found
             HoldNameBubble {
                 id: queueBubble
                 attached: true
-                readonly property bool loads: model.downloaded !== true && model.downloading !== true
+                readonly property bool loads: model.downloaded !== true && model.downloading !== true && model.local !== true
                                               && core.setting("playlist.download", "1") === "1"
-                name: model.queued ? qsTr("Remove from playlist")
+                name: item.listName !== "" ? qsTr("Move to another list …")
+                    : model.queued ? qsTr("Remove from playlist")
                     : core.setting("playlist.addTo", "end") === "next"
                       ? (loads ? qsTr("Add to playlist as next and download") : qsTr("Add to playlist as next"))
                       : (loads ? qsTr("Add to end of playlist and download") : qsTr("Add to end of playlist"))

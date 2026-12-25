@@ -1250,6 +1250,15 @@ Item {
         if (!data.episodeId) {
             return false
         }
+        // (479) A file of the user that is not there (card out, folder moved): nothing to stream
+        if (data.local === true && data.away === true) {
+            _cardRefused = true
+            console.warn("Player: episode " + id + " - its local folder cannot be reached")
+            if (automatic !== true) {
+                error(qsTr("Folder not reachable (memory card out?)"))
+            }
+            return false
+        }
         // (390, SD step 5, rules 2 and 3) The file is on a memory card that
         // is not there: the sources are the stream only
         if (data.cardMissing === true && isRetry !== true) {
@@ -1603,9 +1612,10 @@ Item {
             // (288, Thomas 9 Nov) Counted as played by the pause near the end:
             // play goes on with the playlist instead of starting this episode
             // again from 0 (nothing starts when the playlist is empty)
-            var following = core.queueNext(episodeId)
+            var book = !queueMode && core.isLocalBook(podcastId)     // (478) on with the book
+            var following = book ? core.nextEpisodeOfPodcast(episodeId) : core.queueNext(episodeId)
             if (following > 0) {
-                _setQueueMode(true)
+                _setQueueMode(!book)
                 _nextFinish = null      // (390b, review) an older ⏭ question does not apply
                 _nextFinishId = -1
                 if (_load(following, _startFor(core.episode(following)), true) === true) {
@@ -1872,7 +1882,10 @@ Item {
             return
         }
         // (193) A trailer from "Neu": on with its show's first episode
-        var id = episodeId === _followTrailer && _followUp > 0 ? _followUp : core.nextEpisode(episodeId)
+        // (478) In a book its next file; after the last one nothing
+        var inBook = !queueMode && core.isLocalBook(podcastId)
+        var id = episodeId === _followTrailer && _followUp > 0 ? _followUp
+                 : inBook ? core.nextEpisodeOfPodcast(episodeId) : core.nextEpisode(episodeId)
         // (169) Left in its last chapter or in the last 2 minutes: heard -
         // played and out of the playlist (it came back as the next one)
         var last = (chapters.length > 0 && chapterIndex === chapters.length - 1)
@@ -1887,7 +1900,7 @@ Item {
         if (id > 0) {
             // A playlist episode continues the playlist; an episode in
             // progress is a single one
-            _setQueueMode(core.isQueued(id))
+            _setQueueMode(!inBook && core.isQueued(id))
             var data = core.episode(id)
             // After _load, which saves the old position first (and puts
             // the new episode at the top of the playlist, 186)
@@ -2325,7 +2338,9 @@ Item {
             next = -1
         }
         // Playlist context: on with the playlist. Otherwise as set.
-        var mode = queueMode ? "play" : core.setting("player.afterSingle", "load")
+        // (478) A book goes on with its next file, whatever is set for single episodes
+        var mode = queueMode ? "play"
+                             : core.isLocalBook(podcastId) ? "podcast" : core.setting("player.afterSingle", "load")
         // (351) The player log: why it goes on - or does not
         console.warn("Player: finished episode " + finished + " - next " + next + ", "
                      + (queueMode ? "playlist mode" : "single episode, after: " + mode)
@@ -2348,7 +2363,9 @@ Item {
                 // (390, SD step 5) On the missing card and no stream allowed
                 // now: said once, nothing else plays
                 if (_cardRefused) {
-                    appWindow.showMessage(qsTr("The next episode is on the memory card, which is not available"))
+                    appWindow.showMessage(core.episode(following).local === true
+                                          ? qsTr("Folder not reachable (memory card out?)")
+                                          : qsTr("The next episode is on the memory card, which is not available"))
                     _setInfo(core.episode(finished))
                     _pendingSeek = -1
                     player.stop()
@@ -2479,7 +2496,71 @@ Item {
             } else if (wasEnd) {
                 controller._finished()      // the card is there: a real (early) end
             } else {
-                controller.error(qsTr("Cannot play: %1").arg(controller._cardErrorText))
+                controller._cannotPlay(controller._cardErrorText)
+            }
+        }
+    }
+
+    // (479) A file that cannot be played: said, and a book goes on with its next file
+    // (from a timer: not a new load within the error signal of the player)
+    property int _brokenId: -1
+    property int _brokenRun: 0        // broken files one after the other
+    property double _brokenAt: 0
+    function _cannotPlay(reason) {
+        if (info.local === true && !queueMode && !stopAtEnd && core.isLocalBook(podcastId)) {
+            _brokenId = episodeId
+            brokenTimer.restart()
+            error(qsTr("Cannot play: %1").arg(title))
+        } else {
+            error(qsTr("Cannot play: %1").arg(reason))
+        }
+    }
+    Timer {
+        id: brokenTimer
+        interval: 400
+        onTriggered: {
+            var broken = controller._brokenId
+            controller._brokenId = -1
+            if (broken < 0 || broken !== controller.episodeId || controller.queueMode) {
+                return      // another one was chosen meanwhile
+            }
+            // (review) A book in a format the phone cannot play: not through all its files
+            var now = Date.now()
+            controller._brokenRun = now - controller._brokenAt < 60000 ? controller._brokenRun + 1 : 1
+            controller._brokenAt = now
+            if (controller._brokenRun >= 5) {
+                controller._brokenRun = 0
+                controller._brokenAt = 0
+                console.warn("Player: 5 files of a book in a row cannot be played - stopped")
+                controller.error(qsTr("Several files in a row cannot be played"))
+                return
+            }
+            var following = core.nextEpisodeOfPodcast(broken)
+            console.warn("Player: file " + broken + " of a book cannot be played - next " + following)
+            if (following > 0
+                    && controller._load(following, controller._startFor(core.episode(following)), true, false, true) === true) {
+                controller._playWhenLoaded = true
+                followPlayTimer.restart()
+                controller._watchContinue(following)
+            } else if (following > 0 && controller._cardRefused) {
+                controller.error(qsTr("Folder not reachable (memory card out?)"))
+            }
+        }
+    }
+    // (479) The folder was read again: a renamed file shows its new name, and is found by it
+    Connections {
+        target: core
+        onLocalBookScanned: {
+            if (!readable || !controller.hasEpisode || controller.podcastId !== podcastId) {
+                return
+            }
+            var data = core.episode(controller.episodeId)
+            if (!data.episodeId) {
+                return
+            }
+            controller._setInfo(data)
+            if (data.sources.length > 0 && data.sources.length === controller._sources.length) {
+                controller._sources = data.sources
             }
         }
     }
@@ -2610,6 +2691,8 @@ Item {
             _lastLoadAt = Date.now()
             player.source = _sources[_sourceIndex]
             player.play()
+        } else if (info.local === true) {
+            _cannotPlay(player.errorString)     // (479) no feed that could have fresh links
         } else if (_offlineFor(_sources[_sourceIndex])) {
             console.warn("Player: no network connection - feed not updated")
             error(qsTr("No network connection"))

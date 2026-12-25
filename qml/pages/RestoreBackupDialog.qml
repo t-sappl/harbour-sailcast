@@ -9,6 +9,7 @@ Dialog {
     objectName: "restoreBackupDialog"
 
     property string sourceTitle: ""
+    property bool other: false      // (471) a backup of another phone
 
     SilicaFlickable {
         anchors.fill: parent
@@ -33,11 +34,19 @@ Dialog {
             }
 
             Label {
+                visible: dialog.other
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                text: qsTr("From another phone. If you bring the downloaded files along on a memory card or with a computer, do that first: Sailcast looks for them right after the restore.")
+            }
+
+            Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.")
+                text: qsTr("Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, lists, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.")
             }
 
             Label {

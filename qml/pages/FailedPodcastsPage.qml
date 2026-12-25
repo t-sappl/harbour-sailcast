@@ -25,6 +25,11 @@ Page {
         }
     }
     property bool _seen: false
+    // (466, review) Unsubscribed from here: its row goes when the podcast is really gone
+    Connections {
+        target: core
+        onPodcastRemoved: page.reload()
+    }
     // (362) Called after a context-menu action, after the menu has closed
     // (the row disappears; removing it while the menu is open jumps)
     function reload() { reloadTimer.restart() }
@@ -44,8 +49,10 @@ Page {
             PageHeader {
                 title: qsTr("Not updated")
                 description: qsTr("The last update of these podcasts failed")
+                descriptionWrapMode: Text.Wrap    // (482)
             }
             Label {
+                visible: page.podcasts.length > 0    // (482) nothing to tap: the placeholder stands alone
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -75,6 +82,12 @@ Page {
                             core.setManualUpdate(modelData.podcastId, true)
                             page.reload()
                         }
+                    }
+                    // (466) Not sure what to do: the ways side by side
+                    MenuItem {
+                        text: qsTr("Unsubscribe …")
+                        onClicked: pageStack.push(Qt.resolvedUrl("UnsubscribeDialog.qml"),
+                                                  { podcastId: modelData.podcastId, podcastTitle: modelData.title, way: "keep" })
                     }
                     MenuItem {
                         text: qsTr("Podcast settings")

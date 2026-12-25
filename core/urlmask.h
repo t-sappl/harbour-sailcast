@@ -28,9 +28,10 @@ inline QString maskText(const QString &text)
 
 // (413, code review) Does the address look personal: a login in it, a known
 // token parameter, any parameter with a long value, or a long token in the
-// path (32+ characters with letters and digits)? Used where an address leaves
+// path (32+ characters with letters and digits), or a folder "private" in the
+// path (482: ".../private/<id>.rss" of paid feeds)? Used where an address leaves
 // the phone (shared page, OPML, fyyd): such feeds stay out. Public feeds with
-// ids of 24 characters (a hex id) pass.
+// ids of 24 characters (a hex id) or a UUID pass.
 inline bool looksPrivate(const QString &url) {
     if (maskText(url) != url) return true;
     // (413, code review) a secret looks like a long mixed string of letters and digits:
@@ -39,7 +40,9 @@ inline bool looksPrivate(const QString &url) {
     static const QRegularExpression longToken(QStringLiteral("(?:^|/)(?=[A-Za-z0-9_]*[0-9])(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]{32,}(?:[/.]|$)"));
     const int q = url.indexOf(QLatin1Char('?'));
     const QString path = QUrl(q >= 0 ? url.left(q) : url).path();
-    return url.contains(longParam) || path.contains(longToken);
+    static const QRegularExpression privatePart(QStringLiteral("(?:^|/)private(?:/|$)"),
+                                                QRegularExpression::CaseInsensitiveOption);
+    return url.contains(longParam) || path.contains(longToken) || path.contains(privatePart);
 }
 
 } // namespace UrlMask

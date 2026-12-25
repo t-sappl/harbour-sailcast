@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.7.3
+Version:    1.8
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -28,6 +28,7 @@ BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  pkgconfig(Qt5Sql)
 BuildRequires:  pkgconfig(Qt5Multimedia)
 BuildRequires:  pkgconfig(sailfishsecrets)
+BuildRequires:  pkgconfig(zlib)
 BuildRequires:  desktop-file-utils
 # lrelease for the translations (CONFIG += sailfishapp_i18n)
 BuildRequires:  qt5-qttools-linguist
@@ -50,7 +51,11 @@ Categories:
 Icon: https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/icons/172x172/harbour-sailcast.png
 Screenshots:
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/new-episodes.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/playlist.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/book-page.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/episode-page.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/podcast-page.png
+ - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/overview.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/player-bar.png
  - https://raw.githubusercontent.com/t-sappl/harbour-sailcast/main/screenshots/discover.png
 Url:
@@ -92,6 +97,14 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 25 2026 Thomas Sappl <sailcast@proton.me> - 1.8-1
+- "My year in podcasts" overview; own lists, also ones that fill
+  themselves; audiobooks and lectures from a folder; "Download all"
+- Transcripts with search; a "Saved" page for favorites and bookmarks
+  with export; move to a new phone; tasks for the memory card
+- Packed backups that run in the background; kept episodes on a memory
+  card are no longer deleted when unsubscribing; database version 24
+
 * Fri Dec 18 2026 Thomas Sappl <sailcast@proton.me> - 1.7.3-1
 - Import subscriptions, listening state and downloaded files from
   Podcatcher and PodQast; open an OPML list from the file manager, mail

@@ -202,7 +202,7 @@ Page {
             width: parent.width
 
             PageHeader {
-                title: qsTr("Storage location")
+                title: qsTr("Download location")
                 description: page.podcast.title || page.podcastTitle
             }
 
@@ -212,7 +212,7 @@ Page {
                 id: locationBox
                 // (398, 17.1) Not while its downloads are being moved
                 enabled: !page.moving
-                label: qsTr("Save to")
+                label: qsTr("Download location")
                 // (416, Thomas 5 Dec) "Music folder": the real folder (always in
                 // Music/Podcasts, also with an own archive folder)
                 description: page.location === "card"
@@ -248,12 +248,13 @@ Page {
             // all podcasts: only shown here, with a jump to where it is changed
             // (Settings -> Downloads: the same dialog, lock and move as before)
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 // (401f, test 4.359) Only for a podcast on the card or with files there,
                 // not for every podcast that merely follows a global "Memory card"
                 visible: page.location === "card" || (page.storage.cardCount || 0) > 0
                 label: qsTr("Folder on the memory card")
                 value: page.cardFolderName
-                description: qsTr("Shared by all podcasts. Change in Settings → Downloads.")
+                description: qsTr("Shared by all podcasts. Change in Settings → Downloads and storage.")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsDownloadsPage.qml"), { toCardFolder: true })
                 PageArrow {}
             }

@@ -30,6 +30,7 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include "../core/localfolders.h"
 #include "archiver.h"
 #include "chaptersloader.h"
 #include "database.h"
@@ -1830,7 +1831,7 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("sailcast-cli"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("1.7.3"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("1.8"));
 
     const QString defaultDb = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
             + QStringLiteral("/sailcast-cli/sailcast.db");
@@ -2011,6 +2012,14 @@ int main(int argc, char *argv[])
     if (!db.open(dbPath)) {
         err() << "Cannot open " << dbPath << ": " << db.lastError() << nl;
         return 1;
+    }
+    {   // (478) Folders with audiobooks of the user: never written to, as in the app
+        QStringList folders;
+        const QList<Database::LocalPodcast> books = db.localBooks();
+        for (const Database::LocalPodcast &book : books) {
+            folders << book.path;
+        }
+        LocalFolders::setRoots(folders);
     }
 
     const auto needArg = [&](const QString &what) -> bool {

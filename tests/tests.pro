@@ -4,4 +4,4 @@
 # change. Build and run (see tests/README.md):
 #   cd tests && qmake-qt5 && make -j4 check
 TEMPLATE = subdirs
-SUBDIRS = archivetest datatest
+SUBDIRS = archivetest datatest tagtest transcripttest

@@ -229,7 +229,7 @@ Column {
             var l = []
             var notFit = section.mode === 1 ? (section.shown.notFit || 0) : (section.shown.moveNotFit || 0)
             if (notFit > 0)
-                l = l.concat([qsTr("Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unheard ones go first. Free some space and take over the rest later, or leave them where they are.", "", notFit)
+                l = l.concat([qsTr("Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unplayed ones go first. Free some space and take over the rest later, or leave them where they are.", "", notFit)
                               .arg(section.mode === 1 ? section.copyCount : section.moveCount)
                               .arg(section.size(section.shown.notFitBytes))])
             if ((section.shown.cardUnavailable || 0) > 0)

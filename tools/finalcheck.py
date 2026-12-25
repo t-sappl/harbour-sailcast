@@ -40,5 +40,22 @@ for sub in ("src", "core"):
                 if re.search(r"\bthread_local\b|__thread\b", code):
                     print("%s:%d: thread_local in the app (booster/dlopen, see 356)" % (path, i))
                     errors += 1
+# (455) lupdate (every build) drops the xr() texts unless src/xrhints.cpp lists them (tools/gen_xr_hints.py)
+import subprocess
+if subprocess.call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen_xr_hints.py"), root, "--check"]) != 0:
+    errors += 1
+# (456) QML syntax as the build's lupdate reads it: a broken file is skipped there, its texts vanish from the
+# .ts and the .qm (qmllint of Qt 5.15 does not complain about a stray brace)
+import shutil, tempfile
+lupdate = shutil.which("lupdate-qt5") or shutil.which("lupdate")
+if lupdate:
+    out = tempfile.mkdtemp()
+    res = subprocess.run([lupdate, "-noobsolete", os.path.join(root, "qml"), "-ts", os.path.join(out, "x.ts")],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    for line in res.stdout.split("\n"):
+        if "error" in line.lower():
+            print("lupdate: " + line)
+            errors += 1
+    shutil.rmtree(out, ignore_errors=True)
 print("%d problems" % errors)
 sys.exit(1 if errors else 0)

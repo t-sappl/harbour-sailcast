@@ -13,6 +13,24 @@ Column {
     width: parent.width
     spacing: Theme.paddingLarge
 
+    // (450) Read once when the page is built; (471) also on a memory card (move to a new phone),
+    // looked for in the background, again when a card is inserted
+    readonly property bool hasBackups: localBackups || cardBackups
+    property bool localBackups: core.localBackups().length > 0
+    property bool cardBackups: false
+    function lookOnCard() {
+        if (visible) {
+            core.listCardBackups()
+        }
+    }
+    onVisibleChanged: lookOnCard()
+    Component.onCompleted: lookOnCard()
+    Connections {
+        target: core
+        onCardBackupsListed: root.cardBackups = backups.length > 0
+        onRemovableCardsChanged: root.lookOnCard()
+    }
+
     readonly property real buttonWidth: Math.min(width - 2 * Theme.horizontalPageMargin, Theme.itemSizeHuge * 2.4)
 
     Label {
@@ -92,6 +110,27 @@ Column {
         font.pixelSize: Theme.fontSizeExtraSmall
         color: Theme.secondaryHighlightColor
         text: qsTr("Subscriptions, listening state and downloads from gPodder, Podcatcher or PodQast – or a list (OPML) as a file")
+    }
+
+    // (450) After a new installation or a new phone: the backups on this phone
+    // (Downloads/Sailcast-Backups) are the way back to the old data
+    ActionPill {
+        visible: root.hasBackups
+        kind: "secondary"
+        x: (parent.width - width) / 2
+        text: qsTr("Restore from a backup")
+        onClicked: pageStack.push(Qt.resolvedUrl("pages/RestoreBackupPage.qml"))
+    }
+
+    Label {
+        visible: root.hasBackups
+        x: Theme.horizontalPageMargin
+        width: parent.width - 2 * Theme.horizontalPageMargin
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryHighlightColor
+        text: qsTr("Everything from a Sailcast backup on this phone or a memory card: podcasts, listening state, playlist and settings")
     }
 
     // (440) The button names the apps (gPodder, Podcatcher, PodQast) and the OPML file

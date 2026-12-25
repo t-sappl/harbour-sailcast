@@ -16,6 +16,7 @@ CONFIG -= app_bundle
 
 # The core library of the app (same sources as harbour-sailcast.pro)
 include(../../core/core.pri)
+include(../../core/audiofiles.pri)
 INCLUDEPATH += ../../src
 
 SOURCES += tst_datatest.cpp \
@@ -24,7 +25,9 @@ SOURCES += tst_datatest.cpp \
     ../../src/artcomposer.cpp \
     ../../src/episodelistmodel.cpp \
     ../../src/imagecache.cpp \
-    ../../src/podcastlistmodel.cpp
+    ../../src/overviewimage.cpp \
+    ../../src/podcastlistmodel.cpp \
+    ../../src/transcriptmodel.cpp
 
 HEADERS += \
     ../../src/appcore.h \
@@ -32,7 +35,9 @@ HEADERS += \
     ../../src/artcomposer.h \
     ../../src/episodelistmodel.h \
     ../../src/imagecache.h \
+    ../../src/overviewimage.h \
     ../../src/imagefingerprint.h \
     ../../src/networkaccess.h \
     ../../src/podcastlistmodel.h \
-    ../../src/rowlistmodel.h
+    ../../src/rowlistmodel.h \
+    ../../src/transcriptmodel.h

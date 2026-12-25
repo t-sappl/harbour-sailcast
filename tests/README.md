@@ -70,6 +70,7 @@ test file). The event loop only runs where a test waits for a signal; nothing us
 | U10 (interrupted downloads) | `downloads.resume` written by `startDownload`; after a clean exit and after a "kill" (database files copied while the first `AppCore` is alive) the new `AppCore` keeps the list and `resumeDownloads()` queues every entry again, with the message; a refused start (card missing, no room) keeps the entry; a cancelled download is forgotten | `resume_*` |
 | L3 (gPodder) | a `database.minidb` made by the test (current columns, and an older one without the later columns): numbers of the message (podcasts added, episodes, played, in progress), podcasts, listening state, chapters, empty guid, orphan episode, merge into a known episode; a second import adds nothing; a foreign or missing file → "Import failed"; the file is not changed | `gpodder_*` |
 | Q10–Q12 | `misplacedDownloads` / `movePlans`: location card with downloads on the phone → count N, not blocked; card out → count N, `blocked = "cardMissing"`, no items, `startMove` refuses; after a real move (`DownloadMover`) the entry is gone and the files are at the target; kept ones and the episode in the player are not counted | `misplaced_*` |
+| 4.412 (restore of another phone) | detection with and without id, path rewriting, rollback, relink over a restart, kept marks (also in the player, downloaded again), archive folder reset, passwords of other feeds and accounts | `foreign_*`, `samePhone_*`, `noId_*`, `relink_*`, `rekeep_*`, `archiveReset_*` |
 | S1 | a podcast whose folder changed during another podcast's move gets its playlist after the move (order of work: `m_foldersAfterMove`, folder timer, steps); the moved podcast gets its playlist in the new folder and the old folder goes | `folders_*` |
 
 ### Tests of two findings (fixed in 417)
@@ -103,6 +104,19 @@ they are plain tests.
 - `database.cpp` switches a file to WAL before it looks at its version, so a refused newer database differs in two
   header bytes (content and version are unchanged; the test compares those).
 
+**Backup and restore (472):** `restored(path)` and `backedUp()` wait for the worker (`finishCopies()`). `FakeCloud` is a small
+WebDAV server in the test: half uploads, no answer, slow transfer. `copy_whileTheAppWrites` copies while another thread writes and
+checkpoints; `restore_interrupted` closes the app before and right after the swap, also with "before the last restore" as the source.
+
+**Packed backups (473):** `pack_*` (order of the steps, interrupted, other phones, journals), `merge_waitsAndKeepsTheLastCopy`, `cloud_*`
+(`FakeCloud::wrongSize`: the server lists another size than sent, the large copy must stay). `archivetest` `cardPart_*`: canceled downloads and
+old `.part` files on a card; the worker that lists a real card is not covered (it needs a mount point).
+
+**Transcripts: search, loading, quotes (474):** `transcripttest` covers the folding, the index files and the searcher (a new search ends the
+one before). `datatest` `transcripts_*`: `SmallServer` answers what the test wants, `FetchWorld` plays Wi-Fi, running update and free
+space; the tests set the marks of time (`transcripts.since`, `at` in `transcript_marks`) back instead of waiting. The export with quotes is
+read back in and has to give the same as without.
+
 ### Mutation check (datatest)
 
 The tests were run against a copy of the code with one protection removed at a time; each of these makes at
@@ -110,3 +124,16 @@ least one test fail: no copy before the migration; no guard for feed chapters in
 respected; current episode not cleared at a restore; kept caches not cleared at a restore; refused start not kept
 in the resume list; "finished by position" rule of the gPodder import; `blocked` "cardMissing" of the move plan;
 folder work put off during a move not started again after it; "The previous data is back" at a failed restore.
+
+## `transcripttest` – transcripts (467)
+
+Offers in the feed, the parser for all formats, the folder with the files and its manifest; hostile input of 5 MB must stay
+fast. The files in `testdata/transcripts` (downloaded transcripts of real podcasts, not in the repository) are optional:
+without them the two tests that need them are skipped.
+
+## `tagtest` – audio files and folders (477)
+
+Title, track, length, cover and chapters from small files of each format (`data/`, made by `make_data.sh` with ffmpeg),
+the order of a folder (m3u, track numbers, names) and its picture. Damaged files must not crash the reader: each sample is
+cut off and changed at random places, 150 times by default; `TAGTEST_ROUNDS=4000 ./tst_tagtest` does more, best in a build
+with `-fsanitize=address,undefined`.

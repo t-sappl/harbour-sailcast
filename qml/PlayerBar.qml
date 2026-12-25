@@ -207,13 +207,17 @@ Rectangle {
     // episodes for the expanded area
     property var bookmarkList: []
     property var upNextList: []
+    property bool inBook: false
     property bool speedChoicesOpen: false
     readonly property var speeds: [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5, 1.75, 2.0]
     function refreshBookmarks() {
         bookmarkList = player.hasEpisode ? core.bookmarks(player.episodeId) : []
     }
     function refreshUpNext() {
-        var list = player.hasEpisode ? core.upNext(player.episodeId, 10) : []
+        // (479) A book: its next files, not the playlist
+        inBook = player.hasEpisode && !player.queueMode && core.isLocalBook(player.podcastId)
+        var list = inBook ? (core.bookPlace(player.episodeId).next || [])
+                 : player.hasEpisode ? core.upNext(player.episodeId, 10) : []
         // (207) After a trailer from "Neu": its show's first episode comes
         // first - it plays next, not the playlist
         if (player.followUpId > 0) {
@@ -262,6 +266,7 @@ Rectangle {
             playerBar.refreshPrevious()
         }
         onFollowUpIdChanged: playerBar.refreshUpNext()
+        onQueueModeChanged: playerBar.refreshUpNext()      // (479) a book in the playlist or on its own
     }
     Connections {
         target: core
@@ -288,8 +293,7 @@ Rectangle {
     readonly property real sleepRowHeight: Theme.itemSizeSmall
 
     // (412) The line under the durations: the sleep timer that starts by
-    // itself. Shown until tapped once (sleep.autoSeen); afterwards only while
-    // it is on or stopped for today - so nobody who never wants it keeps it
+    // itself. (465) Always there (went away after one tap): the only way to it from the player
     property int settingsRev: 0
     Connections {
         target: core
@@ -297,8 +301,7 @@ Rectangle {
     }
     readonly property bool sleepAutoOn: settingsRev >= 0 && core.setting("sleep.auto", "0") === "1"
     readonly property real sleepDismissedUntil: settingsRev >= 0 && sleepSelectorOpen ? appWindow.sleepTimer._dismissedUntil() : 0
-    readonly property bool sleepLinkShown: settingsRev >= 0
-                                           && (core.setting("sleep.autoSeen", "0") !== "1" || sleepAutoOn || sleepDismissedUntil > 0)
+    readonly property bool sleepLinkShown: true
     // (417) "On again" next to "Auto-start: off until …"
     readonly property bool sleepResumeShown: settingsRev >= 0 && sleepSelectorOpen
                                              && appWindow.sleepTimer.canResumeAuto(sleepDismissedUntil)
@@ -309,17 +312,17 @@ Rectangle {
     }
     readonly property string sleepLinkText: {
         if (settingsRev < 0 || !sleepAutoOn) {
-            return qsTr("Start by itself …")
+            return qsTr("Start the sleep timer automatically")
         }
         if (appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
-            return qsTr("Auto-start: never (From = Until)")
+            return qsTr("Never starts automatically (From = Until)")
         }
         if (sleepDismissedUntil > 0) {
             var d = new Date(sleepDismissedUntil)
-            return qsTr("Auto-start: off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
+            return qsTr("Automatic start off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
         }
         var sleepTimer = appWindow.sleepTimer
-        return qsTr("Auto-start: %1–%2, %3 min").arg(clockText(sleepTimer._windowFrom()))
+        return qsTr("Starts automatically %1–%2 · %3 min").arg(clockText(sleepTimer._windowFrom()))
                                                .arg(clockText(sleepTimer._windowTo()))
                                                .arg(sleepTimer.autoMinutes())
     }
@@ -541,7 +544,7 @@ Rectangle {
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: sleepLink.highlighted ? Theme.highlightColor : Theme.secondaryColor
-            text: playerBar.sleepLinkText
+            text: playerBar.sleepLinkText + " ›"
         }
         // (417) Tapping the text still opens the settings; this lifts the
         // "off until" (and starts the timer when an episode plays in the window)
@@ -985,6 +988,7 @@ Rectangle {
                 expanded: playerBar.expanded
                 bookmarkList: playerBar.bookmarkList
                 upNextList: playerBar.upNextList
+                inBook: playerBar.inBook
                 // (268) Thomas: also close by swiping down over the tabs
                 onSwipedDown: {
                     playerBar.expanded = false
@@ -992,7 +996,16 @@ Rectangle {
                 }
                 onOpenPlaylist: {
                     playerBar.expanded = false
-                    appWindow.showPlaylist()
+                    if (playerBar.inBook) {
+                        appWindow.openPlayingBook()
+                    } else {
+                        appWindow.showRunningList()
+                    }
+                }
+                onOpenTranscript: {
+                    playerBar.expanded = false
+                    playerBar.speedChoicesOpen = false
+                    appWindow.openPlayingTranscript()
                 }
             }
             Item { width: 1; height: Theme.paddingMedium }

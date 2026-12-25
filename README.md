@@ -4,24 +4,36 @@ Podcast app for Sailfish OS with a native C++ core, for audio and **video
 podcasts**. **Discover** new podcasts –
 suggestions for you, trending and new shows, categories and similar podcasts
 (from [Podcast Index](https://podcastindex.org) and [fyyd](https://fyyd.de)) –
-and listen before subscribing. Subscriptions and the listening state are
+and listen before subscribing. Sailcast also plays your own audiobooks and
+lectures from a folder. Subscriptions and the listening state are
 synchronized with other podcast apps (e.g. AntennaPod on Android) through a
 Nextcloud with the app **GPodder Sync** or a gpodder.net compatible server.
 <p>
-<img src="screenshots/podcasts-folders.png" width="19%" alt="Podcasts with folders and the listening line">
-<img src="screenshots/new-episodes.png" width="19%" alt="New episodes: All unplayed, grouped by podcast">
-<img src="screenshots/downloads.png" width="19%" alt="Downloads sorted by size">
-<img src="screenshots/statistics.png" width="19%" alt="Listening statistics">
-<img src="screenshots/video.png" width="19%" alt="Video podcast on the episode page">
-<img src="screenshots/discover.png" width="19%" alt="Discover: For you">
-<img src="screenshots/add-podcast.png" width="19%" alt="Add podcast: folder suggestion, listen without subscribing, statistics">
-<img src="screenshots/podcast-page.png" width="19%" alt="Podcast page grouped by month, showing only unplayed">
+<img src="screenshots/podcasts-folders.png" width="19%" alt="Podcasts in folders, with a mark for new episodes">
+<img src="screenshots/new-episodes.png" width="19%" alt="New episodes sorted by date">
+<img src="screenshots/playlist.png" width="19%" alt="Playlist page with own lists">
+<img src="screenshots/book-page.png" width="19%" alt="Audiobook with progress and its files">
+<img src="screenshots/episode-page.png" width="19%" alt="Episode page with the player and the transcript link">
 </p>
 <p>
-<img src="screenshots/episode-page.png" width="19%" alt="Episode page with bookmarks and chapters">
-<img src="screenshots/playlist.png" width="19%" alt="Playlist kept sorted, with pins and auto-added episodes">
-<img src="screenshots/player-bar.png" width="19%" alt="Playlist with the expanded player bar">
+<img src="screenshots/transcript.png" width="19%" alt="Transcript that follows the playback, with a bookmark">
+<img src="screenshots/podcast-page.png" width="19%" alt="Podcast page grouped by season, showing only unplayed">
+<img src="screenshots/overview.png" width="19%" alt="My year in podcasts as a picture">
+<img src="screenshots/player-bar.png" width="19%" alt="Expanded player bar with chapters and sleep timer">
+<img src="screenshots/discover.png" width="19%" alt="Discover: For you">
+</p>
+<p>
+<img src="screenshots/saved.png" width="19%" alt="Saved: bookmarks with notes and quotes">
+<img src="screenshots/tasks.png" width="19%" alt="Downloads and storage: What would you like to do?">
+<img src="screenshots/statistics.png" width="19%" alt="Listening statistics">
+<img src="screenshots/downloads.png" width="19%" alt="Downloads grouped by location">
+<img src="screenshots/add-podcast.png" width="19%" alt="Add podcast: folder suggestion, listen without subscribing, statistics">
+</p>
+<p>
+<img src="screenshots/video.png" width="19%" alt="Video podcast on the episode page">
 <img src="screenshots/lock-screen.png" width="19%" alt="Lock screen with chapter and cover">
+<img src="screenshots/share-podcast.png" width="19%" alt="Share a podcast as text, web page or OPML file">
+<img src="screenshots/shared-webpage.png" width="19%" alt="Shared web page of a podcast">
 </p>
 <p>
 <img src="screenshots/landscape.png" width="58%" alt="Landscape with the player column">
@@ -49,86 +61,91 @@ the store and Chum.
 
 ## Features
 
-- **Discover** (1.2): "For you" – suggestions from what you really listen to
-  (languages, categories, keywords, podcasts similar to your favourites),
-  each with the reason; "Trending" from Podcast Index and fyyd; "New" –
-  first episodes of new German-language podcasts (fyyd) and trailers of new
-  English-language shows (Podnews); **browse categories**;
-  **similar podcasts** for every podcast; "My interests" to steer it all
-- **Listen without subscribing** (1.2): play the latest episodes or browse
-  all of them before you subscribe; shared episode links play from the
-  shared time
-- **Podcast page** (1.2): statistics (hours listened, publishing rhythm,
-  next episode), "About this podcast", long lists grouped by season or
-  month; choose episodes to download, to mark as played or unplayed, or add
-  a whole podcast to the playlist
-- **Player bar**: next; swipe up to open, down to close (1.3); expanded a
-  position bar, skip, speed, bookmark, sleep timer, "Previous" (1.3) and
-  tabs for chapters, show notes (1.3), bookmarks with notes and what plays
-  next; press and hold a button to see its name (1.3)
-- **Video podcasts** (1.3): picture on the episode page, full screen,
-  "sound only"; audio and video versions of a feed
-  (`podcast:alternateEnclosure`) – then "sound only" switches to the audio
-  version and saves data –, HLS streams; a question before streaming over
-  mobile data; video files in `~/Videos/Podcasts/<Podcast>/`
-- **Sorting** of the podcast list (1.3): alphabetical, newest episode, last
-  subscribed, most unplayed; press and hold the skip buttons for 1 min steps;
-  mark everything as played (all or all but the newest per podcast); the
-  global speed in the settings; a playlist button in every episode row
-- **New episodes** (1.4): "New" – what came with the updates – and "All
-  unplayed"; set an episode aside without marking it played, "Clear New";
-  by date or grouped by podcast (groups fold and unfold); ➕ also downloads
-  the episode; per podcast "Show in New episodes"
-- **Downloads** (1.4): sorted by last downloaded, newest, oldest, podcast or
-  largest first, the real size in every row; select several and delete them
-  in one go; "Delete played" tile; archived downloads apart; optionally a
-  swipe page of its own
-- **Playlist** (1.4): sort (oldest, newest, shortest, last downloaded, by
-  podcast, Smart Shuffle), "Keep sorted", pins for episodes moved by hand,
-  auto-add per podcast (to the end or the front, with a limit)
-- **Listening statistics** (1.4): a line on the Podcasts page ("7 days:
-  3 h 20 min listened · 5 days in a row"); 7 days / 30 days / all – time
-  listened and saved, course, a year of activity, days in a row, weekdays,
-  records, folders, categories and a ranking of your podcasts
-- **Share my podcasts** (1.4): one web page with your podcasts by folder,
-  covers, latest episodes, an OPML file and search links – to send on or keep
-- **New episodes, Podcasts, Playlist** (and optionally Discover and Downloads) as pages to swipe between (start page selectable)
-- **Folders** for podcasts – collapsible, in the grid and the list, kept in OPML exports
-- **Podcast search** through [Podcast Index](https://podcastindex.org) with
-  details (description, categories, website), or add a feed address (checked
-  before subscribing; an address in the clipboard is filled in; for a website
-  without a feed the site's name is searched)
-- **Share links to Sailcast** from the browser or other apps to add a podcast
-- **Search on the phone** in your podcasts, episode titles (optionally the descriptions) and bookmarks
-  ("Search"); new podcasts are found in "Discover"
-- **Playlist** with drag sorting, "Now playing", "Continue listening" and "Recently finished"
-- **Player** on the episode page with a labelled toolbar (speed, download,
-  playlist, bookmark, sleep timer): chapters (Podlove and `podcast:chapters`),
-  skip times; lock screen and headset buttons (chapters, episodes or skip)
-  and a second cover button (next, skip, sleep timer or a bookmark); in
-  landscape the player is a column on the right; share an episode link
-  (optionally from the current position)
-- **Bookmarks** with name and note (entered right when setting one) – places
-  in an episode to come back to
-- **Per podcast:** own speed, skip intro and outro, left out of the automatic
-  update if wanted (also per folder), login for premium feeds
-- **Downloads** with resume, only on Wi-Fi, automatic downloads of new
-  episodes, clean-up of played downloads; kept in the app's folder or – for
-  all podcasts or chosen ones – in `~/Music/Podcasts/<Podcast>/`
-- **Archive** a podcast completely into `~/Music/Podcasts/<Podcast>/` (episodes,
-  feed, cover, metadata) – readable without Sailcast, importable again
-- **Sync** of subscriptions and listening state (Nextcloud GPodder Sync with
-  sign-in in the browser, gpodder.net API and compatible servers such as
-  oPodSync). Folders, bookmarks, the playlist and per-podcast settings stay on
-  the phone (the sync APIs have no place for them)
-- **Import/export:** OPML, gpodder-sailfish database and its downloaded
-  files (copied or moved), Sailcast database backup
-- **Automatic backup** of the database (daily or weekly) into Downloads and,
-  with a Nextcloud sync account, into the Nextcloud; **restore** from either
-  (the state before is kept and can be restored again)
-- Season and episode numbers and `podcast:funding` links from the feed
-- Broken feeds (HTML entities, bare `&`) are repaired; private feed tokens are
-  hidden in messages
+New in 1.8: your year in podcasts, audiobooks and lectures from a folder,
+transcripts, own lists, "Saved" with export, moving to a new phone.
+
+### Discover and subscribe
+
+- **Discover:** "For you" (suggestions from what you really listen to, each
+  with the reason), "Trending" from Podcast Index and fyyd, "New" (first
+  episodes of new German-language podcasts and trailers of new
+  English-language shows), categories, similar podcasts and "My interests"
+- **Search and add:** search Podcast Index, paste a feed or website address,
+  or share a link to Sailcast from the browser or another app
+- **Listen without subscribing:** play the latest episodes or browse all of
+  them first; shared episode links play from the shared time
+
+### Listen
+
+- **Player:** chapters (from the feed or the show notes, in your own files
+  from their tags), skip times, speed, sleep timer (also starting by itself), bookmarks, lock screen
+  and headset buttons; in landscape the player is a column on the right
+- **Player bar:** swipe up to open it, with position bar and tabs for
+  chapters, show notes, bookmarks and what plays next
+- **Video podcasts:** picture on the episode page or full screen, "sound
+  only", audio and video versions of a feed, HLS streams
+- **Transcripts:** read along, tap a paragraph to play from there, search in
+  all of them, add your own
+- **Car screen:** with Sailplay, the episodes are on the car screen
+  ([`sailplay-sdk`](sailplay-sdk/README.md))
+
+### Your own audio files
+
+- **Audiobooks and lectures from a folder:** add a folder on the phone or the
+  memory card; each subfolder becomes an audiobook with cover, progress and
+  "Continue listening", played file by file
+- **Recordings as a podcast:** the same folders can be added as podcast
+  episodes, sorted by date
+- **Read only:** your files are never changed, moved or deleted, and nothing
+  about them is synchronized or shared
+
+### Organize
+
+- **Folders:** for podcasts, collapsible, in the grid and the list
+- **New episodes:** what came with the updates, or everything unplayed; by
+  date or grouped by podcast; hide the podcasts you do not want there
+- **Playlist:** sort it, keep it sorted, pin episodes, fill it automatically
+  per podcast, "Download all"
+- **Own lists:** filled by hand or by rules (podcasts, folders, words)
+- **Saved:** favorites and bookmarks (with name and note) with folders and
+  search, exported as a text file and imported again
+- **Search on the phone:** podcasts, episodes, descriptions, bookmarks and
+  transcripts
+- **Per podcast:** speed, skip intro and outro, automatic update, login for
+  premium feeds, "Podcast has ended"
+
+### Downloads and storage
+
+- **Downloads:** resumable, only on Wi-Fi if wanted, automatic downloads of
+  new episodes, automatic clean-up that shows what it will delete and when
+- **Where they are:** the app's folder, the Music folder or the memory card,
+  for all podcasts or one; move them later, change the card, keep single
+  episodes for good
+- **Other players:** playlists and covers in the podcast folders
+- **Archive:** a podcast completely (episodes, feed, cover, metadata),
+  readable without Sailcast and importable again
+
+### Sync, backup and moving
+
+- **Sync:** subscriptions and listening state with Nextcloud GPodder Sync or
+  gpodder.net compatible servers (folders, bookmarks, the playlist and
+  per-podcast settings stay on the phone)
+- **Backup:** automatic (daily or weekly), into Downloads and into the
+  Nextcloud; restore from either
+- **New phone:** a guided way with a memory card
+- **Import:** OPML, gpodder-sailfish (also its downloaded files), Podcatcher
+  and PodQast
+
+### Sharing and statistics
+
+- **Listening statistics:** time listened and saved, a year of activity, days
+  in a row, records and a ranking of your podcasts
+- **Your year in podcasts:** your listening at a glance, as a picture to share
+  or as a web page
+- **Share:** all podcasts, one podcast or a folder as a web page, a text or an
+  OPML list; episodes, bookmarks and passages with links
+
+Sailcast speaks English, German and French.
 
 ## Setting up the sync with Nextcloud
 
@@ -198,7 +215,7 @@ Pull requests are welcome – thank you to everyone who already sent one (the Fr
 - **Translations:** the texts are Qt `.ts` files in `translations/` (German and French exist). A translation does not have to be complete; texts without a translation stay English.
 - **Fixes and small improvements:** just open a pull request and say in a few words what it changes and on which device you tried it.
 - **Larger features:** please open an issue first, so we can talk about it before you spend time on it. Sailcast has a clear idea of how pages and settings are laid out ([`DESIGN.md`](DESIGN.md)), and I would rather agree on the direction early than turn down finished work.
-- **How the project is made:** Sailcast is developed with the assistance of an AI model (Claude by Anthropic). I decide what goes in, review every change and use the app every day. Contributions are reviewed the same way, whoever or whatever wrote them.
+- **How the project is made:** Sailcast is developed with the assistance of an AI model (Claude by Anthropic). I decide what goes in, specify and review every change and use the app every day. Contributions are reviewed the same way, whoever or whatever wrote them.
 
 ## Feedback and problems
 
@@ -215,3 +232,7 @@ See [`PRIVACY.md`](PRIVACY.md).
 ## License
 
 GPL-3.0-or-later, see [`LICENSE`](LICENSE). © 2026 Thomas Sappl.
+
+Contains [TagLib](https://taglib.org) 2.3.2 (LGPL 2.1 or MPL 1.1) and [utfcpp](https://github.com/nemtrif/utfcpp)
+(Boost Software License), linked statically and unchanged; sources and licenses are in
+[`3rdparty/taglib`](3rdparty/taglib).

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "foryou.h"
+#include "localfolders.h"
 #include "urlmask.h"
 
 #include <algorithm>
@@ -342,6 +343,10 @@ ForYouProfile ForYou::profile() const
     int withLanguage = 0;
     for (int i = 0; i < rows.size(); ++i) {
         const PodcastRow &row = rows.at(i);
+        // (478) A folder of the user: nothing about it goes to a directory service
+        if (LocalFolders::isLocalUrl(row.url)) {
+            continue;
+        }
         const QString k = podcastKey(row.title, row.author);
         const PlayStats s = stats.value(row.id);
         QStringList categories;

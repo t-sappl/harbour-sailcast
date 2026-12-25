@@ -125,6 +125,11 @@ Page {
     Component {
         id: filePicker
         FilePickerPage {
+            // (462) The player bar covered the end of the list
+            readonly property bool hidesPlayerBar: true
+            // (462b) The sub-folder pages of the picker are the system's own: the flag covers them too
+            Component.onCompleted: appWindow.cardPickerOpen = true
+            Component.onDestruction: appWindow.cardPickerOpen = false
             onSelectedContentPropertiesChanged: page.pendingDb = selectedContentProperties.filePath
         }
     }
@@ -165,7 +170,7 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryColor
                 text: page.podqast
-                      ? qsTr("Takes over podcasts, listened episodes, positions, chapters, the queue (into the playlist) and favorites. Favorites are kept for a later version of Sailcast; the ones with a file are kept as downloads. External audio files are not taken over.")
+                      ? qsTr("Takes over podcasts, listened episodes, positions, chapters, the queue (into the playlist) and favorites. Favorites become hearts (page \"Saved\"); the ones with a file are also kept as downloads. External audio files are not taken over.")
                       : qsTr("Takes over podcasts and finished episodes. Podcatcher does not store where you stopped in an episode, so positions cannot be taken over.")
             }
             ImportExportItem {
@@ -225,7 +230,7 @@ Page {
                              qsTr("%1 played").arg(page.info.played || 0)]
                     if ((page.info.inProgress || 0) > 0)
                         l = l.concat([page.podqast ? qsTr("%1 in progress").arg(page.info.inProgress)
-                                                   : qsTr("%1 begun (without position)").arg(page.info.inProgress)])
+                                                   : qsTr("%1 started (without position)").arg(page.info.inProgress)])
                     if ((page.info.queued || 0) > 0)
                         l = l.concat([qsTr("%1 in the playlist").arg(page.info.queued)])
                     if ((page.info.favorites || 0) > 0)

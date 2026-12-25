@@ -10,7 +10,8 @@
 // Parses RSS 2.0, RSS 1.0 and Atom podcast feeds with QXmlStreamReader.
 // Understands the iTunes tags (image, duration, author, new-feed-url),
 // content:encoded, Media RSS as an enclosure fallback, Podlove Simple
-// Chapters and the URL of podcast:chapters (Podcasting 2.0).
+// Chapters, the URL of podcast:chapters and the addresses of podcast:transcript
+// (Podcasting 2.0).
 //
 // Pure function without network or database access, so it can run in a
 // worker thread (see FeedUpdater) and be used by the command line tool.
@@ -34,6 +35,9 @@ ParsedFeed parse(const QByteArray &data, QString *error = nullptr);
 // Works on bytes, so it is correct for UTF-8 and other ASCII-compatible
 // encodings (not for UTF-16 feeds, which are very rare).
 QByteArray sanitize(const QByteArray &data);
+
+// Code point of an HTML entity by its name ("auml" -> 228), 0 = unknown (467)
+int entityCode(const QByteArray &name);
 
 } // namespace FeedParser
 

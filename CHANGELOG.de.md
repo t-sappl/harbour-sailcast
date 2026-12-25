@@ -1,5 +1,59 @@
 # Änderungen
 
+## 1.8 (2026-12-25)
+
+Das Weihnachts-Release: auf dein Podcast-Jahr zurückblicken, eigene Hörbücher hören, Transkripte mitlesen, eigene Listen anlegen und alles auf ein neues Telefon oder eine neue Speicherkarte mitnehmen.
+
+### Neu
+
+- **Mein Podcast-Jahr:** dein Hören auf einen Blick, als Bild zum Teilen oder als Webseite: gehörte Stunden, meistgehörte Podcasts, die Entdeckung des Jahres und deine Monate. Auch für die letzten 30 Tage, das letzte Jahr oder alles, mit eigener Überschrift. Von Mitte Dezember bis Ende Januar erinnert eine Zeile auf der Startseite daran, wenn es genug zu zeigen gibt. Alles entsteht am Telefon, und nichts verlässt es, bevor du es teilst.
+- **Eigene Listen:** Neben der Playlist kannst du eigene Listen anlegen, zum Beispiel zum Einschlafen oder für den Arbeitsweg. Eine Liste spielt ihre Folgen der Reihe nach und hält am Ende an. Eine Liste kann sich auch selbst füllen: mit allen neuen Folgen der gewählten Podcasts oder Ordner oder nur mit denen, die bestimmte Wörter im Titel oder im Podcast-Namen enthalten. Eine Vorschau zeigt, was passt. Für Nachrichten behält sie auf Wunsch nur die neueste Folge jedes Podcasts.
+- **Hörbücher und Vorlesungen aus einem Ordner:** Füge einen Ordner vom Telefon oder von der Speicherkarte hinzu, und jeder Unterordner wird ein Hörbuch auf der Seite „Podcasts“, mit Cover, Fortschritt und „Weiterhören“. Die Dateien spielen nacheinander. Sailcast liest sie nur: Sie werden nie geändert, verschoben oder gelöscht, und nichts davon wird synchronisiert oder geteilt. Ordner mit Aufnahmen lassen sich stattdessen als Podcast-Folgen hinzufügen, nach Datum sortiert.
+- **Alle laden:** Playlist und Listen lassen sich in einem Zug herunterladen, Größe und freier Platz stehen vorher da.
+- **Transkripte:** Bietet ein Podcast eines an, kannst du mitlesen und mit einem Tipp auf einen Absatz ab dort hören. Mit heruntergeladenen Folgen kommen sie von selbst (abschaltbar), sie lassen sich für einen ganzen Podcast nachladen, und „Meine Podcasts durchsuchen“ findet Stellen in allen. Absätze lassen sich kopieren, teilen oder als Lesezeichen speichern. Auch eigene Dateien gehen (SRT, VTT, JSON, HTML oder Text), zum Beispiel aus Speech Note. Bei behaltenen Folgen wird das Transkript auch neben der Audiodatei gespeichert.
+- **Gemerkt:** eine neue Seite für Favoriten (das Herz, für ganze Folgen) und Lesezeichen (für Stellen in einer Folge), mit Ordnern, Suche und Filter. Favoriten werden nie automatisch gelöscht.
+- **Gemerktes exportieren:** Favoriten und Lesezeichen als lesbare Textdatei mit Zitaten aus den Transkripten, die Sailcast auch wieder einlesen kann.
+- **Auf neues Telefon umziehen:** Schritt für Schritt mit Speicherkarte, nur mit der Sicherung oder durch Kopieren der Ordner. Das neue Telefon findet deine Downloads wieder und fragt nur nach den Passwörtern.
+- **Aufgaben für die Speicherkarte:** alle Downloads verschieben, Karte leeren oder wechseln, mit Fortschritt und „Anhalten“. Danach können die Downloads auf die neue Karte zurück.
+- **Abbestellen** zeigt jetzt alle Möglichkeiten auf einer Seite, sodass ein Podcast auch enden kann, ohne dass seine Folgen verloren gehen: abbestellen, ohne neue Folgen behalten oder behalten und alle Folgen sichern.
+- **Als Text teilen:** ein Podcast oder ein Ordner als Nachricht. Für Texte und Webseiten wählst du Deutsch, Englisch oder Französisch.
+
+### Geändert
+
+- **Webseite „Meine Podcasts teilen“:** Suchfeld, Filter nach Ordner und Kategorie, „Abonnieren“ kopiert die Feed-Adresse für jede Podcast-App, und Cover werden größer, wenn man darauf zeigt oder tippt.
+- **Geteilte Texte** zu Folgen, Lesezeichen, Transkripten, Podcasts und Ordnern sehen alle gleich aus und verlinken Folge und Podcast.
+- **Cover:** Antippen des Covers eines Podcasts oder Hörbuchs zeigt es groß.
+- **App-Cover:** Ist keine Folge geladen, startet eine Play-Taste die nächste aus der Playlist.
+- **Deutsche und französische Texte:** Beide Übersetzungen wurden ganz durchgesehen; dasselbe heißt jetzt überall gleich.
+- **Viel kleinere Sicherungen:** Sie werden auf rund ein Viertel gepackt, am Telefon, auf der Karte und in der Nextcloud. Ältere werden einmal im Hintergrund gepackt, und große alte Kopien in der Nextcloud kannst du aufräumen.
+- **Sichern und Wiederherstellen ohne Warten:** Beides läuft im Hintergrund, Übertragungen zeigen ihren Fortschritt und lassen sich stoppen. Jede Sicherung wird geprüft, bevor sie deine Daten ersetzt. Eigene Transkripte sind dabei.
+- **„Was möchtest du tun?“:** Die häufigsten Aufgaben stehen oben auf den Einstellungsseiten.
+- **In „Neue Folgen“ ausblenden:** Podcasts wechseln sofort den Platz, du kannst die ausgeblendeten Folgen ansehen, und „Rückgängig“ holt deine Auswahl zurück.
+- **Speicherplatz:** ein Hinweis, wenn der Platz am Telefon knapp wird, und eine klare Liste, was Sailcast von selbst löscht.
+- **Klarere Knöpfe und Zahlen:** Beim Als-gehört-Markieren steht, wie viele Folgen es sind, und der Countdown lässt sich abbrechen; beim Abbestellen eines ganzen Ordners läuft eine gemeinsame Anzeige.
+- **Leichter zu finden:** „Podcast hinzufügen“ steht immer im Pulldown-Menü der Podcasts-Seite, „Einstellungen“ auch auf der Playlist.
+
+### Behoben
+
+- **Behaltene Folgen auf der Speicherkarte** werden beim Abbestellen nicht mehr gelöscht (Fehler seit 1.6).
+- **Nur über WLAN:** Fällt das WLAN aus, halten laufende Downloads an und gehen von selbst weiter, sobald es wieder da ist.
+- **Speicherkarte:** Eine neue oder neu formatierte Karte führt nicht mehr in eine Sackgasse.
+- **Abbestellen** sagt vorher, wenn Favoriten oder Lesezeichen verloren gingen.
+- **Downloads**, die wegen einer alten Archivkopie irrtümlich behalten wurden, werden wieder normal aufgeräumt.
+- **Abbrechen von Downloads** auf der Speicherkarte hält die App nicht mehr an, und halbe Downloads dort werden entfernt.
+- **„Meine Podcasts teilen“** öffnet ohne Stocken, auch mit vielen Podcasts.
+- **Seiten bleiben stehen**, statt beim Laden oder beim Umschalten zu springen.
+- **Private Feeds:** Adressen mit einem „private“-Teil werden nicht mehr geteilt, und „Namen ersetzen“ verbirgt im Protokoll mehr davon.
+- **Fehler beim Aktualisieren und Herunterladen** wie „Zugriff verweigert“ erscheinen jetzt auch auf Deutsch und Französisch.
+
+### Gut zu wissen
+
+- Sailcast 1.7.3 und älter können die neue Datenbank (Version 24) und gepackte Sicherungen nicht öffnen. Behalte eine ältere Sicherung, wenn du zurück möchtest.
+- Nach dem Update werden alle Feeds einmal vollständig geladen, um die Transkripte zu finden.
+- Neue Berechtigung „Dokumente“: Gespeicherte Transkripte landen in Dokumente/Sailcast.
+- Nextcloud-Sicherungen älterer Versionen werden nicht automatisch gelöscht, weil sie von einem anderen Telefon stammen könnten.
+- „Speicherkarte wechseln“ wurde noch nicht von Anfang bis Ende mit zwei echten Karten erprobt. Bitte vorher eine Sicherung machen.
+
 ## 1.7.3 (2026-12-18)
 
 Podcasts aus Podcatcher und PodQast übernehmen, eine OPML-Liste von überall öffnen, einen Podcast oder Ordner teilen und ein paar Verbesserungen am Player – fast alles auf Anregung im Forum oder per Nachricht.

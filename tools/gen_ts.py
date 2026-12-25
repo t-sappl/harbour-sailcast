@@ -14,6 +14,7 @@ ts = os.path.join(root, 'translations/harbour-sailcast-%s.ts' % lang)
 extra = json.load(open(args[1], encoding='utf-8')) if len(args) > 1 else {}
 # existing translations by source (any context), plus by (context, source)
 known = {}
+known_in = {}
 for path in [p for p in (seed, ts) if p and os.path.exists(p)]:
     t = ET.parse(path)
     for ctx in t.getroot().findall('context'):
@@ -27,9 +28,10 @@ for path in [p for p in (seed, ts) if p and os.path.exists(p)]:
             if not val or (isinstance(val, list) and not all(val)):
                 continue
             known[src] = val
+            known_in[(ctx.find('name').text, src)] = val
 known.update(extra)
 strpat = r'"((?:[^"\\]|\\.)*)"'
-call = re.compile(r'\b(qsTr|tr)\(\s*' + strpat + r'(\s*,\s*' + strpat + r'\s*,)?')
+call = re.compile(r'\b(qsTr|tr|xr)\(\s*' + strpat + r'(\s*,\s*' + strpat + r'\s*,)?')
 def unq(s): return s.encode().decode('unicode_escape').encode('latin1').decode('utf-8')
 contexts = {}
 files = sorted(glob.glob(root + '/qml/**/*.qml', recursive=True)) + [root + '/src/appcore.cpp', root + '/src/sailplaybridge.cpp', root + '/src/episodelistmodel.cpp']
@@ -39,7 +41,8 @@ for f in files:
     ctx = CPP_CTX.get(os.path.basename(f), 'AppCore') if f.endswith('.cpp') else os.path.splitext(os.path.basename(f))[0]
     text = open(f, encoding='utf-8').read()
     for m in call.finditer(text):
-        if f.endswith('.cpp') and m.group(1) != 'tr': continue
+        # (454) xr() = tr() in the language of an export
+        if f.endswith('.cpp') and m.group(1) not in ('tr', 'xr'): continue
         if f.endswith('.qml') and m.group(1) != 'qsTr': continue
         src = unq(m.group(2))
         numerus = m.group(3) is not None
@@ -51,7 +54,8 @@ out = ['<?xml version="1.0" encoding="utf-8"?>', '<!DOCTYPE TS>', '<TS version="
 for ctx in sorted(contexts):
     out.append('<context>'); out.append('    <name>%s</name>' % ctx)
     for src, numerus in contexts[ctx]:
-        tr = known.get(src)
+        # (478) the same source can mean two things ("from %1": a time, a podcast)
+        tr = extra.get(src) or known_in.get((ctx, src)) or known.get(src)
         if tr is None: missing.append((ctx, src)); tr = [] if numerus else ''
         if numerus:
             if isinstance(tr, str): tr = [tr, tr]

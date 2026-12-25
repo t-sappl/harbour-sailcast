@@ -6,7 +6,7 @@
 import os, re, subprocess, sys, json
 
 VISIBLE = {"homePage", "podcastsPage", "episodesPage", "playlistPage", "downloadsPage",
-           "searchPage", "localSearchPage", "addPodcastDialog", "bookmarksPage",
+           "searchPage", "localSearchPage", "addPodcastDialog", "savedPage",
            "continueListeningPage", "statisticsPage", "CategoriesPage", "CategoryPage", "SimilarPage"}
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

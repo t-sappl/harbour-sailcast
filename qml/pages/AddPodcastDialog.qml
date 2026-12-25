@@ -183,7 +183,7 @@ Dialog {
                 id: urlField
                 width: parent.width
                 focus: !dialog.fromClipboard && dialog.initialUrl.length === 0
-                label: dialog.fromClipboard ? qsTr("Feed URL (from the clipboard)") : qsTr("Feed URL")
+                label: dialog.fromClipboard ? qsTr("Feed address (from the clipboard)") : qsTr("Feed address")
                 placeholderText: qsTr("https://example.com/feed.xml")
                 inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 EnterKey.iconSource: dialog.canAccept ? "image://theme/icon-m-enter-accept" : "image://theme/icon-m-enter-next"

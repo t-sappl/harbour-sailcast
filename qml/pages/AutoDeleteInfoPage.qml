@@ -47,7 +47,7 @@ Page {
     readonly property var nowLines: [
         { count: page.now.kept || 0, title: qsTr("kept or archived"), detail: "", tappable: true },
         { count: page.now.protected || 0, title: qsTr("protected"),
-          detail: qsTr("player, playlist, memory card, podcasts set to never delete, clean-up off"), tappable: false },
+          detail: qsTr("player, playlist, memory card, favorites, podcasts set to never delete, clean-up off"), tappable: false },
         { count: page.now.unplayed || 0, title: qsTr("not played yet"), detail: "", tappable: false },
         { count: page.now.marked || 0, title: qsTr("played, no listening time"),
           detail: qsTr("Only \"Delete played downloads\" removes them."), tappable: false },
@@ -159,7 +159,7 @@ Page {
             SectionHeader { text: qsTr("Deleted automatically") }
             Repeater {
                 model: [
-                    page.lead(qsTr("Played episodes"), qsTr("after the time set under \"Delete played downloads\" (a podcast can have its own time, or \"Never delete played episodes\").")),
+                    page.lead(qsTr("Played episodes"), qsTr("after the time set under \"Delete played downloads\" (a podcast can have its own time, or \"Never\").")),
                     page.lead(qsTr("Podcasts removed elsewhere"), qsTr("their downloads go when you removed the podcast on another device (synchronization).")),
                     page.lead(qsTr("Previewed podcasts"), qsTr("downloads of podcasts you only previewed, 30 days after you last looked at them."))
                 ]
@@ -192,7 +192,9 @@ Page {
             SectionHeader { text: qsTr("Never deleted") }
             Repeater {
                 model: [
-                    page.lead(qsTr("Kept episodes"), qsTr("also archive copies, and podcasts you archived.")),
+                    page.lead(qsTr("Kept episodes"), qsTr("also archive copies, and ended podcasts.")),
+                    // (460) The heart protects from the clean-up only; "Keep download" also moves the file out of the app folder
+                    page.lead(qsTr("Favorites"), qsTr("episodes with a heart, played or not (they go with the podcast if you unsubscribe).")),
                     page.lead(qsTr("Player and playlist"), qsTr("the episode in the player and the episodes in your playlist.")),
                     page.lead(qsTr("Memory card"), qsTr("files there are only deleted by you (\"Delete played downloads\").")),
                     page.lead(qsTr("No listening time"), qsTr("episodes marked as played without a recorded time of listening (for example from another device)."))
@@ -229,7 +231,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.primaryColor
-                text: qsTr("In an episode's menu choose \"Keep …\", or set \"Never delete played episodes\" in a podcast's settings. \"Stop keeping …\" undoes it: the file stays where it is and the normal rules apply again.")
+                text: qsTr("In an episode's menu choose \"Keep download …\", or set \"Delete played downloads\" in a podcast's settings to \"Never\". \"Stop keeping …\" undoes it: the file stays where it is and the normal rules apply again.")
             }
 
             Label {

@@ -43,10 +43,30 @@ Page {
         _statsDirty = false
     }
     function _statsChanged(why) {
-        if (status === PageStatus.Active) {
-            _refreshStats(why)
-        } else {
-            _statsDirty = true
+        _statsDirty = true
+        _refreshSoon()
+    }
+    // (465) Several signals in a row (a move starts, a setting changes) are counted once: every
+    // count reads all downloads
+    function _refreshSoon() {
+        if (status === PageStatus.Active && !refreshTimer.running) {
+            refreshTimer.start()
+        }
+    }
+    Timer {
+        id: refreshTimer
+        interval: 300
+        onTriggered: {
+            if (page.status !== PageStatus.Active) {
+                return      // counted when the page is active again
+            }
+            if (page._statsDirty) {
+                page._refreshStats("changed")
+            }
+            // While a move runs nothing can be offered; counted at its end
+            if (page._misplacedDirty && page.move.running !== true) {
+                page._refreshMisplaced("changed")
+            }
         }
     }
     readonly property string placesText: {
@@ -55,7 +75,7 @@ Page {
         var phone = Math.max(0, (page.stats.count || 0) - music - card)
         var parts = []
         if (phone > 0) {
-            parts.push(qsTr("%n in the Sailcast folder", "", phone))
+            parts.push(qsTr("%n on the phone (hidden)", "", phone))
         }
         // (397) The count includes the Videos folder: named only when some lie there
         if (music > 0) {
@@ -72,6 +92,11 @@ Page {
     readonly property bool globalInMusic: globalLocation === "music"
     // (392) The memory card of the downloads (state, name, entries)
     readonly property var cardChoice: revision >= 0 && cardRevision >= 0 ? core.cardChoice() : ({})
+    // (478) The card was emptied, the new one is not in yet
+    readonly property bool cardWaits: page.cardBack.pending === true && (page.cardBack.state === "none"
+                                      || page.cardBack.state === "missing" || page.cardBack.state === "same")
+    // (453) The way back: {pending, state} (465: the move itself is worked out in its dialog)
+    readonly property var cardBack: revision >= 0 && cardRevision >= 0 && core.cardRestorePending() ? core.cardBackState() : ({})
     readonly property int globalCleanup: revision >= 0 ? parseInt(core.setting("cleanup.days", "7")) : 7
     readonly property var musicChoice: revision >= 0 ? core.podcastChoice("inMusic", "1", globalInMusic) : ({})
     readonly property var keepChoice: revision >= 0 ? core.podcastChoice("cleanupDays", "-1", globalCleanup < 0) : ({})
@@ -85,11 +110,8 @@ Page {
         _misplacedDirty = false
     }
     function _misplacedChanged(why) {
-        if (status === PageStatus.Active) {
-            _refreshMisplaced(why)
-        } else {
-            _misplacedDirty = true
-        }
+        _misplacedDirty = true
+        _refreshSoon()
     }
     Component.onCompleted: {
         if (appWindow.downloadStatsCache) {
@@ -117,8 +139,21 @@ Page {
         }
         return { count: count, bytes: bytes }
     }
+    // (460) Free space on the phone for the hint card "Make room" (below 2 GB: four times the
+    // reserve the storage protection keeps free)
+    readonly property real phoneFree: revision >= 0 ? core.phoneFreeBytes() : -1
+    readonly property bool lowSpace: phoneFree >= 0 && phoneFree < 2 * 1024 * 1024 * 1024
     // (398) The running move: progress and "Stop" instead of the pill
     property var move: core.moveStatus
+    // (459) The line of the progress, at the foot of the page and in the task block
+    function moveLine() {
+        return qsTr("Moving %1 of %2 …").arg(Math.min((move.done || 0) + 1, move.total || 0))
+                                        .arg(move.total || 0)
+               + ((move.cardFolder || "") !== "" ? " → " + move.cardFolder : "")   // (401b)
+               + ((move.podcastCount || 0) > 1
+                  ? " · " + qsTr("podcast %1 of %2").arg(move.podcastIndex || 1).arg(move.podcastCount)
+                  : "")
+    }
     Connections {
         target: core
         onMoveStatusChanged: {
@@ -127,18 +162,38 @@ Page {
             if (was && page.move.running !== true) {
                 page.revision++
                 page.cardRevision++     // (401b) the card rows once more after the move
-                page._misplacedChanged("move end")
+                if (page.status === PageStatus.Active) {
+                    page._refreshMisplaced("move end")
+                } else {
+                    page._misplacedDirty = true
+                }
             }
         }
     }
     // Set when the list of 212 was saved: offered once back on this page
     property bool pendingMove: false
+    // (451) The move was asked for by the task: say so when nothing is to be moved
+    property bool askedAll: false
 
     function setLocation(value) {
         if (value === globalLocation) {
             return
         }
+        // (465) Another card than the chosen one is in: nothing on the old one = this card is used;
+        // else the question about it
+        var ask = false
+        if (value === "card" && page.cardChoice.state === "other") {
+            if (page.cardChoice.chosenEntries > 0) {
+                ask = true
+            } else {
+                core.useNewCard()
+            }
+        }
         core.setDownloadLocation(value)
+        if (ask) {
+            appWindow.openNewCardDialog()
+            return
+        }
         // (217) Offer to move the existing downloads (398: also to and from the card)
         offerMove()
     }
@@ -178,14 +233,17 @@ Page {
     }
 
     function offerMove() {
-        // (399, review) page.misplaced is fresh here (settings signal or Active)
+        if (_misplacedDirty) {
+            _refreshMisplaced("offer")
+        }
         var list = page.misplaced
         for (var i = 0; i < list.length; i++) {
             if ((list[i].blocked || "") === "") {
                 page.keptPush(Qt.resolvedUrl("MoveDownloadsDialog.qml"), { entries: page.misplaced })
-                return
+                return true
             }
         }
+        return false
     }
 
     // (406) Back from the folder picker of the archive folder (chosen or not):
@@ -237,7 +295,14 @@ Page {
         }
         if (status === PageStatus.Active && pendingMove) {
             pendingMove = false
-            offerMove()
+            var offered = offerMove()
+            if (!offered && askedAll) {
+                // (451, review) Nothing to move, or something that cannot start now (card missing ...)
+                appWindow.showMessage(page.misplaced.length === 0
+                                      ? qsTr("All downloads are already in this place")
+                                      : qsTr("Nothing can be moved right now – see the reasons on this page"))
+            }
+            askedAll = false
         }
     }
 
@@ -377,6 +442,21 @@ Page {
                                                        settingsFlick.contentHeight - settingsFlick.height))
     }
 
+    // (474) From the page of a transcript: scrolled to the section "Transcripts"
+    property bool toTranscripts: false
+    Timer {
+        interval: 60
+        running: page.toTranscripts
+        onTriggered: settingsFlick.contentY = Math.max(0, Math.min(transcriptsHeader.y - Theme.paddingLarge,
+                                                       settingsFlick.contentHeight - settingsFlick.height))
+    }
+    readonly property string transcriptRule: revision >= 0 ? core.transcriptRule(0) : "downloads"
+    property var transcripts: core.loadedTranscripts()
+    Connections {
+        target: core
+        onTranscriptsChanged: page.transcripts = core.loadedTranscripts()
+    }
+
     ScrollKeeper {
         id: scrollKeeper
         flick: settingsFlick
@@ -395,6 +475,107 @@ Page {
 
             PageHeader {
                 title: qsTr("Downloads and storage")
+            }
+
+
+            // (460) Hint card "Make room": only while the phone is nearly full; a tap shows what
+            // takes the space, the clean-up and the move are on this page
+            BackgroundItem {
+                id: roomCard
+                visible: page.lowSpace
+                width: parent.width
+                height: visible ? roomColumn.height + 2 * Theme.paddingMedium : 0
+                onClicked: page.keptPush(Qt.resolvedUrl("StoragePage.qml"))
+                Rectangle {
+                    anchors {
+                        fill: parent
+                        leftMargin: Theme.horizontalPageMargin - Theme.paddingSmall
+                        rightMargin: Theme.horizontalPageMargin - Theme.paddingSmall
+                        topMargin: Theme.paddingSmall
+                        bottomMargin: Theme.paddingSmall
+                    }
+                    radius: Theme.paddingSmall
+                    color: Theme.rgba(Theme.highlightColor, roomCard.highlighted ? 0.25 : 0.12)
+                }
+                Column {
+                    id: roomColumn
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.horizontalPageMargin + Theme.paddingSmall
+                        rightMargin: Theme.horizontalPageMargin + Theme.iconSizeSmall
+                        verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: Theme.highlightColor
+                        text: qsTr("Only %1 free on the phone").arg(TimeFormat.size(page.phoneFree, qsTr("%1 MB"), qsTr("%1 GB")))
+                    }
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryHighlightColor
+                        text: qsTr("Make room: clean up played downloads below, or move downloads to the memory card. Tap to see what takes the space.")
+                    }
+                }
+                PageArrow {}
+            }
+
+            // (447, preview) "What would you like to do?" - no function yet
+            // (449) the decided rows: the way back follows after the first move
+            TasksBlock {
+                pageKey: "downloads"
+                // (459) The progress of the running move, also here (the line at the foot stays)
+                progressText: page.move.running === true ? page.moveLine()
+                            : appWindow.moveStarting ? qsTr("Preparing the move …") : ""
+                progressValue: page.move.running === true && (page.move.total || 0) > 0
+                               ? (page.move.done || 0) / page.move.total : -1
+                stoppable: page.move.running === true
+                onStopClicked: core.stopMove()
+                tasks: [
+                    { key: "move",
+                      shown: page.stats.count === undefined || page.stats.count > 0,
+                      title: qsTr("Move all downloads"),
+                      text: qsTr("Bring all downloads to one place: phone, music folder or memory card") },
+                    { key: "empty",
+                      shown: page.cardChoice.entries > 0 && (page.cardChoice.state === "ok" || core.archiveOnCard()),
+                      title: qsTr("Empty memory card"),
+                      text: qsTr("Move everything from the card to the phone; the card stays set up") },
+                    // (465) Two rows of their own: an open way back hid the change of the card
+                    { key: "swap",
+                      // (478) Also in the middle of it: emptied, the new card not in yet
+                      shown: (page.cardChoice.entries > 0 && (page.cardChoice.state === "ok" || core.archiveOnCard()))
+                             || page.cardWaits,
+                      title: qsTr("Change memory card"),
+                      text: page.cardWaits ? qsTr("The downloads that were on the card before can go to a new one")
+                                           : qsTr("Same phone, new card: empty the card, insert the new one, bring the downloads back") },
+                    // The way back only while no downloads lie on the inserted card
+                    { key: "swapBack",
+                      shown: page.cardBack.pending === true && page.cardBack.state !== "none"
+                             && page.cardBack.state !== "missing" && page.cardBack.state !== "same"
+                             && !(page.cardChoice.chosenEntries > 0 && page.cardChoice.state === "ok"),
+                      title: qsTr("Bring the downloads back to the card"),
+                      text: qsTr("The downloads that were on the card before can go to the inserted one") }
+                ]
+                onTaskClicked: {
+                    if (key === "swap" || key === "swapBack") {
+                        if (key === "swapBack") {
+                            page.keptPush(Qt.resolvedUrl("CardBackDialog.qml"))
+                        } else {
+                            page.keptPush(Qt.resolvedUrl("ChangeCardPage.qml"))
+                        }
+                    } else if (key === "empty") {
+                        page.keptPush(Qt.resolvedUrl("CardClearDialog.qml"))
+                    } else if (key === "move") {
+                        var dialog = page.keptPush(Qt.resolvedUrl("MoveAllDownloadsDialog.qml"))
+                        dialog.accepted.connect(function() {
+                            page.askedAll = true
+                            page.pendingMove = true
+                        })
+                    }
+                }
             }
 
             // (326, settings restructured) Sections by purpose: mobile data,
@@ -462,6 +643,87 @@ Page {
                 }
             }
 
+            // (474) Written texts of the episodes, where the podcast offers them
+            SectionHeader {
+                id: transcriptsHeader
+                text: qsTr("Transcripts")
+            }
+
+            ComboBox {
+                label: qsTr("Load transcripts")
+                description: page.transcriptRule === "never"
+                             ? qsTr("Only when you tap \"Load transcript\" on the page of an episode.")
+                             : page.transcriptRule === "all"
+                               ? qsTr("After a feed update, on Wi-Fi. Those of episodes you neither download, save nor listen to are deleted after 90 days.")
+                               : qsTr("When an episode has been downloaded and its podcast offers a transcript.")
+                currentIndex: page.transcriptRule === "never" ? 0 : (page.transcriptRule === "all" ? 2 : 1)
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("Never")
+                        onClicked: core.setTranscriptRule(0, "never")
+                    }
+                    MenuItem {
+                        text: qsTr("With downloaded episodes")
+                        onClicked: core.setTranscriptRule(0, "downloads")
+                    }
+                    MenuItem {
+                        text: qsTr("For all new episodes (only on Wi-Fi)")
+                        onClicked: core.setTranscriptRule(0, "all")
+                    }
+                }
+            }
+
+            BackgroundItem {
+                id: loadTranscriptsLink
+                width: parent.width
+                height: Math.max(Theme.itemSizeSmall, loadTranscriptsLinkText.height + 2 * Theme.paddingMedium)
+                onClicked: page.keptPush(Qt.resolvedUrl("TranscriptLoadPage.qml"))
+                Label {
+                    id: loadTranscriptsLinkText
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.horizontalPageMargin
+                        rightMargin: Theme.horizontalPageMargin + Theme.iconSizeSmall
+                        verticalCenter: parent.verticalCenter
+                    }
+                    wrapMode: Text.Wrap    // (482)
+                    color: loadTranscriptsLink.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    text: qsTr("Load missing transcripts …")
+                }
+                PageArrow {}
+            }
+            TranscriptTaskProgress { id: transcriptTask }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: {
+                    var t = page.transcripts
+                    var lines = [(t.count || 0) > 0
+                                 ? qsTr("%n transcripts", "", t.count) + " · "
+                                   + TimeFormat.size(t.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB"))
+                                 : qsTr("No transcripts loaded yet")]
+                    if (t.own > 0) {
+                        lines.push(qsTr("%n own files", "", t.own))
+                    }
+                    return lines.join(" · ")
+                }
+            }
+
+            ActionPill {
+                kind: "destructive"
+                x: Theme.horizontalPageMargin
+                visible: (page.transcripts.count || 0) > 0
+                enabled: !transcriptTask.running
+                text: qsTr("Delete loaded transcripts …")
+                onClicked: cleanupRemorse.execute(qsTr("Deleting %n loaded transcripts", "", page.transcripts.count),
+                                                  function() { core.removeLoadedTranscripts() })
+            }
+
             SectionHeader { text: qsTr("Clean up") }
 
             ComboBox {
@@ -485,11 +747,12 @@ Page {
             // (212) Podcasts whose played downloads are never deleted -
             // with the global "Never" all are kept anyway
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 visible: page.globalCleanup >= 0
-                label: qsTr("Never delete played episodes")
+                label: qsTr("Never delete played downloads")
                 value: qsTr("%1 of %2 podcasts").arg(page.keepChoice.on || 0).arg(page.keepChoice.total || 0)
                 onClicked: page.keptPush(Qt.resolvedUrl("PodcastChoiceDialog.qml"), {
-                    title: qsTr("Never delete played episodes"),
+                    title: qsTr("Never delete played downloads"),
                     hint: qsTr("On: the podcast's played episodes are never deleted – also not by \"Delete played\" on the downloads page. Off: as set above."),
                     settingName: "cleanupDays", onValue: "-1", offValue: "",
                     globalOn: false,
@@ -507,7 +770,29 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Archived podcasts and the archive folder are never cleaned up.")
+                text: qsTr("Ended podcasts and the archive folder are never cleaned up.")
+            }
+
+            // (460) What Sailcast deletes by itself: the page was reached from Storage only
+            BackgroundItem {
+                id: deleteInfoLink
+                width: parent.width
+                height: Math.max(Theme.itemSizeSmall, deleteInfoLinkText.height + 2 * Theme.paddingMedium)
+                onClicked: page.keptPush(Qt.resolvedUrl("AutoDeleteInfoPage.qml"))
+                Label {
+                    id: deleteInfoLinkText
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.horizontalPageMargin
+                        rightMargin: Theme.horizontalPageMargin + Theme.iconSizeSmall
+                        verticalCenter: parent.verticalCenter
+                    }
+                    wrapMode: Text.Wrap    // (482)
+                    color: deleteInfoLink.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    text: qsTr("What Sailcast deletes by itself")
+                }
+                PageArrow {}
             }
 
             Item { width: 1; height: Theme.paddingMedium }
@@ -600,6 +885,7 @@ Page {
             // (212) Choose the podcasts at once instead of in each podcast's
             // settings
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 label: page.globalInMusic ? qsTr("Podcasts not in the Music folder") : qsTr("Podcasts in the Music folder")
                 value: page.musicExceptionsText(page.musicChoice)
                 onClicked: {
@@ -626,12 +912,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
-                text: qsTr("Moving %1 of %2 …").arg(Math.min((page.move.done || 0) + 1, page.move.total || 0))
-                                               .arg(page.move.total || 0)
-                      + ((page.move.cardFolder || "") !== "" ? " → " + page.move.cardFolder : "")   // (401b)
-                      + ((page.move.podcastCount || 0) > 1
-                         ? " · " + qsTr("podcast %1 of %2").arg(page.move.podcastIndex || 1).arg(page.move.podcastCount)
-                         : "")
+                text: page.moveLine()
             }
             ActionPill {
                 visible: page.move.running === true
@@ -673,6 +954,7 @@ Page {
             // podcasts (the location stays per podcast); (401e) with the card
             // below, not between the location and the exceptions
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 id: cardFolderRow
                 visible: page.cardFolderShown
                 label: qsTr("Folder on the memory card")

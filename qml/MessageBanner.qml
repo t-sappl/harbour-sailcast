@@ -26,6 +26,19 @@ Rectangle {
         opacity = 0
     }
 
+    // (473) A message that does not hold any more; the others stay
+    function drop(text) {
+        if (!_on || _lines.indexOf(text) < 0) {
+            return
+        }
+        if (_lines.length === 1) {
+            hide()
+            return
+        }
+        _lines = _lines.filter(function(line) { return line !== text })
+        label.text = _lines.join("\n")
+    }
+
     function show(text, action, callback) {
         // (385, review) A plain message that comes while one with an action is
         // shown ("1 new episode" right after "<title> subscribed") keeps the action

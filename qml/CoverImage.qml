@@ -27,6 +27,15 @@ Rectangle {
 
     onSourceChanged: _local = covers.url(source)
 
+    // (480) A picture file that could not be read before (its card was out): the same one again
+    function retry() {
+        if (image.status === Image.Error) {
+            var url = _local
+            _local = ""
+            _local = url
+        }
+    }
+
     Connections {
         target: covers
         onCached: {
@@ -54,6 +63,10 @@ Rectangle {
         visible: image.status !== Image.Ready
         text: {
             var words = root.fallbackText.replace(/[^A-Za-z0-9\u00C0-\u024F ]/g, " ").split(" ").filter(function(w) { return w.length > 0 })
+            // (479) "05 Formate": F, not 0F (a name of numbers only keeps them)
+            while (words.length > 1 && /^[0-9]+$/.test(words[0])) {
+                words.shift()
+            }
             if (words.length === 0) {
                 return root.fallbackText.length > 0 ? root.fallbackText.charAt(0).toUpperCase() : ""
             }

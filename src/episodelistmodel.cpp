@@ -11,12 +11,57 @@
 #include <QTimer>
 
 #include "appcore.h"
+#include "../core/localfolders.h"
+#include "transcript.h"
+#include "transcriptmanager.h"
 
 namespace {
 const int HomeLimit = 100;
 // (306) Grouped "All unplayed": rows per podcast, folded and unfolded
 const int GroupRows = 3;
 const int GroupRowsOpen = 50;
+
+// (448) From a list of downloads keep the kept and archived ones (kept = true)
+// or the active ones: "kept" is what AppCore::isKeptDownload says (the rule the
+// counters and the automatic clean-up use), "archived" a podcast that has ended.
+// Before, SQL took any name in archive_file for "archived" and the page
+// disagreed with the counters ("kept" in the counter, not in the list). The
+// ended podcasts and the answer per episode are worked out once per reload
+// (the two lists of the Downloads page hold the same rows). Only for lists
+// without a limit: the database cuts a list before this filters it.
+struct ProtectionCache
+{
+    bool ready = false;
+    QSet<qint64> endedPodcasts;
+    QHash<qint64, bool> kept;
+};
+
+void keepDownloadPart(AppCore *core, Database *db, ProtectionCache &cache, QList<EpisodeRow> &rows, bool kept)
+{
+    if (!cache.ready) {
+        const QList<PodcastRow> podcasts = db->podcasts();
+        for (const PodcastRow &p : podcasts) {
+            if (p.archived) {
+                cache.endedPodcasts.insert(p.id);
+            }
+        }
+        cache.ready = true;
+    }
+    for (int i = rows.size() - 1; i >= 0; --i) {
+        const EpisodeRow &e = rows.at(i);
+        bool isProtected = cache.endedPodcasts.contains(e.podcastId);
+        if (!isProtected) {
+            QHash<qint64, bool>::const_iterator found = cache.kept.constFind(e.id);
+            if (found == cache.kept.constEnd()) {
+                found = cache.kept.insert(e.id, core->isKeptDownload(e));
+            }
+            isProtected = found.value();
+        }
+        if (isProtected != kept) {
+            rows.removeAt(i);
+        }
+    }
+}
 }
 
 EpisodeListModel::EpisodeListModel(QObject *parent)
@@ -28,10 +73,17 @@ EpisodeListModel::EpisodeListModel(QObject *parent)
             if (m_filter == Queue) {
                 scheduleReload();
             } else if (!m_rows.isEmpty()) {
-                emit dataChanged(index(0), index(m_rows.size() - 1), QVector<int>() << QueuedRole);
+                emit dataChanged(index(0), index(m_rows.size() - 1),
+                                 QVector<int>() << QueuedRole << ListNameRole);
             }
         });
         connect(core, &AppCore::episodeChanged, this, &EpisodeListModel::refreshEpisode);
+        // (445) The page "Saved": a heart set or taken away changes the list itself
+        connect(core, &AppCore::favoritesChanged, this, [this]() {
+            if (m_filter == Favorites) {
+                scheduleReload();
+            }
+        });
         // (391) A card was put in or taken out: the rows say so at once
         connect(core, &AppCore::removableCardsChanged, this, [this]() {
             if (!m_rows.isEmpty()) {
@@ -210,6 +262,44 @@ void EpisodeListModel::setSections(bool on)
     }
 }
 
+void EpisodeListModel::setFolderKey(const QString &key)
+{
+    if (key != m_folderKey) {
+        m_folderKey = key;
+        emit folderKeyChanged();
+        scheduleReload();
+    }
+}
+
+// (457) Favorites in the order of their folders (the folders of the Podcasts page, the own
+// ones, no folder last; inside a folder the latest mark first), only one folder if chosen
+void EpisodeListModel::arrangeFavorites(Database *db, QList<EpisodeRow> &rows)
+{
+    const QList<Database::SavedFolder> order = db->savedFolders(false, 0);
+    QHash<QString, int> rank;
+    m_favNames.clear();
+    for (int i = 0; i < order.size(); ++i) {
+        rank.insert(order.at(i).key, i);
+        m_favNames.insert(order.at(i).key, order.at(i).name);
+    }
+    std::stable_sort(rows.begin(), rows.end(), [&rank, &order](const EpisodeRow &a, const EpisodeRow &b) {
+        return rank.value(a.favoriteFolder, order.size()) < rank.value(b.favoriteFolder, order.size());
+    });
+    QSet<QString> keys;
+    for (const EpisodeRow &e : rows) {
+        keys.insert(e.favoriteFolder);
+    }
+    m_favGrouped = m_folderKey.isEmpty() && keys.size() >= 2;
+    if (!m_folderKey.isEmpty()) {
+        const QString want = m_folderKey == QLatin1String("none") ? QString() : m_folderKey;
+        for (int i = rows.size() - 1; i >= 0; --i) {
+            if (rows.at(i).favoriteFolder != want) {
+                rows.removeAt(i);
+            }
+        }
+    }
+}
+
 void EpisodeListModel::setGroupByPodcast(bool on)
 {
     if (on != m_groupByPodcast) {
@@ -237,6 +327,12 @@ QString EpisodeListModel::placeOf(const EpisodeRow &e) const
 
 QString EpisodeListModel::sectionOf(const EpisodeRow &e) const
 {
+    // (457) Favorites: the folder (a row without one: "~none", the page names it)
+    if (m_filter == Favorites) {
+        // The key, not the name: two folders of the same name stay two sections
+        return !m_favGrouped ? QString()
+                             : e.favoriteFolder.isEmpty() ? QStringLiteral("~none") : e.favoriteFolder;
+    }
     // (397) Downloads page: the kept and archived rows are one section; the
     // active ones have sections only when sorted by location
     if (m_filter == DownloadsPage) {
@@ -320,6 +416,17 @@ void EpisodeListModel::setEpisodeId(int id)
     }
 }
 
+void EpisodeListModel::setListId(int id)
+{
+    if (id != m_listId) {
+        m_listId = id;
+        emit listIdChanged();
+        if (m_filter == Queue) {
+            reload();
+        }
+    }
+}
+
 void EpisodeListModel::setExcludeEpisodeId(int id)
 {
     if (id != m_excludeEpisodeId) {
@@ -363,6 +470,7 @@ void EpisodeListModel::reload()
     QList<EpisodeRow> rows;
     // (397) Filter DownloadsPage: the kept and archived rows of this reload
     QSet<qint64> archivedIds;
+    ProtectionCache partCache;       // (448)
     if (m_filter == Single) {
         if (m_episodeId > 0) {
             const EpisodeRow row = db->episode(m_episodeId);
@@ -384,18 +492,22 @@ void EpisodeListModel::reload()
         }
     } else {
         Database::EpisodeFilter filter = Database::AllEpisodes;
+        int downloadPart = 0;       // (448) 1 = the active downloads, 2 = the kept and archived ones
         int limit = m_limit;
         int sortMode = m_sortMode;
         switch (m_filter) {
         case Unplayed: filter = Database::Unplayed; break;
         case InProgress: filter = Database::InProgress; break;
         case Downloaded: filter = Database::Downloaded; break;
-        case DownloadedActive: filter = Database::DownloadedActive; break;
-        case DownloadedArchived: filter = Database::DownloadedArchived; break;
+        // (448) The split into active and kept/archived is made below with
+        // AppCore::isKept (the one rule), not by a name in archive_file in SQL
+        case DownloadedActive: filter = Database::Downloaded; downloadPart = 1; break;
+        case DownloadedArchived: filter = Database::Downloaded; downloadPart = 2; break;
         // (397) The active ones here, the kept and archived ones below
-        case DownloadsPage: filter = Database::DownloadedActive; break;
+        case DownloadsPage: filter = Database::Downloaded; downloadPart = 1; break;
         case NewEpisodes: filter = Database::NewEpisodes; break;
         case Queue: filter = Database::Queue; break;
+        case Favorites: filter = Database::Favorites; break;     // (445)
         case HomeNew:
             filter = Database::HomeNew;
             limit = m_limit > 0 ? m_limit : HomeLimit;
@@ -437,13 +549,19 @@ void EpisodeListModel::reload()
         // One more, in case the excluded episode is among them; one more to
         // know whether there are more (158)
         rows = db->episodes(m_podcastId, limit > 0 ? limit + 1 + (m_excludeEpisodeId > 0 ? 1 : 0) : limit, filter,
-                            m_oldestFirst, m_search, sortMode);
+                            m_oldestFirst, m_search, sortMode, m_filter == Queue ? m_listId : 0);
+        }
+        if (downloadPart) {
+            keepDownloadPart(core, db, partCache, rows, downloadPart == 2);
         }
         // (306) Podcast order without leading quotes (as the Podcasts page)
         if (sortMode == 4 || (sortMode == 3 && !bySize)) {
             std::stable_sort(rows.begin(), rows.end(), [](const EpisodeRow &a, const EpisodeRow &b) {
                 return Database::comparePodcastTitles(a.podcastTitle, b.podcastTitle) < 0;
             });
+        }
+        if (m_filter == Favorites) {
+            arrangeFavorites(db, rows);
         }
         // Seasons (158): only when the podcast's feed has two or more
         m_bySeason = m_sections && m_podcastId > 0 && db->seasonCount(m_podcastId) >= 2;
@@ -508,7 +626,8 @@ void EpisodeListModel::reload()
         // sections would only look random there), counted apart
         if (m_filter == DownloadsPage) {
             const int archivedSort = (sortMode == 3) ? 3 : (sortMode == 1 || sortMode == 2) ? sortMode : 0;
-            QList<EpisodeRow> archived = db->episodes(-1, -1, Database::DownloadedArchived, false, m_search, archivedSort);
+            QList<EpisodeRow> archived = db->episodes(-1, -1, Database::Downloaded, false, m_search, archivedSort);
+            keepDownloadPart(core, db, partCache, archived, true);     // (448)
             if (archivedSort == 3) {
                 std::stable_sort(archived.begin(), archived.end(), [](const EpisodeRow &a, const EpisodeRow &b) {
                     return Database::comparePodcastTitles(a.podcastTitle, b.podcastTitle) < 0;
@@ -546,6 +665,11 @@ void EpisodeListModel::reload()
     if (m_filter == DownloadsPage && (archivedChanged || m_activeCount != activeBefore || m_sortMode == 6)
             && !m_rows.isEmpty()) {
         // all roles, as for the sections below (the list rereads its sections)
+        emit dataChanged(index(0), index(m_rows.size() - 1));
+    }
+    // (457) Favorites: folders moved or renamed - the list rereads its sections
+    if (m_filter == Favorites && !m_rows.isEmpty()) {
+        // all roles, as for the Downloads sections (the list rereads its sections)
         emit dataChanged(index(0), index(m_rows.size() - 1));
     }
     // Sections switched on or changed kind: every row's section is new;
@@ -701,7 +825,7 @@ void EpisodeListModel::commitQueueOrder(int movedId)
     for (int i = 0; i < m_rows.size(); ++i) {
         ids.append(int(m_rows.at(i).id));
     }
-    core->queueSetOrder(ids, movedId);
+    core->queueSetOrder(ids, movedId, m_listId);
     // (276) The pin shows at once, not only after the list is loaded again
     if (!m_rows.isEmpty()) {
         QVector<int> roles;
@@ -882,7 +1006,10 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
     case TitleRole: return e.title;
     case PodcastTitleRole: return e.podcastTitle;
     case ImageUrlRole: return e.displayImageUrl;
-    case PublishedRole: return double(e.published) * 1000.0;    // ms for JavaScript's Date
+    // ms for JavaScript's Date. (478) A file of the user has none, its number only keeps the order
+    case PublishedRole: return AppCore::instance()->isBookFile(e) ? 0.0 : double(e.published) * 1000.0;
+    case LocalRole: return LocalFolders::isLocalUrl(e.url);
+    case BookRole: return AppCore::instance()->isBookFile(e);
     case DurationRole: return e.duration;
     case PositionRole: return e.position;
     case RemainingRole: return e.remaining();
@@ -898,6 +1025,13 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
     case InProgressRole: return e.inProgress();
     case ChapterCountRole: return e.chapterCount;
     case BookmarkCountRole: return e.bookmarkCount;
+    case FavoriteRole: return e.favorite;     // (445)
+    case TranscriptRole:                      // (469) only asked for the rows on the screen
+        // (470) or a file of the user
+        return (!e.transcripts.isEmpty() && Transcript::bestOffer(Transcript::offersFromJson(e.transcripts), QString()) >= 0)
+                || AppCore::instance()->transcripts()->hasOwn(e.podcastId, e.guid);
+    case FavoriteFolderRole: return e.favoriteFolder;     // (457)
+    case FavoriteFolderNameRole: return m_favNames.value(e.favoriteFolder);
     case ProvisionalRole: return e.provisional;
     case VideoRole: return e.mimeType.startsWith(QLatin1String("video/")) || m_videoIds.contains(e.id);
     case VideoFileRole: return e.mimeType.startsWith(QLatin1String("video/"));
@@ -952,9 +1086,9 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
         }
         return m_groupLimit.contains(e.podcastId) && m_groupTotal.value(e.podcastId) > GroupRows;
     }
-    case SectionRole: return m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage ? sectionOf(e) : QString();
+    case SectionRole: return m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage || m_filter == Favorites ? sectionOf(e) : QString();
     case SectionStartRole:
-        return (m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage) && (index.row() == 0 || sectionOf(m_rows.at(index.row() - 1)) != sectionOf(e));
+        return (m_sections || m_groupByPodcast || m_sortMode == 6 || m_filter == DownloadsPage || (m_filter == Favorites && m_favGrouped)) && (index.row() == 0 || sectionOf(m_rows.at(index.row() - 1)) != sectionOf(e));
     case ArchivedRowRole: return isArchivedRow(e);
     case SeasonRole: return e.season;
     case EpisodeNumberRole: return e.episodeNumber;
@@ -977,6 +1111,7 @@ QVariant EpisodeListModel::data(const QModelIndex &index, int role) const
     case DownloadingRole: return core ? core->isDownloading(int(e.id)) : false;
     case DownloadProgressRole: return core ? core->downloadProgress(int(e.id)) : 0.0;
     case QueuedRole: return core ? core->isQueued(int(e.id)) : false;
+    case ListNameRole: return core ? core->listName(core->queueList(int(e.id))) : QString();
     case PinnedRole: return core ? core->isPinned(int(e.id)) : false;
     case AutoAddedRole: return core ? core->isAutoAdded(int(e.id)) : false;
     default: return QVariant();
@@ -1001,6 +1136,10 @@ QHash<int, QByteArray> EpisodeListModel::roleNames() const
     names.insert(InProgressRole, "inProgress");
     names.insert(ChapterCountRole, "chapterCount");
     names.insert(BookmarkCountRole, "bookmarkCount");
+    names.insert(FavoriteRole, "favorite");     // (445)
+    names.insert(TranscriptRole, "transcript"); // (469)
+    names.insert(FavoriteFolderRole, "favoriteFolder");     // (457)
+    names.insert(FavoriteFolderNameRole, "favoriteFolderName");
     names.insert(SeasonRole, "season");
     names.insert(EpisodeNumberRole, "episodeNumber");
     names.insert(KeptRole, "kept");
@@ -1014,6 +1153,8 @@ QHash<int, QByteArray> EpisodeListModel::roleNames() const
     names.insert(StorageRole, "storage");
     names.insert(StorageMixedRole, "storageMixed");
     names.insert(CardMissingRole, "cardMissing");
+    names.insert(LocalRole, "local");
+    names.insert(BookRole, "book");
     names.insert(PodcastCoverRole, "podcastCover");
     names.insert(GroupCountRole, "groupCount");
     names.insert(GroupMoreRole, "groupMore");
@@ -1025,6 +1166,7 @@ QHash<int, QByteArray> EpisodeListModel::roleNames() const
     names.insert(DownloadingRole, "downloading");
     names.insert(DownloadProgressRole, "downloadProgress");
     names.insert(QueuedRole, "queued");
+    names.insert(ListNameRole, "listName");
     names.insert(PinnedRole, "pinned");
     names.insert(AutoAddedRole, "autoAdded");
     return names;

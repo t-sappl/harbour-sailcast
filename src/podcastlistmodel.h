@@ -35,6 +35,10 @@ class PodcastListModel : public RowListModel<PodcastRow>
     // (246) Sorted as set on the Podcasts page ("podcasts.sort"); off for
     // choice lists, which stay alphabetical
     Q_PROPERTY(bool sorted READ sorted WRITE setSorted NOTIFY sortedChanged)
+    // (482) Choice lists where a folder of the user would do nothing: without
+    // audiobooks, or without all local folders
+    Q_PROPERTY(bool noBooks READ noBooks WRITE setNoBooks NOTIFY leaveOutChanged)
+    Q_PROPERTY(bool noLocal READ noLocal WRITE setNoLocal NOTIFY leaveOutChanged)
 
 public:
     enum Roles {
@@ -54,7 +58,11 @@ public:
         FreshRole,
         FirstRole,
         VideoRole,          // (247) video podcast
-        StartedRole         // (362) unplayed but started
+        StartedRole,        // (362) unplayed but started
+        LocalRole,          // (478) a folder of the user (audiobook or podcast)
+        BookRole,           // ... with the files of a book
+        AwayRole,           // ... that is not there now
+        TotalSecondsRole
     };
 
     explicit PodcastListModel(QObject *parent = nullptr);
@@ -82,6 +90,24 @@ public:
         }
     }
     void setFirstIds(const QVariantList &ids);
+    bool noBooks() const { return m_noBooks; }
+    bool noLocal() const { return m_noLocal; }
+    void setNoBooks(bool on)
+    {
+        if (m_noBooks != on) {
+            m_noBooks = on;
+            emit leaveOutChanged();
+            scheduleReload();
+        }
+    }
+    void setNoLocal(bool on)
+    {
+        if (m_noLocal != on) {
+            m_noLocal = on;
+            emit leaveOutChanged();
+            scheduleReload();
+        }
+    }
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE int indexOf(int podcastId) const { return rowOf(podcastId); }
@@ -101,6 +127,7 @@ signals:
     void firstFolderIdChanged();
     void firstIdsChanged();
     void sortedChanged();
+    void leaveOutChanged();
     void freshCountChanged();
     void failedCountChanged();
 
@@ -113,7 +140,11 @@ private:
     int m_firstFolderId = -1;
     QSet<qint64> m_firstIds;
     bool m_sorted = false;
+    bool m_noBooks = false;
+    bool m_noLocal = false;
     QSet<qint64> m_videoIds;    // (247) video podcasts, read with every reload
+    QSet<qint64> m_awayIds;     // (478) folders of the user that are not there
+    QSet<qint64> m_bookIds;     // ... that are a book
     int m_freshCount = 0;
     int m_failedCount = 0;
 };

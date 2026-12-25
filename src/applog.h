@@ -18,6 +18,14 @@ namespace AppLog {
 // object exists (the data folder needs the application name).
 void install(const QString &version);
 
+// (478) On a crash the place in the program goes into the log (the signal and the call stack), and a
+// SIGTERM is named; the process then ends as it would have without this
+void installCrashHandler();
+// The event loop has ended: a later exit() is the normal end
+void noteClosed();
+// The last run in this log file neither closed nor said why it ended
+bool endedSilently(const QString &path);
+
 // Path of the current log file
 QString path();
 

@@ -57,12 +57,29 @@ Page {
     // Opening the page clears the "new episodes" marker on the podcast (50)
     Component.onCompleted: core.markPodcastSeen(podcastId)
 
+    // (478) A folder of the user whose files are episodes: nothing to download, no feed
+    readonly property bool local: podcast.local === true
+    // Made a book in its settings: the page of a book takes its place
+    Timer {
+        id: kindTimer
+        interval: 50
+        repeat: true
+        onTriggered: {
+            if (pageStack.busy) return
+            stop()
+            if (page.status === PageStatus.Active && core.isLocalBook(page.podcastId)) {
+                pageStack.replace(appWindow.podcastPage(page.podcastId), { podcastId: page.podcastId }, PageStackAction.Immediate)
+            }
+        }
+    }
+
     readonly property bool archiving: core.archivingPodcastId === podcastId
 
     // (393) Downloads of this podcast on a memory card that is not there
     property int unavailableCount: core.missingCardEpisodes(podcastId)
     Connections {
         target: core
+        onLocalBookScanned: if (podcastId === page.podcastId) page.podcast = core.podcast(page.podcastId)
         onRemovableCardsChanged: page.unavailableCount = core.missingCardEpisodes(page.podcastId)
         onDataSettled: {
             // (390b) Only while the page is shown; else once when it comes back
@@ -144,6 +161,7 @@ Page {
             // follows what was played meanwhile (core.dataChanged does not
             // come with a saved position)
             page.podcast = core.podcast(page.podcastId)
+            if (page.podcast.book === true) kindTimer.restart()
         }
     }
 
@@ -193,7 +211,7 @@ Page {
                     : ((page.podcast.lastError || "").length > 0
                        ? qsTr("The feed could not be loaded (see above) – pull down → Update to try again")
                        : (core.updating ? qsTr("Loading the episodes …")
-                                        : qsTr("No episodes – pull down → Update")))
+                                        : page.local ? qsTr("No audio files") : qsTr("No episodes – pull down → Update")))
             }
         }
         onOriginYChanged: page._restoreTop()
@@ -211,7 +229,7 @@ Page {
                 // for a subscription - "Abonnieren" instead
                 visible: page.podcast.provisional !== true
                 text: qsTr("Podcast settings")
-                onClicked: pageStack.push(Qt.resolvedUrl("PodcastSettingsPage.qml"),
+                onClicked: pageStack.push(appWindow.podcastSettingsPage(page.podcastId),
                                           { podcastId: page.podcastId, podcastTitle: page.podcast.title || "" })
             }
             // (143) Only what is used often; unsubscribe, login, support,
@@ -240,7 +258,7 @@ Page {
             }
             // (434) A web page, an OPML file or the feed address of this podcast
             MenuItem {
-                visible: page.podcast.provisional !== true
+                visible: page.podcast.provisional !== true && !page.local
                 text: qsTr("Share …")
                 onClicked: pageStack.push(Qt.resolvedUrl("SharePodcastPage.qml"),
                                           { podcastId: page.podcastId, podcastTitle: page.podcast.title || "" })
@@ -257,7 +275,7 @@ Page {
                 }
             }
             MenuItem {
-                text: qsTr("Update")
+                text: page.local ? qsTr("Rescan folder") : qsTr("Update")
                 enabled: !core.updating
                 onClicked: core.updatePodcast(page.podcastId)
             }
@@ -298,6 +316,17 @@ Page {
                 }
             }
 
+            Label {
+                visible: page.local
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: page.podcast.away === true ? Theme.errorColor : Theme.secondaryHighlightColor
+                text: page.local ? appWindow.localFolderText(page.podcast) : ""
+            }
+
             // Search in the episode titles (53)
             SearchField {
                 visible: page.searching
@@ -322,6 +351,16 @@ Page {
                     height: width
                     source: page.podcast.coverUrl || ""
                     fallbackText: page.podcast.title || ""
+                    opacity: page.podcast.away === true ? 0.4 : 1.0
+                    // (481) A tap shows the picture large, as on the episode page
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: (page.podcast.coverUrl || "") !== ""
+                        onClicked: if (!pageStack.busy) pageStack.push(Qt.resolvedUrl("CoverViewerPage.qml"), {
+                            source: page.podcast.coverUrl || "",
+                            fallbackText: page.podcast.title || ""
+                        })
+                    }
                 }
 
                 Column {
@@ -384,6 +423,7 @@ Page {
                     }
                     BackgroundItem {
                         id: similarItem
+                        visible: !page.local
                         width: parent.width
                         height: similarLabel.height + 2 * Theme.paddingSmall
                         onClicked: page.openSimilar()
@@ -575,6 +615,9 @@ Page {
                                      label: qsTr("listened"), tappable: true })
                         tiles.push({ value: "" + (s.started || 0), label: qsTr("episodes started") })
                         // (246) "0 MB" without downloads (was "0")
+                        if (page.local) {
+                            return tiles
+                        }
                         tiles.push({ value: (s.bytes || 0) > 0 ? TimeFormat.size(s.bytes, qsTr("%1 MB"), qsTr("%1 GB")) : qsTr("%1 MB").arg(0),
                                      label: qsTr("%n downloads", "", s.downloads || 0) })
                         if ((s.rhythm || "").length > 0) {
@@ -629,7 +672,7 @@ Page {
                         if (place === "music") return qsTr("Music folder (for new downloads)")
                         return ""
                     }
-                    visible: where.length > 0
+                    visible: where.length > 0 && !page.local
                     label: qsTr("Download location")
                     value: where
                 }
@@ -642,7 +685,7 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: Theme.secondaryHighlightColor
-                    text: qsTr("Feed address (tap to copy)")
+                    text: page.local ? qsTr("Folder (tap to copy)") : qsTr("Feed address (tap to copy)")
                 }
                 // (434) A tap copies the address as it is shown (login data masked)
                 BackgroundItem {
@@ -651,7 +694,7 @@ Page {
                     height: feedAddressLabel.height + 2 * Theme.paddingSmall
                     onClicked: {
                         Clipboard.text = feedAddressLabel.text
-                        appWindow.showMessage(qsTr("Feed address copied"))
+                        appWindow.showMessage(page.local ? qsTr("Path copied") : qsTr("Feed address copied"))
                     }
                     Label {
                         id: feedAddressLabel
@@ -661,7 +704,7 @@ Page {
                         wrapMode: Text.WrapAnywhere
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.highlightColor
-                        text: core.maskUrl(page.podcast.url || "")
+                        text: page.local ? page.podcast.localPath : core.maskUrl(page.podcast.url || "")
                     }
                 }
 
@@ -778,6 +821,7 @@ Page {
                             onClicked: core.queueSection(page.podcastId, model.section)
                         }
                         MenuItem {
+                            visible: !page.local
                             text: qsTr("Download this group")
                             onClicked: appWindow.requestSectionDownload(page.podcastId, model.section)
                         }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "folderextras.h"
+#include "localfolders.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -20,6 +21,7 @@
 #include "database.h"
 #include "filenames.h"
 #include "netutil.h"
+#include "transcriptcopies.h"
 
 namespace {
 
@@ -260,7 +262,7 @@ bool FolderExtras::isOwnExtra(const QString &folder, const QString &fileName) co
     if (fileName == QLatin1String(CoverName)) {
         return isOwnCover(m_database, folder);
     }
-    return false;
+    return TranscriptCopies::isLeftOver(m_database, QDir(folder).filePath(fileName));      // (478)
 }
 
 bool FolderExtras::removeOwnPlaylist(const QString &folder)
@@ -271,7 +273,7 @@ bool FolderExtras::removeOwnPlaylist(const QString &folder)
     if (legacy != playlistName(folder)) {
         const QString legacyPath = QDir(folder).filePath(legacy);
         if (QFileInfo::exists(legacyPath) && isOwnPlaylistNamed(m_database, folder, legacy)) {
-            if (!QFile::remove(legacyPath)) {
+            if (!LocalFolders::removeFile(legacyPath)) {
                 return false;
             }
             legacyRemoved = true;
@@ -284,7 +286,7 @@ bool FolderExtras::removeOwnPlaylist(const QString &folder)
         }
         return true;
     }
-    if (!QFile::remove(path)) {
+    if (!LocalFolders::removeFile(path)) {
         return false;
     }
     m_database->setSetting(playlistKey(folder), QString());
@@ -296,7 +298,7 @@ bool FolderExtras::removeOwnCover(const QString &folder)
 {
     const QString path = QDir(folder).filePath(QLatin1String(CoverName));
     if (QFileInfo::exists(path) && isOwnExtra(folder, QLatin1String(CoverName))) {
-        if (!QFile::remove(path)) {
+        if (!LocalFolders::removeFile(path)) {
             return false;
         }
         qInfo("Folders: cover removed in \"%s\"", qPrintable(QFileInfo(folder).fileName()));
@@ -312,7 +314,16 @@ bool FolderExtras::removeOwnExtras(const QString &folder)
 {
     const bool playlist = removeOwnPlaylist(folder);
     const bool cover = removeOwnCover(folder);
-    return playlist && cover;
+    // (478) Transcripts beside audio files that are gone
+    bool copies = true;
+    const QStringList names = QDir(folder).entryList(QDir::Files | QDir::Hidden);
+    for (int i = 0; i < names.size(); ++i) {
+        const QString path = QDir(folder).filePath(names.at(i));
+        if (!TranscriptCopies::removeLeftOver(m_database, path)) {
+            copies = false;
+        }
+    }
+    return playlist && cover && copies;
 }
 
 QList<qint64> FolderExtras::podcastIdsForUpdateAll() const
@@ -472,6 +483,9 @@ bool FolderExtras::updateStep()
 
 void FolderExtras::updateFolder(qint64 podcastId, const QString &folder, const QList<Entry> &entries, bool enabled)
 {
+    if (LocalFolders::isProtected(folder)) {
+        return;     // (478) a folder of the user: nothing is written there
+    }
     if (!enabled || entries.isEmpty()) {
         removeOwnExtras(folder);
         return;
@@ -515,7 +529,7 @@ bool FolderExtras::writePlaylist(const QString &folder, const QList<Entry> &entr
         current.close();
         if (same) {
             if (legacyOurs) {
-                QFile::remove(legacyPath);
+                LocalFolders::removeFile(legacyPath);
             }
             if (m_timingLog) {
                 qInfo("Folders: playlist for \"%s\" unchanged (%d episodes)", qPrintable(podcastTitle),
@@ -538,7 +552,7 @@ bool FolderExtras::writePlaylist(const QString &folder, const QList<Entry> &entr
         return false;
     }
     if (legacyOurs) {
-        if (QFile::remove(legacyPath)) {
+        if (LocalFolders::removeFile(legacyPath)) {
             qInfo("Folders: playlist with the old name removed in \"%s\"", qPrintable(QFileInfo(folder).fileName()));
         } else {
             qWarning("Folders: playlist with the old name not removed in \"%s\"", qPrintable(QFileInfo(folder).fileName()));
@@ -613,7 +627,8 @@ void FolderExtras::onScaled(int podcastId, const QString &folder, const QString 
     }
     // Checked again (the fetch took a while): switched off, last file gone,
     // podcast removed, another cover of the user in the meantime
-    if (!QFileInfo(folder).isDir() || !m_database->podcast(podcastId).id || !enabledFor(podcastId)
+    if (LocalFolders::isProtected(folder) || !QFileInfo(folder).isDir()
+            || !m_database->podcast(podcastId).id || !enabledFor(podcastId)
             || !rememberedFolders(podcastId).contains(folder) || hasForeignCover(m_database, folder)) {
         return;
     }

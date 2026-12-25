@@ -31,14 +31,20 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <fcntl.h>
+#include <sys/stat.h>
 
 #define private public
 #include "appcore.h"
 #include "archiver.h"
+#include "cardbackups.h"
+#include "databasecopy.h"
 #include "cardfolder.h"
 #include "database.h"
 #include "downloadmanager.h"
+#include "episodelistmodel.h"
 #include "feedtypes.h"
+#include "filenames.h"
 #include "removablemedia.h"
 #undef private
 
@@ -81,6 +87,29 @@ private slots:
     // AppCore::movePlans
     void movePlans_toMusic();
     void movePlans_toPhone();
+    void setLocationForAll_ownPlaces();
+    void cardClear_planKeepAndMove();
+    void cardTake_everythingAndStaysKept();
+    void cardTake_noCardFullOrPlaying();
+    void gather_hiddenFilesToMusic();
+    void movePhone_backupStateAndResting();
+    void cardBackups_copyListFetch();
+    // (473) half downloads on a memory card
+    void cardPart_removedByAWorker();
+    void cardPart_oldOnesOfOurs();
+    void cardClear_blockedAndOrder();
+    void cardClear_runEmptiesTheCard();
+    void cardClear_oldArchiveCopyAndPlace();
+    void cardBack_infoStartAndForget();
+    void cardBack_formattedCard();
+    void cardBack_downloadsOnOldCard();
+    void newCard_usedWhenOldIsEmpty();
+    void newCard_sameNameWithDownloads();
+    void lastHtmlExport_newestThatIsThere();
+    void lastExport_onlyThisPodcast();
+    void archiveEndAfter_onlyWhenComplete();
+    void archiveEndAfter_interrupted();
+    void bookmarkCountOf_onlyThisPodcast();
     void movePlans_toCard();
     void movePlans_cardFolderNameIsArchiveName();
     void movePlans_keptNeverMoved_data();
@@ -115,10 +144,13 @@ private slots:
     void cleanup_cardMissing();
     void cleanup_archivedPodcast();
     void cleanup_items_reasonKept();
-    void cleanup_leftoverArchiveFileProtects();
+    void cleanup_leftoverArchiveFileDoesNotProtect();
+    void downloadsPage_splitFollowsIsKept();
+    void cleanup_archiveCopyFileInAppFolderStays();
     void cleanup_appCoreDeletePlayed();
     void cleanup_automaticByDays();
     void cleanup_graceAfterTakeover();
+    void cleanup_favoriteStays();
 
 private:
     // --- fixture ---------------------------------------------------------
@@ -134,6 +166,9 @@ private:
     QString videoRoot() const { return m_core->videoRoot(); }
     QString mediaRoot() const { return m_root + QStringLiteral("/run/media/") + QLatin1String(UserName); }
 
+    void finishCopies();
+    bool restored(const QString &path);
+    QString backedUp();
     Show addShow(const QString &title, int episodes);
     qint64 addVideoEpisode(const Show &show, int index);
     QString touch(const QString &path, const QByteArray &content = QByteArray("audio"));
@@ -206,6 +241,37 @@ void ArchiveTest::cleanup()
 {
     m_core.reset();
     m_tmp.reset();
+}
+
+// (472) Copies are made in a worker: here waited for, and only its answer is delivered (the
+// event loop of the app does not run in these tests)
+void ArchiveTest::finishCopies()
+{
+    m_core->m_copier->m_pool.waitForDone();
+    QCoreApplication::sendPostedEvents(m_core->m_copier);
+}
+
+bool ArchiveTest::restored(const QString &path)
+{
+    bool result = false;
+    const QMetaObject::Connection c = connect(m_core.get(), &AppCore::restoreFinished, m_core.get(), [&result](bool ok) { result = ok; });
+    if (m_core->restoreBackup(path)) {
+        finishCopies();
+    }
+    disconnect(c);
+    return result;
+}
+
+QString ArchiveTest::backedUp()
+{
+    QString made;
+    const QMetaObject::Connection c = connect(m_core->m_copier, &DatabaseCopy::backedUp, m_core.get(),
+                                              [&made](int error, const QString &path, bool) { made = error == 0 ? path : QString(); });
+    if (m_core->requestBackup(AppCore::BackupRequest())) {
+        finishCopies();
+    }
+    disconnect(c);
+    return made;
 }
 
 ArchiveTest::Show ArchiveTest::addShow(const QString &title, int episodes)
@@ -655,6 +721,789 @@ void ArchiveTest::movePlans_toPhone()
     QVERIFY(inside(plan.items.first().target, phoneDownloads()));
     QCOMPARE(plan.kept, 0);         // the special case: kept ones in Music are not counted for "phone"
     QCOMPARE(plan.count, 1);
+}
+
+// (451) "Move all downloads": the places of their own follow the choice, or stay
+void ArchiveTest::setLocationForAll_ownPlaces()
+{
+    const Show a = addShow(QStringLiteral("A"), 1);
+    const Show b = addShow(QStringLiteral("B"), 1);
+    const Show c = addShow(QStringLiteral("C"), 1);
+    m_core->setPodcastLocation(int(a.id), QStringLiteral("music"));
+    m_core->setPodcastLocation(int(b.id), QStringLiteral("phone"));
+    QCOMPARE(m_core->podcastsWithOwnLocation(), 2);
+
+    // Without the places of their own: only the global place changes
+    QVERIFY(m_core->setLocationForAll(QStringLiteral("music"), false));
+    QCOMPARE(m_core->locationOf(0), QStringLiteral("music"));
+    QCOMPARE(m_core->locationOf(int(a.id)), QStringLiteral("music"));
+    QCOMPARE(m_core->locationOf(int(b.id)), QStringLiteral("phone"));
+    QCOMPARE(m_core->locationOf(int(c.id)), QStringLiteral("music"));
+    QCOMPARE(m_core->podcastsWithOwnLocation(), 2);
+
+    // With them: all follow the global place
+    QVERIFY(m_core->setLocationForAll(QStringLiteral("phone"), true));
+    QCOMPARE(m_core->locationOf(int(a.id)), QStringLiteral("phone"));
+    QCOMPARE(m_core->locationOf(int(b.id)), QStringLiteral("phone"));
+    QCOMPARE(m_core->podcastsWithOwnLocation(), 0);
+
+    // The old switch alone is a place of its own; an ended podcast is not counted and keeps its place
+    const Show d = addShow(QStringLiteral("D"), 1);
+    const Show e = addShow(QStringLiteral("E"), 1);
+    db()->setSetting(QStringLiteral("podcast.%1.inMusic").arg(d.id), QStringLiteral("1"));
+    m_core->setPodcastLocation(int(e.id), QStringLiteral("music"));
+    QVERIFY(db()->setArchived(e.id, true));
+    QCOMPARE(m_core->podcastsWithOwnLocation(), 1);
+    QCOMPARE(m_core->locationOf(int(d.id)), QStringLiteral("music"));
+    QSignalSpy spy(m_core.get(), &AppCore::settingsChanged);
+    QVERIFY(m_core->setLocationForAll(QStringLiteral("phone"), true));
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(m_core->locationOf(int(d.id)), QStringLiteral("phone"));
+    QCOMPARE(m_core->locationOf(int(e.id)), QStringLiteral("music"));
+    QCOMPARE(m_core->podcastsWithOwnLocation(), 0);
+
+    // Not a place
+    QVERIFY(!m_core->setLocationForAll(QStringLiteral("cloud"), true));
+    QCOMPARE(m_core->locationOf(0), QStringLiteral("phone"));
+}
+
+// (452) "Empty the memory card": the plan takes everything off the card (kept files into the
+// archive folder, videos, ended podcasts), the take-over marks the kept ones again
+void ArchiveTest::cardClear_planKeepAndMove()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 4);
+    const Show ended = addShow(QStringLiteral("Ended"), 1);
+    QVERIFY(db()->setArchived(ended.id, true));
+    const QString archive = archiveName(QStringLiteral("Music/Archiv"));
+    setArchive(archive);
+    const QString plain = download(s.episodes.at(0), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("a.mp3"));
+    const QString keptFile = download(s.episodes.at(1), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("b.mp3"), true);
+    m_core->setCardKept(s.episodes.at(1), true);
+    addVideoEpisode(s, 2);
+    const QString video = download(s.episodes.at(2), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("c.mp4"));
+    const QString endedFile = download(ended.episodes.at(0), joined(card, QStringLiteral("Podcasts/Ended")), QStringLiteral("e.mp3"));
+    const QString onPhone = download(s.episodes.at(3), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("d.mp3"));
+    setLocation(s.id, QStringLiteral("card"));
+    QVERIFY(kept(s.episodes.at(1)));
+
+    // The normal plan leaves the kept file, the video and the ended podcast alone
+    {
+        const QList<AppCore::MovePlan> normal = m_core->movePlans(0);
+        QStringList sources;
+        for (int i = 0; i < normal.size(); ++i) {
+            sources += sourcesOf(normal.at(i));
+        }
+        QVERIFY(!sources.contains(keptFile));
+        QVERIFY(!sources.contains(video));
+        QVERIFY(!sources.contains(endedFile));
+    }
+
+    const QList<AppCore::MovePlan> plans = m_core->movePlans(0, QStringLiteral("music"), true);
+    QStringList sources;
+    MoveItem keepItem;
+    MoveItem plainItem;
+    MoveItem videoItem;
+    for (int i = 0; i < plans.size(); ++i) {
+        for (int k = 0; k < plans.at(i).items.size(); ++k) {
+            const MoveItem &item = plans.at(i).items.at(k);
+            sources << item.source;
+            if (item.source == keptFile) keepItem = item;
+            if (item.source == plain) plainItem = item;
+            if (item.source == video) videoItem = item;
+        }
+    }
+    QCOMPARE(sorted(sources), sorted(QStringList() << plain << keptFile << video << endedFile));
+    QVERIFY(!sources.contains(onPhone));
+    QVERIFY(keepItem.keepAfter);
+    QVERIFY(inside(keepItem.target, archive));
+    QVERIFY(keepItem.target.endsWith(QStringLiteral("/b.mp3")));
+    QVERIFY(!plainItem.keepAfter);
+    QVERIFY(inside(plainItem.target, musicRoot()));
+    QVERIFY(inside(videoItem.target, videoRoot()));
+    for (int i = 0; i < plans.size(); ++i) {
+        QVERIFY(plans.at(i).items.isEmpty() || plans.at(i).blocked.isEmpty());
+        if (plans.at(i).podcastId == ended.id) {
+            QVERIFY(plans.at(i).ended);
+            QCOMPARE(plans.at(i).count, 1);
+        }
+    }
+
+    // The take-over of the kept file (the worker has copied it): kept by hand in the archive
+    // folder, no longer on the card's list, the clean-up period starts anew
+    setPlayed(s.episodes.at(1));
+    touch(keepItem.target);
+    QString finalTarget = keepItem.target;
+    QCOMPARE(m_core->decideMove(keepItem, &finalTarget, false), int(DownloadMover::Accept));
+    const EpisodeRow moved = row(s.episodes.at(1));
+    QCOMPARE(moved.downloadPath, keepItem.target);
+    QCOMPARE(moved.archiveFile, QStringLiteral("b.mp3"));
+    QVERIFY(m_core->keptByHand().contains(s.episodes.at(1)));
+    QVERIFY(!m_core->cardKept().contains(s.episodes.at(1)));
+    QVERIFY(kept(s.episodes.at(1)));
+    QVERIFY(moved.downloadedAt > Database::now() - 100);
+    QVERIFY(!db()->podcast(s.id).archiveFolder.isEmpty());
+
+    // A plain file of the plan: taken over as a normal download (not kept)
+    touch(plainItem.target);
+    finalTarget = plainItem.target;
+    QCOMPARE(m_core->decideMove(plainItem, &finalTarget, false), int(DownloadMover::Accept));
+    QVERIFY(!kept(s.episodes.at(0)));
+    QCOMPARE(row(s.episodes.at(0)).downloadPath, plainItem.target);
+
+    // A kept item is refused when the file is not kept (any more); a plain item for a kept file too
+    MoveItem wrong = keepItem;
+    wrong.source = onPhone;
+    QCOMPARE(m_core->decideMove(wrong, &finalTarget, false), int(DownloadMover::Reject));
+}
+
+void ArchiveTest::cardClear_blockedAndOrder()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    download(s.episodes.at(0), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("a.mp3"));
+    download(s.episodes.at(1), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("b.mp3"));
+    setLocation(s.id, QStringLiteral("card"));
+    m_core->setDownloadLocation(QStringLiteral("card"));
+
+    QVariantMap info = m_core->cardClearInfo(QStringLiteral("music"));
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 2);
+    QCOMPARE(info.value(QStringLiteral("ownCard")).toInt(), 1);
+    QVERIFY(info.value(QStringLiteral("globalCard")).toBool());
+    QVERIFY(info.value(QStringLiteral("canStart")).toBool());
+    QCOMPARE(m_core->cardEntryCount(), 2);
+
+    // The archive folder on the card: not startable
+    setArchive(joined(card, QStringLiteral("Archiv")));
+    info = m_core->cardClearInfo(QStringLiteral("music"));
+    QVERIFY(info.value(QStringLiteral("archiveOnCard")).toBool());
+    QVERIFY(!info.value(QStringLiteral("canStart")).toBool());
+    QVERIFY(!m_core->startCardClear(QStringLiteral("music")));
+    // Nothing was switched
+    QCOMPARE(m_core->locationOf(0), QStringLiteral("card"));
+    QVERIFY(m_core->setting(QStringLiteral("cardClear.restore")).isEmpty());
+}
+
+// (452) The start: settings switched, what comes back saved first and kept by a second run
+void ArchiveTest::cardClear_runEmptiesTheCard()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    const QString archive = archiveName(QStringLiteral("Music/Archiv"));
+    setArchive(archive);
+    const QString plain = download(s.episodes.at(0), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("a.mp3"));
+    download(s.episodes.at(1), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("b.mp3"), true);
+    m_core->setCardKept(s.episodes.at(1), true);
+    addVideoEpisode(s, 2);
+    download(s.episodes.at(2), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("c.mp4"));
+    setLocation(s.id, QStringLiteral("card"));
+    m_core->setDownloadLocation(QStringLiteral("card"));
+
+    QVERIFY(m_core->startCardClear(QStringLiteral("music")));
+    // What comes back is saved, the places are off the card
+    QCOMPARE(m_core->setting(QStringLiteral("cardClear.restore")), QString::number(s.id));
+    QCOMPARE(m_core->setting(QStringLiteral("cardClear.restoreGlobal")), QStringLiteral("1"));
+    QCOMPARE(m_core->locationOf(0), QStringLiteral("music"));
+    QCOMPARE(m_core->locationOf(int(s.id)), QStringLiteral("music"));
+    QVERIFY(m_core->setting(QStringLiteral("podcast.%1.location").arg(s.id)).isEmpty());
+
+    // The worker asks the real card scan, which does not know the fake card here: the job ends at once
+    // (the take-over of the files is tested through decideMove above)
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+
+    // A second run adds to what comes back and never replaces it with the switched state
+    m_core->startCardClear(QStringLiteral("music"));
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+    QCOMPARE(m_core->setting(QStringLiteral("cardClear.restore")), QString::number(s.id));
+    QCOMPARE(m_core->setting(QStringLiteral("cardClear.restoreGlobal")), QStringLiteral("1"));
+    Q_UNUSED(plain)
+}
+
+// (452, review) An archive copy in an old archive folder on the card (named in the archive, not "kept
+// by hand") is protected by name: it goes as a kept item, so it stays protected. A podcast set to the card
+// follows the place of the dialog, also when it is not the general one.
+void ArchiveTest::cardClear_oldArchiveCopyAndPlace()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString oldArchive = joined(card, QStringLiteral("Archiv"));
+    const QString archive = archiveName(QStringLiteral("Music/Archiv"));
+    setArchive(oldArchive);
+    const QString copy = download(s.episodes.at(0), joined(oldArchive, QStringLiteral("Show")), QStringLiteral("x.mp3"), true);
+    setArchive(archive);
+    download(s.episodes.at(1), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("y.mp3"));
+    QVERIFY(!kept(s.episodes.at(0)));
+    QVERIFY(m_core->isProtectedFromCleanup(row(s.episodes.at(0))));
+
+    const QList<AppCore::MovePlan> plans = m_core->movePlans(0, QStringLiteral("music"), true);
+    bool found = false;
+    for (int i = 0; i < plans.size(); ++i) {
+        for (int k = 0; k < plans.at(i).items.size(); ++k) {
+            if (plans.at(i).items.at(k).source == copy) {
+                found = true;
+                QVERIFY(plans.at(i).items.at(k).keepAfter);
+                QVERIFY(inside(plans.at(i).items.at(k).target, archive));
+            }
+        }
+    }
+    QVERIFY(found);
+
+    // The general place is the phone, the podcast is set to the card, the dialog says "music"
+    m_core->setDownloadLocation(QStringLiteral("phone"));
+    setLocation(s.id, QStringLiteral("card"));
+    m_core->startCardClear(QStringLiteral("music"));
+    QCOMPARE(m_core->locationOf(int(s.id)), QStringLiteral("music"));
+    QCOMPARE(m_core->locationOf(0), QStringLiteral("phone"));
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+}
+
+// (453) The way back and "forget the card"
+void ArchiveTest::cardBack_infoStartAndForget()
+{
+    const QString card = insertCard();
+    Q_UNUSED(card)
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const Show other = addShow(QStringLiteral("Other"), 1);
+    download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    download(s.episodes.at(1), joined(musicRoot(), QStringLiteral("Show")), QStringLiteral("b.mp3"));
+    download(other.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Other")), QStringLiteral("o.mp3"));
+
+    // Nothing remembered: no offer
+    QVERIFY(!m_core->cardRestorePending());
+    QVERIFY(!m_core->cardBackInfo().value(QStringLiteral("pending")).toBool());
+
+    // One podcast was on the card before
+    db()->setSetting(QStringLiteral("cardClear.restore"), QString::number(s.id));
+    QVERIFY(m_core->cardRestorePending());
+    QVariantMap info = m_core->cardBackInfo();
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 2);          // only the remembered podcast
+    QCOMPARE(info.value(QStringLiteral("podcasts")).toInt(), 1);
+    QVERIFY(info.value(QStringLiteral("canStart")).toBool());
+    // Looking does not change anything
+    QVERIFY(db()->setting(QStringLiteral("podcast.%1.location").arg(s.id)).isEmpty());
+    QCOMPARE(m_core->locationOf(int(s.id)), m_core->locationOf(0));
+
+    // The general place was the card as well: every podcast that follows it
+    db()->setSetting(QStringLiteral("cardClear.restoreGlobal"), QStringLiteral("1"));
+    info = m_core->cardBackInfo();
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 3);
+    QCOMPARE(info.value(QStringLiteral("podcasts")).toInt(), 2);
+    db()->setSetting(QStringLiteral("cardClear.restoreGlobal"), QString());
+
+    // Start: the place is the card, what was remembered is used up
+    QVERIFY(m_core->startCardBack());
+    QCOMPARE(m_core->locationOf(int(s.id)), QStringLiteral("card"));
+    QVERIFY(!m_core->cardRestorePending());
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+
+    // Forget: the card is not the card of the downloads any more
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:SDCARD"));
+    db()->setSetting(QStringLiteral("downloads.cardLabel"), QStringLiteral("SD"));
+    m_core->forgetCard(QStringLiteral("card:SDCARD"));
+    QVERIFY(db()->setting(QStringLiteral("downloads.cardId")).isEmpty());
+    QVERIFY(db()->setting(QStringLiteral("downloads.cardLabel")).isEmpty());
+    // Another card is not forgotten by mistake
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:OTHER"));
+    m_core->forgetCard(QStringLiteral("card:SDCARD"));
+    QCOMPARE(db()->setting(QStringLiteral("downloads.cardId")), QStringLiteral("card:OTHER"));
+
+    // "No thanks"
+    db()->setSetting(QStringLiteral("cardClear.restore"), QString::number(s.id));
+    m_core->dropCardRestore();
+    QVERIFY(!m_core->cardRestorePending());
+}
+
+// (465) Emptied without "forget", formatted (another id): the way back takes the inserted card
+void ArchiveTest::cardBack_formattedCard()
+{
+    insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const QString file = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    db()->setSetting(QStringLiteral("cardClear.restore"), QString::number(s.id));
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:f2abfa4f-5e56-4651-beb3-c86f51d7ff91"));
+    db()->setSetting(QStringLiteral("downloads.cardLabel"), QStringLiteral("f2abfa4f-5e56-4651-beb3-c86f51d7ff91"));
+    QVERIFY(m_core->newCardPending());
+    QCOMPARE(m_core->cardStateMap().value(QStringLiteral("name")).toString(), QStringLiteral("f2abfa4f"));
+    QCOMPARE(m_core->cardBackState().value(QStringLiteral("state")).toString(), QStringLiteral("other"));
+    const QVariantMap info = m_core->cardBackInfo();
+    QVERIFY(info.value(QStringLiteral("canStart")).toBool());
+    QVERIFY(info.value(QStringLiteral("newCard")).toBool());
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 1);
+    QCOMPARE(info.value(QStringLiteral("leftOnOld")).toInt(), 0);
+    QVERIFY(info.value(QStringLiteral("cardName")).toString() != QLatin1String("f2abfa4f"));
+    // Looking does not choose it
+    QVERIFY(m_core->newCardPending());
+    QCOMPARE(m_core->cardStateMap().value(QStringLiteral("state")).toString(), QStringLiteral("other"));
+    QVERIFY(m_core->startCardBack());
+    QCOMPARE(db()->setting(QStringLiteral("downloads.cardId")), QStringLiteral("card:SDCARD"));
+    QVERIFY(!m_core->newCardPending());
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+    QCOMPARE(m_core->locationOf(int(s.id)), QStringLiteral("card"));
+    QVERIFY(QFile::exists(file) || m_core->m_downloads->isCardPath(row(s.episodes.at(0)).downloadPath));
+}
+
+void ArchiveTest::cardBack_downloadsOnOldCard()
+{
+    insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    const QString old = joined(mediaRoot(), QStringLiteral("OLD/Podcasts/Show/b.mp3"));
+    db()->setDownloaded(s.episodes.at(1), old);
+    db()->setSetting(QStringLiteral("cardClear.restore"), QString::number(s.id));
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:OLD"));
+    const QVariantMap info = m_core->cardBackInfo();
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 1);
+    QCOMPARE(info.value(QStringLiteral("leftOnOld")).toInt(), 1);
+    QVERIFY(m_core->startCardBack());
+    QTRY_VERIFY_WITH_TIMEOUT(!m_core->m_mover->isRunning(), 15000);
+    QCOMPARE(row(s.episodes.at(1)).downloadPath, old);      // the entry of the old card stays
+    // "Move all": the same, by itself (the real scan may have taken the test card out)
+    insertCard();
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:OLD"));
+    QVERIFY(m_core->useNewCard());
+    QCOMPARE(db()->setting(QStringLiteral("downloads.cardId")), QStringLiteral("card:SDCARD"));
+    QVERIFY(m_core->useNewCard());      // the chosen one is in: nothing to do
+}
+
+// (465) Nothing on the chosen card: the inserted one is used without a question
+void ArchiveTest::newCard_usedWhenOldIsEmpty()
+{
+    insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    db()->setDownloaded(s.episodes.at(0), joined(mediaRoot(), QStringLiteral("OLD/Podcasts/Show/b.mp3")));
+    db()->setSetting(QStringLiteral("downloads.cardId"), QStringLiteral("card:OLD"));
+    m_core->onCardsReady();
+    QVERIFY(m_core->newCardPending());          // a download is there: asked
+    QVERIFY(db()->clearDownload(s.episodes.at(0)));
+    m_core->onCardsReady();
+    QVERIFY(!m_core->newCardPending());
+    QCOMPARE(db()->setting(QStringLiteral("downloads.cardId")), QStringLiteral("card:SDCARD"));
+}
+
+// (465, review) Another card with the name of the chosen one, which has downloads: never by itself
+void ArchiveTest::newCard_sameNameWithDownloads()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    const QString old = joined(card, QStringLiteral("Podcasts/Show/b.mp3"));
+    db()->setDownloaded(s.episodes.at(1), old);
+    download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    db()->setSetting(QStringLiteral("cardClear.restore"), QString::number(s.id));
+    QHash<QString, QString> known;
+    known.insert(QStringLiteral("card:SDCARD"), QStringLiteral("another-uuid"));
+    m_core->m_cards->setKnownUuids(known);
+    for (int i = 0; i < m_core->m_cards->m_cards.size(); ++i) {
+        m_core->m_cards->m_cards[i].uuid = QStringLiteral("inserted-uuid");
+    }
+    QVERIFY(m_core->newCardPending());
+    m_core->onCardsReady();
+    QVERIFY(m_core->newCardPending());
+    QVERIFY(m_core->cardBackInfo().value(QStringLiteral("sameName")).toBool());
+    QVERIFY(!m_core->cardBackInfo().value(QStringLiteral("canStart")).toBool());
+    QVERIFY(m_core->cardChoice().value(QStringLiteral("sameName")).toBool());
+    QVERIFY(!m_core->useNewCard());
+    QVERIFY(!m_core->startCardBack());
+    QCOMPARE(m_core->m_cards->knownUuids().value(QStringLiteral("card:SDCARD")), QStringLiteral("another-uuid"));
+    QCOMPARE(row(s.episodes.at(1)).downloadPath, old);
+    // Decided by the user
+    m_core->decideNewCard(true);
+    QVERIFY(!m_core->newCardPending());
+    QVERIFY(!row(s.episodes.at(1)).downloaded);
+}
+
+// (466) The last file of one podcast, not of another one whose name begins the same
+void ArchiveTest::lastExport_onlyThisPodcast()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    const Show news = addShow(QStringLiteral("News"), 1);
+    const Show extra = addShow(QStringLiteral("News Extra"), 1);
+    const QString html = QStringLiteral("podcastHtml");
+    QVERIFY(m_core->lastExport(html, int(news.id)).isEmpty());
+    const QString other = touch(joined(dir, QStringLiteral("sailcast-News-Extra-2026-12-20.html")));
+    QVERIFY(m_core->lastExport(html, int(news.id)).isEmpty());
+    const QString second = touch(joined(dir, QStringLiteral("sailcast-News-2026-12-20-2.html")));
+    QVERIFY(m_core->lastExport(html, int(news.id)).isEmpty());      // not made for this one
+    db()->setSetting(AppCore::lastExportKey(html, int(news.id)), second);
+    db()->setSetting(AppCore::lastExportKey(html, int(extra.id)), other);
+    QCOMPARE(m_core->lastExport(html, int(extra.id)).value(QStringLiteral("path")).toString(), other);
+    const QString opml = m_core->exportPodcastOpml(int(news.id), false);
+    QVERIFY(!opml.isEmpty());
+    QCOMPARE(m_core->lastExport(html, int(news.id)).value(QStringLiteral("path")).toString(), second);
+    QCOMPARE(m_core->lastExport(QStringLiteral("podcastOpml"), int(news.id)).value(QStringLiteral("path")).toString(), opml);
+    QVERIFY(m_core->lastExport(html, 999999).isEmpty());
+    QFile::remove(other);
+    QFile::remove(second);
+    QFile::remove(opml);
+}
+
+// (466) "Keep it and save all episodes": ended only when nothing is missing
+void ArchiveTest::archiveEndAfter_onlyWhenComplete()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    ArchiveResult result;
+    m_core->m_archivingId = int(s.id);
+    m_core->m_archiveEndAfter = true;
+    result.failures << QStringLiteral("a: b");
+    m_core->onArchiveFinished(result);
+    QVERIFY(!db()->podcast(s.id).archived);
+    QVERIFY(!m_core->m_archiveEndAfter);
+    result.failures.clear();
+    m_core->m_archivingId = int(s.id);
+    m_core->m_archiveEndAfter = true;
+    m_core->m_archiveCancelled = true;
+    m_core->onArchiveFinished(result);
+    QVERIFY(!db()->podcast(s.id).archived);
+    // A plain copy never ends it
+    m_core->m_archivingId = int(s.id);
+    m_core->onArchiveFinished(result);
+    QVERIFY(!db()->podcast(s.id).archived);
+    m_core->m_archivingId = int(s.id);
+    m_core->m_archiveEndAfter = true;
+    m_core->onArchiveFinished(result);
+    QVERIFY(db()->podcast(s.id).archived);
+}
+
+void ArchiveTest::archiveEndAfter_interrupted()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const QString key = QStringLiteral("archive.endAfter");
+    db()->setSetting(key, QString::number(s.id));
+    QSignalSpy said(m_core.get(), SIGNAL(message(QString)));
+    m_core->tellInterruptedArchive();
+    QCOMPARE(said.count(), 1);
+    QVERIFY(db()->setting(key).isEmpty());
+    QVERIFY(!db()->podcast(s.id).archived);
+    m_core->tellInterruptedArchive();
+    QCOMPARE(said.count(), 1);
+}
+
+void ArchiveTest::bookmarkCountOf_onlyThisPodcast()
+{
+    const Show a = addShow(QStringLiteral("A"), 2);
+    const Show b = addShow(QStringLiteral("B"), 1);
+    QVERIFY(m_core->addBookmark(int(a.episodes.at(0)), 10) > 0);
+    QVERIFY(m_core->addBookmark(int(a.episodes.at(1)), 20) > 0);
+    QCOMPARE(m_core->bookmarkCountOf(int(a.id)), 2);
+    QCOMPARE(m_core->bookmarkCountOf(int(b.id)), 0);
+}
+
+void ArchiveTest::lastHtmlExport_newestThatIsThere()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    QVERIFY(m_core->lastHtmlExport().isEmpty());
+    const QString a = touch(joined(dir, QStringLiteral("sailcast-subscriptions-2026-12-20.html")));
+    touch(joined(dir, QStringLiteral("sailcast-saved-2026-12-22.md")));
+    QTest::qWait(1100);
+    const QString b = touch(joined(dir, QStringLiteral("sailcast-subscriptions-2026-12-20-2.html")));
+    QCOMPARE(m_core->lastHtmlExport().value(QStringLiteral("path")).toString(), b);
+    QVERIFY(m_core->lastHtmlExport().value(QStringLiteral("modified")).toDouble() > 1.0e12);
+    QVERIFY(QFile::remove(b));
+    QCOMPARE(m_core->lastHtmlExport().value(QStringLiteral("path")).toString(), a);
+}
+
+// (464) "Move to a new phone": everything on the phone goes to the card, also kept files, videos
+// and ended podcasts; kept stays kept, ended stays ended; the normal plan is unchanged
+void ArchiveTest::cardTake_everythingAndStaysKept()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 5);
+    const Show ended = addShow(QStringLiteral("Ended"), 1);
+    QVERIFY(db()->setArchived(ended.id, true));
+    const QString plain = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    const QString keptFile = download(s.episodes.at(1), joined(musicRoot(), QStringLiteral("Show")), QStringLiteral("b.mp3"), true);
+    m_core->setKeptByHand(s.episodes.at(1), true);
+    addVideoEpisode(s, 2);
+    const QString video = download(s.episodes.at(2), joined(videoRoot(), QStringLiteral("Show")), QStringLiteral("c.mp4"), true);
+    const QString onCard = download(s.episodes.at(3), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("d.mp3"));
+    db()->setDownloaded(s.episodes.at(4), joined(musicRoot(), QStringLiteral("Show/gone.mp3")));     // no file
+    const QString endedFile = download(ended.episodes.at(0), joined(musicRoot(), QStringLiteral("Ended")), QStringLiteral("e.mp3"), true);
+    setLocation(s.id, QStringLiteral("phone"));
+
+    const QList<AppCore::MovePlan> plans = m_core->movePlans(0, QStringLiteral("card"));
+    QHash<QString, MoveItem> items;
+    for (int i = 0; i < plans.size(); ++i) {
+        QVERIFY(plans.at(i).blocked.isEmpty());
+        for (int k = 0; k < plans.at(i).items.size(); ++k) {
+            items.insert(plans.at(i).items.at(k).source, plans.at(i).items.at(k));
+        }
+    }
+    QCOMPARE(sorted(items.keys()), sorted(QStringList() << plain << keptFile << video << endedFile));
+    QVERIFY(!items.contains(onCard));
+    QVERIFY(!items.value(plain).keepAfter);
+    QVERIFY(items.value(keptFile).keepAfter && items.value(video).keepAfter && items.value(endedFile).keepAfter);
+    foreach (const MoveItem &item, items) {
+        QVERIFY(inside(item.target, joined(card, CardFolder::relative())));
+        QVERIFY(!item.rename && !item.fromCardClear);
+        QCOMPARE(item.targetCard, QStringLiteral("card:SDCARD"));
+    }
+    const QVariantMap info = m_core->cardTakeInfo();
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 4);
+    QCOMPARE(info.value(QStringLiteral("kept")).toInt(), 3);
+    QCOMPARE(info.value(QStringLiteral("ended")).toInt(), 1);
+    QCOMPARE(info.value(QStringLiteral("videos")).toInt(), 1);
+    QVERIFY(info.value(QStringLiteral("canStart")).toBool());
+
+    // The take-over (the worker has copied them)
+    foreach (const MoveItem &item, items) {
+        touch(item.target);
+        QString target = item.target;
+        QCOMPARE(m_core->decideMove(item, &target, false), int(DownloadMover::Accept));
+        QCOMPARE(row(item.episodeId).downloadPath, item.target);
+        QCOMPARE(kept(item.episodeId), item.keepAfter);
+        QCOMPARE(m_core->cardKept().contains(item.episodeId), item.keepAfter);
+    }
+    QVERIFY(!m_core->keptByHand().contains(s.episodes.at(1)));
+    QVERIFY(db()->podcast(ended.id).archived);
+    QCOMPARE(m_core->cardTakeInfo().value(QStringLiteral("count")).toInt(), 0);
+    // the places in the settings are as before
+    QCOMPARE(m_core->podcastLocation(s.id), QStringLiteral("phone"));
+}
+
+void ArchiveTest::cardTake_noCardFullOrPlaying()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    QVERIFY(!m_core->cardTakeInfo().value(QStringLiteral("canStart")).toBool());
+    QVERIFY(!m_core->startCardTake());
+    insertCard();
+    QVERIFY(m_core->cardTakeInfo().value(QStringLiteral("canStart")).toBool());
+    m_core->m_cards->m_cards[0].bytesFree = 1;      // full
+    QVERIFY(!m_core->cardTakeInfo().value(QStringLiteral("canStart")).toBool());
+    m_core->m_cards->m_cards[0].bytesFree = Q_INT64_C(16) * 1024 * 1024 * 1024;
+    m_core->setCurrentEpisode(int(s.episodes.at(0)));       // in the player: stays, counted
+    QCOMPARE(m_core->cardTakeInfo().value(QStringLiteral("playing")).toInt(), 1);
+    QCOMPARE(m_core->cardTakeInfo().value(QStringLiteral("count")).toInt(), 0);
+}
+
+// (471) For the way with a computer: only what is in the app's folder goes to the Music folder
+void ArchiveTest::gather_hiddenFilesToMusic()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 4);
+    const Show ended = addShow(QStringLiteral("Ended"), 1);
+    QVERIFY(db()->setArchived(ended.id, true));
+    const QString plain = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    download(s.episodes.at(1), joined(musicRoot(), QStringLiteral("Show")), QStringLiteral("b.mp3"));
+    download(s.episodes.at(2), joined(card, QStringLiteral("Podcasts/Show")), QStringLiteral("c.mp3"));
+    const QString foreign = download(s.episodes.at(3), joined(m_home, QStringLiteral("gpodder/Show")), QStringLiteral("d.mp3"), true);
+    m_core->setKeptInPlace(s.episodes.at(3), true);
+    const QString endedFile = download(ended.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Ended")), QStringLiteral("e.mp3"));
+    setLocation(s.id, QStringLiteral("card"));
+
+    const QVariantMap files = m_core->movePhoneFiles();
+    QCOMPARE(files.value(QStringLiteral("count")).toInt(), 5);
+    QCOMPARE(files.value(QStringLiteral("card")).toInt(), 1);
+    QCOMPARE(files.value(QStringLiteral("music")).toInt(), 1);
+    QCOMPARE(files.value(QStringLiteral("hidden")).toInt(), 3);
+    QCOMPARE(files.value(QStringLiteral("protected")).toInt(), 2);
+
+    QHash<QString, MoveItem> items;
+    const QList<AppCore::MovePlan> plans = m_core->movePlans(0, QStringLiteral("gather"), true);
+    for (int i = 0; i < plans.size(); ++i) {
+        QCOMPARE(plans.at(i).target, QStringLiteral("music"));
+        for (int k = 0; k < plans.at(i).items.size(); ++k) {
+            items.insert(plans.at(i).items.at(k).source, plans.at(i).items.at(k));
+        }
+    }
+    QCOMPARE(sorted(items.keys()), sorted(QStringList() << plain << foreign << endedFile));
+    QVERIFY(items.value(plain).rename && !items.value(plain).keepAfter);
+    QVERIFY(!items.value(foreign).rename && items.value(foreign).keepAfter);
+    QCOMPARE(m_core->gatherInfo().value(QStringLiteral("count")).toInt(), 3);
+    // Kept ones are copied one after the other: room for the largest, not for all
+    qint64 copy = 0, largest = 0;
+    for (int i = 0; i < plans.size(); ++i) {
+        copy += plans.at(i).copyBytes;
+        largest = qMax(largest, plans.at(i).largestCopy);
+    }
+    QCOMPARE(copy, qint64(0));
+    QCOMPARE(largest, QFileInfo(foreign).size());
+    foreach (const MoveItem &item, items) {
+        QVERIFY2(inside(item.target, musicRoot()), qPrintable(item.target));
+        QVERIFY(!item.fromCardClear);
+        if (!item.rename) {
+            touch(item.target);
+        }
+        QString target = item.target;
+        QCOMPARE(m_core->decideMove(item, &target, false), int(DownloadMover::Accept));
+        QCOMPARE(row(item.episodeId).downloadPath, target);
+        QCOMPARE(kept(item.episodeId), item.keepAfter);
+    }
+    QCOMPARE(m_core->gatherInfo().value(QStringLiteral("count")).toInt(), 0);
+    QCOMPARE(m_core->movePhoneFiles().value(QStringLiteral("hidden")).toInt(), 0);
+    QCOMPARE(m_core->podcastLocation(s.id), QStringLiteral("card"));       // the settings are as before
+}
+
+void ArchiveTest::movePhone_backupStateAndResting()
+{
+    addShow(QStringLiteral("Show"), 1);
+    QCOMPARE(m_core->moveBackupState().value(QStringLiteral("at")).toDouble(), 0.0);
+    // Without a card: the backup on the phone is there, the one on the card failed
+    QVERIFY(m_core->makeMoveBackup(true));
+    QVERIFY(m_core->backupRunning());
+    finishCopies();
+    QVERIFY(!m_core->backupRunning());
+    QVariantMap state = m_core->moveBackupState();
+    QVERIFY(state.value(QStringLiteral("at")).toDouble() > 1.0e12);
+    QVERIFY(!state.value(QStringLiteral("cardError")).toString().isEmpty());
+    QVERIFY(state.value(QStringLiteral("card")).toString().isEmpty());
+    // A move of files afterwards: the backup knows the old places
+    MoveSummary summary;
+    summary.total = summary.moved = 1;
+    m_core->onMoveFinished(summary);
+    QCOMPARE(m_core->moveBackupState().value(QStringLiteral("at")).toDouble(), 0.0);
+
+    db()->setSetting(QStringLiteral("backup.days"), QStringLiteral("1"));
+    m_core->setPhoneResting(true);
+    QVERIFY(m_core->phoneResting());
+    QCOMPARE(db()->setting(QStringLiteral("start.update")), QStringLiteral("0"));
+    QCOMPARE(db()->setting(QStringLiteral("backup.days")), QStringLiteral("0"));
+    m_core->setPhoneResting(true);      // twice: the remembered ones stay
+    m_core->setPhoneResting(false);
+    QVERIFY(!m_core->phoneResting());
+    QCOMPARE(db()->setting(QStringLiteral("start.update")), QStringLiteral("1"));
+    QCOMPARE(db()->setting(QStringLiteral("backup.days")), QStringLiteral("1"));
+}
+
+// (473) Canceling does not wait for the card: the row goes at once, the file in a worker, and the
+// same episode starts again only then
+void ArchiveTest::cardPart_removedByAWorker()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    DownloadManager *d = m_core->m_downloads;
+    const QString target = joined(card, QStringLiteral("Podcasts/Show/a.mp3"));
+    QVERIFY(QDir().mkpath(QFileInfo(target).absolutePath()));
+    const auto running = [&](bool cancelled) {
+        DownloadManager::JobPtr job(new DownloadManager::Job);
+        job->episodeId = s.episodes.at(0);
+        job->podcastId = s.id;
+        job->target = target;
+        job->onCard = true;
+        job->cancelled = cancelled;
+        job->file = new QFile(target + QStringLiteral(".part"));
+        QVERIFY(job->file->open(QIODevice::WriteOnly | QIODevice::Append));
+        job->file->write(QByteArray(100000, 'x'));
+        d->m_active.insert(job->episodeId, job);
+        d->fail(job, cancelled ? DownloadManager::cancelledError() : QStringLiteral("network"));
+    };
+    QSignalSpy failed(d, SIGNAL(failed(qint64,QString)));
+    running(true);
+    QCOMPARE(failed.count(), 1);                // at once
+    QVERIFY(!d->isBusy());
+    QVERIFY(d->m_ending.contains(s.episodes.at(0)));
+    d->download(s.episodes.at(0), target);
+    d->pump();
+    QCOMPARE(d->m_queue.size(), 1);             // waits for the old ".part"
+    QVERIFY(!d->isActive(s.episodes.at(0)));
+    // Another episode with the same name does not take it over
+    DownloadManager::JobPtr other(new DownloadManager::Job);
+    other->target = target.toUpper();
+    QVERIFY(d->targetInUse(other));
+    d->m_queue.clear();
+    d->m_endPool->waitForDone();
+    QVERIFY(!QFile::exists(target + QStringLiteral(".part")));
+    QCoreApplication::sendPostedEvents(d);
+    QVERIFY(d->m_ending.isEmpty() && !d->targetInUse(other));
+    // Not canceled: the half file stays, complete as far as it came
+    running(false);
+    d->m_endPool->waitForDone();
+    QCOMPARE(QFileInfo(target + QStringLiteral(".part")).size(), qint64(100000));
+    QCoreApplication::sendPostedEvents(d);
+    QVERIFY(d->m_ending.isEmpty());
+}
+
+void ArchiveTest::cardPart_oldOnesOfOurs()
+{
+    const QString card = insertCard();
+    const Show s = addShow(QStringLiteral("Show"), 3);      // no download of it on the card
+    DownloadManager *d = m_core->m_downloads;
+    const QString folder = joined(card, CardFolder::relative() + QLatin1Char('/')
+                                  + m_core->m_archiver->cardFolderName(db()->podcast(s.id)));
+    const QString foreign = joined(card, CardFolder::relative() + QStringLiteral("/Other app"));
+    QVERIFY(QDir().mkpath(folder) && QDir().mkpath(foreign));
+    const auto make = [](const QString &path, bool old) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("half") == 4);
+        file.close();
+        if (old) {
+            struct timespec times[2];
+            times[0].tv_sec = times[1].tv_sec = QDateTime::currentMSecsSinceEpoch() / 1000 - 3 * 86400;
+            times[0].tv_nsec = times[1].tv_nsec = 0;
+            QCOMPARE(::utimensat(AT_FDCWD, QFile::encodeName(path).constData(), times, 0), 0);
+        }
+    };
+    const auto part = [&](int i) { return joined(folder, FileNames::forEpisode(row(s.episodes.at(i))) + QStringLiteral(".part")); };
+    make(part(0), true);
+    make(part(1), true);
+    make(part(2), false);                                           // from today
+    make(joined(folder, QStringLiteral("something.part")), true);   // not a name of ours
+    make(joined(foreign, FileNames::forEpisode(row(s.episodes.at(0))) + QStringLiteral(".part")), true);
+    const QStringList names = d->m_podcastsOfCardFolders().keys();
+    QCOMPARE(names, QStringList(QFileInfo(folder).fileName()));
+    const QStringList found = DownloadManager::oldCardParts(card, names);
+    QCOMPARE(sorted(found), sorted(QStringList() << part(0) << part(1) << joined(folder, QStringLiteral("something.part"))));
+    QVERIFY(d->ownCardParts(found).isEmpty());                      // a card that is not known: nothing
+    QHash<QString, QString> known;
+    known.insert(m_core->m_cards->idForPath(part(0)), QStringLiteral("1234-ABCD"));
+    m_core->m_cards->setKnownUuids(known);
+    QCOMPARE(sorted(d->ownCardParts(found)), sorted(QStringList() << part(0) << part(1)));
+    // One that a waiting download will go on with is in use
+    d->download(s.episodes.at(1), part(1).left(part(1).size() - 5));
+    QCOMPARE(d->ownCardParts(found), QStringList(part(0)));
+    // While old ones are removed no download to a card starts
+    d->m_partsRemoving = true;
+    d->pump();
+    QCOMPARE(d->m_queue.size(), 1);
+    d->m_queue.clear();
+    d->onCardPartsRemoved();
+    QVERIFY(!d->m_partsRemoving && !d->isBusy());
+}
+
+void ArchiveTest::cardBackups_copyListFetch()
+{
+    addShow(QStringLiteral("Show"), 1);
+    const QString card = joined(m_root, QStringLiteral("card"));
+    const QString folder = joined(card, CardBackups::folderName());
+    const QString local = backedUp();
+    const QString id = m_core->installId();
+    QString target;
+    QCOMPARE(CardBackups::copyNow(local, id, folder, 5, &target), QString::fromLatin1(CardBackups::NoCard));
+    QVERIFY(!QFileInfo(card).exists());         // no folder in the place of a card
+    QVERIFY(QDir().mkpath(card));
+    QCOMPARE(CardBackups::copyNow(local, id, folder, 5, &target), QString());
+    QCOMPARE(QFileInfo(target).fileName(), QFileInfo(local).fileName());
+    QCOMPARE(CardBackups::ownerOf(target), id);
+    QCOMPARE(CardBackups::copyNow(local, id, folder, 5, &target), QString());      // replaced, not twice
+    QCOMPARE(CardBackups::listNow(QStringList() << card).size(), 1);
+    // The one of another phone stays, also beyond the newest
+    QString second;
+    QCOMPARE(CardBackups::copyNow(local, QStringLiteral("other"), folder, 1, &second), QString());
+    QVERIFY(second != target && QFile::exists(target));
+    QFile junk(joined(m_home, QStringLiteral("sailcast-junk.db")));
+    QVERIFY(junk.open(QIODevice::WriteOnly) && junk.write("no database") > 0);
+    junk.close();
+    QCOMPARE(CardBackups::copyNow(junk.fileName(), id, folder, 5, nullptr), QString::fromLatin1(CardBackups::Unreadable));
+    // Only the newest own ones stay
+    for (int i = 1; i <= 6; ++i) {
+        QVERIFY(QFile::copy(local, joined(folder, QStringLiteral("sailcast-2020-01-0%1.db.gz").arg(i))));
+    }
+    QCOMPARE(CardBackups::copyNow(local, id, folder, 5, &target), QString());
+    QVERIFY(!QFile::exists(joined(folder, QStringLiteral("sailcast-2020-01-01.db.gz"))));
+    QVERIFY(QFile::exists(joined(folder, QStringLiteral("sailcast-2020-01-06.db.gz"))));
+    QVERIFY(QFile::exists(target));
+    QVERIFY(QDir(folder).entryList(QStringList() << QStringLiteral("*.part*")).isEmpty());
+
+    // Through the core: to the phone, restored, the copy is gone
+    QSignalSpy fetched(m_core.get(), SIGNAL(cardBackupFetched(bool,QString,QString)));
+    m_core->fetchCardBackup(target);
+    QVERIFY(fetched.wait(10000));
+    QVERIFY(fetched.first().at(0).toBool());
+    const QString copy = fetched.first().at(1).toString();
+    QVERIFY(restored(copy));
+    QVERIFY(!QFile::exists(copy) && QFile::exists(target));
+    m_core->fetchCardBackup(joined(folder, QStringLiteral("sailcast-none.db")));
+    QVERIFY(fetched.wait(10000));
+    QVERIFY(!fetched.last().at(0).toBool() && !fetched.last().at(2).toString().isEmpty());
 }
 
 void ArchiveTest::movePlans_toCard()
@@ -1312,6 +2161,49 @@ void ArchiveTest::cleanup_archivedPodcast()
     QVERIFY(QFile::exists(b));
 }
 
+// (445) A favorite (heart) is never deleted by the clean-up, played or not, also when the
+// user asked; the one without a heart beside it goes (control). A file deleted by hand
+// is not part of this (AppCore::deleteDownload does not ask for the heart).
+void ArchiveTest::cleanup_favoriteStays()
+{
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    const QString a = download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"));
+    const QString b = download(s.episodes.at(1), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("b.mp3"));
+    const QString c = download(s.episodes.at(2), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("c.mp3"));
+    for (int i = 0; i < 3; ++i) {
+        setPlayed(s.episodes.at(i));
+    }
+    QVERIFY(db()->setFavorite(s.episodes.at(0), true));
+    QVERIFY(db()->isFavorite(s.episodes.at(0)));
+    QVERIFY(row(s.episodes.at(0)).favorite);
+    QVERIFY(!row(s.episodes.at(1)).favorite);
+
+    // What the page "Automatic clean-up" says
+    QList<CleanupItem> items;
+    m_core->m_downloads->cleanup(0, m_core->archiveRoot(), 0, QHash<qint64, int>(), false, true, &items);
+    QHash<qint64, int> reasons;
+    for (int i = 0; i < items.size(); ++i) {
+        reasons.insert(items.at(i).episodeId, items.at(i).reason);
+    }
+    QCOMPARE(reasons.value(s.episodes.at(0)), int(CleanupItem::Favorite));
+    QCOMPARE(reasons.value(s.episodes.at(1)), int(CleanupItem::Delete));
+
+    // The clean-up itself, asked for by the user
+    const CleanupResult r = m_core->m_downloads->cleanup(0, m_core->archiveRoot(), 0, QHash<qint64, int>(), true);
+    QCOMPARE(r.files, 2);
+    QCOMPARE(r.keptFavorite, 1);
+    QVERIFY(QFile::exists(a));
+    QVERIFY(!QFile::exists(b));
+    QVERIFY(!QFile::exists(c));
+    QVERIFY(row(s.episodes.at(0)).downloaded);
+
+    // Without the heart it goes with the next one
+    QVERIFY(db()->setFavorite(s.episodes.at(0), false));
+    QVERIFY(!db()->isFavorite(s.episodes.at(0)));
+    QCOMPARE(m_core->m_downloads->cleanup(0, m_core->archiveRoot(), 0, QHash<qint64, int>(), true).files, 1);
+    QVERIFY(!QFile::exists(a));
+}
+
 // The list that the page "Automatic clean-up" shows: Kept; nothing is touched
 void ArchiveTest::cleanup_items_reasonKept()
 {
@@ -1340,7 +2232,11 @@ void ArchiveTest::cleanup_items_reasonKept()
 // Documents the safe direction: cleanup goes by the archive name alone, so a
 // leftover name protects (a download of 392 that is not "kept" for the move
 // is still never deleted)
-void ArchiveTest::cleanup_leftoverArchiveFileProtects()
+// (448) A name left in archive_file does not protect a plain download any more:
+// the clean-up uses the same rule as the counters and the Downloads page
+// (AppCore::isKept). Before (418-447) any name protected it, and the page
+// counted it as "kept" in one place and not in another. The card: never here.
+void ArchiveTest::cleanup_leftoverArchiveFileDoesNotProtect()
 {
     const QString card = insertCard();
     const Show s = addShow(QStringLiteral("Show"), 2);
@@ -1351,10 +2247,54 @@ void ArchiveTest::cleanup_leftoverArchiveFileProtects()
     setPlayed(s.episodes.at(0));
     setPlayed(s.episodes.at(1));
     const CleanupResult r = m_core->m_downloads->cleanup(0, m_core->archiveRoot(), 0, QHash<qint64, int>(), true);
-    QCOMPARE(r.files, 0);
-    QCOMPARE(r.cardFiles, 0);
-    QVERIFY(QFile::exists(phone));
+    QCOMPARE(r.files, 1);
+    QCOMPARE(r.cardFiles, 1);       // offered to the card worker, not deleted here
+    QVERIFY(!QFile::exists(phone));
     QVERIFY(QFile::exists(onCard));
+}
+
+// (448, review) A podcast with an archive copy whose episode is still in the
+// app's folder (it was playing while the copy was made): "Delete played" leaves it
+void ArchiveTest::cleanup_archiveCopyFileInAppFolderStays()
+{
+    const Show copy = addShow(QStringLiteral("Copy"), 1);
+    const Show plain = addShow(QStringLiteral("Plain"), 1);
+    QVERIFY(db()->setArchiveFolder(copy.id, QStringLiteral("Copy")));
+    const QString inCopy = download(copy.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Copy")), QStringLiteral("a.mp3"), true);
+    const QString inPlain = download(plain.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Plain")), QStringLiteral("b.mp3"), true);
+    setPlayed(copy.episodes.at(0));
+    setPlayed(plain.episodes.at(0));
+    const CleanupResult r = m_core->m_downloads->cleanup(0, m_core->archiveRoot(), 0, QHash<qint64, int>(), true);
+    QCOMPARE(r.files, 1);
+    QVERIFY(QFile::exists(inCopy));
+    QVERIFY(!QFile::exists(inPlain));
+}
+
+// (448) The Downloads page: "kept" is what isKept says (not any name in
+// archive_file), a podcast that has ended is archived as a whole
+void ArchiveTest::downloadsPage_splitFollowsIsKept()
+{
+    const Show s = addShow(QStringLiteral("Show"), 4);
+    // 0: plain download with a leftover archive name: active
+    download(s.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("a.mp3"), true);
+    // 1: kept by hand in the archive folder: kept
+    download(s.episodes.at(1), joined(m_core->archiveRoot(), QStringLiteral("Show")), QStringLiteral("b.mp3"), true);
+    // 2: plain download: active
+    download(s.episodes.at(2), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("c.mp3"));
+    // 3: plain download too (a second show below ends)
+    download(s.episodes.at(3), joined(phoneDownloads(), QStringLiteral("Show")), QStringLiteral("d.mp3"));
+    QVERIFY(!kept(s.episodes.at(0)));
+    QVERIFY(kept(s.episodes.at(1)));
+    const Show ended = addShow(QStringLiteral("Ended"), 1);
+    download(ended.episodes.at(0), joined(phoneDownloads(), QStringLiteral("Ended")), QStringLiteral("e.mp3"));
+    QVERIFY(db()->setArchived(ended.id, true));
+
+    EpisodeListModel model;
+    model.setFilter(EpisodeListModel::DownloadsPage);
+    model.reload();
+    QCOMPARE(model.count(), 5);
+    QCOMPARE(model.activeCount(), 3);       // 0, 2 and 3; kept 1 and the ended podcast's episode below
+    QCOMPARE(model.firstArchivedIndex(), 3);
 }
 
 // The way of the app: "Delete played downloads" (AppCore::cleanupDownloads(0))

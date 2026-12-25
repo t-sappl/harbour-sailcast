@@ -710,6 +710,16 @@ Page {
                                 text: qsTr("Cancel download")
                                 onClicked: core.cancelDownload(activeRow.episodeId)
                             }
+                            // (478) The same as in the pulley, also from here
+                            MenuItem {
+                                visible: page.active.length > 1
+                                text: qsTr("Cancel all downloads")
+                                onClicked: {
+                                    page.remorseBusy = true
+                                    remorse.execute(qsTr("Cancelling downloads"),
+                                                    function() { core.cancelAllDownloads() })
+                                }
+                            }
                         }
                     }
 
@@ -741,7 +751,8 @@ Page {
                             width: parent.width
                             text: activeRow.running
                                   ? modelData.podcastTitle + " · " + Math.round(activeRow.progress * 100) + " %"
-                                  : modelData.podcastTitle + " · " + qsTr("waiting")
+                                  : modelData.podcastTitle + " · " + (modelData.noWifi ? qsTr("waiting for Wi-Fi")
+                                                                                        : qsTr("waiting"))
                             truncationMode: TruncationMode.Fade
                             font.pixelSize: Theme.fontSizeExtraSmall
                             color: activeRow.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor

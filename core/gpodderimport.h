@@ -18,7 +18,7 @@ struct GpodderImportResult
     int inProgress = 0;
     // (434) The other apps (AppImport)
     int favorites = 0;          // PodQast favorites
-    int favoritesNoFile = 0;    // ... that have no file here: Sailcast has no favorites
+    int favoritesNoFile = 0;    // ... that have no file here (hearts all the same since 445)
     int queued = 0;             // PodQast queue entries put into the playlist
     int notImported = 0;        // not subscribed / archived in the other app
 };

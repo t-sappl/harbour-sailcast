@@ -61,6 +61,7 @@ Dialog {
         case "caseOnly": return qsTr("Only upper/lower case differs – on memory cards this is the same folder")
         case "system": return qsTr("This is a system folder of the card – choose another one")
         case "archive": return qsTr("This is (or contains) the archive or videos folder – choose another one")
+        case "books": return qsTr("This is (or contains) one of your local folders – choose another one")
         }
         return ""
     }

@@ -135,8 +135,8 @@ Page {
         var parts = []
         var names = []
         if ((row.phoneCount || 0) > 0) {
-            parts.push(qsTr("%n in the Sailcast folder", "", row.phoneCount))
-            names.push(qsTr("Sailcast folder"))
+            parts.push(qsTr("%n on the phone (hidden)", "", row.phoneCount))
+            names.push(qsTr("Phone (hidden)"))
         }
         if ((row.musicCount || 0) > 0) {
             parts.push(qsTr("%n in the Music folder", "", row.musicCount))
@@ -227,7 +227,7 @@ Page {
         var result = []
         if (page.sortMode === 2) {
             // (401b) The card's section names its folder
-            var names = [qsTr("Sailcast folder"), qsTr("Music folder"),
+            var names = [qsTr("Phone (hidden)"), qsTr("Music folder"),
                          qsTr("Memory card") + ((page.storage.cardFolder || "") !== "" ? " · " + page.storage.cardFolder : "")]
             var keys = ["phone", "music", "card"]
             for (var s = 0; s < 3; ++s) {
@@ -268,8 +268,27 @@ Page {
         anchors.fill: parent
         model: page.sortedRows
 
+        // (465) Parts of the header come later (the look at the empty folders, sizes on the card):
+        // the list grew above the view and the page opened somewhere below the top. It stays at
+        // the top until the user has scrolled
+        property bool atTop: true
+        function keepTop() {
+            if (atTop && !moving && contentY !== originY) {
+                contentY = originY
+            }
+        }
+        onOriginYChanged: keepTop()
+        onMovementStarted: atTop = false
+        onMovementEnded: atTop = contentY <= originY + 1
+        Timer {
+            id: topTimer
+            interval: 20
+            onTriggered: list.keepTop()
+        }
+
         header: Column {
             width: list.width
+            onHeightChanged: topTimer.restart()
 
             PageHeader {
                 title: qsTr("Where are my podcasts?")
@@ -279,7 +298,7 @@ Page {
             // (398b) at the page margin like the podcast rows (DetailItem put
             // them in the middle)
             NameValueRow {
-                label: qsTr("Sailcast folder")
+                label: qsTr("Phone (hidden)")
                 value: page.placeDetail("phone")
             }
             NameValueRow {
@@ -448,7 +467,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.", "", page.archiveStays)
+                text: qsTr("%n more entries stay: the podcast has ended, or it is not in Sailcast and this file is the only record of its listening state.", "", page.archiveStays)
             }
             Label {
                 visible: page.otherFolders > 0

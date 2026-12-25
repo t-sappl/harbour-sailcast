@@ -18,6 +18,8 @@ BackgroundItem {
     // (255) Bookmark ribbon of our own: -1 none, 0 outline, 1 filled
     // - see BookmarkIcon
     property int bookmarkMark: -1
+    // (445) Heart of a favorite: -1 none, 0 outline, 1 filled - see HeartIcon
+    property int heartMark: -1
     // (256) A small number at the bottom right of the symbol (bookmark count
     // in the player bar, which has no caption row)
     property string badge: ""
@@ -72,6 +74,14 @@ BackgroundItem {
             anchors.centerIn: parent
             width: Math.round(Theme.iconSizeMedium * 0.9)
             filled: button.bookmarkMark === 1
+            color: button.tint
+        }
+
+        HeartIcon {
+            visible: button.heartMark >= 0
+            anchors.centerIn: parent
+            width: Math.round(Theme.iconSizeMedium * 0.85)
+            filled: button.heartMark === 1
             color: button.tint
         }
 

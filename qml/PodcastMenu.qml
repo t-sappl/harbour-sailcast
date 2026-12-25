@@ -9,9 +9,11 @@ ContextMenu {
     property int podcastId: 0
     property string title: ""
     property int unplayed: 0
+    property bool local: false      // (478) a folder of the user
+    property bool book: false       // ... with the files of a book
 
     MenuItem {
-        text: qsTr("Update")
+        text: local ? qsTr("Rescan folder") : qsTr("Update")
         onClicked: core.updatePodcast(podcastId)
     }
     MenuItem {
@@ -20,8 +22,8 @@ ContextMenu {
         onClicked: appWindow.remorseMarkAllPlayed(podcastId, title)
     }
     MenuItem {
-        text: qsTr("Podcast settings")
-        onClicked: pageStack.push(Qt.resolvedUrl("pages/PodcastSettingsPage.qml"),
+        text: book ? qsTr("Settings of this book") : qsTr("Podcast settings")
+        onClicked: pageStack.push(Qt.resolvedUrl(local ? "pages/BookSettingsPage.qml" : "pages/PodcastSettingsPage.qml"),
                                   { podcastId: podcastId, podcastTitle: title })
     }
     MenuItem {
@@ -29,12 +31,13 @@ ContextMenu {
         onClicked: appWindow.movePodcastToFolder(podcastId)
     }
     MenuItem {
+        visible: !local
         text: qsTr("Share …")
         onClicked: pageStack.push(Qt.resolvedUrl("pages/SharePodcastPage.qml"),
                                   { podcastId: podcastId, podcastTitle: title })
     }
     MenuItem {
-        text: qsTr("Unsubscribe")
+        text: local ? qsTr("Remove from Sailcast") : qsTr("Unsubscribe")
         onClicked: appWindow.remorseUnsubscribe(podcastId, title)
     }
 }

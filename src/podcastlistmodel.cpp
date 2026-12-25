@@ -8,6 +8,7 @@
 #include <QTimer>
 
 #include "appcore.h"
+#include "../core/localfolders.h"
 
 PodcastListModel::PodcastListModel(QObject *parent)
     : RowListModel<PodcastRow>(parent)
@@ -43,7 +44,7 @@ bool PodcastListModel::rowUnchanged(const PodcastRow &a, const PodcastRow &b) co
             && a.newCount == b.newCount && a.archived == b.archived && a.manualUpdate == b.manualUpdate
             && a.folderId == b.folderId && a.freshEpisodes == b.freshEpisodes && a.funding == b.funding
             && a.archiveFolder == b.archiveFolder && a.downloadedCount == b.downloadedCount
-            && a.listenedSeconds == b.listenedSeconds;
+            && a.listenedSeconds == b.listenedSeconds && a.totalSeconds == b.totalSeconds;
 }
 
 void PodcastListModel::reload()
@@ -62,6 +63,16 @@ void PodcastListModel::reload()
         QList<PodcastRow> filtered;
         for (int i = 0; i < rows.size(); ++i) {
             if (rows.at(i).folderId == m_folderId) {
+                filtered.append(rows.at(i));
+            }
+        }
+        rows = filtered;
+    }
+    if (m_noBooks || m_noLocal) {       // (482)
+        QList<PodcastRow> filtered;
+        for (int i = 0; i < rows.size(); ++i) {
+            const bool local = LocalFolders::isLocalUrl(rows.at(i).url);
+            if (!local || (!m_noLocal && core->isLocalShow(rows.at(i).id))) {
                 filtered.append(rows.at(i));
             }
         }
@@ -101,6 +112,22 @@ void PodcastListModel::reload()
     // The video mark is not part of the row: a change is reported for its role
     const bool videoChanged = m_videoIds != sharedVideoIds;
     m_videoIds = sharedVideoIds;
+    // (478) Neither is what a folder of the user is, and whether it is there
+    QSet<qint64> away;
+    QSet<qint64> books;
+    for (const PodcastRow &row : rows) {
+        if (LocalFolders::isLocalUrl(row.url)) {
+            if (AppCore::localAway(row.url)) {
+                away.insert(row.id);
+            }
+            if (!core->isLocalShow(row.id)) {
+                books.insert(row.id);
+            }
+        }
+    }
+    const bool localChanged = m_awayIds != away || m_bookIds != books;
+    m_awayIds = away;
+    m_bookIds = books;
     int fresh = 0;
     int failed = 0;
     for (int i = 0; i < rows.size(); ++i) {
@@ -115,6 +142,9 @@ void PodcastListModel::reload()
     }
     if (applyRows(rows)) {
         emit countChanged();
+    }
+    if (localChanged && !m_rows.isEmpty()) {
+        emit dataChanged(index(0, 0), index(m_rows.size() - 1, 0), QVector<int>() << BookRole << AwayRole);
     }
     if (videoChanged && !m_rows.isEmpty()) {
         emit dataChanged(index(0, 0), index(m_rows.size() - 1, 0), QVector<int>() << VideoRole);
@@ -205,6 +235,10 @@ QVariant PodcastListModel::data(const QModelIndex &index, int role) const
     case FirstRole: return m_firstIds.contains(p.id);
     case VideoRole: return m_videoIds.contains(p.id);
     case StartedRole: return p.startedCount;
+    case LocalRole: return LocalFolders::isLocalUrl(p.url);
+    case BookRole: return m_bookIds.contains(p.id);
+    case AwayRole: return m_awayIds.contains(p.id);
+    case TotalSecondsRole: return double(p.totalSeconds);
     default: return QVariant();
     }
 }
@@ -229,6 +263,10 @@ QHash<int, QByteArray> PodcastListModel::roleNames() const
     names.insert(FreshRole, "fresh");
     names.insert(FirstRole, "first");
     names.insert(VideoRole, "video");
+    names.insert(LocalRole, "local");
+    names.insert(BookRole, "book");
+    names.insert(AwayRole, "away");
+    names.insert(TotalSecondsRole, "totalSeconds");
     return names;
 }
 

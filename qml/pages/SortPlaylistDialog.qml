@@ -11,6 +11,7 @@ import Sailfish.Silica 1.0
 Dialog {
     id: page
     objectName: "sortPlaylistDialog"
+    readonly property bool hidesPlayerBar: true      // (457) a dialog: no player bar
 
     property string mode: core.setting("playlist.sortMode", "") || "oldest"
     property bool keep: core.setting("playlist.sortKeep", "0") === "1"

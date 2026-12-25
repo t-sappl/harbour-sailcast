@@ -112,7 +112,7 @@ Page {
                 }
             }
             MenuItem {
-                text: qsTr("Save to Downloads")
+                text: qsTr("Save to Downloads folder")
                 onClicked: {
                     var path = page.save()
                     if (path !== "") {

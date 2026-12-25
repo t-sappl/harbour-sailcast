@@ -24,6 +24,8 @@ INCLUDEPATH += /usr/include/Sailfish
 CONFIG(store): DEFINES += SAILCAST_STORE
 
 include(core/core.pri)
+# (477) Reader for audio files and folders, with TagLib (3rdparty/taglib)
+include(core/audiofiles.pri)
 
 # Sailplay SDK v1 (provider side, copied from Sailplay - see
 # sailplay-sdk/README.md): Sailcast in the car with Sailplay
@@ -35,10 +37,12 @@ SOURCES += src/harbour-sailcast.cpp \
     src/artcomposer.cpp \
     src/episodelistmodel.cpp \
     src/imagecache.cpp \
+    src/overviewimage.cpp \
     src/podcastlistmodel.cpp \
     src/sailplaybridge.cpp \
     src/secretstore.cpp \
-    src/stallwatch.cpp
+    src/stallwatch.cpp \
+    src/transcriptmodel.cpp
 
 HEADERS += \
     src/appcore.h \
@@ -46,13 +50,15 @@ HEADERS += \
     src/artcomposer.h \
     src/episodelistmodel.h \
     src/imagecache.h \
+    src/overviewimage.h \
     src/imagefingerprint.h \
     src/networkaccess.h \
     src/podcastlistmodel.h \
     src/sailplaybridge.h \
     src/rowlistmodel.h \
     src/secretstore.h \
-    src/stallwatch.h
+    src/stallwatch.h \
+    src/transcriptmodel.h
 
 # (347) The changelog, shown by version on the About page
 changelog.files = CHANGELOG.md CHANGELOG.de.md CHANGELOG.fr.md
@@ -64,6 +70,8 @@ INSTALLS += changelog
 OTHER_FILES += rpm/harbour-sailcast.spec \
     sailplay-sdk/README.md \
     podcastindex.pri.example \
+    3rdparty/taglib/README.md \
+    tools/symvercheck.py \
     harbour-sailcast.desktop \
     qml/harbour-sailcast.qml \
     qml/BookmarkPanel.qml \
@@ -97,19 +105,29 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/AppImportPage.qml \
     qml/pages/OtherAppsPage.qml \
     qml/ImportFilesSection.qml \
+    qml/ExportLanguageBox.qml \
     qml/ExportResult.qml \
     qml/pages/ExportFileDialog.qml \
     qml/pages/OpmlOpenDialog.qml \
     qml/ActionPill.qml \
+    qml/YearLine.qml \
     qml/ScrollKeeper.qml \
     qml/CardMissingNotice.qml \
     qml/VanishedNotice.qml \
     qml/FoldHeader.qml \
     qml/PageArrow.qml \
+    qml/TasksBlock.qml \
     qml/DownloadsMenuItem.qml \
     qml/HoldNameBubble.qml \
     qml/PlaylistIcon.qml \
     qml/BookmarkIcon.qml \
+    qml/TranscriptEntry.qml \
+    qml/TranscriptTaskProgress.qml \
+    qml/TranscriptIcon.qml \
+    qml/HeartIcon.qml \
+    qml/BookmarkList.qml \
+    qml/FolderHeader.qml \
+    qml/SavedMenuItem.qml \
     qml/RingNeighbours.qml \
     qml/FolderLegend.qml \
     qml/PlayerTabs.qml \
@@ -120,6 +138,7 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/images/cover-sleep.png \
     qml/images/cover-bookmark.png \
     qml/images/icon-pin.svg \
+    qml/images/icon-folder.svg \
     qml/cover/CoverPage.qml \
     qml/pages/AddPodcastDialog.qml \
     qml/pages/ArchiveDialog.qml \
@@ -143,6 +162,9 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/SearchPage.qml \
     qml/pages/InterestsPage.qml \
     qml/pages/SimilarPage.qml \
+    qml/pages/TranscriptFileDialog.qml \
+    qml/pages/TranscriptLoadPage.qml \
+    qml/pages/TranscriptPage.qml \
     qml/pages/DownloadAllDialog.qml \
     qml/pages/DownloadUnplayedDialog.qml \
     qml/pages/SortPlaylistPage.qml \
@@ -167,18 +189,40 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/RestoreBackupDialog.qml \
     qml/SettingsEntry.qml \
     qml/pages/FolderNameDialog.qml \
+    qml/pages/FavoriteFolderChoicePage.qml \
+    qml/pages/ListChoicePage.qml \
+    qml/pages/ListDeleteDialog.qml \
+    qml/pages/ListNameDialog.qml \
+    qml/pages/ListRulePreviewPage.qml \
+    qml/pages/ListRulesDialog.qml \
+    qml/pages/ListRuleSourcesPage.qml \
+    qml/pages/ListsPage.qml \
+    qml/pages/FavoriteFolderDeleteDialog.qml \
+    qml/pages/FavoriteFoldersPage.qml \
     qml/pages/FolderPickerDialog.qml \
     qml/pages/FolderChoicePage.qml \
     qml/pages/FolderSelectPage.qml \
     qml/pages/StatsHiddenPage.qml \
     qml/pages/DownloadFilterPage.qml \
     qml/pages/NewHiddenPage.qml \
+    qml/pages/NextcloudCleanPage.qml \
     qml/pages/HtmlExportPodcastsPage.qml \
     qml/pages/FolderPodcastsPage.qml \
     qml/pages/PodcastChoiceDialog.qml \
     qml/pages/ShareChoicePage.qml \
     qml/pages/MoveConfirmDialog.qml \
+    qml/pages/MovePhonePage.qml \
+    qml/MoveStep.qml \
+    qml/NextcloudTransfer.qml \
+    qml/RestoreRunning.qml \
     qml/pages/KeepConfirmDialog.qml \
+    qml/pages/MoveAllDownloadsDialog.qml \
+    qml/pages/CardBackDialog.qml \
+    qml/pages/CardClearDialog.qml \
+    qml/pages/ChangeCardPage.qml \
+    qml/CardMoveProgress.qml \
+    qml/LocalKindBox.qml \
+    qml/TranscriptMarksLine.qml \
     qml/pages/MoveDownloadsDialog.qml \
     qml/pages/FolderDeleteDialog.qml \
     qml/pages/UnsubscribeDialog.qml \
@@ -186,9 +230,15 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     qml/pages/AutoDeleteInfoPage.qml \
     qml/pages/NewCardDialog.qml \
     qml/pages/GpodderDeviceDialog.qml \
-    qml/pages/BookmarksPage.qml \
+    qml/pages/SavedPage.qml \
+    qml/pages/RestoreResultPage.qml \
+    qml/pages/SavedExportPage.qml \
     qml/pages/StatisticsPage.qml \
     qml/pages/BookmarkNoteDialog.qml \
+    qml/pages/AddLocalFolderDialog.qml \
+    qml/pages/BookPage.qml \
+    qml/pages/BookSettingsPage.qml \
+    qml/pages/LocalFolderPicker.qml \
     qml/FolderSection.qml \
     qml/GetStarted.qml \
     qml/OnceHint.qml \

@@ -24,17 +24,17 @@ BackgroundItem {
         width: parent.width - 2 * Theme.horizontalPageMargin - (item.arrow ? Theme.paddingLarge * 3 : 0)
         anchors.verticalCenter: parent.verticalCenter
 
-        Row {
+        // (482) Wrap, not fade: the value goes below a long title
+        Flow {
             width: parent.width
             spacing: Theme.paddingMedium
             Label {
-                width: Math.min(implicitWidth, parent.width - (valueLabel.visible ? valueLabel.width + parent.spacing : 0))
+                width: Math.min(implicitWidth, parent.width)
                 text: item.title
-                truncationMode: TruncationMode.Fade
+                wrapMode: Text.Wrap
                 color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
             }
             Label {
-                id: valueLabel
                 visible: item.value.length > 0
                 text: item.value
                 color: Theme.highlightColor

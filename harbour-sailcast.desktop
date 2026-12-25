@@ -34,18 +34,20 @@ X-Sailplay-Capabilities=media;content;
 [X-Share Method podcast]
 Description=Add podcast
 Description[de]=Podcast hinzufügen
+Description[fr]=Ajouter un podcast
 Capabilities=text/x-url;text/plain;
 SupportsMultipleFiles=false
 
 [X-Share Method opml]
 Description=Import OPML list
 Description[de]=OPML-Liste importieren
+Description[fr]=Importer une liste OPML
 Capabilities=text/x-opml;text/x-opml+xml;application/xml;text/xml;
 SupportsMultipleFiles=false
 
 [X-Sailjail]
 OrganizationName=harbour-sailcast
 ApplicationName=harbour-sailcast
-Permissions=Internet;Audio;Downloads;Music;Videos;Secrets;RemovableMedia
+Permissions=Internet;Audio;Downloads;Music;Videos;Secrets;RemovableMedia;Documents
 # Started over D-Bus when something is shared to it while closed (84)
 ExecDBus=harbour-sailcast

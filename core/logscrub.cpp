@@ -306,9 +306,11 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
 
     // 4: paths of the user's files: standard folders stay, the rest goes.
     // File names may contain spaces and brackets: a path ends at a quote, the
-    // end of the line or " - " (error messages)
+    // end of the line or " - " (error messages). (482) Not while a "/" still
+    // follows: "Author - Title/01.mp3" and "Harry's Diary/01.mp3" are one path
     static const QRegularExpression path(QStringLiteral(
-        "(/home/[^/\\s\"']+|/run/media/[^/\\s\"']+/[^/\\s\"']+|/media/sdcard/[^/\\s\"']+)((?:/[^/\"'\\n]*)*)"));
+        "(/home/[^/\\s\"']+|/run/media/[^/\\s\"']+/[^/\\s\"']+|/media/sdcard/[^/\\s\"']+)"
+        "((?:/(?:[^/\"'\\n]|'(?=[^\"\\n]*(?:/|\\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9]))))*)*)"));
     out.clear();
     last = 0;
     it = path.globalMatch(text);
@@ -323,6 +325,7 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
         // Talks/ep.mp3" - a dot in a folder name is no extension)
         static const QRegularExpression extension(QStringLiteral("\\.[A-Za-z0-9]{2,5}(?=[)\\s,;]|$)"));
         QRegularExpressionMatchIterator exts = extension.globalMatch(rest);
+        bool ended = false;    // (482) " - " before the extension belongs to the file name
         while (exts.hasNext()) {
             const QRegularExpressionMatch ext = exts.next();
             int stop = rest.indexOf(QLatin1Char(')'), ext.capturedEnd());
@@ -334,9 +337,10 @@ QString LogScrub::scrub(const QString &input, const QList<Name> &names, QStringL
             }
             tail = rest.mid(ext.capturedEnd());
             rest = rest.left(ext.capturedEnd());
+            ended = true;
             break;
         }
-        const int dash = rest.indexOf(QStringLiteral(" - "));
+        const int dash = ended ? -1 : rest.indexOf(QStringLiteral(" - "), qMax(0, rest.lastIndexOf(QLatin1Char('/'))));
         if (dash >= 0) {
             tail = rest.mid(dash) + tail;
             rest = rest.left(dash);

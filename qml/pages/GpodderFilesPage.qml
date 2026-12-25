@@ -166,6 +166,11 @@ Page {
     Component {
         id: filePicker
         FilePickerPage {
+            // (462) The player bar covered the end of the list
+            readonly property bool hidesPlayerBar: true
+            // (462b) The sub-folder pages of the picker are the system's own: the flag covers them too
+            Component.onCompleted: appWindow.cardPickerOpen = true
+            Component.onDestruction: appWindow.cardPickerOpen = false
             onSelectedContentPropertiesChanged: page.pendingDb = selectedContentProperties.filePath
         }
     }

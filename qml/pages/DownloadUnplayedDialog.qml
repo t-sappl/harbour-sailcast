@@ -125,9 +125,9 @@ Dialog {
                 text: qsTr("Switch on the podcasts to download.")
             }
 
-            Item { width: 1; height: Theme.paddingMedium }
-
             // How many per podcast
+            SectionHeader { text: qsTr("Which episodes") }
+
             Flow {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -149,21 +149,24 @@ Dialog {
                 }
             }
 
-            Item { width: 1; height: Theme.paddingSmall }
-
             // Which podcasts
+            SectionHeader {
+                visible: page.entries.length > 1
+                text: qsTr("Which podcasts")
+            }
+
             Flow {
                 visible: page.entries.length > 1
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingSmall
                 Chip {
-                    text: qsTr("All")
+                    text: qsTr("Select all")
                     on: page.selected.podcasts === page.entries.length
                     onClicked: page.selectAll(true)
                 }
                 Chip {
-                    text: qsTr("None")
+                    text: qsTr("Select none")
                     on: page.selected.podcasts === 0
                     onClicked: page.selectAll(false)
                 }

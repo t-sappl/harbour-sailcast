@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "archiver.h"
+#include "localfolders.h"
 
 #include <sys/stat.h>
 
@@ -26,6 +27,7 @@
 #include "folderextras.h"
 #include "netutil.h"
 #include "syncengine.h"
+#include "transcript.h"
 
 // (348, code review "Downloads 13") After the database entry was moved to
 // the archive copy: the old file is deleted only when it is the same file -
@@ -81,7 +83,7 @@ static void removeDuplicate(const QString &previous, const QString &target, cons
             || (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) {
         return;
     }
-    if (QFile::remove(previous)) {
+    if (LocalFolders::removeFile(previous)) {
         qInfo() << "Archive: removed the app's copy" << oldInfo.fileName();
     } else {
         qWarning() << "Archive: the app's copy could not be removed" << oldInfo.fileName();
@@ -119,12 +121,15 @@ QString numbered(const QString &fileName, int number)
 
 bool moveFile(const QString &from, const QString &to)
 {
-    if (QFile::rename(from, to)) {
+    if (LocalFolders::isProtected(to)) {
+        return false;       // (478) nothing is put into a folder of the user
+    }
+    if (LocalFolders::renameFile(from, to)) {
         return true;
     }
     // Different file systems (e.g. internal storage -> SD card)
     if (QFile::copy(from, to)) {
-        QFile::remove(from);
+        LocalFolders::removeFile(from);
         return true;
     }
     return false;
@@ -203,6 +208,15 @@ QString Archiver::folderNameFor(const PodcastRow &podcast) const
         return chooseFolderName(podcast, musicRoot());
     }
     return cardFolderNameFor(podcast);
+}
+
+QString Archiver::archiveFolderNameFor(const PodcastRow &podcast) const
+{
+    if (!podcast.archiveFolder.isEmpty()) {
+        return podcast.archiveFolder;
+    }
+    const QString kept = m_database->setting(QStringLiteral("podcast.%1.musicFolder").arg(podcast.id));
+    return kept.isEmpty() ? chooseFolderName(podcast, m_root) : kept;
 }
 
 QString Archiver::cardFolderNameFor(const PodcastRow &podcast) const
@@ -338,7 +352,7 @@ bool Archiver::relocate(qint64 episodeId, const QString &target)
     }
     m_database->setDownloaded(e.id, info.absoluteFilePath());
     // The podcast's old folder, when nothing is left in it
-    QDir().rmdir(QFileInfo(e.downloadPath).absolutePath());
+    LocalFolders::removeDir(QFileInfo(e.downloadPath).absolutePath());
     return true;
 }
 
@@ -392,18 +406,18 @@ QString Archiver::keepEpisode(qint64 episodeId, QString *error)
         const QString old = target + QStringLiteral(".old");
         const bool hadOld = QFile::exists(target);
         if (hadOld) {
-            QFile::remove(old);
-            QFile::rename(target, old);
+            LocalFolders::removeFile(old);
+            LocalFolders::renameFile(target, old);
         }
         if (!moveFile(e.downloadPath, target)) {
             if (hadOld) {
-                QFile::remove(target);
-                QFile::rename(old, target);
+                LocalFolders::removeFile(target);
+                LocalFolders::renameFile(old, target);
             }
             return failWith(QStringLiteral("Cannot move the file to %1").arg(target));
         }
         if (hadOld) {
-            QFile::remove(old);
+            LocalFolders::removeFile(old);
         }
     }
     m_database->setDownloaded(e.id, target);
@@ -535,7 +549,7 @@ void Archiver::saveCover()
                     if (!m_result.coverSaved) {
                         m_database->setSetting(recordKey, record);
                     } else if (oldOwn && old != newName) {
-                        QFile::remove(oldPath);
+                        LocalFolders::removeFile(oldPath);
                     }
                 }
             } else {
@@ -656,7 +670,7 @@ void Archiver::archiveEpisodes()
     });
     for (int i = 0; i < toDownload.size(); ++i) {
         m_pending.insert(toDownload.at(i));
-        m_downloads->download(toDownload.at(i), targets.at(i));
+        m_downloads->download(toDownload.at(i), targets.at(i), true);     // (448) the name set above stays
     }
 }
 
@@ -723,6 +737,10 @@ bool Archiver::writeMetadata(qint64 podcastId, QString *error)
         o.insert(QStringLiteral("link"), e.link);
         o.insert(QStringLiteral("image_url"), e.imageUrl);
         o.insert(QStringLiteral("chapters_url"), e.chaptersUrl);
+        const QList<TranscriptOffer> transcripts = m_database->transcriptOffers(e.id);      // (467)
+        if (!transcripts.isEmpty()) {
+            o.insert(QStringLiteral("transcripts"), Transcript::offersToArray(transcripts));
+        }
         o.insert(QStringLiteral("description"), m_database->episodeDescription(e.id, false));
         o.insert(QStringLiteral("description_html"), m_database->episodeDescription(e.id, true));
         // (1.7) Chapters from the show notes are not exported: a restored library parses them again
@@ -864,6 +882,7 @@ ArchiveImportResult Archiver::importFolder(const QString &folder)
         e.duration = o.value(QStringLiteral("duration")).toInt();
         e.imageUrl = o.value(QStringLiteral("image_url")).toString();
         e.chaptersUrl = o.value(QStringLiteral("chapters_url")).toString();
+        e.transcripts = Transcript::offersFromArray(o.value(QStringLiteral("transcripts")).toArray());  // (467)
         const QJsonArray chapters = o.value(QStringLiteral("chapters")).toArray();
         for (int c = 0; c < chapters.size(); ++c) {
             const QJsonObject chapter = chapters.at(c).toObject();

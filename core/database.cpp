@@ -2,20 +2,24 @@
 #include "database.h"
 
 #include <limits>
+#include "localfolders.h"
 #include "shownoteschapters.h"
 #include "sqltext.h"
+#include "transcript.h"
 #include "urlmask.h"
 
 #include <QCollator>
 #include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 #include <QPair>
 #include <QRegularExpression>
 #include <QSet>
@@ -24,6 +28,7 @@
 #include <QSqlRecord>
 #include <QStringList>
 #include <QVariant>
+#include <QVector>
 
 #include <algorithm>
 
@@ -32,7 +37,7 @@ namespace {
 // Must be raised with every new SchemaV* step (130: was left at 8 in 123 -
 // a migrated database was refused as "from a newer Sailcast" on the next
 // start; tools/sqlcheck.py checks it now)
-const int SchemaVersion = 19;
+const int SchemaVersion = 24;
 
 // Schema version 1. Text columns are NOT NULL with '' as default so that
 // the code never has to tell NULL and empty apart (exception: last_error,
@@ -316,13 +321,83 @@ const char *const SchemaV18[] = {
 };
 
 // Schema version 19 (434): favorites - episodes the user marked with a heart.
-// Local only (not synced), deleted with their episode. 1.7.3 only fills it
-// (import from PodQast); the heart and the list come with 1.8. A backup of
-// schema 19 cannot be restored by 1.7.2 or older.
+// Local only (not synced), deleted with their episode. 1.7.3 only filled it
+// (import from PodQast); the heart and the list "Saved" come with 1.7.4 (445).
+// A backup of schema 19 cannot be restored by 1.7.2 or older.
 const char *const SchemaV19[] = {
     "CREATE TABLE favorites ("
     " episode_id INTEGER PRIMARY KEY REFERENCES episodes(id) ON DELETE CASCADE,"
     " added INTEGER NOT NULL DEFAULT 0)",
+    nullptr
+};
+
+// Schema version 20 (457): folders of the favorites. favorite_folders = folders of the
+// favorites alone; a favorite moved by hand has fav_folder_id (own folder) or pod_folder_id
+// (a folder of the Podcasts page), never both; both empty = in the folder of its podcast.
+// Local only. A backup of schema 20 cannot be restored by 1.7.3 or older.
+const char *const SchemaV20[] = {
+    "CREATE TABLE favorite_folders ("
+    " id INTEGER PRIMARY KEY,"
+    " name TEXT NOT NULL DEFAULT '',"
+    " sort_order INTEGER NOT NULL DEFAULT 0)",
+    "ALTER TABLE favorites ADD COLUMN fav_folder_id INTEGER REFERENCES favorite_folders(id) ON DELETE SET NULL",
+    "ALTER TABLE favorites ADD COLUMN pod_folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL",
+    nullptr
+};
+
+// Schema version 21 (458): the folder of an episode on the Saved page is one for the
+// favorite and the bookmarks of the episode: table episode_folders (the marks of schema 20
+// were columns of favorites; they are copied and no longer used - SQLite drops columns only
+// from 3.35). Local only. A backup of schema 21 cannot be restored by 1.7.3 or older.
+const char *const SchemaV21[] = {
+    "CREATE TABLE episode_folders ("
+    " episode_id INTEGER PRIMARY KEY REFERENCES episodes(id) ON DELETE CASCADE,"
+    " fav_folder_id INTEGER REFERENCES favorite_folders(id) ON DELETE SET NULL,"
+    " pod_folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL)",
+    "INSERT INTO episode_folders (episode_id, fav_folder_id, pod_folder_id)"
+    " SELECT episode_id, fav_folder_id, pod_folder_id FROM favorites"
+    " WHERE (fav_folder_id IS NOT NULL OR pod_folder_id IS NOT NULL)"
+    " AND (fav_folder_id IS NULL OR fav_folder_id IN (SELECT id FROM favorite_folders))"
+    " AND (pod_folder_id IS NULL OR pod_folder_id IN (SELECT id FROM folders))",
+    nullptr
+};
+
+// Schema version 22 (467): the transcripts a feed offers for an episode (podcast:transcript),
+// as compact JSON [{url, type, language, rel}], empty = none. The transcripts themselves are
+// files beside the database (TranscriptStore). The validators are cleared so the next update
+// reads every feed in full once. A backup of schema 22 cannot be restored by 1.7.3 or older.
+const char *const SchemaV22[] = {
+    "ALTER TABLE episodes ADD COLUMN transcripts TEXT NOT NULL DEFAULT ''",
+    "UPDATE podcasts SET etag = '', last_modified = ''",
+    nullptr
+};
+
+// Schema version 23 (474): what is known about the transcript of an episode besides the file
+// itself (Database::TranscriptMark): removed by hand, not to be had from the server, gone after a
+// while. No row = nothing special. The index holds everything the question "which transcripts are
+// offered" needs: without it every episode row with its description would be read.
+const char *const SchemaV23[] = {
+    "CREATE TABLE transcript_marks ("
+    " episode_id INTEGER PRIMARY KEY REFERENCES episodes(id) ON DELETE CASCADE,"
+    " state INTEGER NOT NULL,"
+    " tries INTEGER NOT NULL DEFAULT 0,"
+    " at INTEGER NOT NULL)",
+    "CREATE INDEX episodes_transcripts ON episodes(podcast_id, published, guid, transcripts) WHERE transcripts <> ''",
+    nullptr
+};
+
+// Schema version 24 (475): own lists beside the playlist. An episode is in at most one of them:
+// queue.list_id (0 = the playlist) says which. The ids are never reused (AUTOINCREMENT), the
+// player remembers the list it ran last. rules: empty = filled by hand only (rules come later).
+// A backup of schema 24 cannot be restored by 1.7.3 or older.
+const char *const SchemaV24[] = {
+    "CREATE TABLE lists ("
+    " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+    " name TEXT NOT NULL DEFAULT '',"
+    " sort_order INTEGER NOT NULL DEFAULT 0,"
+    " rules TEXT NOT NULL DEFAULT '')",
+    "ALTER TABLE queue ADD COLUMN list_id INTEGER NOT NULL DEFAULT 0",
+    "CREATE INDEX queue_list ON queue(list_id, position)",
     nullptr
 };
 
@@ -394,6 +469,13 @@ QString metaHash(const ParsedEpisode &e)
         const ParsedAlternate &a = e.alternates.at(i);
         hash.addData(QStringLiteral("a%1|%2|%3|%4").arg(a.url, a.mimeType).arg(a.height).arg(a.title).toUtf8());
     }
+    // (467) Transcripts, only when there are any
+    for (int i = 0; i < e.transcripts.size(); ++i) {
+        const TranscriptOffer &t = e.transcripts.at(i);
+        const QStringList parts = QStringList() << t.url << t.type << t.language << t.rel;
+        hash.addData("r", 1);
+        hash.addData(parts.join(QLatin1Char('|')).toUtf8());
+    }
     for (int i = 0; i < e.chapters.size(); ++i) {
         const ParsedChapter &c = e.chapters.at(i);
         hash.addData(QString::number(c.startMs).toUtf8());
@@ -439,7 +521,45 @@ bool Database::isOpen() const
     return QSqlDatabase::contains(m_connection) && handle().isOpen();
 }
 
-bool Database::open(const QString &path)
+int Database::schemaVersion()
+{
+    return SchemaVersion;
+}
+
+void Database::setReadOnly(bool readOnly)
+{
+    if (isOpen()) {
+        exec(readOnly ? QStringLiteral("PRAGMA query_only=ON") : QStringLiteral("PRAGMA query_only=OFF"));
+    }
+}
+
+// (472) A copy from before every change of the schema stayed for good: six of them were 700 MB
+void Database::removeOldCopies(const QString &path)
+{
+    const QFileInfo file(path);
+    const QRegularExpression name(QLatin1Char('^') + QRegularExpression::escape(file.fileName())
+                                  + QStringLiteral("\\.before-v([0-9]{1,4})(\\.gz)?$"));      // (473) also packed
+    const QStringList files = file.dir().entryList(QDir::Files);
+    QMap<int, QStringList> copies;      // both kinds of one: packing was interrupted
+    for (int i = 0; i < files.size(); ++i) {
+        const QRegularExpressionMatch match = name.match(files.at(i));
+        if (match.hasMatch()) {
+            copies[match.captured(1).toInt()].append(file.dir().filePath(files.at(i)));
+        }
+    }
+    while (copies.size() > 1) {
+        // An empty one (the phone was full) is no reason to delete the one before it
+        bool usable = false;
+        foreach (const QString &copy, copies.last()) {
+            usable = usable || QFileInfo(copy).size() > 0;
+        }
+        foreach (const QString &copy, usable ? copies.take(copies.firstKey()) : copies.take(copies.lastKey())) {
+            QFile::remove(copy);
+        }
+    }
+}
+
+bool Database::open(const QString &path, bool keepCopies)
 {
     close();
     {
@@ -453,9 +573,12 @@ bool Database::open(const QString &path)
     exec(QStringLiteral("PRAGMA journal_mode=WAL"));
     exec(QStringLiteral("PRAGMA synchronous=NORMAL"));
     exec(QStringLiteral("PRAGMA foreign_keys=ON"));
-    if (!migrate()) {
+    if (!migrate(keepCopies)) {
         close();
         return false;
+    }
+    if (keepCopies) {
+        removeOldCopies(path);
     }
     return true;
 }
@@ -483,7 +606,7 @@ bool Database::exec(const QString &sql)
     return true;
 }
 
-bool Database::migrate()
+bool Database::migrate(bool keepCopies)
 {
     QSqlQuery q(handle());
     if (!q.exec(QStringLiteral("PRAGMA user_version")) || !q.next()) {
@@ -500,10 +623,10 @@ bool Database::migrate()
     // (320, code review) An existing database going to a newer schema gets a
     // copy first (once per old version): a failing step leaves the app
     // unusable otherwise, with only the weekly backup behind it
-    if (version >= 1 && version < SchemaVersion) {
+    if (keepCopies && version >= 1 && version < SchemaVersion) {
         const QString file = db.databaseName();
         const QString copy = file + QStringLiteral(".before-v%1").arg(version);
-        if (!file.isEmpty() && !QFile::exists(copy)) {
+        if (!file.isEmpty() && !QFile::exists(copy) && !QFile::exists(copy + QStringLiteral(".gz"))) {
             exec(QStringLiteral("PRAGMA wal_checkpoint(TRUNCATE)"));
             if (!QFile::copy(file, copy)) {
                 qWarning("[Database] No copy before the migration from schema %d", version);
@@ -778,7 +901,72 @@ bool Database::migrate()
             return fail(QStringLiteral("migrate v19"), db.lastError().text());
         }
     }
-    // Future steps: if (version < 20) { ... PRAGMA user_version = 20 ... }
+    if (version < 20) {
+        db.transaction();
+        for (int i = 0; SchemaV20[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV20[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 20"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v20"), db.lastError().text());
+        }
+    }
+    if (version < 21) {
+        db.transaction();
+        for (int i = 0; SchemaV21[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV21[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 21"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v21"), db.lastError().text());
+        }
+    }
+    if (version < 22) {
+        db.transaction();
+        for (int i = 0; SchemaV22[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV22[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 22"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v22"), db.lastError().text());
+        }
+    }
+    if (version < 23) {
+        db.transaction();
+        for (int i = 0; SchemaV23[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV23[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 23"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v23"), db.lastError().text());
+        }
+    }
+    if (version < 24) {
+        db.transaction();
+        for (int i = 0; SchemaV24[i]; ++i) {
+            if (!exec(QString::fromLatin1(SchemaV24[i]))) {
+                db.rollback();
+                return false;
+            }
+        }
+        exec(QStringLiteral("PRAGMA user_version = 24"));
+        if (!db.commit()) {
+            return fail(QStringLiteral("migrate v24"), db.lastError().text());
+        }
+    }
+    // Future steps: if (version < 25) { ... PRAGMA user_version = 25 ... }
     return true;
 }
 
@@ -892,6 +1080,11 @@ qint64 Database::addPodcast(const QString &url, const QString &title, bool queue
         fail(QStringLiteral("addPodcast"), QStringLiteral("empty URL"));
         return -1;
     }
+    // (478) A folder comes in only by addLocalBook(): an imported list must not name one
+    if (LocalFolders::isLocalUrl(trimmed)) {
+        fail(QStringLiteral("addPodcast"), QStringLiteral("a folder is not a feed"));
+        return -1;
+    }
     const qint64 existing = findPodcast(trimmed);
     if (existing >= 0) {
         // Listened to without subscribing (147): subscribing keeps its
@@ -989,7 +1182,9 @@ QList<qint64> Database::staleProvisional(int days, qint64 keepEpisodeId) const
             " AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.podcast_id = p.id"
             " AND e.download_state = 2 AND e.played = 0)"
             // (320, code review) Bookmarks are the user's own work
-            " AND NOT EXISTS (SELECT 1 FROM episodes e JOIN bookmarks b ON b.episode_id = e.id WHERE e.podcast_id = p.id)"));
+            " AND NOT EXISTS (SELECT 1 FROM episodes e JOIN bookmarks b ON b.episode_id = e.id WHERE e.podcast_id = p.id)"
+            // (445, review) A favorite (heart) is the user's choice too
+            " AND NOT EXISTS (SELECT 1 FROM episodes e JOIN favorites f ON f.episode_id = e.id WHERE e.podcast_id = p.id)"));
     const qint64 limit = now() - qint64(days) * 86400;
     q.addBindValue(limit);
     q.addBindValue(limit);
@@ -1014,6 +1209,9 @@ bool Database::removePodcast(qint64 id, bool queueForSync)
         return fail(QStringLiteral("removePodcast"), q.lastError().text());
     }
     const bool removed = q.numRowsAffected() > 0;
+    if (removed) {
+        changeListRules([id](ListRules *rules) { return rules->removePodcast(id); });     // (476)
+    }
     if (removed && queueForSync && !url.isEmpty()) {
         queueSubscription(QStringLiteral("remove"), url);
     }
@@ -1067,6 +1265,9 @@ QList<QPair<qint64, qint64>> Database::caseDuplicates() const
     QHash<QString, int> seen;     // lower-case URL -> index in rows
     QSet<qint64> used;
     for (int i = 0; i < rows.size(); ++i) {
+        if (LocalFolders::isLocalUrl(rows.at(i).url)) {
+            continue;       // (478) folder names differ in case
+        }
         const QString key = feedKey(rows.at(i).url);    // (434) spelling, not only case
         if (key.isEmpty()) {
             continue;
@@ -1143,6 +1344,7 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
 
     QList<qint64> changed;      // target episodes whose listening state changed
     m_lastMergeDownloads.clear();
+    m_lastMergeGuids.clear();
     db.transaction();
     const auto run = [&](QSqlQuery &q) {
         if (!q.exec()) {
@@ -1171,6 +1373,9 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
             continue;
         }
         const Ep &m = targetEps.at(t);
+        if (s.guid != m.guid) {
+            m_lastMergeGuids.append(qMakePair(s.guid, m.guid));
+        }
         // Listening state: played wins; else the newer position
         const bool takePlayed = s.played && !m.played;
         const bool takePosition = !m.played && !s.played && s.positionUpdated > m.positionUpdated;
@@ -1216,6 +1421,18 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
         fav.addBindValue(m.id);
         fav.addBindValue(s.id);
         run(fav);
+        // (458) and its folder; the target keeps its own
+        QSqlQuery fol(db);
+        fol.prepare(QStringLiteral("UPDATE OR IGNORE episode_folders SET episode_id = ? WHERE episode_id = ?"));
+        fol.addBindValue(m.id);
+        fol.addBindValue(s.id);
+        run(fol);
+        // (474) and that its transcript was deleted by hand
+        QSqlQuery mark(db);
+        mark.prepare(QStringLiteral("UPDATE OR IGNORE transcript_marks SET episode_id = ? WHERE episode_id = ?"));
+        mark.addBindValue(m.id);
+        mark.addBindValue(s.id);
+        run(mark);
         // Bookmarks and the listening log follow the episode
         QSqlQuery bm(db);
         bm.prepare(QStringLiteral("UPDATE bookmarks SET episode_id = ? WHERE episode_id = ?"));
@@ -1298,6 +1515,8 @@ bool Database::mergePodcasts(qint64 from, qint64 into)
     dropSets.prepare(QStringLiteral("DELETE FROM settings WHERE key LIKE 'podcast.' || ? || '.%'"));
     dropSets.addBindValue(from);
     run(dropSets);
+    // (476) Before the old subscription goes: that would take it out of the rules
+    changeListRules([from, into](ListRules *rules) { return rules->replacePodcast(from, into); });
     if (!db.commit()) {
         db.rollback();
         return fail(QStringLiteral("mergePodcasts"), db.lastError().text());
@@ -1321,7 +1540,7 @@ QStringList Database::podcastUrls() const
     QStringList urls;
     QSqlQuery q(handle());
     q.setForwardOnly(true);
-    if (q.exec(QStringLiteral("SELECT url FROM podcasts WHERE provisional = 0 ORDER BY id"))) {
+    if (q.exec(QStringLiteral("SELECT url FROM podcasts WHERE provisional = 0 AND url NOT LIKE 'file:%' ORDER BY id"))) {
         while (q.next()) {
             urls.append(q.value(0).toString());
         }
@@ -1349,7 +1568,8 @@ static const char *const PodcastColumns =
         " THEN 1 ELSE 0 END) > 0,"
         " p.funding, p.title, p.custom_title, p.language, p.categories, p.provisional, MAX(e.published), p.added,"
         // (362) Started but not finished - part of the unplayed ones
-        " SUM(CASE WHEN e.played = 0 AND e.position > 0 THEN 1 ELSE 0 END)"
+        " SUM(CASE WHEN e.played = 0 AND e.position > 0 THEN 1 ELSE 0 END),"
+        " SUM(e.duration)"      // (478)
         " FROM podcasts p LEFT JOIN episodes e ON e.podcast_id = p.id";
 
 static PodcastRow podcastFromQuery(const QSqlQuery &q)
@@ -1389,6 +1609,7 @@ static PodcastRow podcastFromQuery(const QSqlQuery &q)
     row.newestPublished = q.value(26).toLongLong();
     row.added = q.value(27).toLongLong();
     row.startedCount = q.value(28).toInt();
+    row.totalSeconds = q.value(29).toLongLong();
     return row;
 }
 
@@ -1421,12 +1642,13 @@ QHash<qint64, PlayStats> Database::playStats() const
     return result;
 }
 
-QList<PodcastRow> Database::podcasts() const
+QList<PodcastRow> Database::podcasts(bool withProvisional) const
 {
     QList<PodcastRow> result;
     QSqlQuery q(handle());
     q.setForwardOnly(true);
-    if (!q.exec(QString::fromLatin1(PodcastColumns) + QStringLiteral(" WHERE p.provisional = 0 GROUP BY p.id"))) {
+    if (!q.exec(QString::fromLatin1(PodcastColumns) + (withProvisional ? QStringLiteral(" GROUP BY p.id")
+                                                                  : QStringLiteral(" WHERE p.provisional = 0 GROUP BY p.id")))) {
         fail(QStringLiteral("podcasts"), q.lastError().text());
         return result;
     }
@@ -1437,6 +1659,29 @@ QList<PodcastRow> Database::podcasts() const
     std::sort(result.begin(), result.end(), [](const PodcastRow &a, const PodcastRow &b) {
         return comparePodcastTitles(a.title, b.title) < 0;
     });
+    return result;
+}
+
+QList<PodcastRow> Database::podcastsUncounted() const
+{
+    QList<PodcastRow> result;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (!q.exec(QStringLiteral("SELECT id, url, COALESCE(NULLIF(custom_title, ''), NULLIF(title, ''), url),"
+                               " cover_url, auth_user, COALESCE(folder_id, 0) FROM podcasts WHERE provisional = 0"))) {
+        fail(QStringLiteral("podcastsUncounted"), q.lastError().text());
+        return result;
+    }
+    while (q.next()) {
+        PodcastRow row;
+        row.id = q.value(0).toLongLong();
+        row.url = q.value(1).toString();
+        row.title = q.value(2).toString();
+        row.coverUrl = q.value(3).toString();
+        row.authUser = q.value(4).toString();
+        row.folderId = q.value(5).toLongLong();
+        result.append(row);
+    }
     return result;
 }
 
@@ -1459,7 +1704,7 @@ QList<Database::FailedPodcast> Database::failedPodcasts() const
     // As podcastIdsForUpdate: a paused or archived podcast (or one of a
     // "manual update" folder) keeps an old error that no update clears
     if (q.exec(QStringLiteral("SELECT id, COALESCE(NULLIF(custom_title, ''), NULLIF(title, ''), url), last_error"
-                              " FROM podcasts WHERE paused = 0 AND archived = 0 AND provisional = 0"
+                              " FROM podcasts WHERE paused = 0 AND archived = 0 AND provisional = 0 AND url NOT LIKE 'file:%'"
                               " AND last_error IS NOT NULL AND last_error <> ''"
                               " AND (folder_id IS NULL OR folder_id NOT IN"
                               " (SELECT id FROM folders WHERE manual_update = 1))"
@@ -1478,7 +1723,7 @@ QList<qint64> Database::podcastIdsForUpdate() const
     q.setForwardOnly(true);
     // Also not the podcasts of a folder set to "manual update" (45)
     if (q.exec(QStringLiteral("SELECT id FROM podcasts WHERE paused = 0 AND archived = 0 AND provisional = 0"
-                              " AND (folder_id IS NULL OR folder_id NOT IN"
+                              " AND url NOT LIKE 'file:%' AND (folder_id IS NULL OR folder_id NOT IN"
                               " (SELECT id FROM folders WHERE manual_update = 1)) ORDER BY id"))) {
         while (q.next()) {
             ids.append(q.value(0).toLongLong());
@@ -1506,6 +1751,7 @@ bool Database::changeUrl(qint64 id, const QString &newUrl)
         return fail(QStringLiteral("changeUrl"),
                     QStringLiteral("%1 is already subscribed (duplicate subscription)").arg(trimmed));
     }
+    const QString before = feedState(id).url;
     QSqlQuery q(handle());
     q.prepare(QStringLiteral("UPDATE podcasts SET url = ?, etag = '', last_modified = '' WHERE id = ?"));
     q.addBindValue(sqlText(trimmed));
@@ -1513,7 +1759,35 @@ bool Database::changeUrl(qint64 id, const QString &newUrl)
     if (!q.exec()) {
         return fail(QStringLiteral("changeUrl"), q.lastError().text());
     }
+    if (m_urlChanged && before != trimmed) {
+        m_urlChanged(id, before, trimmed);
+    }
     return true;
+}
+
+QStringList Database::episodeGuids(qint64 podcastId) const
+{
+    QStringList guids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT guid FROM episodes WHERE podcast_id = ?"));
+    q.addBindValue(podcastId);
+    if (q.exec()) {
+        while (q.next()) {
+            guids.append(q.value(0).toString());
+        }
+    }
+    return guids;
+}
+
+int Database::hasEpisode(const QString &feedUrl, const QString &guid) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT COUNT(*) FROM podcasts p JOIN episodes e ON e.podcast_id = p.id"
+                             " WHERE p.url = ? AND e.guid = ?"));
+    q.addBindValue(sqlText(feedUrl));
+    q.addBindValue(sqlText(guid));
+    return q.exec() && q.next() ? (q.value(0).toInt() > 0 ? 1 : 0) : -1;
 }
 
 bool Database::setAuthUser(qint64 id, const QString &user)
@@ -1539,7 +1813,14 @@ static const char *const EpisodeColumns =
         " e.download_path, e.archive_file,"
         " (SELECT COUNT(*) FROM bookmarks b WHERE b.episode_id = e.id),"
         " e.season, e.episode_number, p.provisional, e.episode_type, e.downloaded_at, p.cover_url,"
-        " e.chapters_source"
+        " e.chapters_source,"
+        " EXISTS(SELECT 1 FROM favorites f WHERE f.episode_id = e.id),"
+        // (457, 458) The folder of a favorite on the Saved page: moved by hand, else its podcast's
+        " (SELECT CASE WHEN ef.fav_folder_id IS NOT NULL THEN 'f:' || ef.fav_folder_id"
+        "  WHEN ef.pod_folder_id IS NOT NULL THEN 'p:' || ef.pod_folder_id"
+        "  WHEN p.folder_id IS NOT NULL THEN 'p:' || p.folder_id ELSE '' END"
+        "  FROM favorites f LEFT JOIN episode_folders ef ON ef.episode_id = f.episode_id"
+        "  WHERE f.episode_id = e.id), e.transcripts"
         " FROM episodes e JOIN podcasts p ON p.id = e.podcast_id";
 
 static EpisodeRow episodeFromQuery(const QSqlQuery &q)
@@ -1576,11 +1857,63 @@ static EpisodeRow episodeFromQuery(const QSqlQuery &q)
     row.downloadedAt = q.value(28).toLongLong();
     row.podcastCoverUrl = q.value(29).toString();
     row.chaptersFromNotes = q.value(30).toInt() == 1;
+    row.favorite = q.value(31).toInt() != 0;     // (445)
+    row.favoriteFolder = q.value(32).toString();   // (457)
+    row.transcripts = q.value(33).toString();      // (469)
     return row;
 }
 
+QHash<qint64, QList<BookmarkRow> > Database::bookmarksByEpisode() const
+{
+    QHash<qint64, QList<BookmarkRow> > result;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT id, episode_id, position, title, note, created FROM bookmarks ORDER BY position, id"))) {
+        while (q.next()) {
+            BookmarkRow b;
+            b.id = q.value(0).toLongLong();
+            b.episodeId = q.value(1).toLongLong();
+            b.position = q.value(2).toInt();
+            b.title = q.value(3).toString();
+            b.note = q.value(4).toString();
+            b.created = q.value(5).toLongLong();
+            result[b.episodeId].append(b);
+        }
+    }
+    return result;
+}
+
+QList<EpisodeKey> Database::episodeKeys(qint64 podcastId) const
+{
+    QList<EpisodeKey> keys;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    QString sql = QStringLiteral("SELECT id, podcast_id, guid, url, title, published FROM episodes");
+    if (podcastId > 0) {
+        sql += QStringLiteral(" WHERE podcast_id = ?");
+    }
+    q.prepare(sql);
+    if (podcastId > 0) {
+        q.addBindValue(podcastId);
+    }
+    if (q.exec()) {
+        while (q.next()) {
+            EpisodeKey k;
+            k.id = q.value(0).toLongLong();
+            k.podcastId = q.value(1).toLongLong();
+            k.guid = q.value(2).toString();
+            k.url = q.value(3).toString();
+            k.title = q.value(4).toString();
+            k.published = q.value(5).toLongLong();
+            keys.append(k);
+        }
+    }
+    return keys;
+}
+
 QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter filter,
-                                     bool oldestFirst, const QString &search, int sortMode) const
+                                     bool oldestFirst, const QString &search, int sortMode,
+                                     qint64 listId) const
 {
     QList<EpisodeRow> result;
     QString sql = QString::fromLatin1(EpisodeColumns);
@@ -1589,7 +1922,7 @@ QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter 
     const bool downloadedAny = filter == Downloaded || filter == DownloadedActive || filter == DownloadedArchived;
     if (podcastId >= 0) {
         where << QStringLiteral("e.podcast_id = ?");
-    } else if (filter != Queue && !downloadedAny) {
+    } else if (filter != Queue && filter != Favorites && !downloadedAny) {
         // All podcasts (147): not the ones listened to without subscribing -
         // the playlist and the downloads show what the user put there
         where << QStringLiteral("p.provisional = 0");
@@ -1627,6 +1960,9 @@ QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter 
         where << QStringLiteral("e.played = 0 AND e.is_new = 1");
     } else if (filter == Queue) {
         sql += QStringLiteral(" JOIN queue q ON q.episode_id = e.id");
+        where << QStringLiteral("q.list_id = ") + QString::number(listId);     // (475)
+    } else if (filter == Favorites) {
+        sql += QStringLiteral(" JOIN favorites fav ON fav.episode_id = e.id");
     }
     // Search in the titles (53) - SQLite LIKE ignores case only for ASCII,
     // so the term is also tried in lower case, upper case and with a capital
@@ -1672,6 +2008,8 @@ QList<EpisodeRow> Database::episodes(qint64 podcastId, int limit, EpisodeFilter 
         sql += QStringLiteral(" ORDER BY e.position_updated DESC, e.id DESC LIMIT ?");
     } else if (filter == Queue) {
         sql += QStringLiteral(" ORDER BY q.position, q.episode_id LIMIT ?");
+    } else if (filter == Favorites) {
+        sql += QStringLiteral(" ORDER BY fav.added DESC, e.id DESC LIMIT ?");
     } else if (downloadedAny && sortMode == 0) {
         sql += QStringLiteral(" ORDER BY e.downloaded_at DESC, e.id DESC LIMIT ?");
     } else if (downloadedAny && sortMode == 2) {
@@ -1779,6 +2117,51 @@ int Database::seasonCount(qint64 podcastId) const
     q.prepare(QStringLiteral("SELECT COUNT(DISTINCT season) FROM episodes WHERE podcast_id = ? AND season > 0"));
     q.addBindValue(podcastId);
     return q.exec() && q.next() ? q.value(0).toInt() : 0;
+}
+
+int Database::episodeCount(qint64 podcastId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE podcast_id = ?"));
+    q.addBindValue(podcastId);
+    return q.exec() && q.next() ? q.value(0).toInt() : 0;
+}
+
+QList<qint64> Database::chaptersWanted(qint64 podcastId, int newest, int *amongNewest) const
+{
+    QList<qint64> result;
+    *amongNewest = 0;
+    // As in episodes(): chapters of show notes that are switched off count as none
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND chapters_url <> ''"
+                             " AND (chapter_count <= 0")
+              + (notesChaptersShown(podcastId) ? QString() : QStringLiteral(" OR chapters_source = 1"))
+              + QStringLiteral(") ORDER BY published DESC, id DESC"));
+    q.addBindValue(podcastId);
+    if (!q.exec()) {
+        fail(QStringLiteral("chaptersWanted"), q.lastError().text());
+        return result;
+    }
+    while (q.next()) {
+        result.append(q.value(0).toLongLong());
+    }
+    if (result.isEmpty()) {
+        return result;
+    }
+    QSqlQuery top(handle());
+    top.setForwardOnly(true);
+    top.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? ORDER BY published DESC, id DESC LIMIT ?"));
+    top.addBindValue(podcastId);
+    top.addBindValue(newest);
+    if (!top.exec()) {
+        fail(QStringLiteral("chaptersWanted"), top.lastError().text());
+        return result;
+    }
+    while (top.next()) {
+        *amongNewest += result.contains(top.value(0).toLongLong()) ? 1 : 0;
+    }
+    return result;
 }
 
 EpisodeRow Database::episode(qint64 id) const
@@ -2088,6 +2471,26 @@ QList<ListeningRank> Database::listeningRanking(int fromDay, int limit) const
     return r;
 }
 
+QList<ListeningEntry> Database::listeningEntries() const
+{
+    QList<ListeningEntry> entries;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (!q.exec(QStringLiteral("SELECT day, episode_id, podcast_id, seconds FROM listening_log WHERE seconds > 0 AND ")
+                + statsShownFilter())) {
+        return entries;
+    }
+    while (q.next()) {
+        ListeningEntry e;
+        e.day = q.value(0).toInt();
+        e.episodeId = q.value(1).toLongLong();
+        e.podcastId = q.value(2).toLongLong();
+        e.seconds = q.value(3).toInt();
+        entries.append(e);
+    }
+    return entries;
+}
+
 qint64 Database::listeningTopEpisode(int fromDay, qint64 *seconds) const
 {
     QSqlQuery q(handle());
@@ -2245,6 +2648,9 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
 {
     QSqlDatabase db = handle();
     const FeedState state = feedState(podcastId);
+    if (LocalFolders::isLocalUrl(state.url)) {
+        return 0;       // (478)
+    }
     const qint64 timestamp = now();
 
     // On the very first update only the newest episode counts as "new" -
@@ -2329,6 +2735,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
     QHash<QString, qint64> imported;
     QHash<QString, qint64> importedBare;
     QMultiHash<QString, QPair<qint64, qint64>> importedTitles;     // lower title -> (id, published)
+    QHash<qint64, QString> placeholderGuids;        // (470)
     {
         QSqlQuery placeholders(db);
         placeholders.prepare(QStringLiteral("SELECT id, guid, title, published FROM episodes"
@@ -2338,6 +2745,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             while (placeholders.next()) {
                 const qint64 id = placeholders.value(0).toLongLong();
                 const QString address = placeholders.value(1).toString().mid(7);
+                placeholderGuids.insert(id, placeholders.value(1).toString());
                 imported.insert(address, id);
                 importedBare.insert(withoutQuery(address), id);
                 const QString title = placeholders.value(2).toString().trimmed().toLower();
@@ -2350,6 +2758,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
     QSet<qint64> adopted;
     QSqlQuery adopt(db);
     adopt.prepare(QStringLiteral("UPDATE episodes SET guid = ? WHERE id = ?"));
+    QList<QPair<QString, QString>> newGuids;        // (470) old -> new, told after the commit
 
     // (1.7) Episodes whose chapters come from the show notes: a podcast:chapters
     // URL that appears later replaces them (the file is loaded afterwards)
@@ -2371,8 +2780,8 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             "INSERT INTO episodes (podcast_id, guid, url, title, description, description_html, link,"
             " mime_type, file_size, published, duration, image_url, chapters_url, chapter_count,"
             " meta_hash, is_new, added, season, episode_number, episode_type,"
-            " chapters_source, notes_checked)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+            " chapters_source, notes_checked, transcripts)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     QSqlQuery update(db);
     update.prepare(QStringLiteral(
             "UPDATE episodes SET url = ?, title = ?, description = ?, description_html = ?, link = ?,"
@@ -2381,7 +2790,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             " image_url = ?, chapters_url = ?, chapter_count = CASE WHEN ? THEN chapter_count ELSE ? END,"
             " chapters_source = CASE WHEN ? THEN chapters_source ELSE ? END,"
             " notes_checked = CASE WHEN ? THEN notes_checked ELSE ? END,"
-            " meta_hash = ?, season = ?, episode_number = ?, episode_type = ? WHERE id = ?"));
+            " meta_hash = ?, season = ?, episode_number = ?, episode_type = ?, transcripts = ? WHERE id = ?"));
     QSqlQuery deleteChapters(db);
     deleteChapters.prepare(QStringLiteral("DELETE FROM chapters WHERE episode_id = ?"));
     QSqlQuery insertChapter(db);
@@ -2436,6 +2845,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             adopt.addBindValue(sqlText(e.guid));
             adopt.addBindValue(importedId);
             if (adopt.exec()) {
+                newGuids.append(qMakePair(placeholderGuids.value(importedId), e.guid));
                 existing.insert(e.guid, qMakePair(importedId, QString()));     // updated below (hash differs)
             }
         }
@@ -2471,6 +2881,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             update.addBindValue(e.season);
             update.addBindValue(e.episodeNumber);
             update.addBindValue(sqlText(e.type));
+            update.addBindValue(sqlText(Transcript::offersToJson(e.transcripts)));
             update.addBindValue(episodeId);
             if (!update.exec()) {
                 fail(QStringLiteral("applyFeed update"), update.lastError().text());
@@ -2504,6 +2915,7 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
             insert.addBindValue(sqlText(e.type));
             insert.addBindValue(sourceToStore);
             insert.addBindValue(checkedToStore);
+            insert.addBindValue(sqlText(Transcript::offersToJson(e.transcripts)));
             if (!insert.exec()) {
                 fail(QStringLiteral("applyFeed insert"), insert.lastError().text());
                 db.rollback();
@@ -2555,10 +2967,155 @@ int Database::applyFeed(qint64 podcastId, const ParsedFeed &feed,
         db.rollback();
         return -1;
     }
+    for (int i = 0; m_guidChanged && i < newGuids.size(); ++i) {
+        m_guidChanged(podcastId, newGuids.at(i).first, newGuids.at(i).second);
+    }
     return newEpisodes;
 }
 
 // --- Local playback state ---------------------------------------------------
+
+QList<TranscriptOffer> Database::transcriptOffers(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT transcripts FROM episodes WHERE id = ?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next() ? Transcript::offersFromJson(q.value(0).toString()) : QList<TranscriptOffer>();
+}
+
+QList<TranscriptWant> Database::transcriptWants(const QString &where, qint64 value) const
+{
+    QList<TranscriptWant> list;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT e.id, e.podcast_id, e.published, e.guid, e.transcripts, p.url, p.language, p.archived, p.added,"
+                             " COALESCE(m.state, 0), COALESCE(m.tries, 0), COALESCE(m.at, 0), e.added"
+                             " FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                             " LEFT JOIN transcript_marks m ON m.episode_id = e.id"
+                             " WHERE e.transcripts <> '' AND ") + where
+              + QStringLiteral(" ORDER BY e.published DESC, e.id DESC"));
+    q.addBindValue(value);
+    if (!q.exec()) {
+        fail(QStringLiteral("transcriptWants"), q.lastError().text());
+        return list;
+    }
+    while (q.next()) {
+        TranscriptWant w;
+        w.episodeId = q.value(0).toLongLong();
+        w.podcastId = q.value(1).toLongLong();
+        w.published = q.value(2).toLongLong();
+        w.guid = q.value(3).toString();
+        w.offers = q.value(4).toString();
+        w.feedUrl = q.value(5).toString();
+        w.language = q.value(6).toString();
+        w.ended = q.value(7).toInt() != 0;
+        w.subscribed = q.value(8).toLongLong();
+        w.mark = q.value(9).toInt();
+        w.tries = q.value(10).toInt();
+        w.markedAt = q.value(11).toLongLong();
+        w.added = q.value(12).toLongLong();
+        list.append(w);
+    }
+    return list;
+}
+
+QList<TranscriptWant> Database::failedTranscripts() const
+{
+    return transcriptWants(QStringLiteral("p.provisional = 0 AND e.download_state = 2 AND m.state IN (%1, %2) AND ? = 0")
+                           .arg(int(TranscriptNotThere)).arg(int(TranscriptNotNow)), 0);
+}
+
+QList<TranscriptWant> Database::offeredTranscripts(qint64 podcastId, int newest, qint64 addedSince) const
+{
+    const QList<TranscriptWant> list = podcastId > 0
+            ? transcriptWants(QStringLiteral("e.podcast_id = ?"), podcastId)
+            : transcriptWants(QStringLiteral("p.provisional = 0 AND e.added >= ?"), addedSince);
+    if (newest <= 0) {
+        return list;
+    }
+    // Only those among the newest episodes of their podcast
+    QHash<qint64, QSet<qint64> > among;
+    QList<TranscriptWant> kept;
+    for (int i = 0; i < list.size(); ++i) {
+        const qint64 id = list.at(i).podcastId;
+        if (!among.contains(id)) {
+            QSet<qint64> &ids = among[id];
+            QSqlQuery n(handle());
+            n.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? ORDER BY published DESC, id DESC LIMIT ?"));
+            n.addBindValue(id);
+            n.addBindValue(newest);
+            for (bool ok = n.exec(); ok && n.next();) {
+                ids.insert(n.value(0).toLongLong());
+            }
+        }
+        if (among.value(id).contains(list.at(i).episodeId)) {
+            kept.append(list.at(i));
+        }
+    }
+    return kept;
+}
+
+bool Database::hasTranscriptOffers(qint64 podcastId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT 1 FROM episodes WHERE transcripts <> '' AND podcast_id = ? LIMIT 1"));
+    q.addBindValue(podcastId);
+    return q.exec() && q.next();
+}
+
+void Database::setTranscriptMark(qint64 episodeId, TranscriptMark mark)
+{
+    QSqlQuery q(handle());
+    if (mark == NoTranscriptMark) {
+        q.prepare(QStringLiteral("DELETE FROM transcript_marks WHERE episode_id = ?"));
+        q.addBindValue(episodeId);
+    } else {
+        // Counts the tries that did not work; nothing for an episode that is gone
+        q.prepare(QStringLiteral("INSERT OR REPLACE INTO transcript_marks (episode_id, state, tries, at)"
+                                 " SELECT id, ?, COALESCE((SELECT tries FROM transcript_marks WHERE episode_id = ?), 0) + ?, ?"
+                                 " FROM episodes WHERE id = ?"));
+        q.addBindValue(int(mark));
+        q.addBindValue(episodeId);
+        q.addBindValue(mark == TranscriptNotThere || mark == TranscriptNotNow ? 1 : 0);
+        q.addBindValue(QDateTime::currentMSecsSinceEpoch() / 1000);
+        q.addBindValue(episodeId);
+    }
+    if (!q.exec()) {
+        fail(QStringLiteral("setTranscriptMark"), q.lastError().text());
+    }
+}
+
+Database::TranscriptMark Database::transcriptMark(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT state FROM transcript_marks WHERE episode_id = ?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next() ? TranscriptMark(q.value(0).toInt()) : NoTranscriptMark;
+}
+
+qint64 Database::newestEpisodeId() const
+{
+    QSqlQuery q(handle());
+    return q.exec(QStringLiteral("SELECT COALESCE(MAX(id), 0) FROM episodes")) && q.next() ? q.value(0).toLongLong() : 0;
+}
+
+QList<qint64> Database::episodeIds(const QList<QPair<QString, QString> > &feedsAndGuids, QHash<qint64, qint64> *published) const
+{
+    QList<qint64> ids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT e.id, e.published FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                             " WHERE e.guid = ? AND p.url = ?"));
+    for (int i = 0; i < feedsAndGuids.size(); ++i) {
+        q.bindValue(0, sqlText(feedsAndGuids.at(i).second));
+        q.bindValue(1, sqlText(feedsAndGuids.at(i).first));
+        ids.append(q.exec() && q.next() ? q.value(0).toLongLong() : 0);
+        if (published && ids.last() > 0) {
+            published->insert(ids.last(), q.value(1).toLongLong());
+        }
+    }
+    return ids;
+}
 
 bool Database::recordPlayback(qint64 episodeId, int started, int position, int total)
 {
@@ -2699,7 +3256,9 @@ bool Database::clearNew(qint64 episodeId)
 bool Database::setNew(qint64 episodeId)
 {
     QSqlQuery q(handle());
-    q.prepare(QStringLiteral("UPDATE episodes SET is_new = 1 WHERE id = ? AND played = 0 AND position = 0"));
+    q.prepare(QStringLiteral("UPDATE episodes SET is_new = 1 WHERE id = ? AND played = 0 AND position = 0"
+                             " AND NOT EXISTS (SELECT 1 FROM podcasts p WHERE p.id = podcast_id AND ")
+              + isBookSql(QStringLiteral("p")) + QLatin1Char(')'));
     q.addBindValue(episodeId);
     if (!q.exec()) {
         return fail(QStringLiteral("setNew"), q.lastError().text());
@@ -3003,6 +3562,25 @@ int Database::comparePodcastTitles(const QString &a, const QString &b)
     return collator.compare(podcastSortKey(a), podcastSortKey(b));
 }
 
+QList<qint64> Database::homeHiddenIds() const
+{
+    QList<qint64> ids = m_showHiddenOnHome ? QList<qint64>() : hiddenFromNew();
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    // By range: uses the index of the address
+    // (478) Books; a folder of podcast episodes is shown as any podcast
+    if (q.exec(QStringLiteral("SELECT p.id FROM podcasts p WHERE p.url >= 'file:' AND p.url < 'file;' AND ")
+               + isBookSql(QStringLiteral("p")))) {
+        while (q.next()) {
+            const qint64 id = q.value(0).toLongLong();
+            if (!ids.contains(id)) {
+                ids.append(id);
+            }
+        }
+    }
+    return ids;
+}
+
 QList<EpisodeRef> Database::homeUnplayedRefs(bool onlyNew) const
 {
     QList<EpisodeRef> result;
@@ -3141,6 +3719,32 @@ QHash<qint64, int> Database::homeCountsByPodcast(bool onlyNew) const
         result.insert(q.value(0).toLongLong(), q.value(1).toInt());
     }
     return result;
+}
+
+QVariantList Database::homeEpisodesOfPodcast(qint64 podcastId, bool onlyNew, int limit) const
+{
+    QVariantList list;
+    QString sql = QStringLiteral("SELECT id, title, published FROM episodes WHERE podcast_id = ? AND played = 0");
+    if (onlyNew) {
+        sql += QStringLiteral(" AND is_new = 1");
+    }
+    sql += QStringLiteral(" ORDER BY published DESC, id DESC LIMIT ?");
+    QSqlQuery q(handle());
+    q.prepare(sql);
+    q.addBindValue(podcastId);
+    q.addBindValue(limit);
+    if (!q.exec()) {
+        fail(QStringLiteral("homeEpisodesOfPodcast"), q.lastError().text());
+        return list;
+    }
+    while (q.next()) {
+        QVariantMap map;
+        map.insert(QStringLiteral("episodeId"), double(q.value(0).toLongLong()));
+        map.insert(QStringLiteral("title"), q.value(1).toString());
+        map.insert(QStringLiteral("published"), double(q.value(2).toLongLong()) * 1000.0);
+        list.append(map);
+    }
+    return list;
 }
 
 bool Database::clearAllNew(qint64 upToEpisodeId)
@@ -3310,7 +3914,7 @@ bool Database::isSyncConfigured() const
 
 void Database::queueSubscription(const QString &kind, const QString &url)
 {
-    if (!isSyncConfigured()) {
+    if (!isSyncConfigured() || LocalFolders::isLocalUrl(url)) {     // (478) folders stay here
         return;
     }
     QSqlQuery q(handle());
@@ -3336,8 +3940,8 @@ bool Database::queueAction(qint64 episodeId, const QString &action, int started,
     if (!find.exec() || !find.next()) {
         return false;
     }
-    // Not subscribed (147): nothing for the sync server
-    if (find.value(3).toInt() != 0) {
+    // Not subscribed (147): nothing for the sync server; nor of a folder of the user (478)
+    if (find.value(3).toInt() != 0 || LocalFolders::isLocalUrl(find.value(0).toString())) {
         return true;
     }
     const QString podcastUrl = find.value(0).toString();
@@ -3687,6 +4291,7 @@ static BookmarkRow bookmarkFromQuery(const QSqlQuery &q)
     row.podcastTitle = q.value(6).toString();
     row.imageUrl = q.value(7).toString();
     row.title = q.value(8).toString();
+    row.podcastId = q.value(9).toLongLong();
     return row;
 }
 
@@ -3700,7 +4305,7 @@ static QString bookmarkSelect(bool fullNotes)
             : QStringLiteral("CASE WHEN length(b.note) > 300 THEN substr(b.note, 1, 300) || '\u2026' ELSE b.note END");
     return QStringLiteral("SELECT b.id, b.episode_id, b.position, ") + note + QStringLiteral(", b.created, e.title,"
             " COALESCE(NULLIF(p.custom_title, ''), NULLIF(p.title, ''), p.url),"
-            " COALESCE(NULLIF(e.image_url, ''), p.cover_url), b.title"
+            " COALESCE(NULLIF(e.image_url, ''), p.cover_url), b.title, p.id"
             " FROM bookmarks b JOIN episodes e ON e.id = b.episode_id JOIN podcasts p ON p.id = e.podcast_id");
 }
 
@@ -3742,6 +4347,15 @@ int Database::bookmarkCount() const
         return q.value(0).toInt();
     }
     return 0;
+}
+
+int Database::bookmarkCountOf(qint64 podcastId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT COUNT(*) FROM bookmarks b JOIN episodes e ON e.id = b.episode_id "
+                             "WHERE e.podcast_id = ?"));
+    q.addBindValue(podcastId);
+    return q.exec() && q.next() ? q.value(0).toInt() : 0;
 }
 
 int Database::downloadedCount() const
@@ -3791,6 +4405,8 @@ bool Database::setBookmarkTitle(qint64 bookmarkId, const QString &title)
     return q.numRowsAffected() > 0;
 }
 
+static void pruneEpisodeFolder(QSqlDatabase db, qint64 episodeId);
+
 qint64 Database::removeBookmark(qint64 bookmarkId)
 {
     qint64 episodeId = 0;
@@ -3806,7 +4422,390 @@ qint64 Database::removeBookmark(qint64 bookmarkId)
         fail(QStringLiteral("removeBookmark"), q.lastError().text());
         return 0;
     }
+    if (episodeId > 0) {
+        pruneEpisodeFolder(handle(), episodeId);
+    }
     return episodeId;
+}
+
+// --- Favorites (445) ----------------------------------------------------------
+
+bool Database::isFavorite(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT 1 FROM favorites WHERE episode_id = ?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next();
+}
+
+bool Database::beginBatch()
+{
+    m_lastError.clear();        // an error shown afterwards is one of this batch
+    return handle().transaction();
+}
+
+bool Database::commitBatch()
+{
+    if (!handle().commit()) {
+        return fail(QStringLiteral("commitBatch"), handle().lastError().text());
+    }
+    return true;
+}
+
+void Database::rollbackBatch()
+{
+    handle().rollback();
+}
+
+bool Database::setFavorite(qint64 episodeId, bool on, qint64 added)
+{
+    QSqlQuery q(handle());
+    if (on) {
+        // INSERT OR IGNORE: an episode already marked keeps its time; a foreign key
+        // error (no such episode) is a failure, not a mark
+        q.prepare(QStringLiteral("INSERT OR IGNORE INTO favorites (episode_id, added)"
+                                 " SELECT id, ? FROM episodes WHERE id = ?"));
+        q.addBindValue(added > 0 ? added : now());
+        q.addBindValue(episodeId);
+    } else {
+        q.prepare(QStringLiteral("DELETE FROM favorites WHERE episode_id = ?"));
+        q.addBindValue(episodeId);
+    }
+    if (!q.exec()) {
+        fail(QStringLiteral("setFavorite"), q.lastError().text());
+        return false;
+    }
+    const bool changed = q.numRowsAffected() > 0;
+    if (!on && changed) {
+        pruneEpisodeFolder(handle(), episodeId);
+    }
+    return changed;
+}
+
+int Database::favoriteCount() const
+{
+    QSqlQuery q(handle());
+    if (q.exec(QStringLiteral("SELECT COUNT(*) FROM favorites")) && q.next()) {
+        return q.value(0).toInt();
+    }
+    return 0;
+}
+
+QList<qint64> Database::favoriteIds() const
+{
+    QList<qint64> ids;
+    QSqlQuery q(handle());
+    if (q.exec(QStringLiteral("SELECT episode_id FROM favorites ORDER BY added DESC, episode_id DESC"))) {
+        while (q.next()) {
+            ids.append(q.value(0).toLongLong());
+        }
+    }
+    return ids;
+}
+
+QHash<qint64, qint64> Database::favoriteTimes() const
+{
+    QHash<qint64, qint64> times;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT episode_id, added FROM favorites"))) {
+        while (q.next()) {
+            times.insert(q.value(0).toLongLong(), q.value(1).toLongLong());
+        }
+    }
+    return times;
+}
+
+// --- Folders of the saved episodes (457, 458) ---------------------------------
+
+namespace {
+// The folder an episode is shown in on the Saved page, as a key (see Database::SavedFolder);
+// needs "episodes e", "podcasts p" and "LEFT JOIN episode_folders ef ON ef.episode_id = e.id"
+const char *const SavedKeySql =
+        "CASE WHEN ef.fav_folder_id IS NOT NULL THEN 'f:' || ef.fav_folder_id"
+        " WHEN ef.pod_folder_id IS NOT NULL THEN 'p:' || ef.pod_folder_id"
+        " WHEN p.folder_id IS NOT NULL THEN 'p:' || p.folder_id ELSE '' END";
+
+// The episodes of a scope: 0 favorites, 1 with bookmarks, 2 both (a UNION counts them once)
+QString savedEpisodesSql(int scope)
+{
+    switch (scope) {
+    case 1: return QStringLiteral("SELECT DISTINCT episode_id FROM bookmarks");
+    case 2: return QStringLiteral("SELECT episode_id FROM favorites UNION SELECT episode_id FROM bookmarks");
+    default: return QStringLiteral("SELECT episode_id FROM favorites");
+    }
+}
+}
+
+QList<Database::SavedFolder> Database::savedFolders(bool all, int scope) const
+{
+    QHash<QString, int> counts;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT ") + QString::fromLatin1(SavedKeySql) + QStringLiteral(", COUNT(*)"
+               " FROM (") + savedEpisodesSql(scope) + QStringLiteral(") s JOIN episodes e ON e.id = s.episode_id"
+               " JOIN podcasts p ON p.id = e.podcast_id"
+               " LEFT JOIN episode_folders ef ON ef.episode_id = e.id GROUP BY 1"))) {
+        while (q.next()) {
+            counts.insert(q.value(0).toString(), q.value(1).toInt());
+        }
+    }
+    QList<SavedFolder> result;
+    const QList<FolderRow> podcastFolders = folders();
+    for (const FolderRow &f : podcastFolders) {
+        SavedFolder row;
+        row.key = QStringLiteral("p:") + QString::number(f.id);
+        row.name = f.name;
+        row.count = counts.value(row.key);
+        if (all || row.count > 0) {
+            result.append(row);
+        }
+    }
+    QSqlQuery o(handle());
+    o.setForwardOnly(true);
+    if (o.exec(QStringLiteral("SELECT id, name FROM favorite_folders ORDER BY sort_order, id"))) {
+        while (o.next()) {
+            SavedFolder row;
+            row.key = QStringLiteral("f:") + o.value(0).toString();
+            row.name = o.value(1).toString();
+            row.own = true;
+            row.count = counts.value(row.key);
+            result.append(row);
+        }
+    }
+    if (!all && counts.value(QString()) > 0) {
+        SavedFolder none;
+        none.count = counts.value(QString());
+        result.append(none);
+    }
+    return result;
+}
+
+QHash<qint64, QString> Database::savedFolderKeys() const
+{
+    QHash<qint64, QString> keys;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT e.id, ") + QString::fromLatin1(SavedKeySql)
+               + QStringLiteral(" FROM (") + savedEpisodesSql(2) + QStringLiteral(") s JOIN episodes e ON e.id = s.episode_id"
+                                " JOIN podcasts p ON p.id = e.podcast_id"
+                                " LEFT JOIN episode_folders ef ON ef.episode_id = e.id"))) {
+        while (q.next()) {
+            keys.insert(q.value(0).toLongLong(), q.value(1).toString());
+        }
+    }
+    return keys;
+}
+
+QString Database::savedFolderKey(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT ") + QString::fromLatin1(SavedKeySql)
+              + QStringLiteral(" FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                               " LEFT JOIN episode_folders ef ON ef.episode_id = e.id WHERE e.id = ?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next() ? q.value(0).toString() : QString();
+}
+
+bool Database::savedFolderOverridden(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT 1 FROM episode_folders WHERE episode_id = ?"
+                             " AND (fav_folder_id IS NOT NULL OR pod_folder_id IS NOT NULL)"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next();
+}
+
+QSet<qint64> Database::savedFolderOverriddenIds() const
+{
+    QSet<qint64> ids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT episode_id FROM episode_folders"
+                              " WHERE fav_folder_id IS NOT NULL OR pod_folder_id IS NOT NULL"))) {
+        while (q.next()) {
+            ids.insert(q.value(0).toLongLong());
+        }
+    }
+    return ids;
+}
+
+bool Database::moveSaved(qint64 episodeId, const QString &key)
+{
+    // Only what is on the Saved page (no stray rows for episodes that are neither)
+    QSqlQuery s(handle());
+    s.prepare(QStringLiteral("SELECT 1 FROM favorites WHERE episode_id = ?"
+                             " UNION SELECT 1 FROM bookmarks WHERE episode_id = ?"));
+    s.addBindValue(episodeId);
+    s.addBindValue(episodeId);
+    if (!(s.exec() && s.next())) {
+        return false;
+    }
+    QVariant own = QVariant(QVariant::LongLong);
+    QVariant pod = QVariant(QVariant::LongLong);
+    bool ok = false;
+    if (key == QLatin1String("default")) {
+        ok = true;
+    } else if (key.startsWith(QLatin1String("f:")) || key.startsWith(QLatin1String("p:"))) {
+        const qint64 id = key.mid(2).toLongLong(&ok);
+        ok = ok && id > 0;
+        if (ok) {
+            // The folder must exist (the foreign key would refuse it as well)
+            QSqlQuery c(handle());
+            c.prepare(key.startsWith(QLatin1String("f:"))
+                      ? QStringLiteral("SELECT 1 FROM favorite_folders WHERE id = ?")
+                      : QStringLiteral("SELECT 1 FROM folders WHERE id = ?"));
+            c.addBindValue(id);
+            ok = c.exec() && c.next();
+        }
+        if (ok) {
+            if (key.startsWith(QLatin1String("f:"))) {
+                own = id;
+            } else {
+                // The folder of its own podcast is the default: no mark by hand
+                QSqlQuery d(handle());
+                d.prepare(QStringLiteral("SELECT p.folder_id FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
+                                         " WHERE e.id = ?"));
+                d.addBindValue(episodeId);
+                if (!(d.exec() && d.next() && d.value(0).toLongLong() == id)) {
+                    pod = id;
+                }
+            }
+        }
+    }
+    if (!ok) {
+        return false;
+    }
+    QSqlQuery q(handle());
+    if (own.isNull() && pod.isNull()) {
+        q.prepare(QStringLiteral("DELETE FROM episode_folders WHERE episode_id = ?"));
+        q.addBindValue(episodeId);
+    } else {
+        q.prepare(QStringLiteral("INSERT OR REPLACE INTO episode_folders (episode_id, fav_folder_id, pod_folder_id)"
+                                 " VALUES (?, ?, ?)"));
+        q.addBindValue(episodeId);
+        q.addBindValue(own);
+        q.addBindValue(pod);
+    }
+    if (!q.exec()) {
+        return fail(QStringLiteral("moveSaved"), q.lastError().text());
+    }
+    return true;
+}
+
+// The mark by hand goes with the last of the favorite and the bookmarks (a new mark starts at
+// the folder of the podcast again)
+static void pruneEpisodeFolder(QSqlDatabase db, qint64 episodeId)
+{
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("DELETE FROM episode_folders WHERE episode_id = ?"
+                             " AND NOT EXISTS (SELECT 1 FROM favorites WHERE episode_id = ?)"
+                             " AND NOT EXISTS (SELECT 1 FROM bookmarks WHERE episode_id = ?)"));
+    q.addBindValue(episodeId);
+    q.addBindValue(episodeId);
+    q.addBindValue(episodeId);
+    q.exec();
+}
+
+int Database::favoriteFolderNameProblem(const QString &name, qint64 exceptOwnId) const
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed.isEmpty()) {
+        return 1;
+    }
+    if (folderByName(trimmed) > 0) {
+        return 2;
+    }
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT id, name FROM favorite_folders"))) {
+        while (q.next()) {
+            // Case-insensitive like the folders of the Podcasts page
+            if (q.value(0).toLongLong() != exceptOwnId
+                    && q.value(1).toString().compare(trimmed, Qt::CaseInsensitive) == 0) {
+                return 2;
+            }
+        }
+    }
+    return 0;
+}
+
+qint64 Database::createFavoriteFolder(const QString &name)
+{
+    if (favoriteFolderNameProblem(name) != 0) {
+        return 0;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("INSERT INTO favorite_folders (name, sort_order)"
+                             " VALUES (?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM favorite_folders))"));
+    q.addBindValue(sqlText(name.trimmed()));
+    if (!q.exec()) {
+        fail(QStringLiteral("createFavoriteFolder"), q.lastError().text());
+        return 0;
+    }
+    return q.lastInsertId().toLongLong();
+}
+
+bool Database::renameFavoriteFolder(qint64 id, const QString &name)
+{
+    if (favoriteFolderNameProblem(name, id) != 0) {
+        return false;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE favorite_folders SET name = ? WHERE id = ?"));
+    q.addBindValue(sqlText(name.trimmed()));
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return fail(QStringLiteral("renameFavoriteFolder"), q.lastError().text());
+    }
+    return q.numRowsAffected() > 0;
+}
+
+bool Database::moveFavoriteFolder(qint64 id, int step)
+{
+    QList<qint64> ids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT id FROM favorite_folders ORDER BY sort_order, id"))) {
+        while (q.next()) {
+            ids.append(q.value(0).toLongLong());
+        }
+    }
+    const int index = ids.indexOf(id);
+    const int target = index + (step < 0 ? -1 : 1);
+    if (index < 0 || target < 0 || target >= ids.size()) {
+        return false;
+    }
+    ids.swap(index, target);
+    QSqlDatabase db = handle();
+    db.transaction();
+    QSqlQuery u(db);
+    u.prepare(QStringLiteral("UPDATE favorite_folders SET sort_order = ? WHERE id = ?"));
+    for (int i = 0; i < ids.size(); ++i) {
+        u.addBindValue(i + 1);
+        u.addBindValue(ids.at(i));
+        if (!u.exec()) {
+            db.rollback();
+            return fail(QStringLiteral("moveFavoriteFolder"), u.lastError().text());
+        }
+    }
+    return db.commit();
+}
+
+bool Database::deleteFavoriteFolder(qint64 id)
+{
+    QSqlQuery q(handle());
+    // Explicitly, in case foreign keys are off for this connection: the favorites fall
+    // back to the folder of their podcast
+    q.prepare(QStringLiteral("UPDATE episode_folders SET fav_folder_id = NULL WHERE fav_folder_id = ?"));
+    q.addBindValue(id);
+    q.exec();
+    q.prepare(QStringLiteral("DELETE FROM favorite_folders WHERE id = ?"));
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return fail(QStringLiteral("deleteFavoriteFolder"), q.lastError().text());
+    }
+    return true;
 }
 
 // --- Folders (45) -----------------------------------------------------------
@@ -3820,7 +4819,7 @@ QList<FolderRow> Database::folders() const
             "SELECT f.id, f.name, f.sort_order, f.manual_update,"
             " (SELECT COUNT(*) FROM podcasts p WHERE p.folder_id = f.id),"
             " (SELECT COUNT(*) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
-            "  WHERE p.folder_id = f.id AND e.played = 0)"
+            "  WHERE p.folder_id = f.id AND e.played = 0 AND NOT ") + isBookSql(QStringLiteral("p")) + QStringLiteral(")"     // (478) books have no number
             " FROM folders f ORDER BY f.sort_order, f.id"))) {
         fail(QStringLiteral("folders"), q.lastError().text());
         return result;
@@ -3845,7 +4844,7 @@ FolderRow Database::unfiledFolder() const
     if (q.exec(QStringLiteral(
             "SELECT (SELECT COUNT(*) FROM podcasts WHERE folder_id IS NULL AND provisional = 0),"
             " (SELECT COUNT(*) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id"
-            "  WHERE p.folder_id IS NULL AND p.provisional = 0 AND e.played = 0)")) && q.next()) {
+            "  WHERE p.folder_id IS NULL AND p.provisional = 0 AND e.played = 0 AND NOT ") + isBookSql(QStringLiteral("p")) + QLatin1Char(')')) && q.next()) {
         row.podcastCount = q.value(0).toInt();
         row.unplayedCount = q.value(1).toInt();
     }
@@ -3952,11 +4951,17 @@ bool Database::deleteFolder(qint64 folderId)
     q.prepare(QStringLiteral("UPDATE podcasts SET folder_id = NULL WHERE folder_id = ?"));
     q.addBindValue(folderId);
     q.exec();
+    // (457, 458) An episode moved by hand into this folder goes back to its podcast's folder
+    q.prepare(QStringLiteral("UPDATE episode_folders SET pod_folder_id = NULL WHERE pod_folder_id = ?"));
+    q.addBindValue(folderId);
+    q.exec();
     q.prepare(QStringLiteral("DELETE FROM folders WHERE id = ?"));
     q.addBindValue(folderId);
     if (!q.exec()) {
         return fail(QStringLiteral("deleteFolder"), q.lastError().text());
     }
+    // (476) Its id can be given again
+    changeListRules([folderId](ListRules *rules) { return rules->removeFolder(folderId); });
     return true;
 }
 
@@ -4033,6 +5038,15 @@ bool Database::isArchiveFolderUsed(const QString &folder, qint64 exceptPodcastId
 
 bool Database::setDownloaded(qint64 episodeId, const QString &path)
 {
+    // (478) Never a file of a folder of the user: "downloaded" files may be moved and deleted
+    QSqlQuery local(handle());
+    local.prepare(QStringLiteral("SELECT url FROM episodes WHERE id = ?"));
+    local.addBindValue(episodeId);
+    if ((local.exec() && local.next() && LocalFolders::isLocalUrl(local.value(0).toString()))
+            || LocalFolders::isProtected(path)) {
+        return fail(QStringLiteral("setDownloaded"), QStringLiteral("a file of a local folder"));
+    }
+    local.finish();
     QSqlQuery q(handle());
     // (274) The time stays when a finished download is only moved (Music,
     // archive); a new download gets the time now
@@ -4045,6 +5059,402 @@ bool Database::setDownloaded(qint64 episodeId, const QString &path)
         return fail(QStringLiteral("setDownloaded"), q.lastError().text());
     }
     return true;
+}
+
+bool Database::setDownloadedAt(qint64 episodeId, qint64 when)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE episodes SET downloaded_at = ? WHERE id = ? AND download_state = 2"));
+    q.addBindValue(when);
+    q.addBindValue(episodeId);
+    if (!q.exec()) {
+        return fail(QStringLiteral("setDownloadedAt"), q.lastError().text());
+    }
+    return true;
+}
+
+// --- (478) Folders of the user as podcasts ------------------------------------
+
+QString Database::isBookSql(const QString &alias)
+{
+    return QStringLiteral("(%1.url LIKE 'file:%' AND NOT EXISTS (SELECT 1 FROM settings ls"
+                          " WHERE ls.key = 'podcast.' || %1.id || '.localKind' AND ls.value = 'podcast'))").replace(QLatin1String("%1"), alias);
+}
+
+bool Database::isLocalShow(qint64 podcastId) const
+{
+    return setting(QStringLiteral("podcast.%1.localKind").arg(podcastId)) == QLatin1String("podcast");
+}
+
+QSet<qint64> Database::localShows() const
+{
+    QSet<qint64> ids;
+    const QHash<qint64, QString> kinds = podcastSettings(QStringLiteral("localKind"));
+    for (QHash<qint64, QString>::const_iterator it = kinds.constBegin(); it != kinds.constEnd(); ++it) {
+        if (it.value() == QLatin1String("podcast")) {
+            ids.insert(it.key());
+        }
+    }
+    return ids;
+}
+
+// The dates at once, from what is known of the files. The order of a book comes with the next look
+// into the folder
+bool Database::setLocalShow(qint64 podcastId, bool show)
+{
+    setSetting(QStringLiteral("podcast.%1.localKind").arg(podcastId), show ? QStringLiteral("podcast") : QString());
+    setSetting(QStringLiteral("podcast.%1.oldestFirst").arg(podcastId), show ? QStringLiteral("0") : QStringLiteral("1"));
+    if (!show) {
+        return clearNewOfPodcast(podcastId);
+    }
+    QList<QPair<qint64, qint64> > dates;
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT id, meta_hash FROM episodes WHERE podcast_id = ? AND url LIKE 'file:%'"));
+    q.addBindValue(podcastId);
+    if (!q.exec()) {
+        return fail(QStringLiteral("setLocalShow"), q.lastError().text());
+    }
+    while (q.next()) {
+        const QStringList meta = q.value(1).toString().split(QLatin1Char(':'));
+        const qint64 date = meta.value(3).toLongLong() > 0 ? meta.value(3).toLongLong() : meta.value(0).toLongLong();
+        if (date > 0) {
+            dates.append(qMakePair(q.value(0).toLongLong(), date));
+        }
+    }
+    q.finish();
+    for (const QPair<qint64, qint64> &entry : dates) {
+        QSqlQuery update(handle());
+        update.prepare(QStringLiteral("UPDATE episodes SET published = ? WHERE id = ?"));
+        update.addBindValue(entry.second);
+        update.addBindValue(entry.first);
+        if (!update.exec()) {
+            return fail(QStringLiteral("setLocalShow"), update.lastError().text());
+        }
+    }
+    return true;
+}
+
+qint64 Database::addLocalBook(const QString &path, const QString &title, qint64 folderId, bool asShow)
+{
+    const QString url = LocalFolders::toUrl(path);
+    QSqlQuery find(handle());
+    find.prepare(QStringLiteral("SELECT id FROM podcasts WHERE url = ?"));
+    find.addBindValue(sqlText(url));
+    if (find.exec() && find.next()) {
+        return find.value(0).toLongLong();
+    }
+    find.finish();
+    qint64 highest = setting(QStringLiteral("ids.podcastMax")).toLongLong();    // (320) as addPodcast
+    QSqlQuery m(handle());
+    if (m.exec(QStringLiteral("SELECT MAX(id) FROM podcasts")) && m.next()) {
+        highest = qMax(highest, m.value(0).toLongLong());
+    }
+    m.finish();
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("INSERT INTO podcasts (id, url, title, added, folder_id) VALUES (?, ?, ?, ?, ?)"));
+    q.addBindValue(highest + 1);
+    q.addBindValue(sqlText(url));
+    q.addBindValue(sqlText(title));
+    q.addBindValue(now());
+    q.addBindValue(folderId > 0 ? QVariant(folderId) : QVariant(QVariant::LongLong));
+    if (!q.exec()) {
+        fail(QStringLiteral("addLocalBook"), q.lastError().text());
+        return -1;
+    }
+    setSetting(QStringLiteral("ids.podcastMax"), QString::number(highest + 1));
+    // Files of a book are heard in their order, the first one first
+    setLocalShow(highest + 1, asShow);
+    return highest + 1;
+}
+
+QList<Database::LocalPodcast> Database::localBooks(bool *ok) const
+{
+    QList<LocalPodcast> list;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    const bool read = q.exec(QStringLiteral("SELECT id, url, COALESCE(folder_id, 0) FROM podcasts WHERE url LIKE 'file:%' ORDER BY id"));
+    if (ok) {
+        *ok = read;
+    }
+    if (read) {
+        while (q.next()) {
+            list.append(LocalPodcast { q.value(0).toLongLong(), LocalFolders::toPath(q.value(1).toString()),
+                                       q.value(2).toLongLong() });
+        }
+    }
+    return list;
+}
+
+bool Database::replaceLocalFolder(const QString &oldFolder, const QString &newFolder)
+{
+    const char *const tables[] = { "podcasts", "episodes" };
+    for (const char *table : tables) {
+        QList<QPair<qint64, QString> > changed;
+        QSqlQuery q(handle());
+        q.setForwardOnly(true);
+        if (!q.exec(QStringLiteral("SELECT id, url FROM %1 WHERE url LIKE 'file:%'").arg(QLatin1String(table)))) {
+            return fail(QStringLiteral("replaceLocalFolder"), q.lastError().text());
+        }
+        while (q.next()) {
+            const QString path = LocalFolders::toPath(q.value(1).toString());
+            if (path.startsWith(oldFolder + QLatin1Char('/'))) {
+                changed.append(qMakePair(q.value(0).toLongLong(), LocalFolders::toUrl(newFolder + path.mid(oldFolder.size()))));
+            }
+        }
+        q.finish();
+        for (const QPair<qint64, QString> &row : changed) {
+            QSqlQuery update(handle());
+            update.prepare(QStringLiteral("UPDATE %1 SET url = ? WHERE id = ?").arg(QLatin1String(table)));
+            update.addBindValue(row.second);
+            update.addBindValue(row.first);
+            if (!update.exec()) {
+                return fail(QStringLiteral("replaceLocalFolder"), update.lastError().text());
+            }
+        }
+    }
+    return true;
+}
+
+QHash<QString, LocalKnown> Database::knownFiles(qint64 podcastId) const
+{
+    QHash<QString, LocalKnown> known;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT guid, file_size, meta_hash, duration, title FROM episodes WHERE podcast_id = ?"));
+    q.addBindValue(podcastId);
+    if (q.exec()) {
+        while (q.next()) {
+            const QStringList meta = q.value(2).toString().split(QLatin1Char(':'));
+            if (meta.size() < 3) {
+                continue;       // gone meanwhile: read again when it is back
+            }
+            LocalKnown file;
+            file.size = q.value(1).toLongLong();
+            file.mtime = meta.at(0).toLongLong();
+            file.disc = meta.at(1).toInt();
+            file.track = meta.at(2).toInt();
+            file.date = meta.value(3).toLongLong();
+            file.durationMs = q.value(3).toLongLong() * 1000;
+            file.title = q.value(4).toString();
+            known.insert(q.value(0).toString(), file);
+        }
+    }
+    return known;
+}
+
+Database::LocalSync Database::syncLocalBook(qint64 podcastId, const LocalBook &book, const QString &coverUrl)
+{
+    LocalSync result;
+    QSqlDatabase db = handle();
+    struct Row { qint64 id; QString guid; qint64 size; int duration; bool used; QString title; QString meta; qint64 published; QString url; bool isNew; };
+    QList<Row> rows;
+    QString coverBefore;
+    bool hadError = false;
+    const bool show = isLocalShow(podcastId);
+    qint64 base = 0;
+    {
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("SELECT added, cover_url, last_error FROM podcasts WHERE id = ? AND url LIKE 'file:%'"));
+        q.addBindValue(podcastId);
+        if (!q.exec() || !q.next() || book.files.isEmpty()) {
+            return result;
+        }
+        base = q.value(0).toLongLong();
+        coverBefore = q.value(1).toString();
+        hadError = !q.value(2).toString().isEmpty();
+        q.prepare(QStringLiteral("SELECT id, guid, file_size, duration, title, meta_hash, published, url, is_new FROM episodes WHERE podcast_id = ?"));
+        q.addBindValue(podcastId);
+        if (!q.exec()) {
+            fail(QStringLiteral("syncLocalBook"), q.lastError().text());
+            return result;
+        }
+        while (q.next()) {
+            rows.append(Row { q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toLongLong(),
+                              q.value(3).toInt(), false, q.value(4).toString(), q.value(5).toString(),
+                              q.value(6).toLongLong(), q.value(7).toString(), q.value(8).toBool() });
+        }
+    }
+    QHash<QString, int> byGuid;
+    for (int i = 0; i < rows.size(); ++i) {
+        byGuid.insert(rows.at(i).guid, i);
+    }
+    QVector<int> match(book.files.size(), -1);
+    for (int i = 0; i < book.files.size(); ++i) {
+        const int at = byGuid.value(book.files.at(i).rel, -1);
+        if (at >= 0) {
+            match[i] = at;
+            rows[at].used = true;
+        }
+    }
+    // Renamed: the same size and length, and only one of that kind
+    for (int i = 0; i < book.files.size(); ++i) {
+        if (match.at(i) >= 0) {
+            continue;
+        }
+        const LocalFile &file = book.files.at(i);
+        int found = -1;
+        int candidates = 0;
+        for (int r = 0; r < rows.size(); ++r) {
+            if (!rows.at(r).used && rows.at(r).size == file.size
+                    && qAbs(rows.at(r).duration - int(file.durationMs / 1000)) <= 1) {
+                found = r;
+                ++candidates;
+            }
+        }
+        if (candidates == 1) {
+            match[i] = found;
+            rows[found].used = true;
+            ++result.renamed;
+        }
+    }
+    if (!db.transaction()) {
+        fail(QStringLiteral("syncLocalBook"), db.lastError().text());
+        return result;
+    }
+    const auto giveUp = [&](const QString &error) {
+        db.rollback();
+        fail(QStringLiteral("syncLocalBook"), error);
+        return LocalSync();
+    };
+    bool dirty = false;
+    // Gone files first: their names may be taken by others now
+    for (int r = 0; r < rows.size(); ++r) {
+        if (rows.at(r).used) {
+            continue;
+        }
+        dirty = true;
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("DELETE FROM episodes WHERE id = ? AND position = 0 AND played = 0"
+                                 " AND id NOT IN (SELECT episode_id FROM bookmarks)"
+                                 " AND id NOT IN (SELECT episode_id FROM favorites)"
+                                 " AND id NOT IN (SELECT episode_id FROM queue)"));
+        q.addBindValue(rows.at(r).id);
+        if (!q.exec()) {
+            return giveUp(q.lastError().text());
+        }
+        if (q.numRowsAffected() > 0) {
+            ++result.removed;
+        } else if (rows.at(r).meta != QLatin1String("gone")) {
+            QSqlQuery mark(db);
+            mark.prepare(QStringLiteral("UPDATE episodes SET meta_hash = 'gone' WHERE id = ?"));
+            mark.addBindValue(rows.at(r).id);
+            if (!mark.exec()) {
+                return giveUp(mark.lastError().text());
+            }
+            ++result.missing;
+        }
+    }
+    // Two steps: names that change places would collide
+    for (int i = 0; i < book.files.size(); ++i) {
+        if (match.at(i) < 0 || rows.at(match.at(i)).guid == book.files.at(i).rel) {
+            continue;
+        }
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("UPDATE episodes SET guid = ? WHERE id = ?"));
+        q.addBindValue(QStringLiteral("moving:%1").arg(rows.at(match.at(i)).id));
+        q.addBindValue(rows.at(match.at(i)).id);
+        if (!q.exec()) {
+            return giveUp(q.lastError().text());
+        }
+    }
+    QList<QPair<qint64, int> > withChapters;       // episode, file
+    for (int i = 0; i < book.files.size(); ++i) {
+        const LocalFile &file = book.files.at(i);
+        const QString url = LocalFolders::toUrl(book.folder + QLatin1Char('/') + file.rel);
+        const QString meta = QStringLiteral("%1:%2:%3:%4").arg(file.mtime).arg(file.disc).arg(file.track).arg(file.date);
+        // A book: its place in the order. A podcast: the date of the episode
+        const qint64 published = !show ? base + i : file.date > 0 ? file.date : file.mtime;
+        const int duration = int(file.durationMs / 1000);
+        if (match.at(i) >= 0) {
+            if (file.fresh) {
+                withChapters.append(qMakePair(rows.at(match.at(i)).id, i));
+            }
+            // Mostly nothing changed since the last look: nothing is written then
+            const Row &row = rows.at(match.at(i));
+            if (row.guid == file.rel && row.url == url && row.title == file.title && row.size == file.size
+                    && (duration <= 0 || row.duration == duration) && row.meta == meta
+                    && row.published == published && (show || !row.isNew)) {
+                continue;
+            }
+        }
+        dirty = true;
+        QSqlQuery q(db);
+        if (match.at(i) >= 0) {
+            q.prepare(QStringLiteral("UPDATE episodes SET guid = ?, url = ?, title = ?, mime_type = ?, file_size = ?,"
+                                     " duration = CASE WHEN ? > 0 THEN ? ELSE duration END, published = ?,"
+                                     " meta_hash = ?, is_new = CASE WHEN ? THEN is_new ELSE 0 END WHERE id = ?"));
+        } else {
+            q.prepare(QStringLiteral("INSERT INTO episodes (guid, url, title, mime_type, file_size, duration, published,"
+                                     " meta_hash, podcast_id, added, is_new) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+            ++result.added;
+        }
+        q.addBindValue(sqlText(file.rel));
+        q.addBindValue(sqlText(url));
+        q.addBindValue(sqlText(file.title));
+        q.addBindValue(sqlText(file.mimeType));
+        q.addBindValue(file.size);
+        q.addBindValue(duration);
+        if (match.at(i) >= 0) {
+            q.addBindValue(duration);
+        }
+        q.addBindValue(published);
+        q.addBindValue(meta);
+        if (match.at(i) >= 0) {
+            q.addBindValue(show ? 1 : 0);
+            q.addBindValue(rows.at(match.at(i)).id);
+        } else {
+            q.addBindValue(podcastId);
+            q.addBindValue(now());
+            q.addBindValue(show && !rows.isEmpty() ? 1 : 0);        // found later, not when it was added
+        }
+        if (!q.exec()) {
+            return giveUp(q.lastError().text());
+        }
+        if (match.at(i) < 0 && !file.chapters.isEmpty()) {
+            withChapters.append(qMakePair(q.lastInsertId().toLongLong(), i));
+        }
+    }
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("UPDATE podcasts SET cover_url = ?, last_update = ?, last_error = NULL WHERE id = ?"));
+    q.addBindValue(sqlText(coverUrl));
+    q.addBindValue(now());
+    q.addBindValue(podcastId);
+    if (((dirty || coverBefore != coverUrl || hadError) && !q.exec()) || !db.commit()) {
+        return giveUp(q.lastError().text());
+    }
+    for (const QPair<qint64, int> &entry : withChapters) {
+        setChapters(entry.first, book.files.at(entry.second).chapters);
+    }
+    result.ok = true;
+    return result;
+}
+
+QSet<qint64> Database::goneFiles(qint64 podcastId) const
+{
+    QSet<qint64> ids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT id FROM episodes WHERE podcast_id = ? AND meta_hash = 'gone'"));
+    q.addBindValue(podcastId);
+    if (q.exec()) {
+        while (q.next()) {
+            ids.insert(q.value(0).toLongLong());
+        }
+    }
+    return ids;
+}
+
+bool Database::changeLocalBookFolder(qint64 podcastId, const QString &path, const QString &title)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE podcasts SET url = ?, title = ? WHERE id = ? AND url LIKE 'file:%'"));
+    q.addBindValue(sqlText(LocalFolders::toUrl(path)));
+    q.addBindValue(sqlText(title));
+    q.addBindValue(podcastId);
+    if (!q.exec()) {
+        return fail(QStringLiteral("changeLocalBookFolder"), q.lastError().text());
+    }
+    return q.numRowsAffected() > 0;
 }
 
 int Database::subscribedPodcastCount() const
@@ -4069,6 +5479,22 @@ QHash<QString, qint64> Database::downloadPathOwners() const
         owners.insert(q.value(1).toString(), q.value(0).toLongLong());
     }
     return owners;
+}
+
+bool Database::replaceDownloadFolder(const QString &oldFolder, const QString &newFolder)
+{
+    const QString before = oldFolder + QLatin1Char('/');
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE episodes SET download_path = ? || substr(download_path, length(?) + 1)"
+                             " WHERE substr(download_path, 1, length(?)) = ?"));
+    q.addBindValue(sqlText(newFolder + QLatin1Char('/')));
+    q.addBindValue(sqlText(before));
+    q.addBindValue(sqlText(before));
+    q.addBindValue(sqlText(before));
+    if (!q.exec()) {
+        return fail(QStringLiteral("replaceDownloadFolder"), q.lastError().text());
+    }
+    return true;
 }
 
 bool Database::clearDownload(qint64 episodeId)
@@ -4389,25 +5815,52 @@ bool Database::setPodcastMetadata(qint64 podcastId, const QString &title, const 
 
 // --- Playlist ----------------------------------------------------------------
 
-bool Database::queueAdd(qint64 episodeId, bool atFront)
+bool Database::queueAdd(qint64 episodeId, bool atFront, qint64 listId)
 {
     QSqlQuery q(handle());
-    // Already in the playlist: moved (to the front or to the end)
-    // (325) added_at: now, or kept when the episode is in the playlist already
+    // Already in the playlist or a list: moved (to the front or to the end of `listId`)
+    // (325) added_at: now, or kept when the episode is queued already
+    // (475) The positions are compared within one list only
     q.prepare(atFront
-              ? QStringLiteral("INSERT OR REPLACE INTO queue (episode_id, position, added_at)"
-                               " VALUES (?, (SELECT COALESCE(MIN(position), 0) - 1 FROM queue),"
+              ? QStringLiteral("INSERT OR REPLACE INTO queue (episode_id, list_id, position, added_at)"
+                               " VALUES (?, ?, (SELECT COALESCE(MIN(position), 0) - 1 FROM queue WHERE list_id = ?),"
                                " COALESCE((SELECT added_at FROM queue WHERE episode_id = ?), ?))")
-              : QStringLiteral("INSERT OR REPLACE INTO queue (episode_id, position, added_at)"
-                               " VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM queue),"
+              : QStringLiteral("INSERT OR REPLACE INTO queue (episode_id, list_id, position, added_at)"
+                               " VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM queue WHERE list_id = ?),"
                                " COALESCE((SELECT added_at FROM queue WHERE episode_id = ?), ?))"));
     q.addBindValue(episodeId);
+    q.addBindValue(listId);
+    q.addBindValue(listId);
     q.addBindValue(episodeId);
     q.addBindValue(QDateTime::currentMSecsSinceEpoch() / 1000);
     if (!q.exec()) {
         return fail(QStringLiteral("queueAdd"), q.lastError().text());
     }
     return true;
+}
+
+// (475) A queued episode goes to the end of another list: added_at stays, the pin and the
+// Auto-Add mark go (it was moved by hand). Not queueRemove: the download goes on.
+bool Database::queueSetList(qint64 episodeId, qint64 listId)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE queue SET position = (SELECT COALESCE(MAX(position), 0) + 1 FROM queue WHERE list_id = ?),"
+                             " list_id = ?, pinned = 0, auto_added = 0 WHERE episode_id = ?"));
+    q.addBindValue(listId);
+    q.addBindValue(listId);
+    q.addBindValue(episodeId);
+    if (!q.exec()) {
+        return fail(QStringLiteral("queueSetList"), q.lastError().text());
+    }
+    return q.numRowsAffected() > 0;
+}
+
+qint64 Database::queueListOf(qint64 episodeId) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT list_id FROM queue WHERE episode_id = ?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next() ? q.value(0).toLongLong() : -1;
 }
 
 bool Database::queueRemove(qint64 episodeId)
@@ -4423,7 +5876,11 @@ bool Database::queueRemove(qint64 episodeId)
 
 bool Database::queueMove(qint64 episodeId, int newIndex)
 {
-    QList<qint64> ids = queueIds();
+    const qint64 listId = queueListOf(episodeId);
+    if (listId < 0) {
+        return false;
+    }
+    QList<qint64> ids = queueIds(listId);
     const int from = ids.indexOf(episodeId);
     if (from < 0) {
         return false;
@@ -4442,9 +5899,9 @@ bool Database::queueMove(qint64 episodeId, int newIndex)
     return db.commit();
 }
 
-bool Database::queueSetOrder(const QList<qint64> &episodeIds)
+bool Database::queueSetOrder(const QList<qint64> &episodeIds, qint64 listId)
 {
-    const QList<qint64> current = queueIds();
+    const QList<qint64> current = queueIds(listId);
     QList<qint64> ids;
     for (int i = 0; i < episodeIds.size(); ++i) {
         if (current.contains(episodeIds.at(i)) && !ids.contains(episodeIds.at(i))) {
@@ -4518,27 +5975,403 @@ bool Database::queueSetAuto(qint64 episodeId, bool autoAdded)
     return true;
 }
 
-void Database::queueClearPins()
+void Database::queueClearPins(qint64 listId)
 {
-    exec(QStringLiteral("UPDATE queue SET pinned = 0"));
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE queue SET pinned = 0 WHERE list_id = ?"));
+    q.addBindValue(listId);
+    if (!q.exec()) {
+        fail(QStringLiteral("queueClearPins"), q.lastError().text());
+    }
 }
 
-void Database::queueClear()
+void Database::queueClear(qint64 listId)
 {
-    exec(QStringLiteral("DELETE FROM queue"));
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("DELETE FROM queue WHERE list_id = ?"));
+    q.addBindValue(listId);
+    if (!q.exec()) {
+        fail(QStringLiteral("queueClear"), q.lastError().text());
+    }
 }
 
-QList<qint64> Database::queueIds() const
+QList<qint64> Database::queueIds(qint64 listId) const
 {
     QList<qint64> ids;
     QSqlQuery q(handle());
     q.setForwardOnly(true);
-    if (q.exec(QStringLiteral("SELECT episode_id FROM queue ORDER BY position, episode_id"))) {
+    q.prepare(QStringLiteral("SELECT episode_id FROM queue WHERE list_id = ? ORDER BY position, episode_id"));
+    q.addBindValue(listId);
+    if (q.exec()) {
         while (q.next()) {
             ids.append(q.value(0).toLongLong());
         }
     }
     return ids;
+}
+
+QList<qint64> Database::queuedIds() const
+{
+    QList<qint64> ids;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT episode_id FROM queue ORDER BY list_id, position, episode_id"))) {
+        while (q.next()) {
+            ids.append(q.value(0).toLongLong());
+        }
+    }
+    return ids;
+}
+
+// --- (475) Own lists -----------------------------------------------------------
+
+QList<Database::ListRow> Database::lists() const
+{
+    QList<ListRow> rows;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT l.id, l.name, (SELECT COUNT(*) FROM queue WHERE list_id = l.id), l.rules <> ''"
+                              " FROM lists l ORDER BY l.sort_order, l.id"))) {
+        while (q.next()) {
+            ListRow row;
+            row.id = q.value(0).toLongLong();
+            row.name = q.value(1).toString();
+            row.count = q.value(2).toInt();
+            row.hasRule = q.value(3).toInt() != 0;
+            rows.append(row);
+        }
+    }
+    return rows;
+}
+
+int Database::listCount() const
+{
+    QSqlQuery q(handle());
+    return q.exec(QStringLiteral("SELECT COUNT(*) FROM lists")) && q.next() ? q.value(0).toInt() : 0;
+}
+
+QString Database::listName(qint64 id) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT name FROM lists WHERE id = ?"));
+    q.addBindValue(id);
+    return q.exec() && q.next() ? q.value(0).toString() : QString();
+}
+
+int Database::listNameProblem(const QString &name, qint64 exceptId) const
+{
+    const QString wanted = name.trimmed();
+    if (wanted.isEmpty()) {
+        return 1;
+    }
+    const QList<ListRow> rows = lists();
+    for (const ListRow &row : rows) {
+        if (row.id != exceptId && QString::compare(row.name, wanted, Qt::CaseInsensitive) == 0) {
+            return 2;
+        }
+    }
+    return 0;
+}
+
+qint64 Database::createList(const QString &name)
+{
+    if (listNameProblem(name, 0) != 0) {
+        return 0;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("INSERT INTO lists (name, sort_order)"
+                             " VALUES (?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM lists))"));
+    q.addBindValue(name.trimmed());
+    if (!q.exec()) {
+        fail(QStringLiteral("createList"), q.lastError().text());
+        return 0;
+    }
+    return q.lastInsertId().toLongLong();
+}
+
+bool Database::renameList(qint64 id, const QString &name)
+{
+    if (listNameProblem(name, id) != 0) {
+        return false;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE lists SET name = ? WHERE id = ?"));
+    q.addBindValue(name.trimmed());
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return fail(QStringLiteral("renameList"), q.lastError().text());
+    }
+    return q.numRowsAffected() > 0;
+}
+
+bool Database::moveList(qint64 id, int step)
+{
+    QList<ListRow> rows = lists();
+    int from = -1;
+    for (int i = 0; i < rows.size(); ++i) {
+        if (rows.at(i).id == id) {
+            from = i;
+        }
+    }
+    const int to = from + step;
+    if (from < 0 || to < 0 || to >= rows.size() || to == from) {
+        return false;
+    }
+    rows.move(from, to);
+    QSqlDatabase db = handle();
+    db.transaction();
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("UPDATE lists SET sort_order = ? WHERE id = ?"));
+    for (int i = 0; i < rows.size(); ++i) {
+        q.addBindValue(i + 1);
+        q.addBindValue(rows.at(i).id);
+        q.exec();
+    }
+    return db.commit();
+}
+
+bool Database::deleteList(qint64 id, bool toPlaylist)
+{
+    if (id <= 0) {
+        return false;
+    }
+    const QList<qint64> episodes = queueIds(id);
+    QSqlDatabase db = handle();
+    db.transaction();
+    bool ok = true;
+    if (toPlaylist) {
+        // In their order, behind what the playlist has
+        for (int i = 0; ok && i < episodes.size(); ++i) {
+            ok = queueSetList(episodes.at(i), 0);
+        }
+    } else {
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("DELETE FROM queue WHERE list_id = ?"));
+        q.addBindValue(id);
+        ok = q.exec();
+    }
+    if (ok) {
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("DELETE FROM lists WHERE id = ?"));
+        q.addBindValue(id);
+        ok = q.exec() && q.numRowsAffected() > 0;
+    }
+    if (!ok) {
+        db.rollback();
+        return false;
+    }
+    return db.commit();
+}
+
+// --- (476) Rules of the lists ---------------------------------------------------
+
+ListRules Database::listRules(qint64 id) const
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT rules FROM lists WHERE id = ?"));
+    q.addBindValue(id);
+    return q.exec() && q.next() ? ListRules::fromJson(q.value(0).toString()) : ListRules();
+}
+
+bool Database::setListRules(qint64 id, const ListRules &rules)
+{
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("UPDATE lists SET rules = ? WHERE id = ?"));
+    q.addBindValue(sqlText(rules.toJson()));
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return fail(QStringLiteral("setListRules"), q.lastError().text());
+    }
+    return q.numRowsAffected() > 0;
+}
+
+QList<QPair<qint64, ListRules> > Database::allListRules() const
+{
+    QList<QPair<qint64, ListRules> > all;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    if (q.exec(QStringLiteral("SELECT id, rules FROM lists WHERE rules <> '' ORDER BY sort_order, id"))) {
+        while (q.next()) {
+            all.append(qMakePair(q.value(0).toLongLong(), ListRules::fromJson(q.value(1).toString())));
+        }
+    }
+    return all;
+}
+
+void Database::changeListRules(const std::function<bool(ListRules *)> &change)
+{
+    QList<QPair<qint64, ListRules> > all = allListRules();
+    for (int i = 0; i < all.size(); ++i) {
+        if (change(&all[i].second)) {
+            setListRules(all.at(i).first, all.at(i).second);
+        }
+    }
+}
+
+QList<Database::RuleEpisode> Database::updateRows(qint64 podcastId, int newEpisodes, bool withDescription) const
+{
+    QList<RuleEpisode> rows;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(withDescription
+              ? QStringLiteral("SELECT id, title, COALESCE(NULLIF(description_html, ''), description), published FROM (SELECT * FROM episodes WHERE podcast_id = ?"
+                               " ORDER BY id DESC LIMIT ?) WHERE is_new = 1 AND played = 0"
+                               " AND id NOT IN (SELECT episode_id FROM queue) ORDER BY published, id")
+              : QStringLiteral("SELECT id, title, '', published FROM (SELECT id, title, published, is_new, played FROM episodes"
+                               " WHERE podcast_id = ? ORDER BY id DESC LIMIT ?) WHERE is_new = 1 AND played = 0"
+                               " AND id NOT IN (SELECT episode_id FROM queue) ORDER BY published, id"));
+    q.addBindValue(podcastId);
+    q.addBindValue(newEpisodes);
+    if (!q.exec()) {
+        fail(QStringLiteral("updateRows"), q.lastError().text());
+        return rows;
+    }
+    while (q.next()) {
+        RuleEpisode row;
+        row.id = q.value(0).toLongLong();
+        row.title = q.value(1).toString();
+        row.description = q.value(2).toString();
+        row.published = q.value(3).toLongLong();
+        rows.append(row);
+    }
+    return rows;
+}
+
+QList<qint64> Database::queueAddAll(const QList<qint64> &episodeIds, qint64 listId, bool autoAdded)
+{
+    QList<qint64> added;
+    QSqlDatabase db = handle();
+    if (episodeIds.isEmpty() || !db.transaction()) {
+        return added;
+    }
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("INSERT OR IGNORE INTO queue (episode_id, list_id, position, added_at, auto_added)"
+                             " SELECT e.id, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM queue WHERE list_id = ?), ?, ?"
+                             " FROM episodes e WHERE e.id = ? AND e.played = 0"));
+    for (int i = 0; i < episodeIds.size(); ++i) {
+        q.addBindValue(listId);
+        q.addBindValue(listId);
+        q.addBindValue(now());
+        q.addBindValue(autoAdded ? 1 : 0);
+        q.addBindValue(episodeIds.at(i));
+        if (!q.exec()) {
+            fail(QStringLiteral("queueAddAll"), q.lastError().text());
+            db.rollback();
+            return QList<qint64>();
+        }
+        if (q.numRowsAffected() > 0) {
+            added.append(episodeIds.at(i));
+        }
+    }
+    if (!db.commit()) {
+        fail(QStringLiteral("queueAddAll"), db.lastError().text());
+        db.rollback();
+        return QList<qint64>();
+    }
+    return added;
+}
+
+QList<ListEntry> Database::listEntries(qint64 listId, qint64 podcastId, qint64 playing) const
+{
+    QList<ListEntry> entries;
+    QSqlQuery q(handle());
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT e.id, e.podcast_id, e.published, q.auto_added = 0 OR e.position > 0 OR e.played <> 0"
+                             " FROM queue q JOIN episodes e ON e.id = q.episode_id"
+                             " WHERE q.list_id = ? AND (? = 0 OR e.podcast_id = ?) ORDER BY q.position"));
+    q.addBindValue(listId);
+    q.addBindValue(podcastId);
+    q.addBindValue(podcastId);
+    if (!q.exec()) {
+        fail(QStringLiteral("listEntries"), q.lastError().text());
+        return entries;
+    }
+    while (q.next()) {
+        ListEntry entry;
+        entry.id = q.value(0).toLongLong();
+        entry.podcastId = q.value(1).toLongLong();
+        entry.published = q.value(2).toLongLong();
+        entry.fixed = q.value(3).toBool() || entry.id == playing;
+        entries.append(entry);
+    }
+    return entries;
+}
+
+QList<qint64> Database::queueRemoveAuto(const QList<qint64> &episodeIds, qint64 listId)
+{
+    QList<qint64> removed;
+    QSqlDatabase db = handle();
+    if (episodeIds.isEmpty() || !db.transaction()) {
+        return removed;
+    }
+    QSqlQuery q(db);
+    q.prepare(QStringLiteral("DELETE FROM queue WHERE episode_id = ? AND list_id = ? AND auto_added = 1"
+                             " AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.id = queue.episode_id AND e.position > 0)"));
+    for (int i = 0; i < episodeIds.size(); ++i) {
+        q.addBindValue(episodeIds.at(i));
+        q.addBindValue(listId);
+        if (!q.exec()) {
+            fail(QStringLiteral("queueRemoveAuto"), q.lastError().text());
+            db.rollback();
+            return QList<qint64>();
+        }
+        if (q.numRowsAffected() > 0) {
+            removed.append(episodeIds.at(i));
+        }
+    }
+    if (!db.commit()) {
+        fail(QStringLiteral("queueRemoveAuto"), db.lastError().text());
+        db.rollback();
+        return QList<qint64>();
+    }
+    return removed;
+}
+
+void Database::dropMissingSources(ListRules *rules) const
+{
+    const auto exists = [this](const QString &sql, qint64 id) {
+        QSqlQuery q(handle());
+        q.prepare(sql);
+        q.addBindValue(id);
+        return !q.exec() || q.next();       // an error is no reason to change the rule
+    };
+    const QList<qint64> podcasts = rules->podcasts;
+    for (qint64 id : podcasts) {
+        if (!exists(QStringLiteral("SELECT 1 FROM podcasts WHERE id = ?"), id)) {
+            rules->removePodcast(id);
+        }
+    }
+    const QList<qint64> folders = rules->folders;
+    for (qint64 id : folders) {
+        if (id > 0 && !exists(QStringLiteral("SELECT 1 FROM folders WHERE id = ?"), id)) {
+            rules->removeFolder(id);
+        }
+    }
+}
+
+QStringList Database::sourceNames(const ListRules &rules) const
+{
+    QStringList names;
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT name FROM folders WHERE id = ?"));
+    for (int i = 0; i < rules.folders.size(); ++i) {
+        if (rules.folders.at(i) == 0) {
+            names << QString();
+            continue;
+        }
+        q.addBindValue(rules.folders.at(i));
+        if (q.exec() && q.next()) {
+            names << q.value(0).toString();
+        }
+    }
+    q.prepare(QStringLiteral("SELECT COALESCE(NULLIF(custom_title, ''), NULLIF(title, ''), url) FROM podcasts WHERE id = ?"));
+    for (int i = 0; i < rules.podcasts.size(); ++i) {
+        q.addBindValue(rules.podcasts.at(i));
+        if (q.exec() && q.next()) {
+            names << q.value(0).toString();
+        }
+    }
+    return names;
 }
 
 int Database::markOlderPlayed(qint64 episodeId)
@@ -4575,6 +6408,22 @@ int Database::markOlderPlayed(qint64 episodeId)
     }
     db.commit();
     return count;
+}
+
+int Database::markOlderPlayedCount(qint64 episodeId) const
+{
+    const EpisodeRow e = episode(episodeId);
+    if (!e.id) {
+        return 0;
+    }
+    QSqlQuery q(handle());
+    q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE podcast_id = ? AND played = 0"
+                             " AND (published < ? OR (published = ? AND id < ?))"));
+    q.addBindValue(e.podcastId);
+    q.addBindValue(e.published);
+    q.addBindValue(e.published);
+    q.addBindValue(e.id);
+    return q.exec() && q.next() ? q.value(0).toInt() : 0;
 }
 
 int Database::markAllButNewestPlayed(qint64 podcastId)

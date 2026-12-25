@@ -428,7 +428,7 @@ GpodderImportResult importPodqast(QSqlDatabase &source, Database *database)
         }
         episodeIds.insert(q.value(0).toLongLong(), episodeId);
         if (favorite) {
-            // (434) kept in the database (table favorites); shown from 1.8
+            // (434) kept in the database (table favorites); the hearts show from 445
             favoriteInsert.addBindValue(episodeId);
             favoriteInsert.addBindValue(now);
             favoriteInsert.exec();
@@ -450,7 +450,7 @@ GpodderImportResult importPodqast(QSqlDatabase &source, Database *database)
     if (queue.exec(QStringLiteral("SELECT queue_as_json FROM queuedata LIMIT 1")) && queue.next()) {
         const QJsonArray ids = QJsonDocument::fromJson(queue.value(0).toString().toUtf8()).array();
         // (434, review) Already in the playlist: left where the user put it
-        const QList<qint64> inQueue = database->queueIds();
+        const QList<qint64> inQueue = database->queuedIds();
         const QSet<qint64> queued = QSet<qint64>::fromList(inQueue);
         for (int i = 0; i < ids.size(); ++i) {
             const qint64 episodeId = episodeIds.value(qint64(ids.at(i).toDouble()), -1);

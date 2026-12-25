@@ -12,15 +12,19 @@ QT += network sql
 CONFIG += c++11
 INCLUDEPATH += $$PWD
 DEPENDPATH += $$PWD
+# (472) Packed backups (gzipfile)
+LIBS += -lz
 
 HEADERS += \
     $$PWD/apicache.h \
     $$PWD/archiver.h \
     $$PWD/chaptersloader.h \
     $$PWD/database.h \
+    $$PWD/databasecopy.h \
     $$PWD/demostats.h \
     $$PWD/gpodderdevices.h \
     $$PWD/htmlexport.h \
+    $$PWD/overview.h \
     $$PWD/nextcloudlogin.h \
     $$PWD/urlmask.h \
     $$PWD/logscrub.h \
@@ -35,23 +39,37 @@ HEADERS += \
     $$PWD/cardfolder.h \
     $$PWD/filenames.h \
     $$PWD/folderextras.h \
+    $$PWD/transcriptcopies.h \
     $$PWD/foryou.h \
     $$PWD/fyyd.h \
     $$PWD/appimport.h \
     $$PWD/gpodderfiles.h \
     $$PWD/gpodderimport.h \
+    $$PWD/gzipfile.h \
+    $$PWD/listrules.h \
+    $$PWD/localbook.h \
+    $$PWD/localfolders.h \
     $$PWD/netutil.h \
     $$PWD/opml.h \
     $$PWD/podcastindex.h \
     $$PWD/notesscan.h \
     $$PWD/podnews.h \
     $$PWD/releasenotes.h \
+    $$PWD/backuppack.h \
+    $$PWD/cardbackups.h \
     $$PWD/removablemedia.h \
+    $$PWD/savedtext.h \
     $$PWD/shownoteschapters.h \
     $$PWD/sqltext.h \
     $$PWD/syncengine.h \
     $$PWD/timeparse.h \
     $$PWD/topicwords.h \
+    $$PWD/transcript.h \
+    $$PWD/transcriptfetcher.h \
+    $$PWD/transcriptloader.h \
+    $$PWD/transcriptmanager.h \
+    $$PWD/transcriptsearch.h \
+    $$PWD/transcriptstore.h \
     $$PWD/webdavbackup.h
 
 SOURCES += \
@@ -59,9 +77,11 @@ SOURCES += \
     $$PWD/archiver.cpp \
     $$PWD/chaptersloader.cpp \
     $$PWD/database.cpp \
+    $$PWD/databasecopy.cpp \
     $$PWD/demostats.cpp \
     $$PWD/gpodderdevices.cpp \
     $$PWD/htmlexport.cpp \
+    $$PWD/overview.cpp \
     $$PWD/nextcloudlogin.cpp \
     $$PWD/logscrub.cpp \
     $$PWD/downloadmanager.cpp \
@@ -73,21 +93,34 @@ SOURCES += \
     $$PWD/cardfolder.cpp \
     $$PWD/filenames.cpp \
     $$PWD/folderextras.cpp \
+    $$PWD/transcriptcopies.cpp \
     $$PWD/foryou.cpp \
     $$PWD/fyyd.cpp \
     $$PWD/appimport.cpp \
     $$PWD/gpodderfiles.cpp \
     $$PWD/gpodderimport.cpp \
+    $$PWD/gzipfile.cpp \
+    $$PWD/listrules.cpp \
+    $$PWD/localfolders.cpp \
     $$PWD/opml.cpp \
     $$PWD/podcastindex.cpp \
     $$PWD/notesscan.cpp \
     $$PWD/podnews.cpp \
     $$PWD/releasenotes.cpp \
+    $$PWD/backuppack.cpp \
+    $$PWD/cardbackups.cpp \
     $$PWD/removablemedia.cpp \
+    $$PWD/savedtext.cpp \
     $$PWD/shownoteschapters.cpp \
     $$PWD/syncengine.cpp \
     $$PWD/timeparse.cpp \
     $$PWD/topicwords.cpp \
+    $$PWD/transcript.cpp \
+    $$PWD/transcriptfetcher.cpp \
+    $$PWD/transcriptloader.cpp \
+    $$PWD/transcriptmanager.cpp \
+    $$PWD/transcriptsearch.cpp \
+    $$PWD/transcriptstore.cpp \
     $$PWD/webdavbackup.cpp
 
 # Podcast Index API key (private, not in the repository) - see

@@ -1,6 +1,6 @@
 # Downloads and the SD card – exact behavior (for the 1.6 forum post and as test basis)
 
-Status: draft of 22 Nov 2026, target behavior from `SD-STEP3-DESIGN.md` and `SD-STEP4-DESIGN.md`. **Every line must be checked against the finished build before it goes into the forum post** (mark each line "verified in build N"). Thomas wants this written down because a forum user lost a download archive in another app after exactly these situations (card lost, location switched, folders touched from outside).
+Status: draft of 22 Nov 2026, target behavior from the memory card designs (steps 3 and 4). **Every line must be checked against the finished build before it goes into the forum post** (mark each line "verified in build N"). Thomas wants this written down because a forum user lost a download archive in another app after exactly these situations (card lost, location switched, folders touched from outside).
 
 ## Principles
 

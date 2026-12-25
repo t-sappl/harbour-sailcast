@@ -2,6 +2,8 @@
 #ifndef DOWNLOADMANAGER_H
 #define DOWNLOADMANAGER_H
 
+#include <functional>
+#include "database.h"
 #include <QHash>
 #include <QSet>
 #include <QList>
@@ -35,6 +37,7 @@ struct CleanupResult
     int keptCardMissing = 0;
     int keptQueued = 0;
     int keptPlaying = 0;
+    int keptFavorite = 0;       // (445) played, but marked with the heart
     // (374) Entries whose file was gone (moved or deleted outside the app)
     // and were removed from the list of downloads
     int cleared = 0;
@@ -63,7 +66,8 @@ struct CleanupItem
         CleanupOff,         // the clean-up is off (global)
         Queued,             // in the playlist
         Playing,            // in the player
-        Card                // on a memory card: never deleted by itself
+        Card,               // on a memory card: never deleted by itself
+        Favorite            // (445) marked with the heart: the clean-up leaves it alone
     };
     qint64 episodeId = 0;
     int reason = 0;
@@ -83,6 +87,7 @@ struct CleanupItem
 //   download retried with the episode's new URL (signed links, e.g. Patreon).
 // - 60 seconds without data abort a download (it can be resumed).
 class RemovableMedia;
+class QRunnable;
 class QThreadPool;
 
 // (388) A download on a memory card, as a worker gets it (a copy: the worker
@@ -129,8 +134,14 @@ public:
 
     // Queues an episode. Empty targetPath: the default file in the download
     // directory. Ignored if the episode is already queued or loading.
-    void download(qint64 episodeId, const QString &targetPath = QString());
+    // (448) keepArchiveName: the archive run loads the missing files of a copy
+    // under the names it set (archive_file stays); every other download is a
+    // plain one and clears an old name when it is finished
+    void download(qint64 episodeId, const QString &targetPath = QString(), bool keepArchiveName = false);
     bool isBusy() const { return !m_queue.isEmpty() || !m_active.isEmpty(); }
+    // (478) As isBusy(), without the downloads that only wait for Wi-Fi
+    bool isWorking() const;
+    void dropWaiting();     // cancels those (their half files stay): the database is replaced
     QString defaultTarget(qint64 episodeId) const;
 
     // Stops a running or queued download and deletes its .part file;
@@ -182,6 +193,17 @@ public:
     // Running downloads first, then the waiting ones (in their order)
     QList<qint64> pendingIds() const;
     bool isActive(qint64 episodeId) const { return m_active.contains(episodeId); }
+    // (478) "Only on Wi-Fi" without Wi-Fi: running downloads stop (the part
+    // stays) and wait with the queued ones until the hold ends. Those the user
+    // allowed over mobile data go on
+    void setHold(bool hold);
+    bool isHeld() const { return m_hold; }
+    bool waitsForHold(qint64 episodeId) const { return m_hold && !m_mobileAllowed.contains(episodeId); }
+    // "Only on Wi-Fi" is set: a network error may be the Wi-Fi going away before setHold() says so
+    void setWifiOnly(bool on) { m_wifiOnly = on; }
+    void allowMobile(qint64 episodeId) { m_mobileAllowed.insert(episodeId); }
+    // The copy to the archive folder asked on its own page
+    void setArchiveAllowedOnMobile(bool allowed) { m_archiveOnMobile = allowed; }
 
     // Deletes the downloads of played episodes last played more than `days`
     // days ago (-1 = never) - never in archived podcasts, never files inside
@@ -226,6 +248,12 @@ public:
     // listing per podcast folder is cheap, but thousands of files on a slow
     // card are not worth a look at every play
     void verifyCardEntries(bool force = false);
+    // (464) The same at once (no rate limit); true: a worker looks, cardsVerified() follows
+    bool verifyCardsNow();
+    bool isRescanning() const { return m_rescanning; }
+    // (464) The database was replaced (restore, import): notices and sizes belong to ids of the
+    // old one, and the result of a worker that still looks is dropped
+    void databaseReplaced();
     // (388, SD step 4) Podcasts whose files on the card are not (all) there
     // and that were not cleared silently (see cardSilentLimit): list of maps
     // podcastId, title, missing, total, folderMissing. The entries stay until
@@ -286,6 +314,13 @@ public:
     // sends entriesCleared() with the episodes. Without `force` a podcast is
     // looked at once in 5 seconds at most (callers in bindings).
     int reconcile(qint64 podcastId = 0, bool force = false);
+    // (448) The one rule "this download is never deleted automatically"
+    // (AppCore::isKept: kept by hand, archive copy, kept in place, marked on
+    // the card). Without it: any name in archive_file protects (tests).
+    void setProtectionCheck(const std::function<bool(const EpisodeRow &)> &check) { m_isProtected = check; }
+    // (473) The podcast folders below the card folder (their names) -> ids of the podcasts. Without it
+    // no ".part" is looked for on a card
+    void setCardFolders(const std::function<QHash<QString, QList<qint64> >()> &folders) { m_podcastsOfCardFolders = folders; }
     CleanupResult cleanup(int days, const QString &archiveRoot, qint64 keepEpisodeId = 0,
                           const QHash<qint64, int> &podcastDays = QHash<qint64, int>(),
                           bool all = false, bool dryRun = false,
@@ -296,6 +331,7 @@ signals:
     void entriesCleared(const QList<qint64> &episodeIds);
     // (388) The list of podcasts with missing card files changed
     void cardNoticesChanged();
+    void cardsVerified();           // (464) a look at the card entries is done and taken over
     void vanishedChanged();         // (392) the list of vanishedNotices() changed
     void cardSizesChanged();        // (389) the scan saw other sizes than the lists show
     // (389) A notice is new or has more missing files than before: how many
@@ -325,6 +361,9 @@ private slots:
     void onCardFilesDeleted(int generation, const QList<qint64> &ids, const QStringList &paths,
                             int failed, qint64 bytes, int reason);
     // (389) A worker closed the file of a card download and put it in place
+    void onCardPartEnded(qint64 episodeId);                             // (473)
+    void onCardPartsFound(int generation, const QStringList &paths);
+    void onCardPartsRemoved();
     void onCardFinished(qint64 episodeId, int result, const QString &target, qint64 closeMs, qint64 renameMs);
 
 private:
@@ -338,6 +377,8 @@ private:
     friend class CardDeleteJob;
     friend class CardFinishJob;
     friend class CardRemoveJob;
+    friend class CardPartEndJob;
+    friend class CardPartsJob;
     QSharedPointer<VerifyShared> m_verifyShared;
     QThreadPool *m_verifyPool = nullptr;
     QTimer *m_cardScanTimer = nullptr;        // (389) a look 3 s after every change of the card list
@@ -349,6 +390,17 @@ private:
     // card list changed (pulled, other card, mounted again) is thrown away
     int m_cardGeneration = 0;
     bool m_partsDue = false;        // a card came: look for old ".part" leftovers once
+    bool m_partsRunning = false;    // (473) looking for them or removing them
+    bool m_partsRemoving = false;
+    std::function<QHash<QString, QList<qint64> >()> m_podcastsOfCardFolders;
+    void lookForCardParts();
+    static QStringList oldCardParts(const QString &mount, const QStringList &podcastFolders);
+    QStringList ownCardParts(const QStringList &paths) const;
+    void startOnVerifyPool(QRunnable *job);
+    // (473) Downloads to a card whose ".part" is being closed or removed: episode id -> target
+    QHash<qint64, QString> m_ending;
+    QThreadPool *m_endPool = nullptr;
+    QList<CardEntry> m_removeAfterEnd;
     bool m_rescanning = false;
     qint64 m_rescanPodcast = 0;     // the podcast of the running rescan (<= 0: all)
     bool m_cardDeleting = false;
@@ -362,12 +414,14 @@ private:
     QHash<qint64, CardNotice> m_cardNotices;     // podcast id -> what is missing
     QHash<qint64, int> m_vanished;               // (392) podcast id -> entries removed (files gone)
     QHash<qint64, qint64> m_cardSizes;           // episode id -> bytes, from the worker
+    std::function<bool(const EpisodeRow &)> m_isProtected;   // (448)
     struct Job
     {
         qint64 episodeId = 0;
         qint64 podcastId = 0;
         QUrl url;
         QString target;
+        bool keepArchiveName = false;   // (448)
         QString authUser;
         QString authHost;
         bool authSecure = false;  // (333) the address with the login was https
@@ -376,6 +430,8 @@ private:
         bool restarted = false;     // already restarted without Range (416)
         bool waitingForFeed = false;
         bool cancelled = false;
+        bool retried = false;       // (478) tried once more after a network error
+        bool held = false;          // (478) stopped for the hold, back into the queue
         bool noSpace = false;       // (289) writing failed because the storage is full
         // (380) A download to a memory card
         bool onCard = false;
@@ -388,6 +444,7 @@ private:
         qint64 fileBytes = 0;       // (review 380) bytes in the .part (no size() call per chunk)
         qint64 startedAt = 0;       // (380, timing) msecs since epoch
         qint64 slowestWriteMs = 0;
+        bool slowLogged = false;    // (473)
         // (389) A finished card download: close() of the file can take
         // seconds on a card (vfat "flush"), so a worker does it
         bool finishing = false;
@@ -409,12 +466,17 @@ private:
     {
         qint64 episodeId;
         QString target;
+        bool keepArchiveName = false;   // (448)
+        bool started = false;           // (478) was running: there is a ".part"
+        bool retried = false;           // (478) see Job::retried
+        qint64 notBefore = 0;           // (478) msecs since epoch
     };
 
     // (388) Entries (episode ids; with `expectedPaths` only those still at that
     // path) that lie on a card that is there, for a worker
     QList<CardEntry> cardEntriesOf(const QList<qint64> &episodeIds, const QStringList *expectedPaths) const;
     void start(const Queued &queued);
+    void putBack(const JobPtr &job, qint64 notBefore = 0);                                            // (478)
     void send(const JobPtr &job);
     void onReadyRead(const JobPtr &job);
     void onFinished(const JobPtr &job);
@@ -422,6 +484,8 @@ private:
     void succeed(const JobPtr &job);
     void fail(const JobPtr &job, const QString &error);
     void closeFile(const JobPtr &job);
+    void endPart(qint64 episodeId, const QString &target, QFile *file, const QString &path, bool remove);
+    void endCardPart(const JobPtr &job, const QString &path, bool remove);      // (473)
     void done(const JobPtr &job);
     // (380) The checks of start() for a target on a memory card
     bool prepareCardTarget(const JobPtr &job, qint64 fileSize, QString *error);
@@ -443,6 +507,10 @@ private:
     QHash<qint64, JobPtr> m_active;     // by episode id
     QHash<qint64, QString> m_passwords;
     int m_maxParallel = 2;
+    bool m_wifiOnly = false;
+    bool m_hold = false;                // (478)
+    bool m_archiveOnMobile = false;
+    QSet<qint64> m_mobileAllowed;
     bool m_running = false;
 };
 

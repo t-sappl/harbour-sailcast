@@ -231,6 +231,9 @@ ApplicationWindow {
     function showMessage(text) {
         messageBanner.show(text)
     }
+    function showActionMessage(text, action, callback) {
+        messageBanner.show(text, action, callback)
+    }
 
     // (390b) A page refresh after a data change, timed for debug.timing
     // (lines only from 20 ms on)
@@ -261,6 +264,15 @@ ApplicationWindow {
     Connections {
         target: core
         onMessage: appWindow.showMessage(text)
+        onMessageOver: messageBanner.drop(text)     // (473)
+        onNextcloudOldHint: {
+            // Not where the row with "Clean up …" stands anyway
+            if (pageStack.currentPage && pageStack.currentPage.objectName === "settingsBackupPage") {
+                return
+            }
+            appWindow.showHint("cloudOldCopies",
+                qsTr("Backups are packed now. Older, larger copies in the Nextcloud can be cleaned up: Settings → Backup and restore"))
+        }
         // (398) The end of a move, with the numbers; "Open" shows the
         // podcast's settings (the place and the button are there)
         onMoveFinished: {
@@ -318,6 +330,16 @@ ApplicationWindow {
     RemorsePopup {
         id: windowRemorse
         z: 200
+        onCanceled: appWindow._countdownId = 0
+    }
+    // (466, review) The podcast whose unsubscribe countdown runs; choosing to keep it meanwhile
+    // ("Unsubscribe …" stays open under the countdown) ends the countdown
+    property int _countdownId: 0
+    property string _countdownText: ""      // another countdown replaces the one running
+    function cancelUnsubscribeCountdown(podcastId) {
+        if (_countdownId === podcastId && windowRemorse.active && windowRemorse.text === _countdownText) {
+            windowRemorse.cancel()
+        }
     }
 
     // (314) Selection mode (Downloads): the bar at the bottom of the page
@@ -363,23 +385,22 @@ ApplicationWindow {
     }
 
     function shareEpisode(episodeId, seconds) {
-        var link = core.shareLink(episodeId, seconds || 0)
-        if (!link.url) {
+        // (479) A text as for everything else that is shared
+        var share = core.episodeShareText(episodeId, Math.floor(seconds || 0))
+        if (!share.text) {
             showMessage(qsTr("This episode has no address that can be shared"))
             return
         }
-        episodeShare.title = qsTr("Share episode")
-        episodeShare.resources = [{ "type": "text/x-url", "linkTitle": link.title, "status": link.url }]
-        episodeShare.trigger()
+        shareText(share, qsTr("Share episode"))
     }
 
     // (436) Bookmarks as text (AppCore::bookmarkShareText): subject for mail,
     // the text with the link in the format of episode sharing
-    function shareText(share) {
+    function shareText(share, title) {
         if (!share || !share.text) {
             return
         }
-        episodeShare.title = qsTr("Share bookmark")
+        episodeShare.title = title || qsTr("Share bookmark")
         // (437) No linkTitle: the share menu puts it into the text, so the
         // first line stood twice (the text starts with it anyway)
         episodeShare.resources = [{ "type": "text/x-url", "status": share.text }]
@@ -388,15 +409,20 @@ ApplicationWindow {
     function shareBookmark(bookmarkId) {
         shareText(core.bookmarkShareText(bookmarkId))
     }
+    // (446) A podcast or a folder as text (SharePodcastPage)
+    function sharePodcastText(podcastId, lang) {
+        shareText(core.podcastShareText(podcastId, lang || ""), qsTr("Share podcast"))
+    }
+    function shareFolderText(folderId, lang) {
+        shareText(core.folderShareText(folderId, lang || ""), qsTr("Share folder"))
+    }
     function shareEpisodeBookmarks(episodeId) {
         shareText(core.episodeBookmarksShareText(episodeId))
     }
 
     // (412) "By itself …" line of the sleep selector (bar and landscape panel):
-    // Settings → Playback and playlist, scrolled to the sleep timer. Tapped
-    // once = the line may disappear later for those who do not use it.
+    // Settings → Playback and playlist, scrolled to the sleep timer.
     function openSleepSettings() {
-        core.setSetting("sleep.autoSeen", "1")
         pageStack.push(Qt.resolvedUrl("pages/SettingsPlaybackPage.qml"), { scrollToSleep: true })
     }
 
@@ -646,7 +672,7 @@ ApplicationWindow {
         // in the background
         appWindow.activate()
         if (text.length === 0) {
-            showMessage(qsTr("Nothing to add in the shared content"))
+            showMessage(qsTr("The shared content has nothing to add"))
             return
         }
         // (440) A file in the sharing menu (an OPML list from a mail or chat)
@@ -696,6 +722,15 @@ ApplicationWindow {
         // to close the episode first; the unsubscribe goes on once the
         // question has gone (plain values in properties, see below)
         if (core.podcastInPlayer(podcastId)) {
+            // (480, review) The page offers to keep the podcast, too: it comes first and its
+            // button asks to close the episode, so playing does not end for nothing
+            if (!core.isLocalPodcast(podcastId)
+                    && ((core.deletableDownloads(podcastId, true).count || 0) > 0
+                        || core.favoriteCountOf(podcastId) > 0 || core.bookmarkCountOf(podcastId) > 0)) {
+                pageStack.push(Qt.resolvedUrl("pages/UnsubscribeDialog.qml"),
+                               { podcastId: podcastId, podcastTitle: title, way: "unsubscribe" })
+                return
+            }
             var question = askClosePlayer()
             if (!question) {
                 return
@@ -715,18 +750,42 @@ ApplicationWindow {
             return
         }
         var d = core.deletableDownloads(podcastId)
-        if ((d.count || 0) === 0) {
-            windowRemorse.execute(qsTr("Unsubscribing %1").arg(title), function() {
+        // (445) Its favorites go with it, (466) its bookmarks, too: the page says so, also
+        // without downloads; the plain countdown only when nothing of that is lost
+        var hearts = core.favoriteCountOf(podcastId)
+        var marks = core.bookmarkCountOf(podcastId)
+        if ((d.count || 0) === 0 && hearts === 0 && marks === 0) {
+            windowRemorse.execute((core.isLocalPodcast(podcastId) ? qsTr("Removing %1 from Sailcast")      // (478)
+                                                                 : qsTr("Unsubscribing %1")).arg(title), function() {
+                appWindow._countdownId = 0
                 appWindow._startUnsubscribe(podcastId, false)
             })
+            _countdownId = podcastId
+            _countdownText = windowRemorse.text
             return
         }
-        var page = pageStack.push(Qt.resolvedUrl("pages/UnsubscribeDialog.qml"),
-                                  { podcastTitle: title, count: d.count, bytes: d.bytes,
-                                    inPlace: d.inPlace || 0, keepFolder: d.folder || "", info: d,
-                                    movingDownloads: core.podcastMoving(podcastId) })
-        page.chosen.connect(function(choice) {
-            appWindow._startUnsubscribe(podcastId, choice === "keep")
+        pageStack.push(Qt.resolvedUrl("pages/UnsubscribeDialog.qml"),
+                       { podcastId: podcastId, podcastTitle: title, way: "unsubscribe" })
+    }
+
+    // (480) The button on the page "Unsubscribe?": no second question, except that an episode of
+    // the podcast in the player has to be closed first
+    function unsubscribeChosen(podcastId, keep) {
+        cancelUnsubscribeCountdown(podcastId)
+        if (!core.podcastInPlayer(podcastId)) {
+            _startUnsubscribe(podcastId, keep)
+            return
+        }
+        var question = askClosePlayer()
+        if (!question) {
+            return
+        }
+        question.accepted.connect(function() {
+            core.holdCleanup(true)      // as in askUnsubscribe
+            if (core.podcastInPlayer(podcastId)) {
+                playerController.closeEpisode(true)
+            }
+            appWindow._startUnsubscribe(podcastId, keep)
         })
     }
 
@@ -735,6 +794,7 @@ ApplicationWindow {
     // save in Music). Returns the dialog; the caller connects accepted.
     function askClosePlayer() {
         return pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"), {
+            aboutMobileData: false,
             heading: qsTr("Episode in the player"),
             acceptLabel: qsTr("Close"),
             message: qsTr("The episode in the player will be closed (position saved; the playlist is not changed). Continue?")
@@ -826,15 +886,15 @@ ApplicationWindow {
             // The podcast's pages go first (lowest of them and above)
             var lowest = null
             var p = pageStack.find(function(pg) {
-                return (pg.objectName === "episodesPage" || pg.objectName === "podcastSettingsPage"
-                        || pg.objectName === "podcastFilesPage")
+                return (pg.objectName === "episodesPage" || pg.objectName === "bookPage" || pg.objectName === "settingsBookPage" || pg.objectName === "podcastSettingsPage"
+                        || pg.objectName === "podcastFilesPage" || pg.objectName === "unsubscribeDialog")
                        && pg.podcastId === id
             })
             while (p) {
                 lowest = p
                 var below = pageStack.previousPage(p)
-                p = below && (below.objectName === "episodesPage" || below.objectName === "podcastSettingsPage"
-                              || below.objectName === "podcastFilesPage")
+                p = below && (below.objectName === "episodesPage" || below.objectName === "bookPage" || below.objectName === "settingsBookPage" || below.objectName === "podcastSettingsPage"
+                              || below.objectName === "podcastFilesPage" || below.objectName === "unsubscribeDialog")
                     && below.podcastId === id ? below : null
             }
             if (lowest) {
@@ -865,12 +925,30 @@ ApplicationWindow {
     }
 
     // --- Mass "played" actions with a countdown (53) ---
+    // (482) The countdowns name the number; nothing to mark: the action says so at once
+    function remorseMarking(n, text, action) {
+        if (n > 0) {
+            windowRemorse.execute(text, action)
+        } else {
+            action()
+        }
+    }
+
     function remorseMarkAllPlayed(podcastId, title) {
-        windowRemorse.execute(qsTr("Marking all of %1 as played").arg(title), function() { core.markAllPlayed(podcastId) })
+        var n = core.unplayedCount(podcastId)
+        remorseMarking(n, qsTr("Marking %n episodes of %1 as played", "", n).arg(title),
+                       function() { core.markAllPlayed(podcastId) })
     }
 
     function remorseMarkFolderPlayed(folderId, name) {
-        windowRemorse.execute(qsTr("Marking all in %1 as played").arg(name), function() { core.markFolderPlayed(folderId) })
+        var n = core.folderUnplayedCount(folderId)
+        remorseMarking(n, qsTr("Marking %n episodes in %1 as played", "", n).arg(name),
+                       function() { core.markFolderPlayed(folderId) })
+    }
+
+    function remorseMarkEverythingPlayed(keepNewest, ids, n) {
+        remorseMarking(n, qsTr("Marking %n episodes as played", "", n),
+                       function() { core.markEverythingPlayed(keepNewest, ids) })
     }
 
     // (159) A group of a long podcast list
@@ -905,12 +983,24 @@ ApplicationWindow {
         dialog.accepted.connect(function() { core.downloadEpisodes(ids) })
     }
 
+    // (477) "Downloading · 3 of 7" of the playlist or an own list
+    function askCancelListDownloads(listId, count) {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/MobileDataDialog.qml"), {
+            acceptLabel: qsTr("Stop"),
+            heading: qsTr("Stop downloading?"),
+            message: qsTr("%n episodes are still loading or waiting.", "", count) + " "
+                     + qsTr("All episodes stay in the list, and those already loaded stay on the phone.")
+        })
+        dialog.accepted.connect(function() { core.cancelListDownloads(listId) })
+    }
+
     // (431, code review 412) "Only the newest" (the offer of a new podcast): all
     // but the newest as played - with a countdown, 400 episodes at one tap
     // (433, review) The answer of the offer is stored only when the countdown
     // runs out: after "Cancel" the offer stays on the podcast page
     function remorseKeepOnlyNewest(podcastId) {
-        windowRemorse.execute(qsTr("Marking older episodes as played"), function() {
+        var n = core.unplayedCount(podcastId, true)
+        remorseMarking(n, qsTr("Marking %n older episodes as played", "", n), function() {
             core.setSetting("podcast." + podcastId + ".newestOffer", "1")
             core.markEverythingPlayed(true, [podcastId])
         })
@@ -930,7 +1020,9 @@ ApplicationWindow {
     }
 
     function remorseMarkOlderPlayed(episodeId) {
-        windowRemorse.execute(qsTr("Marking older episodes as played"), function() { core.markOlderPlayed(episodeId) })
+        var n = core.olderUnplayedCount(episodeId)
+        remorseMarking(n, qsTr("Marking %n older episodes of %1 as played", "", n).arg(core.podcastTitleOfEpisode(episodeId)),
+                       function() { core.markOlderPlayed(episodeId) })
     }
 
     // --- Bookmarks (47) - called from context menus, so the dialog and the
@@ -969,6 +1061,40 @@ ApplicationWindow {
         }
     }
 
+    // (469) A bookmark at a paragraph of the transcript, the paragraph as its note (stored right
+    // away; it can be changed in the panel)
+    function addTranscriptBookmark(episodeId, seconds, text) {
+        var note = text.substring(0, 10000)
+        var id = core.addBookmark(episodeId, seconds)
+        if (id > 0) {
+            core.editBookmark(id, "", note)
+            windowBookmarkPanel.show(id, seconds, "", note)
+        }
+    }
+
+    // (470) What was selected in a transcript
+    function shareTranscript(episodeId, seconds, text) {
+        // More goes through no sharing menu
+        if (text.length > 20000) {
+            showMessage(qsTr("Too long to share. Copy it or save the transcript as a file."))
+            return
+        }
+        shareText(core.transcriptShareText(episodeId, seconds, "", text), qsTr("Share paragraphs"))
+    }
+
+    // (469) From the player (bar and landscape panel). On that page already: to what is spoken
+    function openPlayingTranscript() {
+        if (!player.hasEpisode || Qt.application.state !== Qt.ApplicationActive) {
+            return
+        }
+        var top = pageStack.currentPage
+        if (top && top.objectName === "transcriptPage" && top.episodeId === player.episodeId) {
+            top.followAgain()
+            return
+        }
+        pageStack.push(Qt.resolvedUrl("pages/TranscriptPage.qml"), { episodeId: player.episodeId })
+    }
+
     // (297) Statistics page: countdowns here, as the page itself may be left
     function remorseResetStatistics() {
         windowRemorse.execute(qsTr("Resetting statistics"), function() { core.resetListeningStatistics() })
@@ -977,8 +1103,156 @@ ApplicationWindow {
         windowRemorse.execute(qsTr("Deleting listening history"), function() { core.resetListeningOf(podcastId) })
     }
 
+    // (458) "Add all to playlist" of a folder on the Saved page (context menu of its header: the
+    // countdown lives here); from 10 episodes on with a countdown, so a slip does not flood the playlist
+    function addFolderToPlaylist(key, scope, count) {
+        if (count >= 10) {
+            windowRemorse.execute(qsTr("Adding %n episodes to the playlist", "", count),
+                                  function() { core.queueAddFolder(key, scope) })
+        } else {
+            core.queueAddFolder(key, scope)
+        }
+    }
+
+    // (475) Own lists: the name dialogs live here (context menus and pulleys close)
+    // (477) "Fill automatically": the dialog replaces itself with the page for that; canceled there,
+    // the list stays, filled by hand
+    function newList(done) {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/ListNameDialog.qml"),
+                                    { offerRules: true, acceptDestinationAction: PageStackAction.Replace })
+        dialog.fillsItselfChanged.connect(function() {
+            dialog.acceptDestination = dialog.fillsItself ? Qt.resolvedUrl("pages/ListRulesDialog.qml") : null
+        })
+        dialog.accepted.connect(function() {
+            var target = dialog.fillsItself ? dialog.acceptDestinationInstance : null
+            var id = core.createList(dialog.listName)
+            if (id > 0 && target) {
+                target.listName = dialog.listName.trim()
+                target.listId = id
+            }
+            if (id > 0 && done) {
+                done(id)
+            }
+        })
+    }
+    function renameList(id, name) {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/ListNameDialog.qml"),
+                                    { title: qsTr("Rename list"), initialName: name, exceptId: id })
+        dialog.accepted.connect(function() { core.renameList(id, dialog.listName) })
+    }
+    // (475) What the playlist page shows: 0 the playlist, else an own list
+    property int shownList: parseInt(core.setting("ui.playlistList", "0")) || 0
+    function showList(listId) {
+        if (listId !== shownList) {
+            shownList = listId
+            core.setSetting("ui.playlistList", "" + listId)
+        }
+    }
+    Connections {
+        target: core
+        onListsChanged: if (appWindow.shownList > 0 && core.listName(appWindow.shownList) === "") appWindow.showList(0)
+    }
+    // (475) The episode whose row offers "Other list …" for a few seconds after ＋
+    property int addedHintEpisode: 0
+    function showAddedBanner(episodeId, title) {      // where there is no row (episode page)
+        if (core.listCount > 0) {
+            showActionMessage(qsTr("In playlist"), qsTr("Other list …"), function() { chooseList(episodeId, title) })
+        }
+    }
+    function showAddedHint(episodeId) {
+        if (core.listCount > 0) {
+            addedHintEpisode = episodeId
+            addedHintTimer.restart()
+        }
+    }
+    function chooseList(episodeId, title) {
+        addedHintEpisode = 0
+        pageStack.push(Qt.resolvedUrl("pages/ListChoicePage.qml"), { episodeId: episodeId, episodeTitle: title || "" })
+    }
+    Timer {
+        id: addedHintTimer
+        interval: 6000
+        onTriggered: appWindow.addedHintEpisode = 0
+    }
+
+    // (458, review) Rename a folder for saved items: called from context menus, so the dialog and
+    // its callback live here (the menu is destroyed when it closes)
+    function renameSavedFolder(id, name) {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/FolderNameDialog.qml"), {
+            favoriteScope: true,
+            exceptId: id,
+            title: qsTr("Rename folder"),
+            initialName: name,
+            info: qsTr("This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.")
+        })
+        dialog.accepted.connect(function() { core.renameFavoriteFolder(id, dialog.folderName) })
+    }
+
+    // (458) A new folder for saved items (pulley of the page Saved)
+    function newSavedFolder() {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/FolderNameDialog.qml"), {
+            favoriteScope: true,
+            title: qsTr("New folder for saved items"),
+            info: qsTr("This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.")
+        })
+        dialog.accepted.connect(function() { core.createFavoriteFolder(dialog.folderName) })
+    }
+
     function remorseDeleteBookmark(bookmarkId) {
         windowRemorse.execute(qsTr("Deleting bookmark"), function() { core.removeBookmark(bookmarkId) })
+    }
+
+    // (478) The page of a podcast: a folder of the user (audiobook) has its own
+    function podcastPage(podcastId) {
+        return core.isLocalBook(podcastId) ? Qt.resolvedUrl("pages/BookPage.qml")
+                                           : Qt.resolvedUrl("pages/EpisodesPage.qml")
+    }
+    function podcastSettingsPage(podcastId) {
+        return core.isLocalPodcast(podcastId) ? Qt.resolvedUrl("pages/BookSettingsPage.qml")
+                                              : Qt.resolvedUrl("pages/PodcastSettingsPage.qml")
+    }
+    // The line under the title of a local folder
+    function localFolderText(podcast) {
+        if (podcast.away === true) {
+            return qsTr("Folder not reachable")
+        }
+        return qsTr("Local folder") + ((podcast.readAt || 0) > 0
+               ? " \u00b7 " + qsTr("read %1").arg(Qt.formatDateTime(new Date(podcast.readAt), Qt.locale().dateTimeFormat(Locale.ShortFormat))) : "")
+    }
+
+    // (478) "Add local folder": the picker of the system, then the dialog with what is in the folder
+    property string _localFolder: ""
+    function addLocalFolder() {
+        var component = Qt.createComponent(Qt.resolvedUrl("pages/LocalFolderPicker.qml"))
+        if (component.status !== Component.Ready) {
+            console.warn("Folder picker not available: " + component.errorString())
+            showMessage(qsTr("The folder picker is not available on this phone"))
+            return
+        }
+        cardPickerOpen = true
+        var picker = pageStack.push(component)
+        picker.picked.connect(function(folder) {
+            var path = String(folder)
+            if (path.indexOf("file://") === 0) {
+                path = decodeURIComponent(path.substring(7))
+            }
+            appWindow._localFolder = path
+            localFolderTimer.restart()
+        })
+    }
+    Timer {
+        // The picker leaves the page stack first
+        id: localFolderTimer
+        interval: 100
+        repeat: true
+        onTriggered: {
+            if (pageStack.busy || (pageStack.currentPage && pageStack.currentPage.ringMember !== true)) {
+                return
+            }
+            stop()
+            appWindow.cardPickerOpen = false
+            pageStack.push(Qt.resolvedUrl("pages/AddLocalFolderDialog.qml"), { path: appWindow._localFolder })
+        }
     }
 
     // --- Folders (45) - called from context menus, so dialogs, callbacks
@@ -1033,13 +1307,10 @@ ApplicationWindow {
 
     // withPodcasts: unsubscribe its podcasts too (also their feed secrets)
     function remorseDeleteFolder(folderId, name, withPodcasts) {
-        windowRemorse.execute(withPodcasts ? qsTr("Deleting %1 and its podcasts").arg(name)
+        windowRemorse.execute(withPodcasts ? qsTr("Removing %1 and its contents from Sailcast").arg(name)
                                            : qsTr("Deleting folder %1").arg(name), function() {
             if (withPodcasts) {
-                var ids = core.podcastIdsInFolder(folderId)
-                for (var i = 0; i < ids.length; i++) {
-                    appWindow.unsubscribe(ids[i])
-                }
+                core.unsubscribeMany(core.podcastIdsInFolder(folderId))     // (482)
             }
             core.deleteFolder(folderId)
         })
@@ -1167,6 +1438,15 @@ ApplicationWindow {
         if (!core.syncConfigured || core.syncing) {
             return
         }
+        // (464) After a restore: the saved password is the one of another account
+        if (core.syncPasswordStale()) {
+            if (interactive) {
+                askSyncPassword()
+            } else {
+                _updateAfterSyncNow()
+            }
+            return
+        }
         _syncInteractive = interactive
         _syncWanted = true
         secretStore.load("sync-password")
@@ -1177,6 +1457,7 @@ ApplicationWindow {
         dialog.accepted.connect(function() {
             var password = dialog.password
             secretStore.store("sync-password", password)
+            core.syncPasswordEntered()
             core.sync(password)
         })
         // No password, no sync - the feeds are still updated
@@ -1275,6 +1556,27 @@ ApplicationWindow {
         }
     }
 
+    // (475) Once after the packing: the password for a look into the Nextcloud
+    property bool _cloudLookWanted: false
+    Connections {
+        target: core
+        onNextcloudLookWanted: {
+            appWindow._cloudLookWanted = true
+            secretStore.load("sync-password")
+        }
+    }
+    Connections {
+        target: secretStore
+        onLoaded: {
+            if (name === "sync-password" && appWindow._cloudLookWanted) {
+                appWindow._cloudLookWanted = false
+                if (ok && value.length > 0) {
+                    core.lookForNextcloudOldOnce(value)
+                }
+            }
+        }
+    }
+
     // --- Ring navigation (as in Sailwave): new episodes -> podcasts ->
     // playlist -> new episodes. The pages exist once for the whole session.
     property Page ringHomePage: HomePage { ringMember: true }
@@ -1338,6 +1640,47 @@ ApplicationWindow {
     // (301) Opens the Downloads page: as the ring page after the playlist
     // (when set), else on top of the current page as before
     // (392) The dialog about a different memory card (once on the stack)
+    // (465) A move asked for in a dialog starts once the dialog is gone: planning it takes a
+    // moment and froze the page change half way. "moveStarting": the page says so meanwhile
+    property bool moveStarting: false
+    property var _moveJob: null
+    function startMoveJob(kind, a, b) {
+        if (_moveJob !== null) {
+            return
+        }
+        _moveJob = { "kind": kind, "a": a, "b": b }
+        moveStarting = true
+        moveJobTimer.start()
+    }
+    Timer {
+        id: moveJobTimer
+        interval: 120
+        repeat: true
+        onTriggered: {
+            if (pageStack.busy) {
+                return
+            }
+            stop()
+            var job = appWindow._moveJob
+            appWindow._moveJob = null
+            if (job !== null) {
+                if (job.kind === "clear") {
+                    core.startCardClear(job.a, job.b)
+                } else if (job.kind === "back") {
+                    core.startCardBack()
+                } else if (job.kind === "take") {
+                    core.startCardTake()
+                } else if (job.kind === "gather") {
+                    core.startGather()
+                } else if (!core.startMove(job.a) && core.moveStatus.running !== true) {
+                    // (465, review) e.g. a podcast started to download while the dialog was open
+                    showMessage(qsTr("Nothing can be moved right now – open the move again to see why"))
+                }
+            }
+            appWindow.moveStarting = false
+        }
+    }
+
     function openNewCardDialog() {
         if (pageStack.currentPage && pageStack.currentPage.objectName === "newCardDialog") {
             return
@@ -1484,6 +1827,25 @@ ApplicationWindow {
 
     // (183) Straight to the playlist page (player bar "Edit playlist"):
     // the ring rebuilt below it as _applyRingNavigation does
+    // (475) "Full list" under "Up next": the playlist page with the list that runs
+    // (479) "Show book" in the opened player
+    function openPlayingBook() {
+        if (pageStack.busy || !player.hasEpisode) {
+            return
+        }
+        // (480) Already its page: the player closes, nothing more
+        var here = pageStack.currentPage
+        if (here && here.objectName === "bookPage" && here.podcastId === player.podcastId) {
+            return
+        }
+        pageStack.push(podcastPage(player.podcastId), { podcastId: player.podcastId })
+    }
+
+    function showRunningList() {
+        showList(core.contextList(player.episodeId))
+        showPlaylist()
+    }
+
     function showPlaylist() {
         if (pageStack.currentPage === ringPlaylistPage || pageStack.busy) {
             return
@@ -1681,6 +2043,7 @@ ApplicationWindow {
                     wrapMode: Text.Wrap
                     color: Theme.highlightColor
                     text: qsTr("Removing %1 …").arg(core.removingTitle)
+                          + (core.removingCount > 1 ? "\n" + qsTr("%1 of %2").arg(Math.max(1, core.removingNumber)).arg(core.removingCount) : "")
                 }
             }
         }
@@ -1727,6 +2090,7 @@ ApplicationWindow {
             previousEpisode: playerBar.previousEpisode
             bookmarkList: playerBar.bookmarkList
             upNextList: playerBar.upNextList
+            inBook: playerBar.inBook
             z: 100
         }
 

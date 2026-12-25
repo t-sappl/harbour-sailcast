@@ -136,3 +136,25 @@ ssh -i ~/.ssh/qtc_id defaultuser@jp26 'sh -s -- setup A' < tools/gpodder-device-
 - `check [copy|move]` – every gPodder download (state 1) against Sailcast's database: taken over, file there (size), "keep" taken over, and for copy a source is still there, for move none is. Needs gPodder's database in `~/Downloads/Database.minidb` (or `GPODDER_DB=…`).
 
 Folder names that start with "-" are always handled with their full path or after `--`. Not automated: the taps in the app, taking the card out in the middle of a run.
+
+## saved_hash.py
+
+Computes the hashes of the Sailcast saved text file (feed, GUID, media address) and a whole
+`<!-- sailcast:ep … -->` line, so a file can be written outside the app. Format: `SAVED-FORMAT.md`.
+A data test (`savedFormat_scriptAndDocumentMatchTheApp`) compares the script and the example of the
+document with the app. `python3 tools/saved_hash.py ep --feed URL --guid GUID --media URL --published 2026-11-03`
+
+## foreign_backup.py
+Turns a copy of a backup into one of another phone (other user name in the paths, no installation
+id), to test the restore of a move with a single phone (464):
+`python3 tools/foreign_backup.py sailcast-2026-12-21.db foreign.db`. The input is not changed.
+
+## Newest system libraries needed – `symvercheck.py`
+
+    python3 tools/symvercheck.py <package.rpm or program>
+
+Fails when the program asks for a newer GLIBC, GLIBCXX or CXXABI version than Sailcast 1.8 build 476 did: it would not
+start on an older Sailfish OS. TagLib is built as C++17 (`3rdparty/taglib/taglib.pri`), which could bring that in. The
+release build script runs it after each package.
+
+It also fails when the program has thread memory of its own (`PT_TLS`, from `thread_local`): see `3rdparty/taglib/README.md`.

@@ -288,6 +288,22 @@ Page {
         }
     }
 
+    // (474) Loading of the transcripts: "" = as set globally
+    readonly property string transcriptRule: locationRevision >= 0 ? core.transcriptRule(podcastId) : ""
+    property var transcripts: core.podcastTranscripts(podcastId)
+    Connections {
+        target: core
+        onTranscriptsChanged: page.transcripts = core.podcastTranscripts(page.podcastId)
+    }
+    // Short: it stands in brackets behind "As set globally"
+    function globalTranscriptRuleText(rule) {
+        return rule === "never" ? qsTr("never") : rule === "all" ? qsTr("all new episodes") : qsTr("with downloads")
+    }
+    function transcriptRuleText(rule) {
+        return rule === "never" ? qsTr("Never")
+                                : rule === "all" ? qsTr("For all new episodes (only on Wi-Fi)") : qsTr("With downloaded episodes")
+    }
+
     // Delete played downloads (117): -2 = as set globally (stored as "")
     readonly property var cleanupOptions: [-2, -1, 0, 1, 3, 7, 14, 30]
     readonly property string cleanupDays: core.setting(key("cleanupDays"), "")
@@ -303,15 +319,6 @@ Page {
         if (appWindow.player.podcastId === podcastId) {
             appWindow.player.reloadPodcastSettings()
         }
-    }
-
-    // Unsubscribe (143, before in the podcast page's pulley): back to the
-    // page below the podcast page first - neither page may be in the way
-    // while the podcast disappears
-    // (366) Through the app window: a page about the downloads, or the
-    // countdown; it pops this page and the podcast page itself
-    function unsubscribe() {
-        appWindow.askUnsubscribe(podcastId, (core.podcast(podcastId).title || ""))
     }
 
     RemorsePopup {
@@ -652,7 +659,8 @@ Page {
             // rescan, playlist and cover - on a page of its own (this page was
             // over three screens long)
             ValueButton {
-                label: qsTr("Storage location")
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
+                label: qsTr("Download location")
                 value: page.filesValue
                 description: page.filesInfo
                 onClicked: page.keptPush(Qt.resolvedUrl("PodcastFilesPage.qml"),
@@ -693,6 +701,64 @@ Page {
                 color: Theme.errorColor
                 text: page.filesWarning
             }
+
+            // (474) Only for podcasts with transcripts (or a choice made before)
+            SectionHeader {
+                visible: transcriptBox.visible
+                text: qsTr("Transcripts")
+            }
+
+            ComboBox {
+                id: transcriptBox
+                visible: page.transcripts.offered === true || page.transcripts.stored > 0 || page.transcriptRule !== ""
+                label: qsTr("Load transcripts")
+                description: page.podcast.archived === true
+                             ? qsTr("The podcast has ended: nothing is loaded by itself.")
+                             : page.transcripts.stored > 0 ? qsTr("%n transcripts on this phone", "", page.transcripts.stored) : ""
+                currentIndex: ["", "never", "downloads", "all"].indexOf(page.transcriptRule)
+                menu: ContextMenu {
+                    MenuItem {
+                        text: qsTr("As set globally (%1)").arg(page.globalTranscriptRuleText(page.locationRevision >= 0 ? core.transcriptRule(0) : ""))
+                        onClicked: core.setTranscriptRule(page.podcastId, "")
+                    }
+                    MenuItem {
+                        text: page.transcriptRuleText("never")
+                        onClicked: core.setTranscriptRule(page.podcastId, "never")
+                    }
+                    MenuItem {
+                        text: page.transcriptRuleText("downloads")
+                        onClicked: core.setTranscriptRule(page.podcastId, "downloads")
+                    }
+                    MenuItem {
+                        text: page.transcriptRuleText("all")
+                        onClicked: core.setTranscriptRule(page.podcastId, "all")
+                    }
+                }
+            }
+
+            BackgroundItem {
+                id: loadTranscriptsLink
+                visible: page.transcripts.offered === true
+                width: parent.width
+                height: Math.max(Theme.itemSizeSmall, loadTranscriptsLinkText.height + 2 * Theme.paddingMedium)
+                onClicked: page.keptPush(Qt.resolvedUrl("TranscriptLoadPage.qml"),
+                                         { podcastId: page.podcastId, podcastTitle: page.podcast.title || page.podcastTitle })
+                Label {
+                    id: loadTranscriptsLinkText
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.horizontalPageMargin
+                        rightMargin: Theme.horizontalPageMargin + Theme.iconSizeSmall
+                        verticalCenter: parent.verticalCenter
+                    }
+                    wrapMode: Text.Wrap    // (482)
+                    color: loadTranscriptsLink.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    text: qsTr("Load missing transcripts …")
+                }
+                PageArrow {}
+            }
+            TranscriptTaskProgress { podcastId: page.podcastId }
 
             SectionHeader { text: qsTr("Clean up") }
 
@@ -892,11 +958,13 @@ Page {
 
             SectionHeader { text: qsTr("Subscription") }
 
+            // (466) The ways to stop side by side; unsubscribing is one of them
             ActionPill {
-                kind: "destructive"
+                kind: "secondary"
                 x: Theme.horizontalPageMargin
-                text: qsTr("Unsubscribe")
-                onClicked: page.unsubscribe()
+                text: qsTr("Unsubscribe …")
+                onClicked: page.keptPush(Qt.resolvedUrl("UnsubscribeDialog.qml"),
+                                         { podcastId: page.podcastId, podcastTitle: page.podcast.title || "", way: "keep" })
             }
 
             Item { width: 1; height: Theme.paddingLarge }

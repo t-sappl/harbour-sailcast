@@ -2,6 +2,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../TimeFormat.js" as TimeFormat
 
 // (434) "Share …" of one podcast, from the podcast page and the row menu of the
 // Podcasts page: a web page, an OPML file or just the feed address.
@@ -31,6 +32,14 @@ Page {
     property string resultPath: ""
     property string resultMime: "text/html"
     property string resultTitle: ""
+    // (466) The files made earlier of this podcast or folder, still in Downloads. Not for a
+    // private feed: an old file could carry its address
+    property int filesRev: 0       // read again after every file made here
+    readonly property var lastHtml: isPrivate || filesRev < 0 ? ({}) : core.lastExport(isFolder ? "folderHtml" : "podcastHtml", isFolder ? folderId : podcastId)
+    readonly property var lastOpml: isPrivate || filesRev < 0 ? ({}) : core.lastExport(isFolder ? "folderOpml" : "podcastOpml", isFolder ? folderId : podcastId)
+    function lastDetail(name, file) {
+        return name + " · " + TimeFormat.dateTime(file.modified || 0, qsTr("today"), qsTr("yesterday"), "") + " · " + qsTr("in Downloads")
+    }
 
     // Asks first when the file of today is already there, then calls go(replace)
     function withFile(kind, go) {
@@ -45,8 +54,8 @@ Page {
 
     function makeWebsite() {
         page.withFile(page.isFolder ? "folderHtml" : "podcastHtml", function(replace) {
-            page.building = page.isFolder ? core.startHtmlExportFolder(page.folderId, replace)
-                                          : core.startHtmlExportPodcast(page.podcastId, replace)
+            page.building = page.isFolder ? core.startHtmlExportFolder(page.folderId, replace, langBox.lang)
+                                          : core.startHtmlExportPodcast(page.podcastId, replace, langBox.lang)
         })
     }
 
@@ -58,6 +67,7 @@ Page {
                 page.resultMime = "text/x-opml"
                 page.resultTitle = qsTr("Share as OPML")
                 page.resultPath = path
+                page.filesRev++
             }
         })
     }
@@ -71,8 +81,9 @@ Page {
             page.building = false
             if (path.length > 0) {
                 page.resultMime = "text/html"
-                page.resultTitle = qsTr("Share as website")
+                page.resultTitle = qsTr("Share as web page")
                 page.resultPath = path
+                page.filesRev++
             }
         }
     }
@@ -88,6 +99,51 @@ Page {
             PageHeader {
                 title: qsTr("Share")
                 description: page.isFolder ? page.folderName : page.podcastTitle
+            }
+
+            // (446) As text: title, web page and feed address for mail and
+            // messages (a folder: titles and web pages); started from the app
+            // window after this page has closed, like the episode link
+            BackgroundItem {
+                id: textRow
+                width: parent.width
+                height: Math.max(Theme.itemSizeMedium, textRowCol.height + 2 * Theme.paddingMedium)
+                enabled: !page.isPrivate
+                opacity: enabled ? 1.0 : 0.4
+                onClicked: {
+                    var lang = langBox.lang      // before the page goes
+                    pageStack.pop()
+                    if (page.isFolder) {
+                        appWindow.shareFolderText(page.folderId, lang)
+                    } else {
+                        appWindow.sharePodcastText(page.podcastId, lang)
+                    }
+                }
+                Column {
+                    id: textRowCol
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: Theme.horizontalPageMargin
+                        rightMargin: Theme.horizontalPageMargin
+                        verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Share as text")
+                        color: textRow.highlighted ? Theme.highlightColor : Theme.primaryColor
+                    }
+                    Label {
+                        width: parent.width
+                        text: page.isPrivate ? (page.isFolder ? qsTr("Not possible: only feeds with a login or a personal link")
+                                                              : qsTr("Not possible: the feed has a login or a personal link"))
+                                             : page.isFolder ? qsTr("The podcasts of this folder with their web pages, for a message or an e-mail")
+                                                             : qsTr("Name, web page and feed address, for a message or an e-mail")
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryColor
+                    }
+                }
             }
 
             BackgroundItem {
@@ -109,7 +165,7 @@ Page {
                     }
                     Label {
                         width: parent.width
-                        text: qsTr("Share as website")
+                        text: qsTr("Share as web page")
                         color: websiteRow.highlighted ? Theme.highlightColor : Theme.primaryColor
                     }
                     Label {
@@ -204,12 +260,51 @@ Page {
                 }
             }
 
+            // (454) Settings of the three ways above: the language of the text and of the
+            // web page (the OPML file has none)
+            Separator {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                color: Theme.highlightColor
+                horizontalAlignment: Qt.AlignHCenter
+            }
+
+            ExportLanguageBox {
+                id: langBox
+                enabled: !page.building
+                hint: qsTr("Of the text and the web page")
+            }
+
             Item { width: 1; height: Theme.paddingLarge; visible: page.resultPath.length > 0 }
 
             ExportResult {
                 path: page.resultPath
                 mimeType: page.resultMime
                 shareTitle: page.resultTitle
+            }
+
+            // (466) The one of the kind just made is replaced by the result above
+            SectionHeader {
+                visible: lastHtmlResult.visible || lastOpmlResult.visible
+                text: qsTr("Last file")
+            }
+            ExportResult {
+                id: lastHtmlResult
+                visible: path.length > 0 && !(page.resultPath.length > 0 && page.resultMime === mimeType)
+                earlier: true
+                path: page.lastHtml.path || ""
+                detail: page.lastDetail(qsTr("Web page"), page.lastHtml)
+                shareTitle: qsTr("Share as web page")
+            }
+            Item { visible: lastHtmlResult.visible && lastOpmlResult.visible; width: 1; height: Theme.paddingLarge }
+            ExportResult {
+                id: lastOpmlResult
+                visible: path.length > 0 && !(page.resultPath.length > 0 && page.resultMime === mimeType)
+                earlier: true
+                mimeType: "text/x-opml"
+                path: page.lastOpml.path || ""
+                detail: page.lastDetail(qsTr("OPML file"), page.lastOpml)
+                shareTitle: qsTr("Share as OPML")
             }
         }
         VerticalScrollDecorator {}

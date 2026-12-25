@@ -119,6 +119,12 @@ struct Labels
     QString all, none, saveSelection;
     QString madeWith;        // "Made with Sailcast for Sailfish OS"
     QString hour, minute;    // "h", "min"
+    // (479)
+    QString copied;          // "Feed address copied"
+    QString openInApp;       // the podcast:// link
+    QString search;          // field above the list
+    QString allFolders, allCategories;     // first entries of the two filters
+    QString nothingFound;
 };
 
 struct Options
@@ -128,6 +134,7 @@ struct Options
     bool statistics = false;    // time listened per podcast
     QString iconDataUri;        // small app icon next to the title, empty = none
     int visibleEpisodes = 5;    // shown directly, the rest folded under "More episodes"
+    bool filter = false;        // (479) a search field and the filters by folder and category
     bool onePodcast = false;    // (435) the page of one podcast: open, no tick boxes, one list file
     QString opmlFileName;       // (435) name of the list file of the top button (default sailcast-subscriptions.opml)
     Statistics stats;
@@ -142,6 +149,9 @@ QString opmlOf(const QList<Folder> &folders);
 
 // Text of a description: tags removed, entities decoded, shortened at a word
 QString plainText(const QString &html, int maxLength);
+
+// (479) Copy buttons (data-cp, data-ok) and covers that grow by a tap (.cvw), for every page
+QString commonScript();
 
 // Escaping for text and attribute values
 QString escape(const QString &text);

@@ -75,7 +75,7 @@ Page {
             }
 
             TextSwitch {
-                text: qsTr("Discover as a ring page")
+                text: qsTr("Discover as a swipe page")
                 description: qsTr("Swipe to Discover. Off: it is in the Podcasts pulldown menu.")
                 // (229) On by default
                 checked: core.setting("ui.discoverRing", "1") === "1"
@@ -87,7 +87,7 @@ Page {
             }
 
             TextSwitch {
-                text: qsTr("Downloads as a ring page")
+                text: qsTr("Downloads as a swipe page")
                 description: qsTr("Swipe from New episodes to Downloads. Off: it is in the pulldown menus.")
                 checked: core.setting("ui.downloadsRing", "0") === "1"
                 automaticCheck: false

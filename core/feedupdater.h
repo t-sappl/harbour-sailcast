@@ -47,6 +47,7 @@ public:
     // it from Sailfish Secrets, the CLI from its own credentials file.
     // An empty password removes it.
     void setPassword(qint64 podcastId, const QString &password);
+    QString password(qint64 podcastId) const { return m_passwords.value(podcastId); }   // (468)
 
     // Queues all podcasts that are not paused
     void updateAll();
@@ -60,6 +61,8 @@ public:
 
     // (391) A podcast that is being removed (in slices): no new update starts for
     // it, a running one writes nothing
+    // (472) While a backup is being restored: nothing new begins
+    void setPaused(bool paused) { m_paused = paused; }
     void setBlocked(qint64 podcastId, bool blocked);
     bool isBlocked(qint64 podcastId) const { return m_blocked.contains(podcastId); }
 
@@ -125,6 +128,7 @@ private:
     QThreadPool m_parsers;
     QList<qint64> m_queue;
     QSet<qint64> m_forceFull;
+    bool m_paused = false;
     QSet<qint64> m_blocked;    // (391)
     QHash<int, JobPtr> m_active;
     QHash<qint64, QString> m_passwords;

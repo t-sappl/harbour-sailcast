@@ -34,6 +34,7 @@ Page {
 
             PageHeader {
                 title: qsTr("Import from another app")
+                wrapMode: Text.Wrap    // (482)
             }
             Label {
                 x: Theme.horizontalPageMargin

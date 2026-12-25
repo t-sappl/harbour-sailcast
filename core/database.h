@@ -2,7 +2,11 @@
 #ifndef DATABASE_H
 #define DATABASE_H
 
+#include "localbook.h"
+#include <functional>
+
 #include <QHash>
+#include <QVariantList>
 #include <QList>
 #include <QPair>
 #include <QSqlDatabase>
@@ -11,6 +15,7 @@
 
 #include "episodeaction.h"
 #include "feedtypes.h"
+#include "listrules.h"
 
 #include <QSet>
 
@@ -46,6 +51,7 @@ struct PodcastRow
     QString funding;            // podcast:funding as JSON [{url, title}] (83), may be empty
     QString archiveFolder;      // folder name inside the archive root, empty = never archived
     int downloadedCount = 0;
+    qint64 totalSeconds = 0;    // (478) length of all episodes known, for books
     // Listening time in seconds: full length of played episodes plus the
     // position of started ones ("mark as played" counts as listened)
     qint64 listenedSeconds = 0;
@@ -59,6 +65,17 @@ struct PlayStats
 {
     int plays = 0;
     qint64 lastPlayed = 0;  // Unix time of the latest of them
+};
+
+// (461) Just what the import of a saved-text file needs to find an episode
+struct EpisodeKey
+{
+    qint64 id = 0;
+    qint64 podcastId = 0;
+    QString guid;
+    QString url;
+    QString title;
+    qint64 published = 0;
 };
 
 // A folder of podcasts (45); id 0 stands for "Other podcasts" (no folder)
@@ -84,6 +101,7 @@ struct BookmarkRow
     QString podcastTitle;
     QString imageUrl;       // episode image, else the cover
     QString title;          // own name (50), empty = "Bookmark"
+    qint64 podcastId = 0;   // (456) for the filter of the bookmarks page
 };
 
 // One episode as shown in lists
@@ -124,6 +142,9 @@ struct EpisodeRow
     QString archiveFile;     // file name inside the podcast's archive folder
     qint64 downloadedAt = 0; // (274) when the download was completed, 0 = unknown
     int bookmarkCount = 0;   // (50) star on the image in lists
+    QString transcripts;     // (469) what the feed offers (Transcript::offersFromJson), empty = nothing
+    bool favorite = false;   // (445) marked with the heart (table favorites)
+    QString favoriteFolder;  // (457) key of its folder on the Saved page ("p:<id>", "f:<id>", empty = none); favorites only
     int season = 0;          // (83) from the feed, 0 = none
     int episodeNumber = 0;   // (83) from the feed, 0 = none
     bool provisional = false; // (156) its podcast is not subscribed (147)
@@ -142,6 +163,24 @@ struct EpisodeRow
         return position < duration ? duration - position : 0;
     }
     bool inProgress() const { return !played && position > 0; }
+};
+
+// (474) A transcript a feed offers, with what decides whether it is loaded
+struct TranscriptWant
+{
+    qint64 episodeId = 0;
+    qint64 podcastId = 0;
+    qint64 published = 0;
+    qint64 added = 0;       // when it came to the phone; seconds since the epoch
+    QString guid;
+    QString offers;         // Transcript::offersFromJson
+    QString feedUrl;
+    QString language;       // of the podcast
+    bool ended = false;     // the podcast is not updated any more
+    qint64 subscribed = 0;  // seconds since the epoch
+    int mark = 0;           // Database::TranscriptMark
+    int tries = 0;
+    qint64 markedAt = 0;
 };
 
 // Result of applying actions received from the sync server
@@ -219,8 +258,13 @@ public:
     Database();
     ~Database();
 
-    bool open(const QString &path);
+    // (472) keepCopies: for the database in use. A migration then lays a copy beside it first
+    // ("<file>.before-v<old schema>"), and only the newest of these copies stays
+    bool open(const QString &path, bool keepCopies = true);
     void close();
+    // (472) While a backup is being restored: reading works, every change is refused
+    void setReadOnly(bool readOnly);
+    static int schemaVersion();
     bool isOpen() const;
     QString lastError() const { return m_lastError; }
     QSqlDatabase handle() const;
@@ -261,10 +305,20 @@ public:
     // (391, review) The playlist entries of a podcast (before its episodes go in slices)
     void queueRemovePodcast(qint64 podcastId);
     QStringList podcastUrls() const;
-    QList<PodcastRow> podcasts() const;
+    QList<PodcastRow> podcasts(bool withProvisional = false) const;   // (461) true: also the ones only listened to
     PodcastRow podcast(qint64 id) const;    // id 0 if not found
     QList<qint64> podcastIdsForUpdate() const;
     bool changeUrl(qint64 id, const QString &newUrl);
+    // (468) Called after a podcast got a new address (feed, sync): what is kept by address follows
+    typedef std::function<void(qint64 id, const QString &oldUrl, const QString &newUrl)> UrlChanged;
+    void setUrlChanged(const UrlChanged &handler) { m_urlChanged = handler; }
+    // (470) Called after an update gave imported episodes the guid of the feed
+    typedef std::function<void(qint64 podcastId, const QString &oldGuid, const QString &newGuid)> GuidChanged;
+    void setGuidChanged(const GuidChanged &handler) { m_guidChanged = handler; }
+    // (468) The guids of all episodes of a podcast
+    QStringList episodeGuids(qint64 podcastId) const;
+    // (468) 1 = there is such an episode, 0 = none, -1 = the query failed
+    int hasEpisode(const QString &feedUrl, const QString &guid) const;
     // User name for a feed with login (HTTP Basic Auth). The password is
     // never stored in this database - see FeedUpdater::setPassword().
     bool setAuthUser(qint64 id, const QString &user);
@@ -278,7 +332,9 @@ public:
                          // (302) The page "New episodes": unplayed episodes /
                          // those with the "new" flag, without the podcasts hidden
                          // there (setting "home.hiddenPodcasts")
-                         HomeUnplayed, HomeNew };
+                         HomeUnplayed, HomeNew,
+                         // (445) The marked episodes (heart), the latest mark first
+                         Favorites };
     // podcastId < 0: all podcasts. limit < 0: no limit. Newest first
     // (InProgress: most recently played first).
     // oldestFirst (53): oldest first for serials; search (53): words in the title
@@ -287,14 +343,43 @@ public:
     // search then also finds the podcast's title
     QList<EpisodeRow> episodes(qint64 podcastId, int limit = -1, EpisodeFilter filter = AllEpisodes,
                                bool oldestFirst = false, const QString &search = QString(),
-                               int sortMode = 0) const;
+                               int sortMode = 0, qint64 listId = 0) const;     // listId: for Queue (475)
     EpisodeRow episode(qint64 id) const;    // id 0 if not found
+    // (461) The keys of the episodes of one podcast (0 = all podcasts), without descriptions
+    QList<EpisodeKey> episodeKeys(qint64 podcastId = 0) const;
     // (236) Episodes whose description (plain text) contains the term but
     // whose title does not - newest first; second: the description
     QList<QPair<EpisodeRow, QString>> searchDescriptions(const QString &search, int limit) const;
     // (158) Number of different seasons (> 0) of a podcast's episodes
     int seasonCount(qint64 podcastId) const;
+    int episodeCount(qint64 podcastId) const;
+    // (481) The subscriptions without their episode counts, unsorted: only id, url, title,
+    // coverUrl, authUser, folderId (to count what a shared page would hold)
+    QList<PodcastRow> podcastsUncounted() const;
+    // (481) The episodes whose chapters would still be loaded from podcast:chapters, newest
+    // first; amongNewest: how many of them are among the newest `newest`. Loads no episodes
+    QList<qint64> chaptersWanted(qint64 podcastId, int newest, int *amongNewest) const;
     QList<ParsedChapter> chapters(qint64 episodeId) const;
+    // (467) The transcripts the feed offers for the episode, in the order of the feed
+    QList<TranscriptOffer> transcriptOffers(qint64 episodeId) const;
+    // (474) All that are offered, newest episode first: of one podcast (0 = of all subscribed ones),
+    // only among its newest episodes (0 = all); of all podcasts: only episodes that came to the
+    // phone at that time or later
+    QList<TranscriptWant> offeredTranscripts(qint64 podcastId, int newest = 0, qint64 addedSince = 0) const;
+    QList<TranscriptWant> failedTranscripts() const;    // of downloaded episodes: tried before, not there
+    bool hasTranscriptOffers(qint64 podcastId) const;
+    enum TranscriptMark {
+        NoTranscriptMark,
+        TranscriptRemoved,      // by hand: only comes back by hand
+        TranscriptNotThere,     // the server does not have it, or it is none
+        TranscriptNotNow,       // the server did not answer
+        TranscriptCleared       // by the clean-up, or all at once: not again by itself
+    };
+    void setTranscriptMark(qint64 episodeId, TranscriptMark mark);
+    TranscriptMark transcriptMark(qint64 episodeId) const;
+    qint64 newestEpisodeId() const;     // the highest id
+    // Ids for pairs of feed address and guid, 0 = there is none
+    QList<qint64> episodeIds(const QList<QPair<QString, QString> > &feedsAndGuids, QHash<qint64, qint64> *published = nullptr) const;
     // (244) podcast:alternateEnclosure versions of an episode, in feed order
     QList<ParsedAlternate> alternates(qint64 episodeId) const;
     // (244) Some episode of the podcast has a video version (video/* or HLS)
@@ -314,6 +399,7 @@ public:
     ListeningTotals listeningTotals(int fromDay) const;
     QList<QPair<int, qint64>> listeningPerDay(int fromDay) const;     // day, seconds, oldest first
     QList<ListeningRank> listeningRanking(int fromDay, int limit = 50) const;
+    QList<ListeningEntry> listeningEntries() const;     // (479) the whole log, without the hidden podcasts
     qint64 listeningTopEpisode(int fromDay, qint64 *seconds) const;   // episode id, 0 = none
     int listenedWithoutTime() const;    // played episodes without any row in the log
     bool deleteListeningOfPodcast(qint64 podcastId);
@@ -353,7 +439,9 @@ public:
     int homeCount(bool onlyNew, bool filtered) const;   // (335)
     int homeHiddenCount(bool onlyNew) const;             // (340)
     int hiddenFromNewCount() const;                      // (340) still subscribed
-    QHash<qint64, int> homeCountsByPodcast(bool onlyNew) const;   // (340)
+    QHash<qint64, int> homeCountsByPodcast(bool onlyNew) const;
+    // (459) The episodes counted there for one podcast, newest first: {episodeId, title, published (ms)}
+    QVariantList homeEpisodesOfPodcast(qint64 podcastId, bool onlyNew, int limit) const;   // (340)
     bool clearShownNew(qint64 upToEpisodeId, const QString &filter);   // (335, 336)
     QString homeDownloadFilter() const;                  // (335) "", downloaded, notDownloaded
     QString homeDownloadCondition() const;
@@ -403,7 +491,8 @@ public:
     // hidden" and the choice page keep reading hiddenFromNew().
     bool showHiddenOnHome() const { return m_showHiddenOnHome; }
     void setShowHiddenOnHome(bool on) { m_showHiddenOnHome = on; }
-    QList<qint64> homeHiddenIds() const { return m_showHiddenOnHome ? QList<qint64>() : hiddenFromNew(); }
+    // (478) Plus the folders of the user, always: a book is never "new"
+    QList<qint64> homeHiddenIds() const;
     // (334) Podcasts hidden from the statistics (setting stats.hiddenPodcasts)
     QList<qint64> statsHidden() const;
     bool setStatsHidden(const QList<qint64> &ids);
@@ -433,6 +522,7 @@ public:
     QList<BookmarkRow> bookmarks(qint64 episodeId = 0, bool fullNotes = false) const;
     QString bookmarkNote(qint64 bookmarkId) const;
     int bookmarkCount() const;
+    int bookmarkCountOf(qint64 podcastId) const;    // (466)
     // (218) Downloaded episodes (download_state 2), all podcasts
     int downloadedCount() const;
     // created: Unix time (0 = now; an archive import keeps the original)
@@ -440,6 +530,54 @@ public:
     bool setBookmarkNote(qint64 bookmarkId, const QString &note);
     bool setBookmarkTitle(qint64 bookmarkId, const QString &title);
     qint64 removeBookmark(qint64 bookmarkId);           // episode id of it, 0 if none
+
+    // --- Favorites (445), local only: whole episodes marked with a heart ---
+    bool isFavorite(qint64 episodeId) const;
+    bool setFavorite(qint64 episodeId, bool on, qint64 added = 0);   // true when something changed; added = time of the mark (461, import), 0 = now
+    // (461) One transaction around several calls below (the import of a saved text); the calls
+    // inside must not start one themselves (none of the bookmark, favorite and folder calls does)
+    bool beginBatch();
+    bool commitBatch();
+    void rollbackBatch();
+    int favoriteCount() const;
+    // Episode ids of all favorites, the latest mark first
+    QList<qint64> favoriteIds() const;
+    // (461) Episode id -> Unix time of the heart (the export keeps the order of the Saved page)
+    QHash<qint64, qint64> favoriteTimes() const;
+
+    // --- Folders of the saved episodes (457, 458) ---
+    // An episode that is a favorite or has bookmarks sits in one folder of the Saved page. Two
+    // kinds: the folders of the Podcasts page (key "p:<id>", the default: the folder of its
+    // podcast) and folders for saved items alone (key "f:<id>", table favorite_folders). An
+    // episode moved by hand has a row in episode_folders (458; in 457 the marks were columns of
+    // favorites).
+    struct SavedFolder {
+        QString key;          // "p:<id>", "f:<id>", empty = no folder
+        QString name;
+        bool own = false;     // a folder for saved items alone
+        int count = 0;        // episodes in it (scope)
+    };
+    // In display order: the folders of the Podcasts page, then the own ones, last "no folder".
+    // scope: 0 = favorites, 1 = episodes with bookmarks, 2 = both (episodes counted once).
+    // all = false: only the folders that hold something in the scope (and every own folder);
+    // true: all folders (to choose from)
+    QList<SavedFolder> savedFolders(bool all, int scope = 0) const;
+    // Folder key of every episode that is a favorite or has bookmarks
+    QHash<qint64, QString> savedFolderKeys() const;
+    QString savedFolderKey(qint64 episodeId) const;         // the shown folder ("" = none)
+    bool savedFolderOverridden(qint64 episodeId) const;     // moved by hand
+    QSet<qint64> savedFolderOverriddenIds() const;          // (461) all of them at once (export)
+    // (461) All bookmarks at once, lean (id, episodeId, position, title, note, created), by episode (import)
+    QHash<qint64, QList<BookmarkRow> > bookmarksByEpisode() const;
+    // key: "p:<id>", "f:<id>" or "default" (back to the folder of the podcast); only for an
+    // episode that is a favorite or has bookmarks
+    bool moveSaved(qint64 episodeId, const QString &key);
+    // 0 = ok, 1 = empty, 2 = a folder of this name exists (podcast or own)
+    int favoriteFolderNameProblem(const QString &name, qint64 exceptOwnId = 0) const;
+    qint64 createFavoriteFolder(const QString &name);       // 0 on error or problem
+    bool renameFavoriteFolder(qint64 id, const QString &name);
+    bool moveFavoriteFolder(qint64 id, int step);           // -1 up, +1 down
+    bool deleteFavoriteFolder(qint64 id);
 
     // --- Folders (45): one folder per podcast, local only ---
     QList<FolderRow> folders() const;           // by sort order
@@ -453,10 +591,38 @@ public:
     bool setPodcastFolder(qint64 podcastId, qint64 folderId);   // 0 = none
     QList<qint64> podcastIdsInFolder(qint64 folderId) const;
     bool setArchiveFolder(qint64 podcastId, const QString &folder);
+    // (452) The time a download counts from for the clean-up (a move keeps it)
+    bool setDownloadedAt(qint64 episodeId, qint64 when);
     bool isArchiveFolderUsed(const QString &folder, qint64 exceptPodcastId) const;
+    // Refused for the files of a local folder, which are never "downloaded" (478)
     bool setDownloaded(qint64 episodeId, const QString &path);
+
+    // (478) Folders of the user as podcasts. Their address is "file:…"; nothing of them goes to
+    // the sync server, an export or a download
+    // asShow: its files are episodes of a podcast (by date, newest first), else those of a book
+    qint64 addLocalBook(const QString &path, const QString &title, qint64 folderId, bool asShow = false);
+    bool isLocalShow(qint64 podcastId) const;
+    QSet<qint64> localShows() const;
+    bool setLocalShow(qint64 podcastId, bool show);
+    // SQL: the podcast (alias) is a book: no news, no count of unplayed ones
+    static QString isBookSql(const QString &alias);
+    struct LocalPodcast { qint64 id; QString path; qint64 folderId; };
+    QList<LocalPodcast> localBooks(bool *ok = nullptr) const;
+    // A restored backup of another phone: the user folder has another name there
+    bool replaceLocalFolder(const QString &oldFolder, const QString &newFolder);
+    QHash<QString, LocalKnown> knownFiles(qint64 podcastId) const;
+    struct LocalSync { bool ok = false; int added = 0; int removed = 0; int renamed = 0; int missing = 0; };
+    // The files of the book into the episodes of the podcast: same name = same episode, else same
+    // size and length = renamed. A file that is gone takes its entry only if nothing of the user
+    // hangs on it (heard, started, bookmark, favorite, in a list)
+    LocalSync syncLocalBook(qint64 podcastId, const LocalBook &book, const QString &coverUrl);
+    QSet<qint64> goneFiles(qint64 podcastId) const;     // kept for their progress, the file is not there
+    bool changeLocalBookFolder(qint64 podcastId, const QString &path, const QString &title);
     // (390) Path -> episode id of every finished download (two columns only)
     QHash<QString, qint64> downloadPathOwners() const;
+    // (464) A backup of another phone: "<oldFolder>/..." becomes "<newFolder>/..." in the
+    // paths of all downloads (folders without a slash at the end)
+    bool replaceDownloadFolder(const QString &oldFolder, const QString &newFolder);
     // (390b) Subscribed podcasts (as stats().podcasts, without the episode scan)
     int subscribedPodcastCount() const;
     bool clearDownload(qint64 episodeId);
@@ -512,14 +678,18 @@ public:
                             const QString &coverUrl);
 
     // --- Playlist (manual queue, stage 4) ---
-    bool queueAdd(qint64 episodeId, bool atFront);   // also moves an episode already in it
+    // (475) listId: 0 = the playlist, else an own list; an episode is in at most one
+    bool queueAdd(qint64 episodeId, bool atFront, qint64 listId = 0);   // also moves a queued episode
+    bool queueSetList(qint64 episodeId, qint64 listId);     // a queued one: to the end of that list
+    qint64 queueListOf(qint64 episodeId) const;             // -1 = not queued
     bool queueRemove(qint64 episodeId);
     bool queueMove(qint64 episodeId, int newIndex);
     // New order: the given ids first (ids not in the playlist are ignored),
     // then the remaining playlist episodes in their previous order
-    bool queueSetOrder(const QList<qint64> &episodeIds);
-    void queueClear();
-    QList<qint64> queueIds() const;
+    bool queueSetOrder(const QList<qint64> &episodeIds, qint64 listId = 0);
+    void queueClear(qint64 listId = 0);
+    QList<qint64> queueIds(qint64 listId = 0) const;    // one list, in its order
+    QList<qint64> queuedIds() const;                    // playlist and all lists
     // (275) Pins: episodes the user dragged to a place by hand; sorting
     // leaves them where they are
     QList<qint64> queuePinnedIds() const;
@@ -527,7 +697,49 @@ public:
     // (286) Entries that Auto-Add put into the playlist
     QList<qint64> queueAutoIds() const;
     bool queueSetAuto(qint64 episodeId, bool autoAdded);
-    void queueClearPins();
+    void queueClearPins(qint64 listId = 0);
+    // --- Own lists (475) ---
+    struct ListRow {
+        qint64 id = 0;
+        QString name;
+        int count = 0;
+        bool hasRule = false;           // (476) one is stored (also a resting one)
+    };
+    QList<ListRow> lists() const;       // in their order
+    int listCount() const;
+    QString listName(qint64 id) const;  // empty = no such list
+    // 0 the name is fine, 1 empty, 2 taken by another list
+    int listNameProblem(const QString &name, qint64 exceptId) const;
+    qint64 createList(const QString &name);     // 0 = not created
+    bool renameList(qint64 id, const QString &name);
+    bool moveList(qint64 id, int step);
+    // Its episodes go to the end of the playlist or leave it; downloads stay
+    bool deleteList(qint64 id, bool toPlaylist);
+    // (476) The rule that fills a list. Deleted podcasts and folders leave the rules, a merged
+    // podcast is replaced (removePodcast, deleteFolder, mergePodcasts)
+    ListRules listRules(qint64 id) const;
+    bool setListRules(qint64 id, const ListRules &rules);
+    QList<QPair<qint64, ListRules> > allListRules() const;     // lists with a rule, in their order
+    // The rows the last update inserted (the highest ids) that are new, unplayed and in no list,
+    // oldest first
+    struct RuleEpisode {
+        qint64 id = 0;
+        QString title;
+        QString description;            // only when asked for; the text the episode page shows (HTML)
+        qint64 published = 0;           // (477)
+    };
+    QList<RuleEpisode> updateRows(qint64 podcastId, int newEpisodes, bool withDescription) const;
+    // Behind what the list has, in one transaction; leaves out what is queued anywhere, played
+    // or gone. Returns the ones added
+    QList<qint64> queueAddAll(const QList<qint64> &episodeIds, qint64 listId, bool autoAdded);
+    // (477) What a list holds of a podcast (0 = of all). playing: an episode that counts as fixed
+    QList<ListEntry> listEntries(qint64 listId, qint64 podcastId, qint64 playing) const;
+    // (477) Taken out by the rule, in one transaction: only what it put there and nobody has
+    // started. Returns the ones removed
+    QList<qint64> queueRemoveAuto(const QList<qint64> &episodeIds, qint64 listId);
+    // Podcasts and folders deleted while the rule was being edited
+    void dropMissingSources(ListRules *rules) const;
+    QStringList sourceNames(const ListRules &rules) const;     // folders (0: empty), then podcasts
     // Marks all unplayed episodes of a podcast as played; returns the number
     int markAllPlayed(qint64 podcastId, bool keepNewest = false);
     // (385, Abo-Umbau) At subscribing: all but the newest `keepNewest` episodes
@@ -542,6 +754,7 @@ public:
     int markAllButNewestPlayed(qint64 podcastId);
     // The unplayed episodes of the same podcast older than this one (53)
     int markOlderPlayed(qint64 episodeId);
+    int markOlderPlayedCount(qint64 episodeId) const;       // (482)
 
     // --- Settings (key/value, e.g. the sync account) ---
     QString setting(const QString &key, const QString &defaultValue = QString()) const;
@@ -566,6 +779,8 @@ public:
     // (444) After mergePodcasts: episodes of the old subscription whose download went to an
     // episode of the remaining one (old id -> new id); marks kept by id follow them
     QList<QPair<qint64, qint64> > lastMergeDownloads() const { return m_lastMergeDownloads; }
+    // (470) After mergePodcasts: the same episode under another guid (old -> remaining one)
+    QList<QPair<QString, QString> > lastMergeGuids() const { return m_lastMergeGuids; }
     // (248, 434) Pairs of subscriptions whose addresses differ only in case or spelling (feedKey):
     // (from, into) - into = the one with more listened time (else the older)
     QList<QPair<qint64, qint64>> caseDuplicates() const;
@@ -608,12 +823,15 @@ public:
     static qint64 now();
 
 private:
+    void changeListRules(const std::function<bool(ListRules *)> &change);   // (476) true = store it
+    QList<TranscriptWant> transcriptWants(const QString &where, qint64 value) const;
     bool exec(const QString &sql);
     bool queueAction(qint64 episodeId, const QString &action, int started, int position,
                      int total, qint64 timestamp);
     void queueSubscription(const QString &kind, const QString &url);
     qint64 findEpisodeForAction(const EpisodeAction &action) const;
-    bool migrate();
+    bool migrate(bool keepCopies);
+    static void removeOldCopies(const QString &path);
     bool fail(const QString &context, const QString &error) const;
 
     QString m_connection;
@@ -621,7 +839,10 @@ private:
     bool m_showHiddenOnHome = false;    // (398e) not stored
     mutable QString m_lastError;
     QList<QPair<qint64, qint64> > m_lastMergeDownloads;   // (444) see lastMergeDownloads()
+    QList<QPair<QString, QString> > m_lastMergeGuids;     // (470)
     mutable QString m_feedKeyList;              // (434) "id url" lines the keys below were made from
+    UrlChanged m_urlChanged;    // (468)
+    GuidChanged m_guidChanged;  // (470)
     mutable QHash<QString, qint64> m_feedKeys;  // (434) feedKey -> podcast id (findPodcast)
 };
 

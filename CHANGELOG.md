@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.8 (2026-12-25)
+
+The Christmas release: look back at your year in podcasts, listen to your own audiobooks, read along with transcripts, make your own lists, and take everything with you to a new phone or a new memory card.
+
+### New
+
+- **My year in podcasts:** your listening at a glance, as a picture to share or as a web page: the hours you listened, your most listened podcasts, the discovery of the year and your months. Also for the last 30 days, last year or all time, with a headline of your own. From mid December to the end of January a line on the start page reminds you, if there is enough to show. Everything is made on the phone, and nothing leaves it until you share it.
+- **Own lists:** besides the playlist you can make lists, for example for falling asleep or for the commute. A list plays its episodes in turn and stops at its end. A list can also fill itself: with all new episodes of the podcasts or folders you choose, or only those with certain words in the title or the podcast name. A preview shows what fits. For news it can keep only the newest episode of each podcast.
+- **Audiobooks and lectures from a folder:** add a folder from the phone or the memory card, and each subfolder becomes an audiobook on the Podcasts page, with cover, progress and "Continue listening". The files play one after the other. Sailcast only reads them: they are never changed, moved or deleted, and nothing about them is synchronized or shared. Folders with recordings can be added as podcast episodes instead, sorted by date.
+- **Download all:** the playlist and every list can be loaded in one go, with size and free space beforehand.
+- **Transcripts:** if a podcast offers one, you can read along and tap a paragraph to play from there. They come along with downloaded episodes (you can switch that off), can be loaded later for a whole podcast, and "Search my podcasts" looks through all of them. Paragraphs can be copied, shared or saved as a bookmark. You can also add your own file (SRT, VTT, JSON, HTML or text), for example from Speech Note. For kept episodes the transcript is also saved next to the audio file.
+- **Saved:** a new page for favorites (the heart, for whole episodes) and bookmarks (for places in an episode), with folders, search and filter. Favorites are never deleted automatically.
+- **Export saved items:** favorites and bookmarks as a readable text file, with quotes from the transcripts, that Sailcast can also import again.
+- **Move to a new phone:** a guided way with a memory card, with the backup only, or by copying the folders. The new phone finds your downloads again and asks only for the passwords.
+- **Tasks for the memory card:** move all downloads, empty the card or change it, with progress and "Stop". The downloads can go back to the new card afterwards.
+- **Unsubscribing** now shows all choices on one page, so a podcast can also end without losing its episodes: unsubscribe, keep it without new episodes, or keep it and save all episodes.
+- **Share as text:** a podcast or a folder as a message. For texts and web pages you choose English, German or French.
+
+### Changed
+
+- **"Share my podcasts" web page:** search field, filters by folder and category, "Subscribe" copies the feed address for any podcast app, and covers grow when you point at them or tap them.
+- **Shared texts** for episodes, bookmarks, transcripts, podcasts and folders all look alike and link to the episode and the podcast.
+- **Covers:** a tap on the cover of a podcast or audiobook shows it large.
+- **App cover:** with no episode loaded, a play button starts the next one from the playlist.
+- **German and French wording:** both translations were gone through completely; the same thing now has the same name everywhere.
+- **Backups are much smaller:** they are packed to about a quarter, on the phone, on the card and in the Nextcloud. Older ones are packed once in the background, and you can clean up large old copies in the Nextcloud.
+- **Backup and restore without waiting:** both run in the background, transfers show their progress and can be stopped. Every backup is checked before it replaces your data. Your own transcripts are included.
+- **"What would you like to do?":** the most common tasks are at the top of the settings pages.
+- **Hide from "New episodes":** podcasts change places at once, you can look at the hidden episodes, and "Undo" brings your choice back.
+- **Storage:** a hint when the phone runs out of space, and a clear list of what Sailcast deletes by itself.
+- **Clearer buttons and counts:** marking as played says how many episodes it marks and can be undone during the countdown; unsubscribing a whole folder shows one progress line.
+- **Easier to find:** "Add podcast" is always in the pulldown menu of the Podcasts page, and "Settings" is on the Playlist page too.
+
+### Fixed
+
+- **Kept episodes on a memory card** are no longer deleted when you unsubscribe (since 1.6).
+- **Only on Wi-Fi:** when Wi-Fi is lost, running downloads stop and go on by themselves when it is back.
+- **Memory card:** a new or newly formatted card no longer leads to a dead end.
+- **Unsubscribing** says beforehand if favorites or bookmarks would be lost.
+- **Downloads** kept by mistake because of an old archive copy are cleaned up normally again.
+- **Canceling downloads** on a memory card no longer stalls the app, and half downloads left there are removed.
+- **"Share my podcasts"** opens without a pause, even with a large library.
+- **Pages stay in place** instead of jumping while they load or when you use a switch.
+- **Private feeds:** addresses with a "private" part are no longer shared, and "Replace names" hides more of them in the log.
+- **Feed and download errors** such as "Access denied" now appear in German and French too.
+
+### Good to know
+
+- Sailcast 1.7.3 and older cannot open the new database (version 24) or packed backups. Keep an older backup if you want to go back.
+- After the update all feeds are loaded completely once, to find the transcripts.
+- New permission "Documents": saved transcripts go to Documents/Sailcast.
+- Nextcloud backups of older versions are not deleted automatically, as they could come from another phone.
+- "Change memory card" has not been tried yet with two real cards from start to finish. Please make a backup first.
+
 ## 1.7.3 (2026-12-18)
 
 Take your podcasts over from Podcatcher and PodQast, open an OPML list from anywhere, share a podcast or a folder, and a few player improvements – almost all of it suggested in the forum or by message.

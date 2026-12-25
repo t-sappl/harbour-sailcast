@@ -72,9 +72,11 @@ CoverBackground {
     // sync and feeds as set). Counted when the cover comes up and when the
     // data settle - not while it is out of sight.
     property int newCount: 0
+    property int playId: -1     // (479) what the play button would start
     function countNew() {
         if (!player.hasEpisode && status === Cover.Active) {
             newCount = core.homeNewCount()
+            playId = core.coverEpisode()
         }
     }
     onStatusChanged: countNew()
@@ -116,8 +118,30 @@ CoverBackground {
         }
     }
 
+    // (479) Something to go on with: play beside "Update"
     CoverActionList {
-        enabled: !player.hasEpisode
+        enabled: !player.hasEpisode && playId > 0
+        CoverAction {
+            iconSource: "image://theme/icon-cover-play"
+            onTriggered: {
+                var id = core.coverEpisode()
+                if (id > 0) {
+                    player.playOrToggle(id, core.isQueued(id))
+                }
+            }
+        }
+        CoverAction {
+            iconSource: "image://theme/icon-cover-sync"
+            onTriggered: {
+                if (!busyUpdating) {
+                    appWindow.updateFromPulley()
+                }
+            }
+        }
+    }
+
+    CoverActionList {
+        enabled: !player.hasEpisode && playId <= 0
         CoverAction {
             iconSource: "image://theme/icon-cover-sync"
             onTriggered: {

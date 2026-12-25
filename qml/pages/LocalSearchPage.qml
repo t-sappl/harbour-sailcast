@@ -8,6 +8,9 @@ import "../TimeFormat.js" as TimeFormat
 // of New episodes and Playlist): the own podcasts (title, author), episode
 // titles over all podcasts and bookmarks (name, note, episode), as sections
 // in one list (sections in a list header would grow upwards on Qt 5.6, 24).
+// (474) Also in all transcripts on the phone (setting "search.transcripts", off by default): last
+// section, filled in when the worker is through; per episode the passages, a tap opens the
+// transcript there.
 // Show notes are not searched - since 236 optionally ("Also in descriptions",
 // setting "search.descriptions", off by default): a section "In
 // descriptions" with an excerpt per episode. The last row leads to "Add podcast" with the
@@ -23,11 +26,165 @@ Page {
     // (236) Also in the descriptions (remembered)
     property bool inDescriptions: core.setting("search.descriptions", "0") === "1"
 
-    // [{kind, data}] - "section" (data = title), "podcast", "episode",
-    // "bookmark", "more" (the row to the Podcast Index search)
-    readonly property var rows: buildRows(localResults, localTerm)
+    // --- (474) In the transcripts ---
 
-    function buildRows(local, term) {
+    property bool inTranscripts: core.setting("search.transcripts", "0") === "1"
+    property int transcriptCount: core.transcriptCount()
+    property int missingTranscripts: 0
+    readonly property int passagesShown: 3
+    property int transcriptSearch: 0        // the number of the running search, 0 = none
+    property string transcriptTerm: ""      // what transcriptHits belong to
+    property var transcriptHits: ({})       // {searched, more, episodes}
+    property var openEpisodes: ({})         // all passages shown: {episodeId: true}
+    property bool transcriptBusy: false     // it takes longer: said in the list
+    property int transcriptsDone: 0
+    property int transcriptsTotal: 0
+    property var heldHits: null             // arrived while a menu was open
+
+    function searchTranscripts() {
+        if (inTranscripts && localTerm.length > 0) {
+            transcriptSearch = core.searchTranscripts(localTerm)
+        } else {
+            core.stopTranscriptSearch()
+            transcriptSearch = 0
+            transcriptTerm = ""
+            keepPlace(function() { transcriptHits = ({}); transcriptBusy = false })
+        }
+    }
+    // The rows are built anew: the first one in view stays where it is (the heights differ, so
+    // contentY alone is only about right)
+    function keepPlace(change) {
+        var y = list.contentY
+        var row = list.indexAt(1, y + 1)
+        var item = list.itemAt(1, y + 1)
+        var inside = item ? y - item.y : 0
+        change()
+        if (row < 0 || row >= rows.length) {
+            list.contentY = y
+            return
+        }
+        list.positionViewAtIndex(row, ListView.Beginning)
+        list.contentY += inside
+    }
+    function takeHits(result) {
+        heldHits = null
+        transcriptSearch = 0
+        keepPlace(function() {
+            transcriptBusy = false
+            transcriptTerm = localTerm
+            transcriptHits = result
+        })
+    }
+    property bool transcriptsStale: false
+    onOpenMenusChanged: {
+        if (openMenus > 0) {
+            return
+        }
+        if (heldHits !== null) {
+            takeHits(heldHits)
+        }
+        if (transcriptsStale) {
+            transcriptsTimer.restart()
+        }
+    }
+    onStatusChanged: if (status === PageStatus.Active && transcriptsStale) transcriptsTimer.restart()
+    function showAll(episodeId) {
+        var open = {}
+        for (var id in openEpisodes) {
+            open[id] = true
+        }
+        open[episodeId] = true
+        keepPlace(function() { openEpisodes = open })
+    }
+    Connections {
+        target: core
+        onTranscriptSearchProgress: {
+            if (number !== page.transcriptSearch) {
+                return
+            }
+            page.transcriptsDone = done
+            page.transcriptsTotal = total
+            if (!page.transcriptBusy && page.openMenus === 0) {
+                page.keepPlace(function() { page.transcriptBusy = true })
+            }
+        }
+        onTranscriptsFound: {
+            if (number !== page.transcriptSearch) {
+                return
+            }
+            if (page.openMenus > 0) {
+                page.heldHits = result
+            } else {
+                page.takeHits(result)
+            }
+        }
+        // Not while a task loads one after the other: its end says it once more
+        onTranscriptsChanged: if (core.transcriptTask().running !== true) transcriptsTimer.restart()
+    }
+    Timer {
+        id: transcriptsTimer
+        interval: 600
+        running: true
+        onTriggered: {
+            if (page.openMenus > 0 || page.status !== PageStatus.Active) {
+                page.transcriptsStale = true    // the rows are built anew: later
+                return
+            }
+            page.transcriptsStale = false
+            page.transcriptCount = core.transcriptCount()
+            if (!page.inTranscripts) {
+                return
+            }
+            var missing = core.missingTranscriptCount()
+            if (missing !== page.missingTranscripts) {
+                page.keepPlace(function() { page.missingTranscripts = missing })
+            }
+            // What was found is there already: searched anew only when something was added or deleted
+            if (page.transcriptTerm !== "" && page.transcriptTerm === page.localTerm
+                    && page.transcriptHits.searched !== page.transcriptCount && page.transcriptHits.more !== true) {
+                page.searchTranscripts()
+            }
+        }
+    }
+    Component.onDestruction: core.stopTranscriptSearch()
+
+    function addTranscriptRows(list, hits, open, busy, missing) {
+        var episodes = hits.episodes || []
+        if (episodes.length > 0 || busy) {
+            list.push({ kind: "section", data: qsTr("In transcripts") })
+        }
+        if (busy) {
+            list.push({ kind: "busy", data: "" })
+        }
+        for (var i = 0; i < episodes.length; i++) {
+            var ep = episodes[i]
+            list.push({ kind: "episode", data: ep })
+            var all = open[ep.episodeId] === true
+            var n = all ? ep.passages.length : Math.min(passagesShown, ep.passages.length)
+            for (var j = 0; j < n; j++) {
+                list.push({ kind: "passage", data: { episodeId: ep.episodeId, row: ep.passages[j].row,
+                                                     seconds: ep.passages[j].seconds, text: ep.passages[j].text } })
+            }
+            if (ep.count > n) {
+                list.push({ kind: "passages", data: { episodeId: ep.episodeId, rest: ep.count - n, inside: all,
+                                                      row: ep.passages[n - 1].row } })
+            }
+        }
+        if (hits.more === true) {
+            list.push({ kind: "note", data: qsTr("More episodes contain this. A longer search finds fewer.") })
+        }
+        if (missing > 0) {
+            list.push({ kind: "missing", data: missing })
+        }
+    }
+
+    // [{kind, data}] - "section" (data = title), "podcast", "episode",
+    // "bookmark", "more" (the row to the Podcast Index search); (474) "passage", "passages" (the
+    // rest of an episode), "busy", "note", "missing" (the way to loading transcripts)
+    readonly property var rows: buildRows(localResults, localTerm, transcriptHits, openEpisodes,
+                                             transcriptBusy, inTranscripts ? missingTranscripts : 0)
+
+    function buildRows(local, term, hits, open, busy, missing) {
         var list = []
         var parts = [["podcast", local.podcasts, qsTr("My podcasts")],
                      ["episode", local.episodes, qsTr("Episodes")],
@@ -43,6 +200,7 @@ Page {
             }
         }
         if (term.length > 0) {
+            addTranscriptRows(list, hits, open, busy, missing)
             list.push({ kind: "more", data: term })
         }
         return list
@@ -50,8 +208,17 @@ Page {
 
     function search() {
         var term = searchText.trim()
+        var known = localTerm
         localResults = term.length >= 2 ? core.searchLocal(term, inDescriptions) : ({})
         localTerm = term.length >= 2 ? term : ""
+        if (localTerm !== known) {
+            // The old passages do not belong to the new word
+            transcriptHits = ({})
+            openEpisodes = ({})
+            transcriptBusy = false
+            heldHits = null
+            searchTranscripts()
+        }
         openMenus = 0     // (review 348) the rows (and any open menu) are new
     }
 
@@ -73,9 +240,7 @@ Page {
             refreshTimer.restart()
             return
         }
-        var y = list.contentY
-        search()
-        list.contentY = y
+        keepPlace(search)
     }
     Timer {
         id: refreshTimer
@@ -104,7 +269,8 @@ Page {
 
         PageHeader {
             title: qsTr("Search my podcasts")
-            description: qsTr("Podcasts, episodes and bookmarks on this phone")
+            description: qsTr("Podcasts, episodes, bookmarks, transcripts")
+            descriptionWrapMode: Text.Wrap    // (482)
         }
 
         SearchField {
@@ -125,18 +291,6 @@ Page {
             }
         }
 
-        // (236) Also search the descriptions (show notes as plain text)
-        TextSwitch {
-            text: qsTr("Also in descriptions")
-            checked: page.inDescriptions
-            automaticCheck: false
-            onClicked: {
-                page.inDescriptions = !page.inDescriptions
-                core.setSetting("search.descriptions", page.inDescriptions ? "1" : "0")
-                page.search()
-            }
-        }
-
         // How this page works - while the field is empty (353/354, Thomas
         // 18 Nov: where it searches, neutral words)
         Label {
@@ -150,6 +304,7 @@ Page {
                    ? qsTr("Searches podcast names and authors, episode titles and descriptions, and the names and notes of bookmarks.")
                    : qsTr("Searches podcast names and authors, episode titles and the names and notes of bookmarks. With \"Also in descriptions\" the episode descriptions too."))
                   + "\n" + qsTr("The order of the words, spaces and umlaut spellings don't matter. New podcasts: \"Discover\".")
+                  + "\n" + qsTr("In transcripts the words are searched as you type them, one after the other.")
         }
     }
 
@@ -162,6 +317,36 @@ Page {
         clip: true
         model: page.rows
         currentIndex: -1
+
+        // (474) The switches scroll with the results: with the keyboard open there was no room
+        // for them any more. Their height does not change while something is found
+        header: Column {
+            width: list.width
+            // (236) Also search the descriptions (show notes as plain text)
+            TextSwitch {
+                text: qsTr("Also in descriptions")
+                checked: page.inDescriptions
+                automaticCheck: false
+                onClicked: {
+                    page.inDescriptions = !page.inDescriptions
+                    core.setSetting("search.descriptions", page.inDescriptions ? "1" : "0")
+                    page.search()
+                }
+            }
+            TextSwitch {
+                text: qsTr("Also in transcripts")
+                description: page.transcriptCount > 0 ? qsTr("%n transcripts on this phone", "", page.transcriptCount)
+                                                      : qsTr("No transcripts on this phone yet")
+                checked: page.inTranscripts
+                automaticCheck: false
+                onClicked: {
+                    page.inTranscripts = !page.inTranscripts
+                    core.setSetting("search.transcripts", page.inTranscripts ? "1" : "0")
+                    page.searchTranscripts()
+                    transcriptsTimer.restart()
+                }
+            }
+        }
 
         // Components inside the delegate: they see its data (rowItem.entry)
         delegate: Item {
@@ -177,6 +362,11 @@ Page {
                                : modelData.kind === "podcast" ? podcastRow
                                : modelData.kind === "episode" ? episodeRow
                                : modelData.kind === "bookmark" ? bookmarkRow
+                               : modelData.kind === "passage" ? passageRow
+                               : modelData.kind === "passages" ? passagesRow
+                               : modelData.kind === "busy" ? busyRow
+                               : modelData.kind === "note" ? noteRow
+                               : modelData.kind === "missing" ? missingRow
                                : moreRow
             }
 
@@ -203,7 +393,7 @@ Page {
                     id: podcastItem
                     width: list.width
                     contentHeight: Theme.itemSizeLarge
-                    onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: rowItem.entry.podcastId })
+                    onClicked: pageStack.push(appWindow.podcastPage(rowItem.entry.podcastId), { podcastId: rowItem.entry.podcastId })
                     onMenuOpenChanged: page.openMenus += menuOpen ? 1 : -1
                     // (348) The same menu as on the Podcasts page
                     menu: Component {
@@ -392,6 +582,146 @@ Page {
                 }
             }
 
+            // (474) A paragraph of a transcript -> the transcript there; nothing plays
+            Component {
+                id: passageRow
+                BackgroundItem {
+                    id: passageItem
+                    width: list.width
+                    height: passageText.height + 2 * Theme.paddingSmall
+                    onClicked: pageStack.push(Qt.resolvedUrl("TranscriptPage.qml"),
+                                              { episodeId: rowItem.entry.episodeId, startRow: rowItem.entry.row,
+                                                startSearch: page.transcriptTerm })
+                    Label {
+                        id: passageTime
+                        x: Theme.horizontalPageMargin
+                        y: Theme.paddingSmall
+                        width: Theme.itemSizeMedium
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: passageItem.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
+                        text: rowItem.entry.seconds >= 0 ? TimeFormat.clock(rowItem.entry.seconds) : ""
+                    }
+                    Label {
+                        id: passageText
+                        anchors {
+                            left: passageTime.right
+                            leftMargin: Theme.paddingMedium
+                            right: parent.right
+                            rightMargin: Theme.horizontalPageMargin
+                        }
+                        y: Theme.paddingSmall
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        textFormat: Text.StyledText
+                        color: passageItem.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        text: core.markedText(rowItem.entry.text, page.transcriptTerm, "" + Theme.highlightColor)
+                    }
+                }
+            }
+
+            // (474) The rest of an episode: opened here, and more than that in the transcript
+            Component {
+                id: passagesRow
+                BackgroundItem {
+                    id: passagesItem
+                    width: list.width
+                    height: Theme.itemSizeExtraSmall
+                    onClicked: {
+                        if (rowItem.entry.inside) {
+                            pageStack.push(Qt.resolvedUrl("TranscriptPage.qml"),
+                                           { episodeId: rowItem.entry.episodeId, startRow: rowItem.entry.row,
+                                             startSearch: page.transcriptTerm })
+                        } else {
+                            page.showAll(rowItem.entry.episodeId)
+                        }
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin + Theme.itemSizeMedium + Theme.paddingMedium
+                        width: parent.width - x - Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        truncationMode: TruncationMode.Fade
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: passagesItem.highlighted ? Theme.primaryColor : Theme.highlightColor
+                        text: rowItem.entry.inside ? qsTr("%n more in the transcript", "", rowItem.entry.rest) + " ›"
+                                                   : qsTr("%n more", "", rowItem.entry.rest)
+                    }
+                }
+            }
+
+            Component {
+                id: busyRow
+                Item {
+                    width: list.width
+                    height: Theme.itemSizeSmall
+                    BusyIndicator {
+                        id: busySign
+                        x: Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: BusyIndicatorSize.Small
+                        running: true
+                    }
+                    Label {
+                        anchors {
+                            left: busySign.right
+                            leftMargin: Theme.paddingMedium
+                            right: parent.right
+                            rightMargin: Theme.horizontalPageMargin
+                            verticalCenter: parent.verticalCenter
+                        }
+                        truncationMode: TruncationMode.Fade
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.secondaryHighlightColor
+                        text: qsTr("Searching transcripts: %1 of %2").arg(page.transcriptsDone).arg(page.transcriptsTotal)
+                    }
+                }
+            }
+
+            Component {
+                id: noteRow
+                Item {
+                    width: list.width
+                    height: noteLabel.height + 2 * Theme.paddingMedium
+                    Label {
+                        id: noteLabel
+                        x: Theme.horizontalPageMargin
+                        y: Theme.paddingMedium
+                        width: parent.width - 2 * Theme.horizontalPageMargin
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryColor
+                        text: rowItem.entry
+                    }
+                }
+            }
+
+            // (474) Only what is on the phone is searched: the way to the rest
+            Component {
+                id: missingRow
+                BackgroundItem {
+                    id: missingItem
+                    width: list.width
+                    height: Math.max(Theme.itemSizeSmall, missingLabel.height + 2 * Theme.paddingMedium)
+                    onClicked: pageStack.push(Qt.resolvedUrl("TranscriptLoadPage.qml"))
+                    Label {
+                        id: missingLabel
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            leftMargin: Theme.horizontalPageMargin
+                            rightMargin: Theme.horizontalPageMargin + Theme.iconSizeSmall
+                            verticalCenter: parent.verticalCenter
+                        }
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: missingItem.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        text: qsTr("%n more transcripts can be loaded", "", rowItem.entry)
+                    }
+                    PageArrow {}
+                }
+            }
+
             // To the Podcast Index search with the same term (99)
             Component {
                 id: moreRow
@@ -424,7 +754,8 @@ Page {
 
         // Only "search for a new podcast" left: nothing found here
         ViewPlaceholder {
-            enabled: page.localTerm.length > 0 && page.rows.length <= 1
+            enabled: page.localTerm.length > 0 && page.transcriptSearch === 0
+                     && page.rows.length <= (page.inTranscripts && page.missingTranscripts > 0 ? 2 : 1)
             text: qsTr("Nothing found on the device")
             hintText: qsTr("Search for a new podcast below")
             verticalOffset: -Theme.itemSizeLarge

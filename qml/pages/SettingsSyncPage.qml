@@ -99,7 +99,7 @@ Page {
     Component.onDestruction: core.cancelBrowserLogin()
 
     Component.onCompleted: {
-        if (core.syncConfigured) {
+        if (core.syncConfigured && !core.syncPasswordStale()) {     // (464)
             secretStore.load("sync-password")
         }
     }
@@ -286,6 +286,7 @@ Page {
 
             // gpodder.net API: which device of the account (51)
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 visible: !page.nextcloud
                 label: qsTr("Device")
                 value: page.settingsVersion >= 0 && core.setting("sync.device", "sailcast")

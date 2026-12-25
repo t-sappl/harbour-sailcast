@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "feedupdater.h"
+#include "localfolders.h"
 
 #include <QDebug>
 #include <QElapsedTimer>
@@ -121,7 +122,10 @@ void FeedUpdater::setBlocked(qint64 podcastId, bool blocked)
 
 void FeedUpdater::updatePodcast(qint64 podcastId, bool forceFull)
 {
-    if (m_blocked.contains(podcastId)) {    // (391) being removed
+    if (m_paused || m_blocked.contains(podcastId)) {    // (391) being removed
+        return;
+    }
+    if (LocalFolders::isLocalUrl(m_database->podcast(podcastId).url)) {      // (478) no feed
         return;
     }
     if (forceFull) {
@@ -369,9 +373,9 @@ void FeedUpdater::onParsed(int jobId)
     const qint64 other = newUrl.isEmpty() ? -1 : m_database->findPodcast(newUrl);
     if (other > 0 && other != job->podcastId) {
         emit duplicateFound(job->podcastId, other);
-        if (!m_database->podcast(job->podcastId).id) {
-            job->podcastId = other;
-        }
+        // (473) The merge comes later, with a copy of the database: until then the
+        // new episodes go only to the one that stays
+        job->podcastId = other;
     }
     if (!newUrl.isEmpty() && newUrl != m_database->feedState(job->podcastId).url) {
         if (m_database->changeUrl(job->podcastId, newUrl)) {

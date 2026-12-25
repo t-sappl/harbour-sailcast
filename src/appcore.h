@@ -4,22 +4,29 @@
 
 #include <QElapsedTimer>
 #include <QHash>
+#include <QLocale>
 #include <QObject>
 #include <QSet>
 #include <QSharedPointer>
 #include <QString>
+#include <QTranslator>
 #include <atomic>
 #include <QThreadPool>
+#include <QTimer>
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "transcriptmanager.h"
 #include "downloadmanager.h"
 #include "downloadmover.h"
+#include "localfolders.h"
+#include "localscan.h"
 #include "fyyd.h"
 #include "podnews.h"
 #include "feedtypes.h"
 #include "htmlexport.h"
+#include "webdavbackup.h"
 #ifndef SAILCAST_STORE
 #include "updatechecker.h"
 #endif
@@ -35,7 +42,9 @@ struct FyydPodcast;
 class NextcloudLogin;
 struct GpodderFilesReport;
 class GpodderDevices;
+class DatabaseCopy;
 class WebDavBackup;
+class CardBackups;
 struct PodcastSearchResult;
 struct FeedProbeResult;
 class QNetworkConfigurationManager;
@@ -46,6 +55,8 @@ class FolderExtras;
 class NotesScan;
 class RemovableMedia;
 class ChaptersLoader;
+class TranscriptFetcher;
+namespace Transcript { struct Result; }
 struct PodcastRow;
 class Database;
 class DownloadManager;
@@ -62,6 +73,8 @@ class SyncEngine;
 // (update, sync, marking, import); episodeChanged() for a single episode
 // (listening position, download finished); queueChanged() for the playlist.
 // The list models (PodcastListModel, EpisodeListModel) listen to these.
+namespace SavedText { struct Episode; struct Doc; struct Plan; struct ParseStats; }
+
 class AppCore : public QObject
 {
     Q_OBJECT
@@ -69,6 +82,9 @@ class AppCore : public QObject
     // (391) A podcast is being removed (in slices): the window shows "Removing …"
     Q_PROPERTY(bool removing READ removing NOTIFY removingChanged)
     Q_PROPERTY(QString removingTitle READ removingTitle NOTIFY removingChanged)
+    // (482) Several at once (a folder): "3 of 13", 0 of 0 for a single one
+    Q_PROPERTY(int removingNumber READ removingNumber NOTIFY removingChanged)
+    Q_PROPERTY(int removingCount READ removingCount NOTIFY removingChanged)
     // (372) "Keep a log" (About, Log page): off deletes the log
     Q_PROPERTY(bool logEnabled READ logEnabled WRITE setLogEnabled NOTIFY logEnabledChanged)
     // (398e) New episodes: also list the episodes of the hidden podcasts (memory only, off at start)
@@ -77,17 +93,33 @@ class AppCore : public QObject
     Q_PROPERTY(bool syncing READ syncing NOTIFY syncingChanged)
     // Number of bookmarks in all episodes (47)
     Q_PROPERTY(int bookmarkCount READ bookmarkCount NOTIFY bookmarksChanged)
+    // (445) Number of favorites (episodes marked with the heart)
+    Q_PROPERTY(int favoriteCount READ favoriteCount NOTIFY favoritesChanged)
     // Nextcloud login in the browser (Login Flow v2) running (44)
     Q_PROPERTY(bool browserLoginActive READ browserLoginActive NOTIFY browserLoginActiveChanged)
     Q_PROPERTY(bool syncConfigured READ syncConfigured NOTIFY settingsChanged)
     Q_PROPERTY(QString syncAccount READ syncAccount NOTIFY settingsChanged)
     Q_PROPERTY(int podcastCount READ podcastCount NOTIFY dataChanged)
     Q_PROPERTY(int queueCount READ queueCount NOTIFY queueChanged)
+    // (475) Number of own lists (beside the playlist)
+    Q_PROPERTY(int listCount READ listCount NOTIFY listsChanged)
     Q_PROPERTY(int downloadCount READ downloadCount NOTIFY downloadsChanged)
     Q_PROPERTY(int archivingPodcastId READ archivingPodcastId NOTIFY archivingChanged)
     Q_PROPERTY(QVariantMap moveStatus READ moveStatus NOTIFY moveStatusChanged)    // (398)
     Q_PROPERTY(QVariantMap gpodderSearch READ gpodderSearch NOTIFY gpodderSearchChanged)   // (421)
     Q_PROPERTY(QVariantMap emptyFolders READ emptyFolders NOTIFY emptyFoldersChanged)       // (422)
+    Q_PROPERTY(bool backupUploading READ backupUploading NOTIFY backupUploadingChanged)      // (471)
+    // (472) A backup is being written on the phone (seconds with a large library)
+    Q_PROPERTY(bool backupRunning READ backupRunning NOTIFY backupRunningChanged)
+    // (472) A backup is being restored: reading works, nothing can be changed until restoreFinished
+    Q_PROPERTY(bool restoring READ restoring NOTIFY restoringChanged)
+    // (472) The way to and from the Nextcloud: {step: "" | "pack" | "send" | "finish" | "load", done, total} (bytes)
+    Q_PROPERTY(QVariantMap nextcloudUpload READ nextcloudUpload NOTIFY nextcloudUploadChanged)
+    Q_PROPERTY(QVariantMap nextcloudDownload READ nextcloudDownload NOTIFY nextcloudDownloadChanged)
+    // (473) Older, unpacked copies in the Nextcloud as last seen there: {count, bytes}
+    Q_PROPERTY(QVariantMap nextcloudOld READ nextcloudOld NOTIFY nextcloudOldChanged)
+    // (473) They are being cleaned up: {running, step: "send" | "finish", number, count, name, done, total}
+    Q_PROPERTY(QVariantMap cloudClean READ cloudClean NOTIFY cloudCleanChanged)
     Q_PROPERTY(bool searchAvailable READ searchAvailable CONSTANT)
     // Counts the changes of "Meine Interessen" (140): Discover computes
     // "Für dich" again when it is shown and the number changed
@@ -138,12 +170,66 @@ public:
     qreal updateProgress() const;
     bool syncing() const;
     bool syncConfigured() const;
+    bool backupUploading() const;
+    bool backupRunning() const { return !m_backupRequests.isEmpty(); }
+    bool restoring() const { return m_restoring; }
+    QVariantMap nextcloudUpload() const { return m_nextcloudUpload; }
+    QVariantMap nextcloudDownload() const { return m_nextcloudDownload; }
     QString syncAccount() const;
     int podcastCount() const;
     int queueCount() const;
     // (190) Tiles on the playlist page: count, seconds left, downloaded
     // (246) Without the episode `excludeId` (the one playing, counted live by the page)
-    Q_INVOKABLE QVariantMap queueStats(int excludeId = -1) const;
+    // (477) For "Download all" (the episode playing included): missing, loading, and of the
+    // downloads started together batchDone of batchTotal (0 = none of them is loading)
+    Q_INVOKABLE QVariantMap queueStats(int excludeId = -1, int listId = 0) const;
+
+    // --- (475) Own lists, filled by hand. 0 = the playlist. An episode is in at most one ---
+    int listCount() const;
+    Q_INVOKABLE QVariantList lists() const;                     // {listId, name, count, hasRule, ruleActive} in their order
+    Q_INVOKABLE QString listName(int listId) const;             // empty for 0 and unknown ids
+    Q_INVOKABLE int listNameProblem(const QString &name, int exceptId = 0) const;
+    Q_INVOKABLE int createList(const QString &name);
+    Q_INVOKABLE bool renameList(int listId, const QString &name);
+    Q_INVOKABLE void moveList(int listId, int step);
+    Q_INVOKABLE void deleteList(int listId, bool toPlaylist);
+    // The list the episode is in, -1 = in none (not in the playlist either)
+    Q_INVOKABLE int queueList(int episodeId) const;
+    // The list that goes on after this episode: its own, else the one that ran last
+    Q_INVOKABLE int contextList(int episodeId) const;
+    // Where "Play next" puts an episode: into the list running
+    Q_INVOKABLE int playNextList() const;
+    // To the end of a list (or the playlist); an episode already queued keeps its download
+    Q_INVOKABLE void moveToList(int episodeId, int listId);
+    // --- (476) The rule that fills a list. As a map: podcasts, folders (ids; 0 = without a
+    // folder), words, without (texts, commas between the entries), description, lost (the
+    // podcasts or folders chosen are gone: the rule rests), newest (477: only the newest episode
+    // of each podcast) ---
+    Q_INVOKABLE QVariantMap listRules(int listId) const;
+    // 0 a rule, 1 empty (filled by hand only), 2 excluded words alone, 3 lost
+    Q_INVOKABLE int listRulesState(const QVariantMap &rules) const;
+    // fill: also those of the newest 50 matching ones that wait nowhere yet, now (in the background, a
+    // message says how many); remove (477): what the rule put there before and does not match now
+    // leaves the list - unplayed, with its download
+    Q_INVOKABLE void setListRules(int listId, const QVariantMap &rules, bool fill, bool remove = false);
+    // (477) They differ from what is stored
+    Q_INVOKABLE bool listRulesChanged(int listId, const QVariantMap &rules) const;
+    // Counts in the background: listRulesCounted() with the number returned; a new count ends the one before
+    // listId: also counts what would leave this list
+    Q_INVOKABLE int countListRules(const QVariantMap &rules, int listId = 0);
+    Q_INVOKABLE void stopCountingListRules();
+    // The episodes of the last count, newest first, at most 50: title, excerpt (HTML, the words found in
+    // this color), podcast, published (ms), placed, listId (-1 = in none), listName, playing. Added when
+    // filling are exactly those not placed. leaving (477): which: instead those that would leave the list
+    // (1), or that would leave it when the others are added as well (2)
+    Q_INVOKABLE QVariantList listRulePreview(const QString &color, int which = 0) const;
+    // What the rule does, as a sentence: "New episodes from the folder Tech with "AI" in the title.";
+    // without a rule what is missing
+    Q_INVOKABLE QString listRuleSentence(const QVariantMap &rules) const;
+    // The same in short, below the name of the list: "From Tech, with "AI""; empty = no rule
+    Q_INVOKABLE QString listRuleSummary(int listId) const;
+    // "Science, Harbor Tales +2"; empty = all podcasts
+    Q_INVOKABLE QString listRuleSources(const QVariantMap &rules, int most = 3) const;
     int downloadCount() const;
     int archivingPodcastId() const { return m_archivingId; }
     QString databaseError() const { return m_databaseError; }
@@ -186,6 +272,8 @@ public:
     bool logEnabled() const;
     void setLogEnabled(bool on);
     // (355) Podcasts of "Update" whose last update failed: [{podcastId, title, error}]
+    // (482) A stored feed or download error in the language of the app
+    Q_INVOKABLE static QString shownError(const QString &error);
     Q_INVOKABLE QVariantList failedPodcasts() const;
 
     // --- Feeds ---
@@ -212,8 +300,14 @@ public:
     // A subscribed podcast is answered at once.
     Q_INVOKABLE void listenWithoutSubscribing(const QString &url, const QString &title, const QString &guid);
     Q_INVOKABLE void unsubscribe(int podcastId);
-    bool removing() const { return m_removal.active; }       // (391)
-    QString removingTitle() const { return m_removal.title; }
+    // (391) (482: also between two of a series, so the overlay does not flicker)
+    bool removing() const { return m_removal.active || (m_removalBatch && (m_removalStarting > 0 || !m_removalWaiting.isEmpty())); }
+    int removingNumber() const { return m_removalBatch ? m_removalNumber : 0; }
+    int removingCount() const { return m_removalBatch ? m_removalTotal : 0; }
+    // (482) Unsubscribe several podcasts: one overlay, one message at the end
+    Q_INVOKABLE void unsubscribeMany(const QVariantList &podcastIds);
+    // (482) In a series the last title stays until the next podcast starts
+    QString removingTitle() const { return m_removal.title.isEmpty() && m_removalBatch ? m_removalTitle : m_removal.title; }
     // (391) The network is up (any active connection); true while unknown
     Q_INVOKABLE bool hasNetwork() const;
     // Checks an address before subscribing (no subscription, no database);
@@ -344,7 +438,7 @@ public:
     Q_INVOKABLE void resetListeningOf(int podcastId);
     // (163) Publishing rhythm from episode dates (Unix seconds, any order):
     // {rhythm, next (ms)} - see podcastStats; also for "Add podcast"
-    static QVariantMap rhythmOf(QList<qint64> dates);
+    QVariantMap rhythmOf(QList<qint64> dates) const;
     Q_INVOKABLE void markPlayed(int episodeId);
     Q_INVOKABLE void markUnplayed(int episodeId);
     // (253) Out of "New episodes", stays unplayed
@@ -389,7 +483,13 @@ public:
     Q_INVOKABLE int hiddenFromNewCount() const;
     Q_INVOKABLE int homeHiddenCount(bool onlyNew) const;
     Q_INVOKABLE QVariantList newChoicePodcasts(bool onlyNew) const;
+    // (459) The episodes behind the count of a podcast on that page (newest first, up to 100)
+    Q_INVOKABLE QVariantList newChoiceEpisodes(int podcastId, bool onlyNew) const;
     Q_INVOKABLE void setAllHiddenFromNew(bool hidden);
+    // (463) Undo for "Hide all" / "None": the stored list as it is (also ids of podcasts that
+    // are gone) and its restoring, as one change
+    Q_INVOKABLE QVariantList hiddenFromNewIds() const;
+    Q_INVOKABLE void restoreHiddenFromNew(const QVariantList &ids);
     // (334) Hidden from the statistics
     Q_INVOKABLE bool hiddenFromStats(int podcastId) const;
     Q_INVOKABLE void setHiddenFromStats(int podcastId, bool hidden);
@@ -401,6 +501,11 @@ public:
     // (248) For the dialog: podcasts with something to mark - podcastId,
     // title, count (what markEverythingPlayed would mark), archived
     Q_INVOKABLE QVariantList markablePodcasts(bool keepNewest) const;
+    // (482) For the countdowns
+    Q_INVOKABLE int olderUnplayedCount(int episodeId) const;
+    Q_INVOKABLE QString podcastTitleOfEpisode(int episodeId) const;
+    Q_INVOKABLE int unplayedCount(int podcastId, bool keepNewest = false) const;
+    Q_INVOKABLE int folderUnplayedCount(int folderId) const;
     // (274) For "Download unplayed episodes": per podcast (ended and
     // listened-to-only ones left out) the newest `newest` unplayed episodes
     // not downloaded yet (0 = all) - podcastId, title, count, bytes (as
@@ -431,6 +536,49 @@ public:
     int skippedAt(int episodeId) const;
     void clearSkipped(int episodeId);
     Q_INVOKABLE void loadChapters(int episodeId);
+
+    // (468) Transcripts. transcriptInfo: state ("none", "offered", "loading", "stored"), stored,
+    // own, offered, format ("VTT", ...), language (name), host (server of the offer)
+    TranscriptManager *transcripts() const { return m_transcripts; }
+    Q_INVOKABLE QVariantMap transcriptInfo(int episodeId) const;
+    Q_INVOKABLE void loadTranscript(int episodeId);     // transcriptChanged or transcriptFailed follows
+    Q_INVOKABLE void cancelTranscript(int episodeId);
+    Q_INVOKABLE void removeTranscript(int episodeId);
+    // (469) A copy of the original file in Documents/Sailcast (else Downloads); says where
+    Q_INVOKABLE QString saveTranscript(int episodeId);
+    // A paragraph as text: episode, time (seconds, -1 = none), speaker, link; keys as bookmarkShareText
+    Q_INVOKABLE QVariantMap transcriptShareText(int episodeId, int seconds, const QString &speaker, const QString &text) const;
+    Q_INVOKABLE QVariantMap loadedTranscripts() const;     // count, bytes, own - for the backup page
+    // (470) A file of the user as the transcript: read it, transcriptFileRead follows with what is
+    // in it (0 = cannot be opened); then take it or drop it
+    Q_INVOKABLE int readTranscriptFile(const QString &path);
+    Q_INVOKABLE QVariantMap transcriptFileFit(int episodeId, int lastSeconds) const;
+    Q_INVOKABLE bool useTranscriptFile(int number, int episodeId);
+    Q_INVOKABLE void dropTranscriptFile(int number);
+    // (474) Loading by itself: "never", "downloads", "all"; podcast 0 = for all podcasts, else ""
+    // = as for all podcasts
+    Q_INVOKABLE QString transcriptRule(int podcastId = 0) const;
+    Q_INVOKABLE void setTranscriptRule(int podcastId, const QString &rule);
+    // {offered, stored} of a podcast
+    Q_INVOKABLE QVariantMap podcastTranscripts(int podcastId) const;
+    // (474) The task "Load missing transcripts": what it would load among the newest episodes of
+    // each podcast (0 = all), podcast 0 = of all subscribed ones: {count, bytes (-1 = not known),
+    // notThere, removed}
+    Q_INVOKABLE QVariantMap missingTranscripts(int podcastId, int newest) const;
+    Q_INVOKABLE bool startTranscriptTask(int podcastId, int newest, bool mobile);
+    Q_INVOKABLE void stopTranscriptTask();
+    // {running, podcastId, title, total, done, loaded, notAvailable, end ("finished", "stopped",
+    // "wifi", "connection", "space")}
+    Q_INVOKABLE QVariantMap transcriptTask() const;
+    Q_INVOKABLE int missingTranscriptCount();       // of all podcasts and episodes; remembered
+    Q_INVOKABLE void removeLoadedTranscripts();     // own files stay
+    // (474) Search in all stored transcripts: returns a number, transcriptsFound follows with it.
+    // A new search ends the one before
+    Q_INVOKABLE int transcriptCount() const;
+    Q_INVOKABLE int searchTranscripts(const QString &term);
+    Q_INVOKABLE void stopTranscriptSearch();
+    // Rich text with the matches in the color
+    Q_INVOKABLE QString markedText(const QString &text, const QString &term, const QString &color) const;
     // Playback of a remote source failed: update the podcast's feed (signed
     // or rotating media links expire); podcastRefreshed() follows
     Q_INVOKABLE void refreshPodcast(int podcastId);
@@ -444,14 +592,21 @@ public:
     // playlist stays in it
     Q_INVOKABLE void userCancelDownload(int episodeId);
     Q_INVOKABLE void cancelAllDownloads();
+    // (477) "Download all" of the playlist (0) or an own list: its episodes that are not loaded and
+    // not loading, in its order, as downloadCandidates() with the podcast
+    Q_INVOKABLE QVariantList listDownloadCandidates(int listId) const;
+    Q_INVOKABLE void downloadList(int listId, const QVariantList &episodeIds);
+    // The episodes stay in the list
+    Q_INVOKABLE void cancelListDownloads(int listId);
     // Files inside the archive folder are not deleted here
     Q_INVOKABLE void deleteDownload(int episodeId);
     // (313) Several at once (selection mode): one message at the end
     // about the ones that stay; returns the number deleted
     Q_INVOKABLE int deleteDownloads(const QVariantList &episodeIds);
     // (323) All downloads of a podcast that can go at once: {count, bytes};
-    // not the archive, not the episode in the player, not running ones
-    Q_INVOKABLE QVariantMap deletableDownloads(int podcastId) const;
+    // not the archive, not the episode in the player, not running ones. (480) withPlayer: the
+    // episode in the player too, for a page that closes it before anything is deleted
+    Q_INVOKABLE QVariantMap deletableDownloads(int podcastId, bool withPlayer = false) const;
     // (366) An episode of this podcast is loaded in the player (no unsubscribe)
     Q_INVOKABLE bool podcastInPlayer(int podcastId) const;
     Q_INVOKABLE int deletePodcastDownloads(int podcastId);
@@ -487,6 +642,27 @@ public:
     // (398) Starts one job for these podcasts (one after the other); false
     // when another runs or nothing can be moved
     Q_INVOKABLE bool startMove(const QVariantList &podcastIds);
+    // (452) "Empty the memory card": what lies on a card goes to the phone (target "phone" or
+    // "music" for the podcasts that used the card); kept files to the archive folder, videos
+    // to the Videos folder, ended podcasts included. The info for the dialog, and the start
+    // (the settings are switched, what to bring back is saved, one move job)
+    Q_INVOKABLE QVariantMap cardClearInfo(const QString &target);
+    Q_INVOKABLE bool startCardClear(const QString &target, bool forget = false);
+    // (453) The way back: the podcasts (and the general place) that used the card before it was
+    // emptied go back to a card that is there now (info for the dialog, the start, "no thanks")
+    Q_INVOKABLE bool cardRestorePending() const;
+    Q_INVOKABLE QVariantMap cardBackInfo();
+    Q_INVOKABLE QVariantMap cardBackState() const;     // {pending, state}, without the plan (465)
+    Q_INVOKABLE bool startCardBack();
+    Q_INVOKABLE void dropCardRestore();
+    // (478) Downloads that belong on the card and are not there: how many, and of which podcasts
+    Q_INVOKABLE int leftForCard();
+    Q_INVOKABLE QVariantList podcastsLeftForCard();
+    // Unix time of the last "Empty the memory card" that left the card empty (0: never); kept in a file
+    // next to the backups, because a restore replaces the settings
+    Q_INVOKABLE qint64 lastCardClear() const;
+    // Downloads whose file lies on a card (any card)
+    Q_INVOKABLE int cardEntryCount() const;
     Q_INVOKABLE void stopMove();
     Q_INVOKABLE bool podcastMoving(int podcastId) const;
     // (398) {running, podcasts, podcastId, podcastIndex, podcastCount, done, total, title, percent}
@@ -534,6 +710,8 @@ public:
     // (393) The same, with the roots read once (a batch of rows: no query per row)
     QString storageOf(const EpisodeRow &e, const QString &archive, const QString &video) const;
     void placeRoots(QString *archive, QString *video) const;
+    // (448) The one rule "never deleted automatically" (list areas, counters, clean-up)
+    bool isKeptDownload(const EpisodeRow &e) const { return isProtectedFromCleanup(e); }
     // (393) Per podcast the places its downloads lie in (bits: 1 phone, 2 music, 4 card)
     QHash<qint64, int> podcastPlaceMasks() const;
     // (393) More than one memory card known (then the name is shown)
@@ -552,6 +730,9 @@ public:
     // Dialog "Different memory card": the card inserted is used from now on;
     // removeOld also clears the download entries of the old card (files stay)
     Q_INVOKABLE void decideNewCard(bool removeOld);
+    // (465) Takes the inserted card for the downloads, called by a task that needs it right away
+    // (nothing is removed); true also when the chosen card is in already
+    Q_INVOKABLE bool useNewCard();
     // (400) The folder of the downloads on the memory card, relative to the
     // card ("Podcasts" or the user's path of up to four folders)
     Q_INVOKABLE QString cardFolder() const;
@@ -588,6 +769,10 @@ public:
     Q_INVOKABLE QString locationOf(int podcastId) const;
     Q_INVOKABLE void setPodcastLocation(int podcastId, const QString &value);   // "" = as global
     Q_INVOKABLE void setDownloadLocation(const QString &value);                  // global
+    // (451) "Move all downloads": podcasts (not ended) with a place of their own,
+    // and one place for all: the global one, optionally without the own places
+    Q_INVOKABLE int podcastsWithOwnLocation() const;
+    Q_INVOKABLE bool setLocationForAll(const QString &value, bool includeOwn);
     // (392) "Rescan folder": files of the podcast's folders that match an
     // episode without a download are linked, entries without a file go
     Q_INVOKABLE void rescanFolder(int podcastId);
@@ -685,6 +870,7 @@ public:
     // (1.6.1) The same judgement as the "cardMissing" of episode() for a row
     // already read (no database access; the car lists ask it per row)
     bool cardMissingForRow(const EpisodeRow &e) const;
+    static QString filePathOf(const EpisodeRow &e);
     Q_INVOKABLE bool cardTrouble(int episodeId) const;
     // (390) "Save in Music" would move the file (else it is only marked)
     Q_INVOKABLE bool keepMovesFile(int episodeId) const;
@@ -706,13 +892,13 @@ public:
     // Drag and drop: the shown order of the playlist (ids); episodes left out
     // (the one playing) stay in front
     // (275) movedId: the episode the user dragged - it becomes pinned
-    Q_INVOKABLE void queueSetOrder(const QVariantList &episodeIds, int movedId = -1);
+    Q_INVOKABLE void queueSetOrder(const QVariantList &episodeIds, int movedId = -1, int listId = 0);
     // (275) Sorts the playlist once: "oldest", "newest", "shortest",
     // "lastDownloaded", "byPodcast" or "smartShuffle" (podcasts in turn,
     // the order within a podcast as set for it). The episode playing and
     // pinned episodes stay at their place. With keep, new episodes added
     // to the end later are put in the matching place (the choice is stored).
-    Q_INVOKABLE void queueSort(const QString &mode, bool keep);
+    Q_INVOKABLE void queueSort(const QString &mode, bool keep, int listId = 0);
     // (276) The playlist button of the rows: to the end of the playlist or
     // next after the episode playing, as set in Settings → Playback
     // ("playlist.addTo": "end" = default, "next"). With "Sorted: keep" on the
@@ -723,9 +909,9 @@ public:
     Q_INVOKABLE bool isPinned(int episodeId) const;
     // (286) Put into the playlist by Auto-Add (symbol at the handle)
     Q_INVOKABLE bool isAutoAdded(int episodeId) const;
-    Q_INVOKABLE int pinnedCount() const;
-    Q_INVOKABLE void queueClearPins();
-    Q_INVOKABLE void queueClear();
+    Q_INVOKABLE int pinnedCount(int listId = 0) const;
+    Q_INVOKABLE void queueClearPins(int listId = 0);
+    Q_INVOKABLE void queueClear(int listId = 0);
     Q_INVOKABLE bool isQueued(int episodeId) const;
     // Removes the finished episode from the playlist and returns the next
     // one, -1 if the playlist is empty
@@ -737,6 +923,7 @@ public:
     // (167) The next playlist episodes after the current one (at most
     // count) - "Up next" in the expanded player bar
     Q_INVOKABLE QVariantList upNext(int currentEpisodeId, int count) const;
+    Q_INVOKABLE int coverEpisode() const;       // (479)
     // (275) "After an episode outside the playlist: play the next episode of
     // this podcast": the next unplayed episode after the finished one in the
     // podcast's own order (oldest or newest first, as set for it); -1 if
@@ -747,7 +934,9 @@ public:
 
     // --- Archive ---
     // Archives all episodes of the podcast (see Archiver); one at a time
-    Q_INVOKABLE void archivePodcast(int podcastId);
+    // (466) endAfter: once every episode is in the archive the podcast counts as ended
+    // ("Unsubscribe"); cancelled or with failures it stays as it is
+    Q_INVOKABLE void archivePodcast(int podcastId, bool endAfter = false);
     Q_INVOKABLE void cancelArchive();
     // (431) Progress of the running archive copy: step (1 feed, 2 cover,
     // 3 episodes, 4 episodes.json; 0 = none), total, done, failed
@@ -772,6 +961,20 @@ public:
     // podcastTitle, imageUrl}] - of one episode by position, with 0 all
     // (newest first)
     Q_INVOKABLE QVariantList bookmarks(int episodeId = 0) const;
+    // (456) The page "Saved" > Bookmarks: grouped by episode (the episode with the newest bookmark first,
+    // inside by position), the fields of bookmarks() plus podcastId and nextPosition (next bookmark of the
+    // episode, -1 = none; for "the place that plays now"). podcastId > 0: one podcast; search: part of
+    // the bookmark name, the WHOLE note, episode or podcast title (case ignored)
+    // folderKey: "" = all, "none" = no folder, else "p:<id>" / "f:<id>" (458)
+    Q_INVOKABLE QVariantList bookmarkRows(const QString &search = QString(), int podcastId = 0,
+                                          const QString &folderKey = QString(),
+                                          bool byPodcast = false) const;
+    // (478) The same for the page: one entry per episode (as the first row of bookmarkRows), "times": its
+    // bookmarks without name and note, "named": the others, "count", "folderCount" (of the folder)
+    Q_INVOKABLE QVariantList bookmarkEpisodes(const QString &search, int podcastId, const QString &folderKey,
+                                              bool byPodcast) const;
+    // (456) [{podcastId, title, count}] of the podcasts that have bookmarks, by title (the filter)
+    Q_INVOKABLE QVariantList bookmarkPodcasts() const;
     // (412) The whole note of a bookmark (lists have the first 300 characters)
     Q_INVOKABLE QString bookmarkNote(int bookmarkId) const;
     // Global search (85) on "Search / add podcast", in the own data:
@@ -790,6 +993,40 @@ public:
     Q_INVOKABLE void removeBookmark(int bookmarkId);
     int bookmarkCount() const;
 
+    // --- Favorites (445): whole episodes marked with a heart, local only (not
+    // synced); independent of played, new and the download. A favorite is
+    // never deleted by the automatic clean-up (see DownloadManager::cleanup) ---
+    Q_INVOKABLE bool isFavorite(int episodeId) const;
+    Q_INVOKABLE void setFavorite(int episodeId, bool on);
+    // (457) Folders of the favorites: [{key, name, own, count}] in display order. The key is
+    // "p:<id>" (a folder of the Podcasts page, the default), "f:<id>" (a folder of the
+    // favorites alone) or empty (no folder). all: also the folders without favorites
+    // (458) The folder is one for the favorite and the bookmarks of an episode. scope: 0 the
+    // favorites, 1 the episodes with bookmarks, 2 both
+    Q_INVOKABLE QVariantList savedFolders(bool all = false, int scope = 0) const;
+    Q_INVOKABLE QString savedFolderKey(int episodeId) const;
+    Q_INVOKABLE bool savedFolderOverridden(int episodeId) const;
+    // key: "p:<id>", "f:<id>" or "default" (back to the folder of the podcast)
+    Q_INVOKABLE bool moveSaved(int episodeId, const QString &key);
+    // (458) The episodes of a folder of the Saved page (scope 0 favorites, 1 bookmarks; key "none"
+    // = no folder): how many are not in the playlist yet, and add them
+    Q_INVOKABLE int folderNotQueued(const QString &key, int scope) const;
+    Q_INVOKABLE int queueAddFolder(const QString &key, int scope);
+    // 0 = ok, 1 = empty, 2 = the name is taken (by a folder of the Podcasts page too)
+    Q_INVOKABLE int favoriteFolderNameProblem(const QString &name, int exceptOwnId = 0) const;
+    Q_INVOKABLE int createFavoriteFolder(const QString &name);          // 0 on error
+    Q_INVOKABLE bool renameFavoriteFolder(int id, const QString &name);
+    Q_INVOKABLE void moveFavoriteFolder(int id, int step);              // -1 up, +1 down
+    Q_INVOKABLE void deleteFavoriteFolder(int id);
+    // Favorites of one podcast (the question when it is unsubscribed)
+    Q_INVOKABLE int favoriteCountOf(int podcastId) const;
+    // (466) Unsubscribing removes them, too: said before
+    Q_INVOKABLE int bookmarkCountOf(int podcastId) const;
+    // The favorites not yet in the playlist go to its end; returns how many
+    Q_INVOKABLE int queueAddFavorites();
+    Q_INVOKABLE int favoritesNotQueued() const;
+    int favoriteCount() const;
+
     // --- Folders (45): one folder per podcast, local only (the sync has no
     // folders) ---
     // [{folderId, name, manualUpdate, podcastCount}] by order
@@ -797,6 +1034,31 @@ public:
     // (435) The copy of another app's database is still there (the file search needs it)
     Q_INVOKABLE bool importDbPresent(const QString &path) const;
     Q_INVOKABLE int createFolder(const QString &name);    // existing id for an existing name
+    // (478) Folders of the user as podcasts (audiobooks, lectures). Sailcast only reads them.
+    // checkLocalFolder answers with localFolderChecked; addLocalFolder takes what was found
+    Q_INVOKABLE void checkLocalFolder(const QString &path);
+    Q_INVOKABLE bool addLocalFolder(const QString &path, const QString &folderName, bool asBooks = true);
+    Q_INVOKABLE void rescanLocal(int podcastId = 0);    // 0 = every folder
+    Q_INVOKABLE bool isLocalPodcast(int podcastId) const;
+    Q_INVOKABLE bool hasLocalFolders() const;       // (482)
+    // Of these: audiobook or lectures (the files in their order), else a podcast (by date)
+    Q_INVOKABLE bool isLocalBook(int podcastId) const;
+    Q_INVOKABLE void setLocalBook(int podcastId, bool book);
+    // Reads the folders again that were not there when their files became a book
+    Q_INVOKABLE void sortLocalBooks();
+    // Only for one that is a local folder; without a query
+    bool isLocalShow(qint64 podcastId) const { return m_localShows.contains(podcastId); }
+    bool isBookFile(const EpisodeRow &e) const;
+    static bool localAway(const QString &url);
+    // {files: [{episodeId, title, duration, position, played, missing}], seconds, left, playedFiles,
+    //  current (index, -1 = all heard), currentId, currentPosition}
+    Q_INVOKABLE QVariantMap localBook(int podcastId) const;
+    // (479) A file of a book: its number, how many there are, seconds left in the book and the
+    // next files ("next": as episode(), with "bookNumber"). Empty for anything else
+    Q_INVOKABLE QVariantMap bookPlace(int episodeId, int count = 20) const;
+    Q_INVOKABLE void mobileDataAccepted();
+    Q_INVOKABLE void markPlayedUpTo(int episodeId);
+    Q_INVOKABLE void restartLocalBook(int podcastId);
     Q_INVOKABLE void renameFolder(int folderId, const QString &name);
     Q_INVOKABLE void moveFolder(int folderId, int step);
     Q_INVOKABLE void setFolderManualUpdate(int folderId, bool manual);
@@ -809,6 +1071,8 @@ public:
     // {on, total} - subscribed podcasts whose own value is onValue, or
     // empty while the global choice is on
     Q_INVOKABLE QVariantMap podcastChoice(const QString &name, const QString &onValue, bool globalOn) const;
+    // (460) How many subscribed podcasts have an own value (not empty) of a per-podcast setting
+    Q_INVOKABLE int podcastsWithSetting(const QString &name) const;
     // (213) The ids of those podcasts (e.g. the ones downloading into Music)
     Q_INVOKABLE QVariantList podcastIdsWithChoice(const QString &name, const QString &onValue, bool globalOn) const;
     Q_INVOKABLE void setPodcastFolder(int podcastId, int folderId);
@@ -909,11 +1173,46 @@ public:
     // (422) gPodder import: the result of the last one (podcasts, episodes,
     // played, inProgress, at = seconds since the epoch; empty = never)
     Q_INVOKABLE QVariantMap gpodderImportInfo() const;
-    // Replaces the app database with a copy (e.g. a backup, or the
-    // desktop tool's database)
-    // keepFolders (93): a backup of this phone - its archive and download
-    // folders stay valid (a database from another device resets them)
-    Q_INVOKABLE void importDatabase(const QString &path, bool keepFolders = false);
+    // (464) After a restore: running, step, total (while the files are looked for);
+    // foreign, podcasts, wanted, found, absent (on a card that is not there), missing,
+    // list [{id, title, podcast, kept, loading}] (the first 100 missing), loadable (of the
+    // missing ones), logins [{id, title, user, mayBeSaved}], sync, syncMayBeSaved, archiveReset
+    Q_INVOKABLE QVariantMap restoreResult() const;
+    // (467) For the row on "Backup and restore": "running" (the search), "open" (downloads or
+    // passwords are missing), "" = nothing to show. dismissRestore: no row any more
+    Q_INVOKABLE QString restoreState() const;
+    Q_INVOKABLE void dismissRestore();
+    // Only the result page knows it (Sailfish Secrets answers there)
+    Q_INVOKABLE void setRestorePasswordsMissing(bool missing);
+    // Looks again (files copied after the restore); loads the missing ones again
+    Q_INVOKABLE void relinkAgain();
+    // The saved sync password belongs to another account than the restored one: it is not
+    // loaded until a new one was entered
+    Q_INVOKABLE bool syncPasswordStale() const;
+    Q_INVOKABLE void syncPasswordEntered();
+    Q_INVOKABLE int downloadRestoreMissing();
+    // (464) "Move to a new phone": all files to the memory card, also kept ones, videos and
+    // those of ended podcasts; the download places in the settings stay as they are
+    Q_INVOKABLE QVariantMap cardTakeInfo();
+    Q_INVOKABLE bool startCardTake();
+    // (471) The same into the Music and Videos folders, for what lies in folders that cannot be
+    // copied with a computer (the app's own)
+    Q_INVOKABLE QVariantMap gatherInfo();
+    Q_INVOKABLE bool startGather();
+    // {count, bytes, card, music, hidden, missing, protected}
+    Q_INVOKABLE QVariantMap movePhoneFiles();
+    // The backup for the new phone; toCard: also on the memory card -> moveBackupChanged().
+    // (472) true = begun
+    Q_INVOKABLE bool makeMoveBackup(bool toCard, const QString &password = QString());
+    // {at (ms, 0 = none since the last move of files), name, size, card, cardRunning, cardError}
+    Q_INVOKABLE QVariantMap moveBackupState() const;
+    // "This phone is not used any more": no update, sync and backup by itself; can be undone
+    Q_INVOKABLE bool phoneResting() const;
+    Q_INVOKABLE void setPhoneResting(bool resting);
+    // Backups in "Sailcast-Backups" on inserted memory cards -> cardBackupsListed,
+    // one of them to the phone -> cardBackupFetched
+    Q_INVOKABLE void listCardBackups();
+    Q_INVOKABLE void fetchCardBackup(const QString &path);
     // Write to Downloads; return the path, empty on error (with a message)
     // folderIds (45): only these folders (0 = "Other podcasts"); empty = all
     Q_INVOKABLE QString exportOpml(const QVariantList &folderIds = QVariantList());
@@ -935,54 +1234,147 @@ public:
     // possible (a feed with a login or a key, or not subscribed)
     // (436) replace: an existing file of the same name is overwritten, else
     // the new file gets "-2", "-3" … (exportFileInfo says whether it exists)
-    Q_INVOKABLE bool startHtmlExportPodcast(int podcastId, bool replace = false);
+    Q_INVOKABLE bool startHtmlExportPodcast(int podcastId, bool replace = false, const QString &lang = QString());
     Q_INVOKABLE QString exportPodcastOpml(int podcastId, bool replace = false);
     Q_INVOKABLE bool podcastIsPrivate(int podcastId) const;   // login or personal link
     // (436) "Share …" of a folder: its web page (only this folder, open) and
     // an OPML file of its podcasts; feeds with a login or a key stay out.
     // folderShareInfo: {name, podcasts, private}
     Q_INVOKABLE QVariantMap folderShareInfo(int folderId) const;
-    Q_INVOKABLE bool startHtmlExportFolder(int folderId, bool replace = false);
+    Q_INVOKABLE bool startHtmlExportFolder(int folderId, bool replace = false, const QString &lang = QString());
     Q_INVOKABLE QString exportFolderOpml(int folderId, bool replace = false);
     // (436) The file an export writes, before it starts: kind "html" (Share
     // my podcasts), "podcastHtml", "podcastOpml", "folderHtml", "folderOpml";
     // {name, exists, newName} (newName: the name with "-2", "-3" …)
     Q_INVOKABLE QVariantMap exportFileInfo(const QString &kind, int id) const;
+    // (465) {path, modified} of the newest web page in Downloads, empty = none
+    Q_INVOKABLE QVariantMap lastHtmlExport() const;
+    // (479) The quick overview of the listening. period: "30", "year", "last" (year) or "all".
+    // Preview: {seconds, podcasts, title, period} in the language given
+    Q_INVOKABLE QVariantMap overviewPreview(const QString &period, const QString &lang) const;
+    // options: period, title, lang, excluded, picture (else the web page), replace;
+    // overviewFinished() with the path, empty = failed (said) or nothing listened to
+    Q_INVOKABLE void startOverview(const QVariantMap &options);
+    // The year of the line "Your year in podcasts is ready", 0 = none: from 15 December to the end
+    // of January, with at least 10 hours and 3 podcasts, until a tap or the x (dismissYearLine)
+    Q_INVOKABLE int yearLine() const;
+    Q_INVOKABLE void dismissYearLine();
+    // (466) The newest file of this kind still in Downloads, kinds as exportFileInfo:
+    // {path, modified (ms), bytes}, empty = none
+    Q_INVOKABLE QVariantMap lastExport(const QString &kind, int id) const;
     // (436) Sharing bookmarks as text: {subject, text}; the link only where
     // shareLink gives one (never a private feed's address)
+    Q_INVOKABLE QVariantMap episodeShareText(int episodeId, int seconds) const;      // (479)
     Q_INVOKABLE QVariantMap bookmarkShareText(int bookmarkId) const;
     Q_INVOKABLE QVariantMap episodeBookmarksShareText(int episodeId) const;
+    // (461) Saved page as Markdown text. include: "both" (default), "favorites", "bookmarks";
+    // folderKey: "" = all folders, "none" = no folder, "p:<id>" / "f:<id>" (Database::savedFolders);
+    // lang as for the other exports ("" = as the phone). Only "Save to Downloads" (.md, with the
+    // machine lines) can be read again; "for Notes" (.txt) and the share text are reading versions.
+    Q_INVOKABLE QVariantMap exportSavedCounts(const QString &include = QString(), const QString &folderKey = QString()) const;
+    // {name, exists, newName} of the .md file (as exportFileInfo)
+    Q_INVOKABLE QVariantMap exportSavedFileInfo(const QString &folderKey = QString()) const;
+    // The path of the written file, empty if nothing is saved in the selection or writing failed
+    Q_INVOKABLE QString exportSavedToFile(const QString &include, const QString &folderKey, const QString &lang, bool replace,
+                                          bool quotes = false);     // (474) paragraphs of the transcripts at the bookmarks
+    // (474) Reads the paragraphs for the quotes in a worker; savedQuotesRead follows, then export
+    Q_INVOKABLE void readSavedQuotes();
+    // {subject, text, tooLarge}: text empty and tooLarge true above 200 kB
+    Q_INVOKABLE QVariantMap exportSavedText(const QString &include, const QString &folderKey, const QString &lang,
+                                            bool quotes = false) const;
+    // (461) Read a saved-text file again (only the file of "Save to Downloads"): the preview of what an
+    // import would do, nothing is changed. {ok, code ("" | "sailjail" | "notFound" | "tooLarge" | "notText"
+    // | "notSailcast" | "newer" | "readOnly"), error (text), name, found, matched, notOnPhone, missingTitles,
+    // notUpdatedPodcasts, favoritesNew, bookmarksNew, bookmarksExisting, bookmarksCompleted, newFolders,
+    // keepFolder, foldersIgnored, notRead, skippedBlocks, changes}
+    Q_INVOKABLE QVariantMap importSavedPreview(const QString &path) const;
+    // (461) Reads the file again, plans again (nothing is taken from the preview) and carries the plan
+    // out in ONE transaction: all or nothing. {ok, error, favorites, bookmarks, completed, foldersMade,
+    // moved, notOnPhone, keepFolder, foldersIgnored, bookmarksDuplicate, changes}. Signals only after the commit.
+    Q_INVOKABLE QVariantMap importSavedFile(const QString &path);
+    // (446) A podcast / a folder as text for mail and messages: {subject, text}.
+    // Empty for a feed with a login or a personal link (a folder leaves those
+    // out and gives no feed addresses, only titles and web pages)
+    Q_INVOKABLE QVariantMap podcastShareText(int podcastId, const QString &lang = QString()) const;
+    Q_INVOKABLE QVariantMap folderShareText(int folderId, const QString &lang = QString()) const;
+    // (454) Language of an export or a shared text: "" = as the phone, else "en", "de", "fr" (own
+    // QTranslator from the .qm files, never installed: the app keeps its language). xr() = tr() in
+    // that language; the guard in appcore.cpp sets and resets it. HTML export: option "lang".
+    void setExportLanguage(const QString &lang) const;
+    QString xr(const char *source, const char *disambiguation = nullptr, int n = -1) const;
+    QLocale exportLocale() const;
+    QString shareFooter() const;
+    QString shareEpisodeBlock(const EpisodeRow &e) const;       // (455)
     Q_INVOKABLE QString exportDatabase();
 
     // --- Automatic database backup (83) ---
     // Setting "backup.days": 0 = off, 1 = daily, 7 = weekly (default).
     // Copies go to Downloads/Sailcast-Backups (Sailjail allows writing
-    // there), named sailcast-YYYY-MM-DD.db; the newest 5 are kept.
+    // there), named sailcast-YYYY-MM-DD.db.gz (packed since 473); the newest 5 are kept.
     Q_INVOKABLE QString backupDirectory() const;
-    // Backs up now; returns the path, empty on error (with a message).
+    // Backs up now, in a worker (472); a message tells the result.
     // With a Nextcloud sync account and "backup.nextcloud" (default on) the
     // copy also goes to the Nextcloud folder "Sailcast-Backups" (WebDAV,
     // newest 5 kept); password: the sync password (else the one of the
     // last sync). Manual backups report the upload with a message.
-    Q_INVOKABLE QString backupNow(const QString &password = QString());
+    Q_INVOKABLE void backupNow(const QString &password = QString());
+    Q_INVOKABLE void stopNextcloudUpload();         // (472) the backup on the phone stays
     // Time of the last local / Nextcloud backup (ms, 0 = never)
     Q_INVOKABLE double lastBackup() const;
     Q_INVOKABLE double lastNextcloudBackup() const;
     Q_INVOKABLE bool nextcloudBackupPossible() const;
 
     // --- Restore (93) ---
-    // Local backups, newest first: [{path, name, modified (ms), size}];
-    // the copy made before the last restore is {undo: true}
-    Q_INVOKABLE QVariantList localBackups() const;
-    // Nextcloud backups -> nextcloudBackupsListed(ok, [{name, modified, size}], error)
+    // Local backups, newest first: [{path, name, modified (ms), dayOnly, size, other}];
+    // the copy made before the last restore is {undo: true}, before a merge also {merge: true}. (472) modified: when the backup was
+    // made; dayOnly: only the day of it is known
+    Q_INVOKABLE QVariantList localBackups();
+    // Nextcloud backups -> nextcloudBackupsListed(ok, [{name, modified, dayOnly, size, other}], error)
     Q_INVOKABLE void listNextcloudBackups(const QString &password = QString());
-    // Downloads one into the backup folder -> nextcloudBackupFetched(ok, path, error)
+    // (473) Looks without a word how many old copies there are, when the password is known
+    Q_INVOKABLE void lookForNextcloudOld();
+    Q_INVOKABLE void lookForNextcloudOldOnce(const QString &password);     // (475)
+    // After nextcloudBackupsListed: [{name, size, modified, dayOnly, mine, path, action}]; action:
+    // "replace" (still on this phone: the packed file is sent first), "packed" (already there),
+    // "delete" (the only one). mine: false = without a tag, it may be from another phone
+    Q_INVOKABLE QVariantList nextcloudOldCopies();
+    // chosen: entries of that list -> cloudCleanEnded; a message tells the result
+    Q_INVOKABLE bool startCloudClean(const QVariantList &chosen, const QString &password = QString());
+    Q_INVOKABLE void stopCloudClean();
+    QVariantMap nextcloudOld() const;
+    QVariantMap cloudClean() const { return m_cloudCleanState; }
+    // Downloads one into the backup folder -> nextcloudBackupFetched(ok, path, error);
+    // (472) stopped: not ok, without an error
     Q_INVOKABLE void fetchNextcloudBackup(const QString &name, const QString &password = QString());
-    // Replaces the database with a backup; the current state is copied to
-    // "before-restore.db" first (offered as "before the last restore")
+    Q_INVOKABLE void stopNextcloudDownload();
+    // Replaces the database with a backup or another Sailcast database (also of the desktop tool);
+    // the current state is copied to "before-restore.db" first (offered as "before the last restore").
+    // (464) A database of another phone is recognized by itself (adoptRestored): its
+    // folders are written anew for this one; then the files are looked for (startRelink).
+    // (472) False: not begun (a message tells why). Else restoreFinished follows: the copies and the
+    // checks run in a worker, the database in use is replaced in one step at the end
     Q_INVOKABLE bool restoreBackup(const QString &path);
 
 signals:
+    // (478) {path, ok, error, books, files, name}
+    void localFolderChecked(const QVariantMap &result);
+    void localBookScanned(int podcastId, bool readable);    // one book was read again
+    // (471)
+    void backupUploadingChanged();
+    void backupRunningChanged();        // (472)
+    void nextcloudOldChanged();         // (473)
+    void nextcloudOldHint();
+    void cloudCleanChanged();
+    void cloudCleanEnded();
+    void localBackupsChanged();         // (473) one was made or packed
+    void messageOver(const QString &text);      // (473) this message does not hold any more
+    void restoringChanged();
+    void restoreFinished(bool ok);      // not ok: the data is as before, a message told why
+    void nextcloudUploadChanged();
+    void nextcloudDownloadChanged();
+    void moveBackupChanged();
+    void cardBackupsListed(const QVariantList &backups);    // as localBackups
+    void cardBackupFetched(bool ok, const QString &path, const QString &error);
     // (385) A subscription is in (its first update is done): title for the message "<title> subscribed · Open"
     void subscribedMessage(int podcastId, const QString &title);
     void failedPodcastsChanged();   // (355)
@@ -1003,6 +1395,8 @@ signals:
     void htmlExportBuilding(int done, int total);
     // path empty = failed; cancelled = written with what was loaded
     void htmlExportFinished(const QString &path, bool cancelled);
+    void overviewFinished(const QString &path);     // (479)
+    void yearLineChanged();
     void updatingChanged();
     void removingChanged();         // (391)
     void podcastRemoved(int podcastId);    // (391) the podcast is really gone (secrets of its feed can go)
@@ -1011,14 +1405,38 @@ signals:
     void appUpdateChanged();
     void appUpdateProgressChanged();
     void dataChanged();
+    // (458) A folder of the Saved page or of the Podcasts page was made, renamed, moved, deleted,
+    // or an episode was moved into another
+    void savedFoldersChanged();
     void showHiddenEpisodesChanged();
     // (390b) dataChanged, merged: once at most 150 ms after the first change
     // of a burst - for the pages' own counts (the list models keep dataChanged)
     void dataSettled();
     void episodeChanged(int episodeId);
+    void transcriptChanged(int episodeId);      // (468) transcriptInfo() may differ now
+    void transcriptProgress(int episodeId, double received, double total);
+    void transcriptFailed(int episodeId, const QString &error);
+    // (470) error ("" = can be used), format, timed, last (seconds), speakers, count,
+    // first and last: lists of {seconds, speaker, text}
+    void transcriptFileRead(int number, const QVariantMap &file);
+    void transcriptsChanged();              // (474) how many there are or are missing, merged
+    void transcriptTaskChanged();
+    void transcriptSearchProgress(int number, int done, int total);     // only when it takes long
+    void savedQuotesRead();
+    // {searched, more, episodes: [{episodeId, title, podcastTitle, imageUrl, published, played,
+    // count, passages: [{row, seconds (-1 = none), text}]}]}
+    void transcriptsFound(int number, const QVariantMap &result);
     // (320) Marked as played / states from the sync: the player checks its episode
     void listenStateChanged();
     void queueChanged();
+    // (475) A list was created, renamed, moved or deleted, or (476) its rule changed
+    void listsChanged();
+    // (476) matching: unplayed episodes; waiting: of those the ones in no list yet;
+    // matching -1 = it failed; leaving (477): in the list and matching no more; leavingAfterAdding: the
+    // same when those waiting are added (a newer one drives out the older one)
+    void listRulesCounted(int number, int matching, int waiting, int leaving, int leavingAfterAdding, int inList);     // waiting: of the newest 50
+    // (475) The password is needed to look for older copies once
+    void nextcloudLookWanted();
     // The running/waiting downloads changed (started, finished, cancelled)
     void downloadsChanged();
     void archivingChanged();
@@ -1050,6 +1468,7 @@ signals:
     void message(const QString &text);
     // (398) "Move downloads": progress, and the end (banner text, first podcast)
     void moveStatusChanged();
+    void restoreResultChanged();    // (464) see restoreResult()
     void gpodderSearchChanged();
     void emptyFoldersChanged();     // (422)
     void moveFinished(const QString &text, int podcastId);
@@ -1063,6 +1482,8 @@ signals:
     void nextcloudBackupFetched(bool ok, const QString &path, const QString &error);
     // Bookmarks of an episode changed (47); 0 = several
     void bookmarksChanged(int episodeId);
+    // (445) The favorites changed; 0 = several
+    void favoritesChanged(int episodeId);
     void browserLoginUrl(const QString &url);
     void browserLoginFinished(const QString &server, const QString &user, const QString &appPassword);
     void browserLoginFailed(const QString &error);
@@ -1081,6 +1502,8 @@ private:
     QString logHeader() const;     // (354)
     void emitMessage(const QString &text);
     void bookmarkArchiveChanged(qint64 episodeId);
+    // (458) Episode ids of a folder of the Saved page (scope 0 favorites, 1 bookmarks)
+    QList<qint64> savedEpisodesIn(const QString &key, int scope) const;
     QVariantList bookmarkMaps(int episodeId, bool fullNotes) const;
     void openDatabase();
     QString databasePath() const;
@@ -1099,8 +1522,20 @@ private:
     // (248) Duplicate subscriptions
     void mergeDuplicate(qint64 from, qint64 into);
     void mergeCaseDuplicates();
-    bool ensureMergeBackup();
+    // (473) The pairs wait for a copy of the database, made in a worker
+    bool mergeHindered() const;
+    bool mergePossible(qint64 from, qint64 into) const;
+    void startMergeCopy();
+    void onMergeCopied(int error);
+    void mergeNow(qint64 from, qint64 into);
+    QList<QPair<qint64, qint64> > m_mergeQueue;
+    bool m_mergeCopying = false;
+    QTimer m_mergeTimer;
     bool isKept(const EpisodeRow &e) const;
+    bool isProtectedFromCleanup(const EpisodeRow &e) const;     // (448)
+    bool staysOnDelete(const EpisodeRow &e) const;              // (482)
+    void rememberKeptLeft(const QStringList &paths);            // (482)
+    void takeKeptLeft(qint64 podcastId);                        // (482)
     void forgetPendingPlaylistDownload(int episodeId);
     QStringList oldArchiveRoots() const;
     // (366, forum 19 Nov) After deleting downloads: the folders they were in
@@ -1136,6 +1571,12 @@ private:
     QString migrateCardId();
     // (392) Another memory card is inserted while the chosen one is not
     bool newCardPending() const;
+    void applyNewCard(const QString &id, const QString &uuid, const QString &name, bool say);
+    int chosenCardEntries() const;
+    bool sameNameUndecided() const;
+    void catchUpLater();
+    bool m_catchUpAfterMove = false;
+    bool m_previewNewCard = false;      // cardStateMap as if the inserted card was the chosen one
     void cardMessage(const QString &error);     // (392) emitMessage, or the new-card dialog
     // (392, review) Episodes kept on the memory card ("cards.kept")
     const QSet<qint64> &cardKept() const;
@@ -1195,6 +1636,7 @@ private:
     struct RemovalJob {
         bool active = false;
         int podcastId = 0;
+        bool local = false;     // (479) a folder of the user
         QString title;
         QList<CardEntry> cardEntries;
         int slices = 0;
@@ -1208,6 +1650,16 @@ private:
     RemovalJob m_removal;
     QList<int> m_removalWaiting;             // unsubscribes asked for while one runs
     int m_removalStarting = 0;               // (415) waiting unsubscribes that start in 50 ms (taken from the list already)
+    // (482) A series from unsubscribeMany
+    bool m_removalBatch = false;
+    bool m_removalBatchFilling = false;
+    int m_removalTotal = 0;
+    int m_removalNumber = 0;
+    int m_removalDone = 0;
+    int m_removalDoneLocal = 0;
+    QString m_removalTitle;
+    QString m_removalNote;              // one that did not work, said at the end
+    void endRemovalBatch();
     QTimer *m_removalTimer = nullptr;
     void startRemoval(int podcastId, bool resumed);
     void removalSlice();
@@ -1230,6 +1682,7 @@ private:
         int count = 0;              // files to move (also when blocked)
         qint64 bytes = 0;
         qint64 copyBytes = 0;       // the part that is copied (needs room at the target)
+        qint64 largestCopy = 0;     // (471) copied within one file system: one after the other, room for the largest
         int total = 0;              // downloads of the podcast that are not kept
         int videos = 0;             // video files not moved (to or from the card)
         int videoCount = 0;         // video files among those moved (Videos folder)
@@ -1246,9 +1699,23 @@ private:
         qint64 free = -1;           // at the target
         qint64 reserve = 0;
         QString cardName;
+        bool ended = false;         // (452) an ended (archived) podcast: only in "empty the memory card"
+        int keptMoved = 0;          // (452) of count: kept files (go to the archive / Videos folder)
+        int inPlace = 0;            // (452) of those: files of other apps left where they lay
     };
-    QList<MovePlan> movePlans(qint64 podcastId);
+    // (452) clearTarget not empty: "empty the memory card" - everything that lies
+    // on a card, also ended podcasts, kept files and videos; the podcasts that
+    // would use the card go to clearTarget ("phone" or "music"). forRun: the
+    // archive folder names of kept files are the ones to be saved.
+    // (464) clearTarget "card": the other way, everything on the phone goes to the card
+    QList<MovePlan> movePlans(qint64 podcastId, const QString &clearTarget = QString(), bool forRun = false);
+    // (471) clearTarget "gather": from the app's folder to the Music folder
     QVariantMap planMap(const MovePlan &plan) const;
+    QVariantMap takeInfo(const QString &target);
+    bool startTake(const QString &target);
+    void applyPhoneResting(bool resting);
+    QString cardBackupErrorText(const QString &code) const;
+    QString shareLinkLines(int episodeId, int seconds) const;
     int decideMove(const MoveItem &item, QString *finalTarget, bool check);
     // (419) gPodder files: the items of the mover for the files found
     struct GpodderFilesPlan {
@@ -1285,6 +1752,9 @@ private:
     void queueExtras(const QList<qint64> &ids);
     void onExtrasStep();
     void flushExtrasSteps();
+    bool updateTranscriptCopies(qint64 podcastId, int limitMs = 0);
+    QPair<qint64, int> m_copiesNext { 0, 0 };       // podcast and place where the next step goes on      // (478)
+    void sweepTranscriptCopies();
     // (401b) Where a card file lies: "current" (the card folder), "earlier"
     // (an earlier card folder), "other" (elsewhere on a card), "" (not on a card)
     QString cardFolderOf(const QString &path) const;
@@ -1305,6 +1775,12 @@ private:
     QStringList m_moveTargets;
     int m_moveSkippedAtStart = 0;
     bool m_moveImport = false;          // (419) the running job takes over gPodder files
+    bool m_clearJob = false;            // (452) the running job empties the memory card
+    bool m_clearForget = false;         // (453) forget the card when it is empty
+    QString m_clearCardId;              // (453) the card that is emptied
+    QHash<qint64, QString> m_previewLocations;   // (453) places "as if" for a plan (cardBackInfo); key 0 = general
+    bool forgetCard(const QString &cardId);
+    bool startPlans(const QList<MovePlan> &plans, const QSet<qint64> &wanted);
     QVariantMap m_gpodderSearch;        // (421) running, error, locations, notFound ...
     int m_gpodderSearchSerial = 0;
     QString m_gpodderSearchDb;
@@ -1328,8 +1804,10 @@ private:
     bool m_quietMessages = false;
     int m_importKeepFailed = 0;         // (419) kept files that could not be kept
     QString m_moveSkippedTitle;     // (401c) the one in the player, named in the banner
-    QList<EpisodeRow> deletableDownloadRows(int podcastId) const;
-    QStringList categoryLabelsIn(const QStringList &categories, const QList<FyydCategory> &tree) const;
+    QList<EpisodeRow> deletableDownloadRows(int podcastId, bool withPlayer = false) const;
+    QStringList categoryLabelsIn(const QStringList &categories, const QList<FyydCategory> &tree, bool exportLang = false) const;
+    mutable QString m_exportLang;          // (454)
+    mutable QHash<QString, QTranslator *> m_exportTrs;   // loaded once per language (null = no file)
     void reloadQueue();
     void autoDownload(qint64 podcastId, int newEpisodes);
     void onArchiveFinished(const ArchiveResult &result);
@@ -1353,10 +1831,132 @@ private:
     // Nextcloud copy separately (it needs the sync password - also checked
     // after every sync)
     void backupIfDue();
-    QString makeBackup();
+    // (472) What follows when a backup is written: in the order they were asked for
+    struct BackupRequest {
+        enum Kind { Automatic, Manual, Move, Silent };
+        Kind kind = Silent;
+        QString password;
+        bool toCard = false;
+    };
+    bool requestBackup(const BackupRequest &request);
+    void onBackedUp(int error, const QString &path, bool withoutTranscripts);
+    void moveBackupMade(const QString &path, const BackupRequest &request);
+    bool nextcloudBackupDue() const;
+    QString restoreHindrance() const;       // "" = a restore can begin
+    void onRestorePrepared(int error, const QString &detail);
+    void endRestore(bool ok, const QString &text);
+    void stampBackup();                     // which phone a copy is from (464)
+    void removeLeftovers();
+    void packBackupsLater();                // (473)
+    void packBackups();
+    void packCardBackups();
+    QString uploadStoppedText() const;
+    qint64 backupMadeAt(const QString &path) const;
+    // (473) Old copies in the Nextcloud
+    struct CloudClean {
+        bool active = false;
+        bool stop = false;
+        bool noWifi = false;
+        QString password;
+        QVariantList queue;
+        QString name;           // the one in work
+        qint64 bytes = 0;
+        int number = 0;
+        int total = 0;
+        int done = 0;
+        int skipped = 0;
+        qint64 freed = 0;
+    };
+    CloudClean m_cloudClean;
+    QVariantMap m_cloudCleanState;
+    QList<WebDavBackup::Entry> m_cloudEntries;      // as last listed
+    bool isOldCloudCopy(const WebDavBackup::Entry &entry);
+    QString cloudAccount() const;
+    void noteCloudEntries(const QList<WebDavBackup::Entry> &entries);
+    void nextCloudClean();
+    void onCloudReplaced(bool ok, const QString &error);
+    void removeCloudCopy();
+    QString cloudCleanError(const QString &error);      // (475)
+    void wantNextcloudLook();                           // (475)
+    bool m_packedOnce = false;
+    bool m_hintLook = false;
+    void onCloudRemoved(bool ok, const QString &error);
+    void showCloudClean(const QString &step, qint64 done, qint64 total);
+    void endCloudClean(const QString &error);
+    QTimer m_packTimer;
+    QTimer m_cardPackTimer;
+    void finishUndo();
+    void useRestoredPlaces();
+    bool moveHindered();
+    void setTransfer(QVariantMap *transfer, const QString &step, qint64 done, qint64 total);
+    QString backupOwner(const QString &path) const;
+    QStringList ownBackups();
     void uploadBackup(const QString &path, const QString &password, bool manual);
-    // Database (after a WAL checkpoint) copied to path
-    bool copyDatabaseTo(const QString &path);
+    // The database copied to path, here and now (a backup: requestBackup)
+    // (469) withTranscripts: for exports, not for the copy that only undoes a change
+    bool copyDatabaseTo(const QString &path, bool withTranscripts = false);
+    // (464) --- Restore of a backup, also of another phone ---
+    // A random id of this installation, in the app folder beside the database (not in it);
+    // every copy of the database gets it (backup.installId, backup.home)
+    QString installId();
+    QHash<QString, QString> storedCardUuids() const;   // cards.known
+    QString m_installId;
+    void forgetIdCaches();
+    // Right after the restored database was opened, before any page asks for a file: folders of
+    // another phone (home, memory card) become those of this one, and the downloads are noted
+    // ("restore.wanted") for startRelink. One transaction; false = nothing changed
+    bool adoptRestored();
+    struct RestoreEntry {
+        bool kept = false;
+        QString path;
+    };
+    QHash<qint64, RestoreEntry> restoreWanted() const;
+    // The files of all podcasts are looked for, one podcast per event loop pass, then the memory
+    // card (worker). "restore.relink" = "1" until it is done, also over a restart: no automatic
+    // deleting before that (relinkPending)
+    struct RelinkJob {
+        enum Phase { Phone, Verify, Card };
+        bool active = false;
+        int phase = Phone;
+        QList<int> podcasts;
+        int step = 0;
+        int total = 0;
+        int cardPodcast = 0;                // its card rescan runs
+        bool waiting = false;               // for the worker's look at the card
+        int waited = 0;
+        QHash<qint64, RestoreEntry> wanted;
+    };
+    RelinkJob m_relink;
+    QTimer *m_relinkTimer = nullptr;
+    bool relinkPending() const;
+    void startRelink();
+    void relinkStep();
+    void finishRelink();
+    // The phone, Music and archive folders of a podcast: entries without a file go, files with the
+    // names of its episodes are linked. Returns how many were linked
+    int relinkPhone(const PodcastRow &podcast, int *removed);
+    CardLookFor cardLookFor(const PodcastRow &podcast) const;
+    QList<EpisodeRow> restoreMissing() const;
+    QSet<qint64> notFoundIds() const;
+    void saveNotFoundIds(const QSet<qint64> &ids);
+    void forgetFoundIds();
+    bool hasFeedLogins() const;
+    bool m_relinkRescan = false;            // the card rescan that runs was started by relinkStep
+    // The "kept" marks after a restore ("restore.rekeep": they wait, protected from the clean-up)
+    void takeKeptBack();
+    void saveRestoreWanted(const QHash<qint64, RestoreEntry> &wanted);
+    const QSet<qint64> &rekeepIds() const;
+    void setRekeep(qint64 episodeId, bool on);
+    bool keepPending(qint64 episodeId) const;
+    void rekeepPending();
+    mutable QSet<qint64> m_rekeepIds;
+    mutable bool m_rekeepLoaded = false;
+    bool isProtectedByRules(const EpisodeRow &e) const;
+    // The feed / account each saved password belongs to (file "password-owners", hashes)
+    QString syncOwner() const;
+    QHash<QString, QString> secretOwners() const;
+    void rememberSecretOwners();
+    void checkSecretOwners();
     void onFeedChecked(const FeedProbeResult &result);
     // After episodes became played: out of the playlist (24) and, with
     // "cleanup.days" = 0, their downloads deleted right away
@@ -1366,6 +1966,30 @@ private:
     void markImportedOlder();
 
     Database *m_database;
+    // (478) Local folders
+    struct LocalRoot { QString path; qint64 folderId; bool show; };     // show: episodes, not books
+    QList<LocalRoot> localRoots() const;
+    void setLocalRoots(const QList<LocalRoot> &roots);
+    QStringList localIgnored() const;       // books removed by the user: not added again
+    void updateProtection();
+    QStringList ownFolders() const;
+    LocalFolders::Refusal localFolderRefusal(const QString &folder, QString *blocker = nullptr) const;
+    QString archivedFolderIn(const QString &folder) const;     // (479) app files under an archive folder
+    void onLocalScan(const LocalScanResultPtr &result);
+    bool applyLocalBook(qint64 podcastId, const LocalBook &book, int *added = nullptr);
+    void noteLocalRead(qint64 podcastId);
+    QSet<qint64> m_localAway;               // ... not reachable at the last look
+    QSet<qint64> m_localShows;              // local folders with episodes of a podcast, not a book
+    QString localCover(qint64 podcastId, const LocalBook &book);
+    QHash<QString, LocalKnown> knownLocalFiles() const;
+    void removeLocalCovers(qint64 podcastId);
+    void forgetLocalBook(qint64 podcastId);
+    void pruneLocalRoots();
+    LocalScanner *m_localScanner = nullptr;
+    int m_localCheck = 0;                   // number of the scan for checkLocalFolder
+    int m_localRescan = 0;                  // of a running "every folder" scan
+    QString m_localCheckPath;
+    LocalRootScan m_localChecked;
     FeedUpdater *m_updater;
     SyncEngine *m_sync;
     DownloadManager *m_downloads;
@@ -1389,17 +2013,59 @@ private:
 #endif
     Archiver *m_archiver;
     ChaptersLoader *m_chapters;
+    TranscriptManager *m_transcripts = nullptr;     // (468)
+    QTimer *m_transcriptCleaner = nullptr;
+    TranscriptFetcher *m_transcriptFetcher = nullptr;       // (474)
+    QTimer *m_transcriptsTimer = nullptr;       // transcriptsChanged
+    bool m_hadWifi = false;
+    bool m_resumeSkipped = false;       // (478) interrupted downloads wait for Wi-Fi
+    void allowMobileIfAsked(int episodeId);
+    bool m_mobileAccepted = false;
+    void updateWifiHold();
+    void tellTranscriptTask();
+    void onNetworkChanged();
+    void setupTranscripts();
+    void cleanTranscripts();
+    void describeTranscriptFile(int number, const QSharedPointer<Transcript::Result> &transcript);     // (470)
     // (294) HTML export: plan (which podcasts), build one podcast, work in slices
     struct HtmlExportJob;
+    struct OverviewJob;
+    void overviewRange(const QString &period, QDate *from, QDate *to) const;
+    QString overviewPeriodText(const QString &period, const QDate &first) const;
+    QString overviewTitle(const QString &period) const;
+    static int yearLineYear(const QDate &today);
+    int yearLineOn(const QDate &today) const;
+    void stepOverview();
+    void writeOverview();
+    OverviewJob *m_overviewJob = nullptr;
     void deleteHtmlJob();
-    void planHtmlExport(const QVariantList &folderIds, const QVariantList &excluded, HtmlExportJob *job) const;
+    // choiceOnly: (481) only to show or count them, their rows are filled in part
+    void planHtmlExport(const QVariantList &folderIds, const QVariantList &excluded, HtmlExportJob *job,
+                        bool choiceOnly = false) const;
     HtmlExport::Podcast buildHtmlPodcast(const PodcastRow &podcast, const QVariantMap &options) const;
     void stepHtmlExport();
     void writeHtmlExport();
     // (436) Downloads/<name without extension> of an export (kind as in
     // exportFileInfo; empty = unknown) and the path it writes to
     QString exportStem(const QString &kind, int id) const;
+    // (461) Saved as text: the selection as a document, the file names, the duration text of an export
+    bool buildSavedDoc(const QString &include, const QString &folderKey, SavedText::Doc *doc, QString *folderName, bool light = false,
+                       bool quotes = false) const;
+    mutable TranscriptParagraphs m_quotes;      // of readSavedQuotes(), for the next export
+    int m_quotesNumber = 0;
+    int m_missingTranscripts = -1;              // -1 = to be counted
+    void addQuotes(qint64 episodeId, SavedText::Episode *episode) const;       // (474)
+    QString renderSaved(const QString &include, const QString &folderKey, const QString &lang, bool withIds, bool quotes = false) const;
+    QString savedExportPath(const QString &folderKey, bool replace) const;
+    QString exportDurationText(qint64 seconds) const;
+    // (461) What reading a saved text would do (read only; the preview and, in step 4, the import use it)
+    bool planSavedImport(const SavedText::Doc &doc, SavedText::Plan *plan) const;
+    bool loadSavedFile(const QString &path, SavedText::Doc *doc, SavedText::ParseStats *stats, QVariantMap *result) const;
+    bool applySavedPlan(const SavedText::Plan &plan, QVariantMap *result);
     QString exportPath(const QString &kind, int id, bool replace) const;
+    // (466) The file made last of one podcast or folder: names alone are not unique
+    static QString lastExportKey(const QString &kind, int id);
+    void tellInterruptedArchive();      // (466)
     QString bookmarkLine(int position, const QString &title, const QString &note) const;
     HtmlExportJob *m_htmlJob = nullptr;
     void finishHtmlExport(bool cancelled);
@@ -1470,8 +2136,21 @@ private:
     void interestsEdited() { ++m_interestsRevision; m_newProfile.reset(); emit interestsChanged(); }
     NextcloudLogin *m_browserLogin;
     GpodderDevices *m_devices;
-    WebDavBackup *m_webdav;
+    WebDavBackup *m_webdav = nullptr;
+    CardBackups *m_cardBackups = nullptr;       // (471)
+    bool m_cardBackupRunning = false;
+    QString m_cardBackupError;
     bool m_webdavManual = false;
+    DatabaseCopy *m_copier = nullptr;           // (472)
+    QList<BackupRequest> m_backupRequests;
+    bool m_uploadStopped = false;               // by the user: not again by itself until the next backup or start
+    bool m_restoring = false;
+    QString m_restoreSource;
+    QString m_restoreGuid;                      // the episode in the player: guid and feed
+    QString m_restoreFeed;
+    QVariantMap m_nextcloudUpload;
+    QVariantMap m_nextcloudDownload;
+    QElapsedTimer m_transferClock;
     QNetworkConfigurationManager *m_networkConfig = nullptr;
     bool m_updateSummaryPending = false;           // (289) update ended while the sync ran
     QSet<int> m_resumable;                          // (289) downloads to continue after a restart
@@ -1481,6 +2160,9 @@ private:
     // ~11 ms each; 1924 would be ~20 s)
     QSet<int> m_subscribedNow;   // (385) subscribed in this run, first update not done yet
     QList<int> m_startQueue;
+    // (477) By list: what "Download all" started, until none of them is loading any more
+    QHash<int, QSet<int> > m_listDownloads;
+    QSet<int> loadingIds() const;       // running, waiting or in a round still to come
     int m_startStarted = 0;
     int m_startTotal = 0;
     bool m_startRunning = false;
@@ -1528,6 +2210,7 @@ private:
     int m_extrasStepCount = 0;
     QSet<int> m_cancelled;          // downloads cancelled here: no error message
     int m_archivingId = 0;
+    bool m_archiveEndAfter = false;     // (466)
     QElapsedTimer m_archiveProgressClock;   // (431) the bar follows the running downloads, about once a second
     int m_currentEpisode = 0;
     bool m_archiveCancelled = false;
@@ -1550,9 +2233,18 @@ private:
     // Seconds of a time in a shared link ("#t=1:02:03", "t=754", "t=12m30s"), 0 if none (148)
     static int linkSeconds(const QString &url);
     QHash<int, qreal> m_downloadProgress;
-    QSet<int> m_queue;      // cached ids of the playlist
+    QSet<int> m_queue;      // cached ids of the playlist and of all lists
+    qint64 m_lastList = 0;  // (475) the list that ran last (setting "player.list")
+    // (476) It had run out when its rule added episodes: an episode from elsewhere hands over to
+    // the playlist as if it were still empty (setting "player.listEnded")
+    bool m_lastListEnded = false;
+    QList<qint64> addByRule(const QList<qint64> &episodeIds, qint64 listId);
+    // (477) Not the episode playing; downloads and "new" stay
+    QList<qint64> removeByRule(const QList<qint64> &episodeIds, qint64 listId);
     QSet<int> m_pinned;     // (275) pinned ones among them
-    QSet<int> m_autoAdded;  // (286) put there by Auto-Add (never together with a pin)
+    // (286) Put there by Auto-Add or (476) by the rule of a list, also at "Add n episodes now"
+    // (477); never together with a pin. Moved by hand it is no longer one
+    QSet<int> m_autoAdded;
     // (302) Episodes whose "new" flag went when the user put them into the playlist
     // (this session): taking them out again brings the flag back
     QSet<int> m_triageByPlaylist;
@@ -1561,9 +2253,23 @@ private:
     // (275) Puts an episode just added to the end where "Sorted: keep" wants it
     void placeSorted(int episodeId);
     bool keepSorted() const;
-    void queueAddImpl(int episodeId, bool next, bool sortIn, bool pin, bool autoAdded = false);
+    void queueAddImpl(int episodeId, bool next, bool sortIn, bool pin, bool autoAdded = false, qint64 listId = 0);
+    void rememberList(qint64 listId);
+    void currentFirst();    // (475) the episode playing stands first in its list
     // (275) Auto-Add per podcast after a feed update
     void autoAddToPlaylist(qint64 podcastId, int newEpisodes);
+    // (476) Before it: the new episodes go into the first list whose rule matches
+    void applyListRules(qint64 podcastId, int newEpisodes);
+    static ListRules rulesFrom(const QVariantMap &map);
+    QString sourcesText(const ListRules &rules, int most, bool alone = false) const;
+    // "climate", "heat pump" or 3 more words
+    QString wordsText(const QStringList &words, int most) const;
+    void fillList(qint64 listId, const ListRules &rules, bool add, bool remove);
+    void onListFillFound(const RuleMatchesPtr &matches, bool add, bool remove);
+    void stopFillingList(qint64 listId);
+    ListRuleSearcher *m_ruleCounter = nullptr;
+    RuleMatchesPtr m_ruleMatches;       // of the last count, for the preview
+    QHash<qint64, ListRuleSearcher *> m_ruleFillers;    // by list: none ends that of another
 };
 
 #endif // APPCORE_H

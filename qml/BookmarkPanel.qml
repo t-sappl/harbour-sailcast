@@ -36,15 +36,18 @@ DockedPanel {
     // (review 348) The name it was opened with (chapter bookmark): cleared
     // by hand, the bookmark loses it
     property string prefilledName: ""
+    property string prefilledNote: ""       // (469) stored already, like the name
 
     // (348) name: prefilled (a chapter bookmark carries the chapter's title)
-    function show(id, position, name) {
+    // (469) note: a paragraph of the transcript
+    function show(id, position, name, note) {
         bookmarkId = id
         seconds = position
         saved = false
         prefilledName = name || ""
         nameField.text = name || ""
-        noteField.text = ""
+        prefilledNote = note || ""
+        noteField.text = prefilledNote
         open = true
         nameField.forceActiveFocus()
         // (232) The first 5 bookmarks: a line in the panel (220-231 a
@@ -65,7 +68,7 @@ DockedPanel {
         saved = true
         var name = nameField.text.trim()
         var note = noteField.text.trim()
-        if (name.length > 0 || note.length > 0 || name !== prefilledName) {
+        if (name.length > 0 || note.length > 0 || name !== prefilledName || note !== prefilledNote) {
             core.editBookmark(bookmarkId, name, note)
         }
     }
@@ -111,7 +114,7 @@ DockedPanel {
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryHighlightColor
-            text: qsTr("Name and note are optional – close with × or tap outside. All bookmarks: playlist page, pull down → Bookmarks")
+            text: qsTr("Name and note are optional – close with × or tap outside. All bookmarks: playlist page, pull down → Saved")
         }
 
         TextField {

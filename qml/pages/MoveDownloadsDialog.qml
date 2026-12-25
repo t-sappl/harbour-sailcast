@@ -164,7 +164,7 @@ Dialog {
     }
 
     canAccept: selected.count > 0 && selected.fits
-    onAccepted: core.startMove(selected.ids)
+    onAccepted: appWindow.startMoveJob("move", selected.ids)
 
     SilicaListView {
         id: list
@@ -288,7 +288,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Kept episodes, archived podcasts and the episode playing stay where they are.")
+                text: qsTr("Kept episodes, ended podcasts and the episode playing stay where they are.")
             }
 
             Item { width: 1; height: Theme.paddingLarge }

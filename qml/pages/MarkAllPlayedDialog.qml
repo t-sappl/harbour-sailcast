@@ -63,7 +63,8 @@ Dialog {
     }
 
     canAccept: selected.count > 0
-    onAccepted: core.markEverythingPlayed(keepNewest, selected.ids)
+    // (482) With the usual countdown that names the number
+    onAccepted: appWindow.remorseMarkEverythingPlayed(keepNewest, selected.ids, selected.count)
 
     SilicaListView {
         id: list
@@ -76,7 +77,7 @@ Dialog {
 
             DialogHeader {
                 title: qsTr("Mark as played")
-                acceptText: qsTr("Mark")
+                acceptText: qsTr("Mark as played")
             }
 
             Label {
@@ -88,9 +89,9 @@ Dialog {
                 text: qsTr("Marks the unplayed episodes of the chosen podcasts as played – episodes in progress too. The change goes to the sync server as usual.")
             }
 
-            Item { width: 1; height: Theme.paddingMedium }
-
             // What to mark
+            SectionHeader { text: qsTr("Which episodes") }
+
             Flow {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -107,21 +108,24 @@ Dialog {
                 }
             }
 
-            Item { width: 1; height: Theme.paddingSmall }
-
             // Which podcasts
+            SectionHeader {
+                visible: page.entries.length > 1
+                text: qsTr("Which podcasts")
+            }
+
             Flow {
                 visible: page.entries.length > 1
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 spacing: Theme.paddingSmall
                 Chip {
-                    text: qsTr("All")
+                    text: qsTr("Select all")
                     on: page.selected.ids.length === page.entries.length
                     onClicked: page.selectAll(true)
                 }
                 Chip {
-                    text: qsTr("None")
+                    text: qsTr("Select none")
                     on: page.selected.ids.length === 0
                     onClicked: page.selectAll(false)
                 }

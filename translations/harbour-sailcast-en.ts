@@ -68,7 +68,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Podcast app for Sailfish OS: discover new podcasts – suggestions for you, trending and new shows, categories and similar podcasts – and listen before subscribing. Playlist, chapters, bookmarks, downloads and archive, synchronized with other podcast apps through Nextcloud (GPodder Sync) or gpodder.net.</source>
+        <source>Podcast app for Sailfish OS: discover new podcasts – suggestions for you, trending and new shows, categories and similar podcasts – and listen before subscribing. Playlist, chapters, bookmarks, downloads and archive. Subscriptions and listening state are synchronized with other podcast apps through Nextcloud (GPodder Sync) or gpodder.net.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -140,7 +140,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>When something goes wrong, the log shows what the player and the updates did. It stays on this phone and is never sent by the app – only you can share it, after reading it.</source>
+        <source>When something goes wrong, tell me in the forum or on GitHub. The log shows what the player and the updates did; it stays on this phone and is never sent by the app – only you can share it, after reading it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -149,6 +149,14 @@
     </message>
     <message>
         <source>Off: the log is deleted and nothing is written. Copies you saved or shared are not affected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forum thread</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GitHub issue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -161,6 +169,10 @@
     </message>
     <message>
         <source>© 2026 Thomas Sappl. Free software under the GNU General Public License, version 3 or later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Contains TagLib (taglib.org, LGPL 2.1 or MPL 1.1) to read audio files, and utfcpp (Boost Software License).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -185,6 +197,81 @@
     </message>
 </context>
 <context>
+    <name>AddLocalFolderDialog</name>
+    <message numerus="yes">
+        <source>%n audiobooks</source>
+        <translation>
+            <numerusform>%n audiobook</numerusform>
+            <numerusform>%n audiobooks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts</source>
+        <translation>
+            <numerusform>%n podcast</numerusform>
+            <numerusform>%n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n audio files</source>
+        <translation>
+            <numerusform>%n audio file</numerusform>
+            <numerusform>%n audio files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are new.</source>
+        <translation>
+            <numerusform>%n of them is new.</numerusform>
+            <numerusform>%n of them are new.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add local podcast or audiobook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading the folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All of them are in Sailcast already.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each subfolder is one audiobook. New ones are found with &quot;Update&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each subfolder is one podcast. New files are found with &quot;Update&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put into folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without a folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name of the new folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast only reads this folder. Your files are never changed, moved or deleted, and nothing about them goes to the sync or into shared lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>AddPodcastDialog</name>
     <message numerus="yes">
         <source>%n episodes</source>
@@ -198,11 +285,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Feed URL (from the clipboard)</source>
+        <source>Feed address (from the clipboard)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Feed URL</source>
+        <source>Feed address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -506,6 +593,20 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>Unsubscribed from %n podcasts</source>
+        <translation>
+            <numerusform>Unsubscribed from %n podcast</numerusform>
+            <numerusform>Unsubscribed from %n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n removed from Sailcast</source>
+        <translation>
+            <numerusform>%n removed from Sailcast</numerusform>
+            <numerusform>%n removed from Sailcast</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>In %n collections with %1</source>
         <translation>
             <numerusform>In %n collection with %1</numerusform>
@@ -517,6 +618,27 @@
         <translation>
             <numerusform>%n episode marked as played</numerusform>
             <numerusform>%n episodes marked as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts loaded</source>
+        <translation>
+            <numerusform>%n transcript loaded</numerusform>
+            <numerusform>%n transcripts loaded</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n not available</source>
+        <translation>
+            <numerusform>%n not available</numerusform>
+            <numerusform>%n not available</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts deleted</source>
+        <translation>
+            <numerusform>%n transcript deleted</numerusform>
+            <numerusform>%n transcripts deleted</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -583,6 +705,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n downloads moved</source>
+        <translation>
+            <numerusform>%n download moved</numerusform>
+            <numerusform>%n downloads moved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Moved %n downloads to %1 on the memory card</source>
         <translation>
             <numerusform>Moved %n download to %1 on the memory card</numerusform>
@@ -604,17 +733,17 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n downloads moved</source>
-        <translation>
-            <numerusform>%n download moved</numerusform>
-            <numerusform>%n downloads moved</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%n gPodder downloads taken over</source>
         <translation>
             <numerusform>%n gPodder download taken over</numerusform>
             <numerusform>%n gPodder downloads taken over</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are still on the memory card</source>
+        <translation>
+            <numerusform>%n file is still on the memory card</numerusform>
+            <numerusform>%n files are still on the memory card</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -646,6 +775,48 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n episodes added to &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%n episode added to &quot;%1&quot;</numerusform>
+            <numerusform>%n episodes added to &quot;%1&quot;</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n removed</source>
+        <translation>
+            <numerusform>%n removed</numerusform>
+            <numerusform>%n removed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes removed from &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%n episode removed from &quot;%1&quot;</numerusform>
+            <numerusform>%n episodes removed from &quot;%1&quot;</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n others</source>
+        <translation>
+            <numerusform>%1 and %n other</numerusform>
+            <numerusform>%1 and %n others</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 and %n more</numerusform>
+            <numerusform>%1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 or %n more words</source>
+        <translation>
+            <numerusform>%1 or %n more word</numerusform>
+            <numerusform>%1 or %n more words</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Archiving cancelled: %n episodes in the archive</source>
         <translation>
             <numerusform>Archiving cancelled: %n episode in the archive</numerusform>
@@ -657,6 +828,13 @@
         <translation>
             <numerusform>Archived: %n episode, %1 failed</numerusform>
             <numerusform>Archived: %n episodes, %1 failed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Archived: %n episodes; the podcast counts as ended now</source>
+        <translation>
+            <numerusform>Archived: %n episode; the podcast counts as ended now</numerusform>
+            <numerusform>Archived: %n episodes; the podcast counts as ended now</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -793,10 +971,59 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n bookmarks:</source>
+        <source>that is %n days and nights without a break</source>
         <translation>
-            <numerusform>%n bookmark:</numerusform>
-            <numerusform>%n bookmarks:</numerusform>
+            <numerusform>that is %n day and night without a break</numerusform>
+            <numerusform>that is %n days and nights without a break</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>as long as %n feature films</source>
+        <translation>
+            <numerusform>as long as %n feature film</numerusform>
+            <numerusform>as long as %n feature films</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>longest streak: %n days</source>
+        <translation>
+            <numerusform>longest streak: %n day</numerusform>
+            <numerusform>longest streak: %n days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n older copies cleaned up, %1 MB freed</source>
+        <translation>
+            <numerusform>%n older copy cleaned up, %1 MB freed</numerusform>
+            <numerusform>%n older copies cleaned up, %1 MB freed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n copies were left as they are</source>
+        <translation>
+            <numerusform>%n copy was left as it is</numerusform>
+            <numerusform>%n copies were left as they are</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n favorites</source>
+        <translation>
+            <numerusform>%n favorite</numerusform>
+            <numerusform>%n favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks</source>
+        <translation>
+            <numerusform>%n bookmark</numerusform>
+            <numerusform>%n bookmarks</numerusform>
         </translation>
     </message>
     <message>
@@ -829,6 +1056,14 @@
     </message>
     <message>
         <source>Backup to the Nextcloud failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backup saved on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backup to the memory card failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -928,6 +1163,46 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Wrong user name or password (HTTP %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Password missing (HTTP %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Login required (HTTP 401) - set user name and password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Login required or wrong (HTTP 401)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Access denied (HTTP 403)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not found (HTTP %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available (HTTP %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Timeout – the server did not answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Timeout or write error - can be resumed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not a podcast feed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No new episodes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -936,51 +1211,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>d MMM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No category</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Gone podcasts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Other podcasts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>irregular</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>daily</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>weekly</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>weekly, %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>every 2 weeks</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>every 2 weeks, %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>monthly</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Cannot unsubscribe while an episode of this podcast is loaded in the player</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removed from Sailcast: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1008,7 +1243,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The feed needs a login (HTTP %1) – after subscribing, set it on the podcast page</source>
+        <source>The feed needs a login (HTTP %1) – after subscribing, set it in the podcast&apos;s settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1052,6 +1287,102 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The transcript has not changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript could not be saved. Is there space left on the phone?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript is too large (more than 5 MB).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server sent a web page instead of the transcript.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file from the server cannot be read as a transcript.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not loaded: the server offers the transcript only without encryption.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript is not on the server any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server does not give out the transcript (login needed).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server reports an error (HTTP %1). Try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server does not answer. Try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No connection to the server. Is the phone online?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The address of the transcript in the feed does not work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading transcripts stopped: no Wi-Fi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading transcripts stopped: no connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading transcripts stopped: not enough space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript could not be deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is too large (more than 5 MB).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is not a text file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file cannot be read as a transcript.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcript could not be saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Already saved in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not enough space on the memory card: about %1 MB needed, %2 MB free (%3 MB stay free)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1073,6 +1404,10 @@
     </message>
     <message>
         <source>A file of this episode is already in the Music folder – loading to the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download cancelled – the episode stays in &quot;%1&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1120,6 +1455,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>All unplayed episodes are in the playlist or a list already</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All unplayed episodes are in the playlist already</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1144,7 +1483,31 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Please wait until the backup is finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing can be moved right now – open the task again to see why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing could be moved – the places are switched. Open the task again to see why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files are still being looked for after the restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads go to the memory card from now on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing could be moved – the places are set to the card. Open the task again to see why.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1172,6 +1535,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The memory card is empty and forgotten – you can format or replace it now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is empty, but it could not be forgotten</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no Sailcast files on the memory card any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All downloads are already kept</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1184,7 +1559,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>archived podcast</source>
+        <source>ended podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1200,6 +1575,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>favorite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>playing now</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1212,6 +1591,114 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Plays next in &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plays next – moved from &quot;%1&quot; to the playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The episodes of &quot;%1&quot; could not be checked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing added to &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 or %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcasts or folders chosen are gone, so nothing is added any more. Choose anew under &quot;Episodes from&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is added by itself yet. Choose certain podcasts or folders, or enter a word.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Something is still missing: choose certain podcasts or folders, or enter a word to look for. Words to leave out are not enough.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from all podcasts with %1 in the title, podcast name or description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from all podcasts with %1 in the title or podcast name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All new episodes from the folder %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from the folder %1 with %2 in the title, podcast name or description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from the folder %1 with %2 in the title or podcast name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All new episodes from %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from %1 with %2 in the title, podcast name or description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes from %1 with %2 in the title or podcast name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left out: episodes with %1 in the title, podcast name or description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left out: episodes with %1 in the title or podcast name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the newest of each podcast stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paused – its podcasts are gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From all podcasts, with %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All from %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From %1, with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, without %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, only the newest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>An archive is already running</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1221,6 +1708,22 @@
     </message>
     <message>
         <source>Cannot create the archive folder %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading all episodes into the archive folder; the podcast counts as ended once they are there</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saving all episodes of %1 was interrupted – you are still subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>you are still subscribed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder is one of your local folders. Choose another one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1300,23 +1803,59 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Please wait until updates and downloads are finished</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Please wait until the unsubscribe or move is finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>not a database file</source>
+        <source>Please wait until updates and downloads are finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Backup failed: %1</source>
+        <source>Backup not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not a Sailcast database</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the backup is damaged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>it is from a newer version of Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not enough space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file could not be written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the current data could not be saved first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the backup cannot be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the folders could not be adapted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The previous data is back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The previous data could not be put back, a copy of it is in the backup folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1340,267 +1879,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 min</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 h</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 h %2 min</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Listening statistics (since %1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Listening statistics</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Total listening time</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Time saved</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Episodes listened to</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Per listening day</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Days in a row (record, all time)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Listening time: the time actually listened. Time saved: how much less time was needed by playing faster. Episodes: listened to for at least one minute.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Days in a row: consecutive days on which something was listened to.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Top podcasts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Weekdays</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Counts only what was played in Sailcast on this device</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only the podcasts on this page.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Days with listening</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Over time, per day</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Over time, per week</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Over time, per month</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Activity in the last year</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Categories</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Each podcast counts only for its first category. Only the podcasts on this page.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Records</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Longest listening day</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Most listened-to podcast</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Favorite weekday</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>My podcasts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>exported %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Tap a folder or a podcast to see details and the latest episodes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Subscribe: opens the podcast in your podcast app, if it supports such links</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Feed address: link to the RSS feed, to paste into any podcast app</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save list: a file (OPML) that almost every podcast app can import – all podcasts, one folder or the ones you tick</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Search: looks for the podcast by name on fyyd, Podcast Index, Spotify or Apple Podcasts, where it is listed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save all as a list (OPML)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save as a list: a file (OPML) with this podcast that almost every podcast app can import</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save as a list (OPML)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Category</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Language</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Episodes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rhythm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Listened</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Subscribe</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Feed address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Website</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Last episodes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More episodes (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>fyyd</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Podcast Index</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Spotify</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Apple Podcasts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sailcast on GitHub</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More about Sailfish OS</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sailcast is a free, open-source podcast app for Sailfish OS, a Linux-based mobile operating system. It sorts podcasts into folders and offers chapters, bookmarks, a playlist and synchronisation with gpodder.net and Nextcloud.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The podcast search uses fyyd and Podcast Index.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Chapters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bookmarks</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 selected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Deselect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save selection as a list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Made with Sailcast for Sailfish OS</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>h</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>min</source>
+        <source>Nothing listened to in this period</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1608,11 +1887,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A Nextcloud backup is already running</source>
+        <source>The backup was made without the transcripts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Nextcloud backup: the password is missing</source>
+        <source>Backup failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1624,11 +1903,47 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Stopped – the backup on this phone is kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A Nextcloud backup is already running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nextcloud backup: the password is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the memory card is not there or read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the memory card does not answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>the password is missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Backup not found: %1</source>
+        <source>Only over Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the packed copy is not complete on the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cleaning up the Nextcloud failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped – no Wi-Fi any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1636,7 +1951,519 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Saved without the quotes: the file would be too large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing saved in this selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is too large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is not a text file in UTF-8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file was made by a newer version of Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file is for reading only. To import, use a file made with Save to Downloads folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is not a Sailcast file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast cannot read this folder. It can read folders in Music, Documents, Downloads and Videos and on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a folder with audio files in it, not your whole home folder or memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast keeps its own files in %1. Choose another folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing new: all of it is in Sailcast already</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder cannot be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No audio files in this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Part of this folder is added already</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Activity in the last year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All categories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apple Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Categories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Category</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Counts only what was played in Sailcast on this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Days in a row (record, all time)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Days in a row: consecutive days on which something was listened to.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Days with listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discovery of the year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each podcast counts only for its first category. Only the podcasts on this page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episode:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episodes listened to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorite weekday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorite weekday: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feed address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feed address (for podcast apps):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feed address copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From the transcript:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gone podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I marked these spots:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I marked this spot:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I&apos;m listening to %1 right now. Maybe you&apos;ll like it too:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listen from %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listened</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening statistics (since %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening time: the time actually listened. Time saved: how much less time was needed by playing faster. Episodes: listened to for at least one minute.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Longest listening day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Made with Sailcast for Sailfish OS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More about Sailfish OS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More episodes (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Most listened to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Most listened-to podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My month in podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My months</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My time with podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My year in podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Newly discovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No category</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No podcast found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OPML file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OPML file: a list that almost every podcast app can import – all podcasts, one folder or the ones you tick</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the podcasts on this page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in podcast app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in podcast app: opens the podcast there, if the app supports such links</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Over time, per day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Over time, per month</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Over time, per week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Per listening day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast Index</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Records</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rhythm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast is a free, open-source podcast app for Sailfish OS, a Linux-based mobile operating system. It sorts podcasts into folders and offers chapters, bookmarks, a playlist and synchronization with gpodder.net and Nextcloud.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast on GitHub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save all as OPML file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as OPML file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as OPML file: a file with this podcast that almost every podcast app can import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save selection as OPML file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save these podcasts as OPML file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search: looks for the podcast by name on fyyd, Podcast Index, Spotify or Apple Podcasts, where it is listed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shared with Sailcast, a podcast app for Sailfish OS:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spotify</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscribe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subscribe: copies the feed address, to paste into any podcast app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap a folder or a podcast to see details and the latest episodes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcast search uses fyyd and Podcast Index.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>These are the podcasts in my folder %1:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This episode might interest you:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Top podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Total listening time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Web page:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Weekdays</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>d MMM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>d MMM yyyy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>daily</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>every 2 weeks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>every 2 weeks, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>exported %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>from %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fyyd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>h</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>irregular</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>monthly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>podcasts heard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>since %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>that is more than a whole day and night</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>weekly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>weekly, %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1709,7 +2536,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Takes over podcasts, listened episodes, positions, chapters, the queue (into the playlist) and favorites. Favorites are kept for a later version of Sailcast; the ones with a file are kept as downloads. External audio files are not taken over.</source>
+        <source>Takes over podcasts, listened episodes, positions, chapters, the queue (into the playlist) and favorites. Favorites become hearts (page &quot;Saved&quot;); the ones with a file are also kept as downloads. External audio files are not taken over.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1749,7 +2576,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 begun (without position)</source>
+        <source>%1 started (without position)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1851,7 +2678,7 @@
         </translation>
     </message>
     <message>
-        <source>Start</source>
+        <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1962,7 +2789,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>player, playlist, memory card, podcasts set to never delete, clean-up off</source>
+        <source>player, playlist, memory card, favorites, podcasts set to never delete, clean-up off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2002,7 +2829,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>after the time set under &quot;Delete played downloads&quot; (a podcast can have its own time, or &quot;Never delete played episodes&quot;).</source>
+        <source>after the time set under &quot;Delete played downloads&quot; (a podcast can have its own time, or &quot;Never&quot;).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2030,7 +2857,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>also archive copies, and podcasts you archived.</source>
+        <source>also archive copies, and ended podcasts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>episodes with a heart, played or not (they go with the podcast if you unsubscribe).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2062,11 +2897,314 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>In an episode&apos;s menu choose &quot;Keep …&quot;, or set &quot;Never delete played episodes&quot; in a podcast&apos;s settings. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
+        <source>In an episode&apos;s menu choose &quot;Keep download …&quot;, or set &quot;Delete played downloads&quot; in a podcast&apos;s settings to &quot;Never&quot;. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Entries whose file is gone are removed from the list – no file is deleted. Card out, or Sailcast cannot be sure? Nothing is deleted and no entry is removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BookPage</name>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n file</numerusform>
+            <numerusform>%n files</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Settings of this book</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start the book over</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Marking all files as unplayed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark all as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder cannot be read at the moment (memory card out, or moved). Your progress stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Now playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listen again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>file %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>at %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This file is not in the folder any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark up to here as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark as unplayed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add to end of playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not in the folder any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No audio files</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BookSettingsPage</name>
+    <message>
+        <source>Settings of this book</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name of the folder: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Empty: the name of the folder. The folder itself is not renamed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off: listening time is kept but excluded from statistics, the listening line and the shared web page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As set globally (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip the start (intro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip the end (outro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The skipped parts apply to every file of the book.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The skipped parts apply to every episode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not updated from the internet. New files are found when the folder is read again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast only reads this folder. Removing it from Sailcast leaves all files where they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BookmarkList</name>
+    <message numerus="yes">
+        <source>%n bookmarks</source>
+        <translation>
+            <numerusform>%n bookmark</numerusform>
+            <numerusform>%n bookmarks</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sort</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manage folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export and import …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>End search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename / note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share all bookmarks of the episode …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matching bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change the search, the podcast or the folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set one with the bookmark button on the episode page</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2112,7 +3250,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Name and note are optional – close with × or tap outside. All bookmarks: playlist page, pull down → Bookmarks</source>
+        <source>Name and note are optional – close with × or tap outside. All bookmarks: playlist page, pull down → Saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2133,37 +3271,235 @@
     </message>
 </context>
 <context>
-    <name>BookmarksPage</name>
+    <name>CardBackDialog</name>
+    <message numerus="yes">
+        <source>%n downloads on the previous card stay there.</source>
+        <translation>
+            <numerusform>%n download on the previous card stays there.</numerusform>
+            <numerusform>%n downloads on the previous card stay there.</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Bookmarks</source>
+        <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open episode</source>
+        <source>%1 GB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Rename / note</source>
+        <source>Another move is running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share …</source>
+        <source>Downloads are running – wait until they are finished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share all bookmarks of the episode …</source>
+        <source>The memory card is read-only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete bookmark</source>
+        <source>The memory card is not inserted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No bookmarks</source>
+        <source>Move</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Set one with the bookmark button on the episode page</source>
+        <source>Bring the downloads back to the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads to move: %1 (%2) of %3 podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads to move: the places are set to the memory card again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To the card %1 (%2 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads go to the memory card again, too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads of these podcasts go to the memory card again, too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All their downloads move, also those loaded after the card was emptied. A place you set for one of them since then is set to the card again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files stay in the archive folder, videos in the Videos folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not ready yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The inserted card has the same name as the previous one, which still has downloads. Decide about this card first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the card: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t bring them back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads stay where they are and this offer goes away; nothing is deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CardClearDialog</name>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads are running – wait until they are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – files cannot be taken off it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No memory card with Sailcast files is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring everything from the memory card to the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changing the phone?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to a new phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files on the card: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files (%1) go to the archive folder and stay kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos (%1) go to the Videos folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos (%1) go with the others.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files of other apps left where they lay (%1) are moved too; the other app does not find them there any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files of ended podcasts (%1) go with the others and stay protected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place for the other downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place for the other downloads: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The general download place and the podcasts set to the memory card go to this place. </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcasts set to the memory card go to this place. </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast remembers what was on the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played episodes count their days for the clean-up anew from now on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copying can take a while. Files of other apps and folders you made yourself stay on the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forget the card afterwards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For a card you format or replace: the next card you insert becomes the memory card for the downloads. Only when nothing is left on the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The archive folder is on the memory card. Change it first (Downloads and storage → Archive folder).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the phone: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and stays on the card. Stop playing and run this again to take that episode along.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playing or downloading, they stay on the card: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files on a card that is not inserted stay there: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2215,6 +3551,10 @@
     </message>
     <message>
         <source>This is (or contains) the archive or videos folder – choose another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is (or contains) one of your local folders – choose another one</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2315,6 +3655,21 @@
     </message>
 </context>
 <context>
+    <name>CardMoveProgress</name>
+    <message>
+        <source>Moving: %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starting the move …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CategoriesPage</name>
     <message>
         <source>Categories</source>
@@ -2361,6 +3716,239 @@
     </message>
     <message>
         <source>Podcast Index and fyyd know none in your languages right now – or they cannot be reached.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ChangeCardPage</name>
+    <message numerus="yes">
+        <source>%n downloads are not on the memory card yet.</source>
+        <translation>
+            <numerusform>%n download is not on the memory card yet.</numerusform>
+            <numerusform>%n downloads are not on the memory card yet.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads on the previous card stay there.</source>
+        <translation>
+            <numerusform>%n download on the previous card stays there.</numerusform>
+            <numerusform>%n downloads on the previous card stay there.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads are running – wait until they are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only – files cannot be taken off it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No memory card with Sailcast files is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is lost: your downloads wait on the phone until the new card is in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changing the phone?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to a new phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring the files to the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files on the card: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads are on the memory card. You can simply insert the new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files (%1) go to the archive folder and stay kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos (%1) go to the Videos folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Videos (%1) go with the others.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files of other apps left where they lay (%1) are moved too; the other app does not find them there any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files of ended podcasts (%1) go with the others and stay protected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Played episodes count their days for the clean-up anew from now on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copying can take a while. Files of other apps and folders you made yourself stay on the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place for the other downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place for the other downloads: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The archive folder is on the memory card. Change it first (Downloads and storage → Archive folder).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the phone: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and stays on the card. Stop playing and run this again to take that episode along.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playing or downloading, they stay on the card: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files on a card that is not inserted stay there: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring to this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert the new card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When the files are on the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You can take the old card out and insert the new one now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inserted: %1 (%2 free)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The old card is still in the phone. Take it out and insert the new one, or format this one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not ready yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring the files back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When the new card is in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads go to the memory card from now on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is nothing to bring back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads to move: %1 (%2) of %3 podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads to move: the places are set to the memory card again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads go to the memory card again, too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads of these podcasts go to the memory card again, too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files stay in the archive folder, videos in the Videos folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The inserted card has the same name as the previous one, which still has downloads. Decide about this card first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space on the card: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t bring them back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads stay where they are and this offer goes away; nothing is deleted.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2428,6 +4016,35 @@
 </context>
 <context>
     <name>DownloadAllDialog</name>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data? (about %1 MB)</source>
+        <translation>
+            <numerusform>Download %n episode over mobile data? (about %1 MB)</numerusform>
+            <numerusform>Download %n episodes over mobile data? (about %1 MB)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download %n episodes over mobile data?</source>
+        <translation>
+            <numerusform>Download %n episode over mobile data?</numerusform>
+            <numerusform>Download %n episodes over mobile data?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>size of %n unknown</source>
+        <translation>
+            <numerusform>size of %n unknown</numerusform>
+            <numerusform>size of %n unknown</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Download episodes</source>
         <translation type="unfinished"></translation>
@@ -2461,11 +4078,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 MB</source>
+        <source>Free on the phone: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 GB</source>
+        <source>Free on the memory card: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A few load at a time. A tap on &quot;Downloading&quot; above the list stops them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2473,7 +4094,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No Wi-Fi connection – the episodes would be loaded over mobile data.</source>
+        <source>No Wi-Fi connection – you are asked before the episodes load over mobile data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2562,6 +4183,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Which episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Newest 1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2574,11 +4199,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All</source>
+        <source>Which podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>None</source>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2863,6 +4492,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>waiting for Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>waiting</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2925,6 +4558,10 @@
         </translation>
     </message>
     <message>
+        <source>On this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2938,6 +4575,14 @@
     </message>
     <message>
         <source>hidden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other list ›</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2985,6 +4630,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>list %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>on memory card – not available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3006,6 +4655,10 @@
     </message>
     <message>
         <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to another list …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3083,11 +4736,35 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move to list …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add to list …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Remove from playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Release pin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sort into Saved …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3111,7 +4788,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep …</source>
+        <source>Keep download …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3128,6 +4805,10 @@
     </message>
     <message>
         <source>Subscribe to the podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show book</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3153,11 +4834,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shownotes</source>
+        <source>Show notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next in this book</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3181,6 +4866,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Show book</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Show podcast</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3189,19 +4878,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep on memory card</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep in Videos folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep in archive folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep in Music folder</source>
+        <source>Keep download …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3214,6 +4891,10 @@
     </message>
     <message>
         <source>Load chapters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add transcript …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3245,6 +4926,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>file %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>book: %1 left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>today</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3265,23 +4966,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 h %2 min</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>played</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>%1 left</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Path copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On this phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3317,7 +5014,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Podcast archived – never deleted automatically</source>
+        <source>Podcast ended – never deleted automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3337,11 +5034,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Podcast set to never delete played episodes</source>
+        <source>Podcast: played downloads are never deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clean-up is off – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In your list %1 – not deleted automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3354,6 +5055,10 @@
     </message>
     <message>
         <source>On the memory card – not deleted automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorite – not deleted automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3389,6 +5094,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move to another list …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Remove from playlist</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3406,6 +5115,18 @@
     </message>
     <message>
         <source>Add to end of playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3453,6 +5174,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Speed, timer and skipping work once this file is playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Speed, timer and skipping work once this episode is playing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3466,6 +5191,10 @@
     </message>
     <message>
         <source>Bookmark %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Full list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3565,6 +5294,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No audio files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No episodes – pull down → Update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3590,6 +5323,10 @@
     </message>
     <message>
         <source>Search episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3729,7 +5466,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Folder (tap to copy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Feed address (tap to copy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Path copied</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3785,17 +5530,32 @@
     </message>
 </context>
 <context>
+    <name>ExportLanguageBox</name>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ExportResult</name>
     <message>
         <source>Share</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Saved as %1</source>
+        <source>File saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>in Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3834,11 +5594,130 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unsubscribe …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Podcast settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All podcasts are fine again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FavoriteFolderChoicePage</name>
+    <message>
+        <source>Move to folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Like the podcast (default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the folder of its podcast, if it has one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder for saved items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder of the Podcasts page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder for saved items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FavoriteFolderDeleteDialog</name>
+    <message numerus="yes">
+        <source>The %n episodes in it stay saved and go back to the folder of their podcast.</source>
+        <translation>
+            <numerusform>The %n episode in it stays saved and goes back to the folder of its podcast.</numerusform>
+            <numerusform>The %n episodes in it stay saved and go back to the folder of their podcast.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete folder %1?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FavoriteFoldersPage</name>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Manage folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved episodes (favorites and bookmarks) sit in the folder of their podcast. Move one with its menu, or make folders of your own here: they show on the page Saved only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No folders of your own yet – pull down to add one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder for saved items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folders of the Podcasts page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3906,6 +5785,13 @@
 <context>
     <name>FolderDeleteDialog</name>
     <message numerus="yes">
+        <source>Also remove its %n podcasts and audiobooks from Sailcast</source>
+        <translation>
+            <numerusform>Also remove its podcast or audiobook from Sailcast</numerusform>
+            <numerusform>Also remove its %n podcasts and audiobooks from Sailcast</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Also unsubscribe its %n podcasts</source>
         <translation>
             <numerusform>Also unsubscribe its %n podcast</numerusform>
@@ -3917,6 +5803,13 @@
         <translation>
             <numerusform>The podcasts, their episodes and bookmarks are removed, and %n downloaded episode (%1) is deleted. To keep downloads, unsubscribe a podcast on its own first – there they can be moved to the archive.</numerusform>
             <numerusform>The podcasts, their episodes and bookmarks are removed, and %n downloaded episodes (%1) are deleted. To keep downloads, unsubscribe a podcast on its own first – there they can be moved to the archive.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n favorites of these podcasts will be lost.</source>
+        <translation>
+            <numerusform>%n favorite of these podcasts will be lost.</numerusform>
+            <numerusform>%n favorites of these podcasts will be lost.</numerusform>
         </translation>
     </message>
     <message>
@@ -3943,6 +5836,49 @@
         <source>The podcasts, their episodes, downloads and bookmarks are removed.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The files in your own folders stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FolderHeader</name>
+    <message>
+        <source>No folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add all to playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename or delete this folder on the Podcasts page</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>FolderLegend</name>
@@ -3962,6 +5898,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3974,7 +5914,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.</source>
+        <source>A folder with this name exists already</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4129,6 +6069,14 @@
     </message>
     <message>
         <source>Subscriptions, listening state and downloads from gPodder, Podcatcher or PodQast – or a list (OPML) as a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore from a backup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Everything from a Sailcast backup on this phone or a memory card: podcasts, listening state, playlist and settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4446,31 +6394,31 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>Clear %n shown</source>
+        <source>Set aside %n shown</source>
         <translation>
-            <numerusform>Clear %n shown</numerusform>
-            <numerusform>Clear %n shown</numerusform>
+            <numerusform>Set aside %n shown</numerusform>
+            <numerusform>Set aside %n shown</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Clearing %n shown episodes</source>
+        <source>Setting aside %n shown episodes</source>
         <translation>
-            <numerusform>Clearing %n shown episode</numerusform>
-            <numerusform>Clearing %n shown episodes</numerusform>
+            <numerusform>Setting aside %n shown episode</numerusform>
+            <numerusform>Setting aside %n shown episodes</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Clearing %n new episodes (%1 from hidden podcasts)</source>
+        <source>Setting aside %n new episodes (%1 from hidden podcasts)</source>
         <translation>
-            <numerusform>Clearing %n new episode (%1 from hidden podcasts)</numerusform>
-            <numerusform>Clearing %n new episodes (%1 from hidden podcasts)</numerusform>
+            <numerusform>Setting aside %n new episode (%1 from hidden podcasts)</numerusform>
+            <numerusform>Setting aside %n new episodes (%1 from hidden podcasts)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Clearing %n new episodes</source>
+        <source>Setting aside %n new episodes</source>
         <translation>
-            <numerusform>Clearing %n new episode</numerusform>
-            <numerusform>Clearing %n new episodes</numerusform>
+            <numerusform>Setting aside %n new episode</numerusform>
+            <numerusform>Setting aside %n new episodes</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4543,7 +6491,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All podcasts shown</source>
+        <source>All podcasts shown · choose</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4556,10 +6504,6 @@
     </message>
     <message>
         <source>Import, export and sharing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bookmarks (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4583,7 +6527,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Clear New</source>
+        <source>Set all aside</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4661,10 +6605,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>One HTML file with your podcasts (%n podcasts) in Downloads: folders, covers, links, OPML per folder. Opens in any browser, also without internet.</source>
+        <source>One web page with your %n podcasts, for any browser.</source>
         <translation>
-            <numerusform>One HTML file with your podcasts (%n podcast) in Downloads: folders, covers, links, OPML per folder. Opens in any browser, also without internet.</numerusform>
-            <numerusform>One HTML file with your podcasts (%n podcasts) in Downloads: folders, covers, links, OPML per folder. Opens in any browser, also without internet.</numerusform>
+            <numerusform>One web page with your %n podcast, for any browser.</numerusform>
+            <numerusform>One web page with your %n podcasts, for any browser.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4687,6 +6631,14 @@
             <numerusform>Loads the chapters of %n episode from the internet first.</numerusform>
             <numerusform>Loads the chapters of %n episodes from the internet first.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>d MMM yyyy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Saved as %1</source>
@@ -4717,6 +6669,114 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your listening at a glance, as a web page or a picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All podcasts with details, as a web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Full list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building the page %1 / %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading chapters %1 / %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop and save what is loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save to Downloads folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shows your listening time and your most listened podcasts – private until you share it. Podcasts with a login and local folders are not named.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Period</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing listened to in this period</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>30 days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Headline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Folders</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4726,14 +6786,6 @@
     </message>
     <message>
         <source>%1 of %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Content</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4801,19 +6853,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Building the page %1 / %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Loading chapters %1 / %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stop and save what is loaded</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save to Downloads</source>
+        <source>The texts of the page, not of the app</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4950,6 +6990,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Favorites and bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save them as a text file, or read such a file back in – for example on a new phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4958,7 +7006,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>An overview of your podcasts with covers, latest episodes and links – to send on or keep. Podcasts with a login are left out.</source>
+        <source>A web page with your podcasts, or what you listened to as a picture or web page – to send on or keep. Podcasts with a login are left out.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4966,7 +7014,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Clean up and replace</source>
+        <source>More tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4982,7 +7030,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. Own backups: Backup and restore.</source>
+        <source>Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. For your own backups: Backup and restore.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5045,10 +7093,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unheard ones go first. Free some space and take over the rest later, or leave them where they are.</source>
+        <source>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unplayed ones go first. Free some space and take over the rest later, or leave them where they are.</source>
         <translation>
-            <numerusform>Fits: %1 files. Does not fit: %n file (%2) – it stays where it is; the newest unheard ones go first. Free some space and take over the rest later, or leave it where it is.</numerusform>
-            <numerusform>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unheard ones go first. Free some space and take over the rest later, or leave them where they are.</numerusform>
+            <numerusform>Fits: %1 files. Does not fit: %n file (%2) – it stays where it is; the newest unplayed ones go first. Free some space and take over the rest later, or leave it where it is.</numerusform>
+            <numerusform>Fits: %1 files. Does not fit: %n files (%2) – they stay where they are; the newest unplayed ones go first. Free some space and take over the rest later, or leave them where they are.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5531,7 +7579,491 @@
     </message>
 </context>
 <context>
+    <name>ListChoicePage</name>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New list …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A download stays</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add to list</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListDeleteDialog</name>
+    <message numerus="yes">
+        <source>Move the %n episodes to the playlist</source>
+        <translation>
+            <numerusform>Move %n episode to the playlist</numerusform>
+            <numerusform>Move the %n episodes to the playlist</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete list %1?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switched off, they only leave the list. Downloads stay either way.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The list is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListNameDialog</name>
+    <message>
+        <source>New list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>e.g. Bedtime</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I add episodes myself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill automatically with new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You choose the podcasts, folders or words next.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A list with this name exists already</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You can change this at any time in &quot;Manage lists&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A list is a second playlist of your own: it plays its episodes in turn and stops at its end.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListRulePreviewPage</name>
+    <message>
+        <source>No longer matching</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Matching episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>These leave the list when you save with the switch on. They stay unplayed, and downloads stay. The episode playing, started ones and those you added yourself are never removed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Examples from the episodes you already have: the newest %1 of %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Examples from the episodes you already have.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New ones come when podcasts are updated. Nothing is changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pale: already in the playlist, in a list or playing, stays there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>playing now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in the playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>already in this list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>list %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListRuleSourcesPage</name>
+    <message numerus="yes">
+        <source>%n podcasts</source>
+        <translation>
+            <numerusform>%n podcast</numerusform>
+            <numerusform>%n podcasts</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Episodes from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folders and podcasts together. A folder counts with every podcast in it, also with those you put there later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts without a folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts chosen so far</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ended – brings no new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>already in through its folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListRulesDialog</name>
+    <message numerus="yes">
+        <source>%n matching episodes</source>
+        <translation>
+            <numerusform>%n matching episode</numerusform>
+            <numerusform>%n matching episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %n episodes now</source>
+        <translation>
+            <numerusform>Add %n episode now</numerusform>
+            <numerusform>Add %n episodes now</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of the newest %1 are already in this list.</source>
+        <translation>
+            <numerusform>%n of the newest %1 is already in this list.</numerusform>
+            <numerusform>%n of the newest %1 are already in this list.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are already in this list.</source>
+        <translation>
+            <numerusform>%n of them is already in this list.</numerusform>
+            <numerusform>%n of them are already in this list.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n stay where they are: in the playlist, in another list or playing.</source>
+        <translation>
+            <numerusform>%n stays where it is: in the playlist, in another list or playing.</numerusform>
+            <numerusform>%n stay where they are: in the playlist, in another list or playing.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes in the list no longer match</source>
+        <translation>
+            <numerusform>%n episode in the list no longer matches</numerusform>
+            <numerusform>%n episodes in the list no longer match</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove %n episodes that no longer match</source>
+        <translation>
+            <numerusform>Remove %n episode that no longer matches</numerusform>
+            <numerusform>Remove %n episodes that no longer match</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fill &quot;%1&quot; automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Counting …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not be counted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matching episode at the moment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Once, when you save, from the newest %1. Off: only episodes of the next updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Once, when you save. Off: only episodes of the next updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They stay unplayed, and downloads stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episodes from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing chosen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only certain episodes (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Leave the fields empty to take every new episode of the podcasts and folders chosen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With all podcasts, a word is needed. If you choose certain podcasts or folders, the fields may stay empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With one of these words</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Words, e.g. climate, heat pump, AI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Words to leave out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not with, e.g. trailer, repeat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Commas between the entries; several words in one entry belong together. Up to 3 letters count only as a whole word (&quot;AI&quot;), longer ones inside other words too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also look in the description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Else only in the title and the podcast name. Finds more, also episodes that only mention a word.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How many</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep only the newest episode of each podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For news: when a newer one comes in, the older one leaves the list. It is not marked as played. Started episodes and those you added yourself stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ListsPage</name>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Manage lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap a list to fill it automatically. An episode that fits several lists goes into the upper one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap a list to fill it automatically with new episodes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New list …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill automatically …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No lists yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pull down to add one</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LocalFolderPicker</name>
+    <message>
+        <source>Add folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LocalKindBox</name>
+    <message>
+        <source>Treat as</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audiobook / lectures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcast episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files play in their order, one after the other. Nothing appears under New episodes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sorted by date, the newest first. Files found later appear under New episodes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>LocalSearchPage</name>
+    <message numerus="yes">
+        <source>%n transcripts on this phone</source>
+        <translation>
+            <numerusform>%n transcript on this phone</numerusform>
+            <numerusform>%n transcripts on this phone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more in the transcript</source>
+        <translation>
+            <numerusform>%n more in the transcript</numerusform>
+            <numerusform>%n more in the transcript</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n more</numerusform>
+            <numerusform>%n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more transcripts can be loaded</source>
+        <translation>
+            <numerusform>%n more transcript can be loaded</numerusform>
+            <numerusform>%n more transcripts can be loaded</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More episodes contain this. A longer search finds fewer.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>My podcasts</source>
         <translation type="unfinished"></translation>
@@ -5553,15 +8085,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Podcasts, episodes and bookmarks on this phone</source>
+        <source>Podcasts, episodes, bookmarks, transcripts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Podcast, episode or bookmark</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Also in descriptions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5574,6 +8102,22 @@
     </message>
     <message>
         <source>The order of the words, spaces and umlaut spellings don&apos;t matter. New podcasts: &quot;Discover&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In transcripts the words are searched as you type them, one after the other.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also in descriptions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also in transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No transcripts on this phone yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5602,6 +8146,10 @@
     </message>
     <message>
         <source>Bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Searching transcripts: %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5674,7 +8222,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save to Downloads</source>
+        <source>Save to Downloads folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5760,11 +8308,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Mark</source>
+        <source>Marks the unplayed episodes of the chosen podcasts as played – episodes in progress too. The change goes to the sync server as usual.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Marks the unplayed episodes of the chosen podcasts as played – episodes in progress too. The change goes to the sync server as usual.</source>
+        <source>Which episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5776,11 +8324,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All</source>
+        <source>Which podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>None</source>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5811,11 +8363,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Mark unplayed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mark played</source>
+        <source>Which episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5827,7 +8375,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>All</source>
+        <source>Select all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5835,7 +8383,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>None</source>
+        <source>Select none</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5895,6 +8443,80 @@
     </message>
     <message>
         <source>Downloads are set to Wi-Fi only. Download this episode over mobile data anyway?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MoveAllDownloadsDialog</name>
+    <message numerus="yes">
+        <source>%n downloads on the previous card stay there.</source>
+        <translation>
+            <numerusform>%n download on the previous card stays there.</numerusform>
+            <numerusform>%n downloads on the previous card stay there.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The place could not be changed – try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring all downloads to one place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Music folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is also the place for new downloads. Next you see what can be moved and choose the podcasts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not inserted – nothing can be moved to it now, and new downloads wait.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The inserted card has the same name as the previous one, which still has downloads. Decide about this card first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The inserted card %1 will be used for the downloads.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts with a place of their own (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switched on, they follow this choice. Switched off, they stay where their settings say.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files, ended podcasts and the episode in the player stay where they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not while downloads are being moved</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6127,11 +8749,366 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Kept episodes, archived podcasts and the episode playing stay where they are.</source>
+        <source>Kept episodes, ended podcasts and the episode playing stay where they are.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All downloads are in place</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MovePhonePage</name>
+    <message numerus="yes">
+        <source>%n downloads</source>
+        <translation>
+            <numerusform>%n download</numerusform>
+            <numerusform>%n downloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept files or files of ended podcasts may not be on the internet any more.</source>
+        <translation>
+            <numerusform>%n kept file or file of an ended podcast may not be on the internet any more.</numerusform>
+            <numerusform>%n kept files or files of ended podcasts may not be on the internet any more.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files go onto the memory card.</source>
+        <translation>
+            <numerusform>%n file goes onto the memory card.</numerusform>
+            <numerusform>%n files go onto the memory card.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files go into the Music and Videos folders.</source>
+        <translation>
+            <numerusform>%n file goes into the Music and Videos folders.</numerusform>
+            <numerusform>%n files go into the Music and Videos folders.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are larger than 4 GB, too large for this card. They stay on the phone.</source>
+        <translation>
+            <numerusform>%n file is larger than 4 GB, too large for this card. It stays on the phone.</numerusform>
+            <numerusform>%n files are larger than 4 GB, too large for this card. They stay on the phone.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts have a place of their own, it stays.</source>
+        <translation>
+            <numerusform>%n podcast has a place of its own, it stays.</numerusform>
+            <numerusform>%n podcasts have a place of their own, it stays.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are on the memory card. Put the card into the new phone, or bring them to this phone first.</source>
+        <translation>
+            <numerusform>%n file is on the memory card. Put the card into the new phone, or bring it to this phone first.</numerusform>
+            <numerusform>%n files are on the memory card. Put the card into the new phone, or bring them to this phone first.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts</source>
+        <translation>
+            <numerusform>%n transcript</numerusform>
+            <numerusform>%n transcripts</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another move is running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads are running – wait until they are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A different memory card is inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The memory card is not inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no downloaded files on this phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in the Music and Videos folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 on the phone (hidden)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to a new phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Podcasts, listening state, playlist and own lists, favorites, bookmarks and settings come along with a backup. Nothing is deleted on this phone. You can leave this page and go on later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your own folders (audiobooks, local podcasts) are not moved: copy them to the same place on the new phone yourself. Those on the memory card come with the card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same phone, only a new card?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take your files along?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Everything goes onto the card, and the card goes into the new phone. Nothing has to be loaded again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Everything goes onto a card, and the card goes into the new phone. Insert a memory card for this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without the files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the backup moves. The new phone can load the downloads again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With a computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The files go into the Music and Videos folders. You copy these folders to the new phone yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move the files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Moving: %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starting the move …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 are copied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All files are on the memory card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No downloads are left in the hidden folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kept files stay kept, ended podcasts stay ended.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files of other apps left where they lay (%1) are moved too; the other app does not find them there any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not enough space: %1 needed, %2 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is loaded in the player and stays where it is. Close the player to take this episode along.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playing or downloading, they stay where they are: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads go to the memory card, on the new phone too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New downloads still go to the phone. Should they go to the memory card from now on, on the new phone too? Do this before the backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decide about this card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring to this phone …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When the files are moved: the backup remembers where they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Include loaded transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without this they can be loaded again from the podcast. Your own ones are always included.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saves a backup on this phone and on the memory card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saves a backup on this phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is also copied to the Nextcloud.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backed up: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On this phone: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is being copied to the memory card …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In the Nextcloud: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backup to the memory card failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What you do in Sailcast from now on is not in this backup. Back up again right before you change the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backing up …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back up again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back up now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert the memory card first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the new phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Sailcast, version %1 or newer. Do not add podcasts yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put the memory card into the new phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy the folders Music, Videos and Downloads/Sailcast-Backups to the same places on the new phone. Do this before you restore.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy the backup into the folder Downloads/Sailcast-Backups on the new phone, for example with a computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Or set up the sync with your Nextcloud there: the backup is then in the list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open Sailcast and tap &quot;Restore from a backup&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter your passwords again (sync, podcasts with a login). They are not part of a backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This phone afterwards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast on this phone does not update, sync or back up by itself any more. Podcasts and files are still here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When everything is on the new phone: stop updates, sync and automatic backups here, so that the two phones do not get in each other&apos;s way. Nothing is deleted, and you can switch it on again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch on again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop sync and automatic backup</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6387,6 +9364,20 @@
             <numerusform>%n unplayed</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Show the %n new episodes</source>
+        <translation>
+            <numerusform>Show the %n new episode</numerusform>
+            <numerusform>Show the %n new episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Show the %n unplayed episodes</source>
+        <translation>
+            <numerusform>Show the %n unplayed episode</numerusform>
+            <numerusform>Show the %n unplayed episodes</numerusform>
+        </translation>
+    </message>
     <message>
         <source>no new ones</source>
         <translation type="unfinished"></translation>
@@ -6416,6 +9407,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Hidden (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6425,6 +9420,142 @@
     </message>
     <message>
         <source>No podcasts yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NextcloudCleanPage</name>
+    <message numerus="yes">
+        <source>%n copies are chosen</source>
+        <translation>
+            <numerusform>%n copy is chosen</numerusform>
+            <numerusform>%n copies are chosen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are the only copy and cannot be brought back.</source>
+        <translation>
+            <numerusform>%n of them is the only copy and cannot be brought back.</numerusform>
+            <numerusform>%n of them are the only copy and cannot be brought back.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is also on this phone: a packed copy is sent first, then the old one is deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A packed copy is there already, the old one is deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no copy of it on this phone: is deleted for good</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Older copies in the Nextcloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backups are packed now and need about a quarter of the space. These copies are from before. Only what you choose here is changed, and only over Wi-Fi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cleaning up: %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The packed copy is being sent …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The large copy is being deleted …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not read the backups: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no older copies any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Their names do not say which phone they are from. If you use Sailcast on another phone with this Nextcloud, they may be its backups. Choose them only if you do not need them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is chosen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clean up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting older copies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your Nextcloud may keep deleted files in its trash for a while. They use space there until then.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NextcloudTransfer</name>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is being packed for the Nextcloud …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is being loaded from the Nextcloud …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Is being copied to the Nextcloud …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6532,19 +9663,19 @@
         </translation>
     </message>
     <message>
-        <source>Start by itself …</source>
+        <source>Start the sleep timer automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: never (From = Until)</source>
+        <source>Never starts automatically (From = Until)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: off until %1</source>
+        <source>Automatic start off until %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: %1–%2, %3 min</source>
+        <source>Starts automatically %1–%2 · %3 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6622,6 +9753,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Folder not reachable (memory card out?)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The file is on the memory card, which is not available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6658,6 +9793,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Several files in a row cannot be played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No network connection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6672,19 +9811,19 @@
         </translation>
     </message>
     <message>
-        <source>Start by itself …</source>
+        <source>Start the sleep timer automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: never (From = Until)</source>
+        <source>Never starts automatically (From = Until)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: off until %1</source>
+        <source>Automatic start off until %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Auto-start: %1–%2, %3 min</source>
+        <source>Starts automatically %1–%2 · %3 min</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6747,11 +9886,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shownotes</source>
+        <source>Show notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next in this book</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6771,11 +9914,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Show book</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Full list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Full playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Play next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6787,12 +9942,36 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This is the last file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The playlist is empty</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>PlaylistPage</name>
+    <message>
+        <source>No unplayed episode matches at the moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What matches now is already in the playlist, in another list or playing, so it stays there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloading · %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloading · %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download all · %1</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Oldest first</source>
         <translation type="unfinished"></translation>
@@ -6834,6 +10013,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Press and hold a list to change it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Drag an episode by its handle to set the play order, below the list to remove it</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6842,7 +10025,39 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Removing from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill automatically …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manage lists …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6878,7 +10093,31 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Nothing waits in this list. It fills itself at the next updates:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing waits in this list, and at the moment it does not fill itself:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing waits in this list. Add episodes with &quot;Add to list …&quot; in their menu, or let the list fill itself with new episodes:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Clear playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6886,11 +10125,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Clearing list, the playing episode goes on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Clearing playlist</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Bookmarks (%1)</source>
+        <source>Clearing list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6970,11 +10213,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Storage location</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save to</source>
+        <source>Download location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6998,7 +10237,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shared by all podcasts. Change in Settings → Downloads.</source>
+        <source>Shared by all podcasts. Change in Settings → Downloads and storage.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7105,11 +10344,19 @@
 <context>
     <name>PodcastMenu</name>
     <message>
+        <source>Rescan folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark all as played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Settings of this book</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7125,12 +10372,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Remove from Sailcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unsubscribe</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>PodcastRowItem</name>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n file</numerusform>
+            <numerusform>%n files</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%n unplayed</source>
         <translation>
@@ -7153,7 +10411,11 @@
         </translation>
     </message>
     <message>
-        <source>%1 listened</source>
+        <source>finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7162,6 +10424,18 @@
     </message>
     <message>
         <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Local folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 listened</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7219,6 +10493,13 @@
         <translation>
             <numerusform>%n download is not at the chosen place – tap to move it</numerusform>
             <numerusform>%n downloads are not at the chosen place – tap to move them</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts on this phone</source>
+        <translation>
+            <numerusform>%n transcript on this phone</numerusform>
+            <numerusform>%n transcripts on this phone</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7332,7 +10613,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>all new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>with downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For all new episodes (only on Wi-Fi)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With downloaded episodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7556,11 +10857,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Storage location</source>
+        <source>Download location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Downloads are not at the chosen place; moving is not possible now (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcast has ended: nothing is loaded by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load missing transcripts …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7636,7 +10953,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unsubscribe</source>
+        <source>Unsubscribe …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7655,11 +10972,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>New folder</source>
+        <source>Add local podcast or audiobook …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Discover</source>
+        <source>Add podcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7738,7 +11055,7 @@
     <message>
         <source>Press and hold a podcast:
 settings · move to folder
-New folder: pull down</source>
+New folder: + above the list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7794,6 +11111,14 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Show as list</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7809,7 +11134,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.</source>
+        <source>From another phone. If you bring the downloaded files along on a memory card or with a computer, do that first: Sailcast looks for them right after the restore.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replaces everything in Sailcast on this phone with the state of the backup: subscriptions, listening state, playlist, lists, folders, bookmarks and settings. Downloaded files stay; passwords are not part of a backup.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7829,6 +11158,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Before merging podcasts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7852,11 +11185,27 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The memory card was emptied on %1. Backups from before that point to files on the card; the files are on the phone now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>On this phone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>from another phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No backups on this phone yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Memory card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7869,6 +11218,116 @@ New folder: pull down</source>
     </message>
     <message>
         <source>No backups in the Nextcloud yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RestoreResultPage</name>
+    <message numerus="yes">
+        <source>%n podcasts</source>
+        <translation>
+            <numerusform>%n podcast</numerusform>
+            <numerusform>%n podcasts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads are on a memory card that is not inserted. They are back as soon as the card is.</source>
+        <translation>
+            <numerusform>%n download is on a memory card that is not inserted. It is back as soon as the card is.</numerusform>
+            <numerusform>%n downloads are on a memory card that is not inserted. They are back as soon as the card is.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Backup restored</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The backup is from another phone. Its folders were adapted to this one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking for the downloaded files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2 downloads found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The archive folder of the backup cannot be used on this phone. The default folder is set.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If you copy the files to this phone now, look again. Old episodes may no longer be available from the podcast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>downloading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Passwords</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Passwords are not part of a backup. Enter these again:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Synchronization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While something is missing, this page stays available under Settings → Backup and restore → Last restore.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do not show it there any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RestoreRunning</name>
+    <message>
+        <source>The backup is being restored …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This takes a few seconds with a large library. The current data is replaced only at the end, once the backup has been checked.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7985,6 +11444,328 @@ New folder: pull down</source>
     </message>
     <message>
         <source>%1 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SavedExportPage</name>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n favorites</source>
+        <translation>
+            <numerusform>%n favorite</numerusform>
+            <numerusform>%n favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks</source>
+        <translation>
+            <numerusform>%n bookmark</numerusform>
+            <numerusform>%n bookmarks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks completed</source>
+        <translation>
+            <numerusform>%n bookmark completed</numerusform>
+            <numerusform>%n bookmarks completed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n new folders</source>
+        <translation>
+            <numerusform>%n new folder</numerusform>
+            <numerusform>%n new folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes put in folders</source>
+        <translation>
+            <numerusform>%n episode put in a folder</numerusform>
+            <numerusform>%n episodes put in folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes in the file. Will be added: %1</source>
+        <translation>
+            <numerusform>%n episode in the file. Will be added: %1</numerusform>
+            <numerusform>%n episodes in the file. Will be added: %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks are there already</source>
+        <translation>
+            <numerusform>%n bookmark is there already</numerusform>
+            <numerusform>%n bookmarks are there already</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks share a position with another one (counted once)</source>
+        <translation>
+            <numerusform>%n bookmark shares a position with another one (counted once)</numerusform>
+            <numerusform>%n bookmarks share a position with another one (counted once)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes are not on this phone (not in the feed any more, or the podcast is not subscribed)</source>
+        <translation>
+            <numerusform>%n episode is not on this phone (not in the feed any more, or the podcast is not subscribed)</numerusform>
+            <numerusform>%n episodes are not on this phone (not in the feed any more, or the podcast is not subscribed)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n podcasts have no episodes yet: update them first</source>
+        <translation>
+            <numerusform>%n podcast has no episodes yet: update it first</numerusform>
+            <numerusform>%n podcasts have no episodes yet: update them first</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes keep their current folder</source>
+        <translation>
+            <numerusform>%n episode keeps its current folder</numerusform>
+            <numerusform>%n episodes keep their current folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes stay where they are (no such folder, or it cannot be made)</source>
+        <translation>
+            <numerusform>%n episode stays where it is (no such folder, or it cannot be made)</numerusform>
+            <numerusform>%n episodes stay where they are (no such folder, or it cannot be made)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n lines of the file were not read</source>
+        <translation>
+            <numerusform>%n line of the file was not read</numerusform>
+            <numerusform>%n lines of the file were not read</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entries of the file were skipped</source>
+        <translation>
+            <numerusform>%n entry of the file was skipped</numerusform>
+            <numerusform>%n entries of the file were skipped</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes of the file are not on this phone.</source>
+        <translation>
+            <numerusform>%n episode of the file is not on this phone.</numerusform>
+            <numerusform>%n episodes of the file are not on this phone.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Too long to share as text. Use Save to Downloads folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share saved items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export and import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your favorites and bookmarks as a text file you can read, keep or send, and read back in later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Include</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites and bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmarks only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The texts of the file, not of the app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With quotes from transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What is said at each bookmark, where its episode has a transcript with times on this phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing saved in this selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save to Downloads folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the saved file can be read back in. It contains when you saved each item. Shared text is for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How the file is built</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reads a file made with Save to Downloads folder, for example on a new phone. Nothing is deleted or overwritten: favorites and bookmarks are added, and a bookmark that has no name or note yet gets them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is called sailcast-saved-&lt;date&gt;.md and is in Downloads, unless you moved it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose file …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no episodes in this file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing to add: everything in the file is on this phone already.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folders: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SavedMenuItem</name>
+    <message>
+        <source>Saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SavedPage</name>
+    <message numerus="yes">
+        <source>%n favorites</source>
+        <translation>
+            <numerusform>%n favorite</numerusform>
+            <numerusform>%n favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks</source>
+        <translation>
+            <numerusform>%n bookmark</numerusform>
+            <numerusform>%n bookmarks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Adding %n favorites to the playlist</source>
+        <translation>
+            <numerusform>Adding %n favorite to the playlist</numerusform>
+            <numerusform>Adding %n favorites to the playlist</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmarks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manage folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export and import …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add all to playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No favorites in this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move favorites here with &quot;Sort into Saved …&quot; in their menu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mark an episode with &quot;Add to favorites&quot; in its menu</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8228,8 +12009,61 @@ New folder: pull down</source>
 </context>
 <context>
     <name>SettingsBackupPage</name>
+    <message numerus="yes">
+        <source>With %n transcripts from your own files, they are always included.</source>
+        <translation>
+            <numerusform>With %n transcript from your own file, it is always included.</numerusform>
+            <numerusform>With %n transcripts from your own files, they are always included.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts</source>
+        <translation>
+            <numerusform>%n transcript</numerusform>
+            <numerusform>%n transcripts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n older copies in the Nextcloud use %1. Packed ones need about a quarter.</source>
+        <translation>
+            <numerusform>%n older copy in the Nextcloud uses %1. Packed it needs about a quarter.</numerusform>
+            <numerusform>%n older copies in the Nextcloud use %1. Packed ones need about a quarter.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Backup and restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads are being moved – available again when this has finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking for the downloaded files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloads or passwords are still missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore from a backup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Get your data back from a backup on this phone or the Nextcloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to a new phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take podcasts, settings and files along, step by step</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8281,6 +12115,22 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Include loaded transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Makes each backup larger. Without this they can be loaded again from the podcast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nextcloud</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8290,6 +12140,22 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Into the folder &quot;Sailcast-Backups&quot; of the sync account, the newest 5 are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cleaning up: %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clean up …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backing up …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8316,10 +12182,10 @@ New folder: pull down</source>
 <context>
     <name>SettingsDownloadsPage</name>
     <message numerus="yes">
-        <source>%n in the Sailcast folder</source>
+        <source>%n on the phone (hidden)</source>
         <translation>
-            <numerusform>%n in the Sailcast folder</numerusform>
-            <numerusform>%n in the Sailcast folder</numerusform>
+            <numerusform>%n on the phone (hidden)</numerusform>
+            <numerusform>%n on the phone (hidden)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -8351,6 +12217,27 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n transcripts</source>
+        <translation>
+            <numerusform>%n transcript</numerusform>
+            <numerusform>%n transcripts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n own files</source>
+        <translation>
+            <numerusform>%n own file</numerusform>
+            <numerusform>%n own files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n loaded transcripts</source>
+        <translation>
+            <numerusform>Deleting %n loaded transcript</numerusform>
+            <numerusform>Deleting %n loaded transcripts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>After %n days</source>
         <translation>
             <numerusform>After %n day</numerusform>
@@ -8377,6 +12264,14 @@ New folder: pull down</source>
             <numerusform>Removing %n entry</numerusform>
             <numerusform>Removing %n entries</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Moving %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>podcast %1 of %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>memory card</source>
@@ -8424,6 +12319,14 @@ New folder: pull down</source>
     </message>
     <message>
         <source>The folder picker is not available – please type the path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All downloads are already in this place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing can be moved right now – see the reasons on this page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8491,6 +12394,54 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Only %1 free on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make room: clean up played downloads below, or move downloads to the memory card. Tap to see what takes the space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Preparing the move …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move all downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring all downloads to one place: phone, music folder or memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Empty memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move everything from the card to the phone; the card stays set up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads that were on the card before can go to a new one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Same phone, new card: empty the card, insert the new one, bring the downloads back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring the downloads back to the card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloads that were on the card before can go to the inserted one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Mobile data</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8543,6 +12494,46 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only when you tap &quot;Load transcript&quot; on the page of an episode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>After a feed update, on Wi-Fi. Those of episodes you neither download, save nor listen to are deleted after 90 days.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When an episode has been downloaded and its podcast offers a transcript.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With downloaded episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For all new episodes (only on Wi-Fi)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load missing transcripts …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No transcripts loaded yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete loaded transcripts …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Clean up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8559,7 +12550,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Never delete played episodes</source>
+        <source>Never delete played downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8579,7 +12570,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Archived podcasts and the archive folder are never cleaned up.</source>
+        <source>Ended podcasts and the archive folder are never cleaned up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What Sailcast deletes by itself</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8636,14 +12631,6 @@ New folder: pull down</source>
     </message>
     <message>
         <source>On: new downloads of the podcast go to Music/Podcasts/&lt;podcast&gt;. Existing downloads can be moved afterwards.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Moving %1 of %2 …</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>podcast %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8798,7 +12785,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Discover as a ring page</source>
+        <source>Discover as a swipe page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8806,7 +12793,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloads as a ring page</source>
+        <source>Downloads as a swipe page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8928,7 +12915,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Downloads as a ring page</source>
+        <source>Downloads as a swipe page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8980,7 +12967,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OPML · Other apps · Share my podcasts · Archive folder</source>
+        <source>OPML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>other apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>share</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9000,15 +12995,19 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Phone and Nextcloud</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Last %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Phone and Nextcloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sailcast %1 available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Version %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9101,6 +13100,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New episodes go to the playlist by themselves for %1 of %2 podcasts. Set it in each podcast&apos;s settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9508,11 +13511,23 @@ New folder: pull down</source>
         </translation>
     </message>
     <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share as OPML</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share as website</source>
+        <source>Share as web page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9520,7 +13535,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Making the page …</source>
+        <source>Share as text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9528,11 +13543,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A web page with the podcasts of this folder, their latest episodes and links</source>
+        <source>Not possible: the feed has a login or a personal link</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not possible: the feed has a login or a personal link</source>
+        <source>The podcasts of this folder with their web pages, for a message or an e-mail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name, web page and feed address, for a message or an e-mail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Making the page …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A web page with the podcasts of this folder, their latest episodes and links</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9549,6 +13576,22 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Copy feed address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Of the text and the web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Web page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OPML file</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9670,7 +13713,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Storage location</source>
+        <source>Download location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9812,6 +13855,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Sort list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9909,6 +13956,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Reset statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share my podcasts …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10111,10 +14162,10 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n in the Sailcast folder</source>
+        <source>%n on the phone (hidden)</source>
         <translation>
-            <numerusform>%n in the Sailcast folder</numerusform>
-            <numerusform>%n in the Sailcast folder</numerusform>
+            <numerusform>%n on the phone (hidden)</numerusform>
+            <numerusform>%n on the phone (hidden)</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -10160,10 +14211,10 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</source>
+        <source>%n more entries stay: the podcast has ended, or it is not in Sailcast and this file is the only record of its listening state.</source>
         <translation>
-            <numerusform>%n more entry stays: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
-            <numerusform>%n more entries stay: the podcast is archived, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
+            <numerusform>%n more entry stays: the podcast has ended, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
+            <numerusform>%n more entries stay: the podcast has ended, or it is not in Sailcast and this file is the only record of its listening state.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -10176,7 +14227,7 @@ New folder: pull down</source>
     <message numerus="yes">
         <source>%n of %1 downloads are kept or archived</source>
         <translation>
-            <numerusform>%n of %1 download is kept or archived</numerusform>
+            <numerusform>%n of %1 downloads is kept or archived</numerusform>
             <numerusform>%n of %1 downloads are kept or archived</numerusform>
         </translation>
     </message>
@@ -10189,7 +14240,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sailcast folder</source>
+        <source>Phone (hidden)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10306,6 +14357,435 @@ New folder: pull down</source>
     </message>
 </context>
 <context>
+    <name>TasksBlock</name>
+    <message>
+        <source>The other tasks are available again when this one has finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What would you like to do?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptEntry</name>
+    <message>
+        <source>Transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptFileDialog</name>
+    <message numerus="yes">
+        <source>%n speakers</source>
+        <translation>
+            <numerusform>%n speaker</numerusform>
+            <numerusform>%n speakers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcript from a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without times: you can read and search it, but it does not follow the playback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The text goes up to %1, the episode lasts %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The text goes up to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is longer than the episode. Is it the right file?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The end is missing, or it belongs to another episode. Was the file finished?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SRT and WebVTT files have times. In Speech Note, switch on the support for subtitles in the settings first, then transcribe and export as SRT.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It replaces your own transcript of this episode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is shown instead of the one from the podcast. Delete it to load that one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Beginning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptLoadPage</name>
+    <message numerus="yes">
+        <source>%n transcripts</source>
+        <translation>
+            <numerusform>%n transcript</numerusform>
+            <numerusform>%n transcripts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts loaded</source>
+        <translation>
+            <numerusform>%n transcript loaded</numerusform>
+            <numerusform>%n transcripts loaded</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n not available</source>
+        <translation>
+            <numerusform>%n not available</numerusform>
+            <numerusform>%n not available</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts you deleted yourself are left out; load them on the page of the episode.</source>
+        <translation>
+            <numerusform>%n transcript you deleted yourself is left out; load it on the page of the episode.</numerusform>
+            <numerusform>%n transcripts you deleted yourself are left out; load them on the page of the episode.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n transcripts were not there at the last try; they are tried again after a week.</source>
+        <translation>
+            <numerusform>%n transcript was not there at the last try; it is tried again after a week.</numerusform>
+            <numerusform>%n transcripts were not there at the last try; they are tried again after a week.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not possible right now. Try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load the transcripts over mobile data anyway?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>about %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped: no Wi-Fi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped: no connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped: not enough space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load transcripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All podcasts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loads the transcripts the podcasts offer and that are not on the phone yet. You can then read them without a network and search all of them at once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Of each podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No transcripts are missing here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You can leave this page. If the app is closed, start again: what is loaded stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcripts are often on a different server than the podcast. That server sees your IP address, as with a download.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptMarksLine</name>
+    <message numerus="yes">
+        <source>%n bookmarks</source>
+        <translation>
+            <numerusform>%n bookmark</numerusform>
+            <numerusform>%n bookmarks</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptPage</name>
+    <message numerus="yes">
+        <source>%n paragraphs</source>
+        <translation>
+            <numerusform>%n paragraph</numerusform>
+            <numerusform>%n paragraphs</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In this episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use another file …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use a file of your own …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Own file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From the podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>may contain errors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load automatically …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap a paragraph to play the episode from there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This transcript has no times: it does not follow the playback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading the transcript …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stored transcript cannot be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcast offers a transcript of this episode (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The podcast offers a transcript of this episode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no transcript of this episode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is loaded from %1 and stays on the phone, so you can read it without a network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load transcript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Or a file of your own, for example made with Speech Note.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You can use a file of your own, for example made with Speech Note.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With SRT or WebVTT the text follows the playback; plain text, HTML and JSON can be read too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose file …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set bookmark here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy paragraph</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share paragraph …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share paragraph</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select several …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename / note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Jump to current position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Jumping there in %1 s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stay here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap where the selection ends</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptTaskProgress</name>
+    <message>
+        <source>Loading transcript %1 of %2 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>UnsubscribeDialog</name>
     <message numerus="yes">
         <source>%n downloaded episodes (%1) will be deleted.</source>
@@ -10321,6 +14801,55 @@ New folder: pull down</source>
             <numerusform>The memory card is not inserted. Its %n files stay on the card; Sailcast only removes them from its list.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n kept episodes stay on the memory card and can be imported again later.</source>
+        <translation>
+            <numerusform>%n kept episode stays on the memory card and can be imported again later.</numerusform>
+            <numerusform>%n kept episodes stay on the memory card and can be imported again later.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept episodes stay on the phone and can be imported again later.</source>
+        <translation>
+            <numerusform>%n kept episode stays on the phone and can be imported again later.</numerusform>
+            <numerusform>%n kept episodes stay on the phone and can be imported again later.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n kept episodes stay and can be imported again later.</source>
+        <translation>
+            <numerusform>%n kept episode stays and can be imported again later.</numerusform>
+            <numerusform>%n kept episodes stay and can be imported again later.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n favorites will be lost.</source>
+        <translation>
+            <numerusform>%n favorite will be lost.</numerusform>
+            <numerusform>%n favorites will be lost.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n bookmarks will be lost.</source>
+        <translation>
+            <numerusform>%n bookmark will be lost.</numerusform>
+            <numerusform>%n bookmarks will be lost.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Also loads all %n episodes (about %1) into the archive folder, in case the podcast disappears from the internet.</source>
+        <translation>
+            <numerusform>Also loads the %n episode (about %1) into the archive folder, in case the podcast disappears from the internet.</numerusform>
+            <numerusform>Also loads all %n episodes (about %1) into the archive folder, in case the podcast disappears from the internet.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Also loads all %n episodes into the archive folder, in case the podcast disappears from the internet.</source>
+        <translation>
+            <numerusform>Also loads the %n episode into the archive folder, in case the podcast disappears from the internet.</numerusform>
+            <numerusform>Also loads all %n episodes into the archive folder, in case the podcast disappears from the internet.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>%1 MB</source>
         <translation type="unfinished"></translation>
@@ -10330,7 +14859,23 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1: no new episodes any more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from Sailcast?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unsubscribe?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unsubscribe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removes the podcast with its episodes and listening state from Sailcast.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10354,7 +14899,7 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Kept episodes stay and can be imported again later.</source>
+        <source>The files stay where they are. The listening progress is lost.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10362,7 +14907,35 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Keep it, no new episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is how it is now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Episodes, downloads, bookmarks and listening state stay. Nothing is loaded by itself any more. Can be undone in the podcast settings (&quot;Podcast has ended&quot;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep it and save all episodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A podcast is being copied to the archive folder – wait until it is done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sailcast has to stay open until this is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Delete downloads and unsubscribe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from Sailcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10397,6 +14970,18 @@ New folder: pull down</source>
         <source>Videos stay in the Videos folder.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>VanishedNotice</name>
@@ -10413,6 +14998,17 @@ New folder: pull down</source>
     </message>
     <message>
         <source>OK</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>YearLine</name>
+    <message>
+        <source>Your year in podcasts is ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10454,6 +15050,27 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>Marking %n episodes of %1 as played</source>
+        <translation>
+            <numerusform>Marking %n episode of %1 as played</numerusform>
+            <numerusform>Marking %n episodes of %1 as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Marking %n episodes in %1 as played</source>
+        <translation>
+            <numerusform>Marking %n episode in %1 as played</numerusform>
+            <numerusform>Marking %n episodes in %1 as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Marking %n episodes as played</source>
+        <translation>
+            <numerusform>Marking %n episode as played</numerusform>
+            <numerusform>Marking %n episodes as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Download %n episodes over mobile data? (about %1 MB)</source>
         <translation>
             <numerusform>Download %n episode over mobile data? (about %1 MB)</numerusform>
@@ -10468,10 +15085,38 @@ New folder: pull down</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n episodes are still loading or waiting.</source>
+        <translation>
+            <numerusform>%n episode is still loading or waiting.</numerusform>
+            <numerusform>%n episodes are still loading or waiting.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Marking %n older episodes as played</source>
+        <translation>
+            <numerusform>Marking %n older episode as played</numerusform>
+            <numerusform>Marking %n older episodes as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Removing %n entries</source>
         <translation>
             <numerusform>Removing %n entry</numerusform>
             <numerusform>Removing %n entries</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Marking %n older episodes of %1 as played</source>
+        <translation>
+            <numerusform>Marking %n older episode of %1 as played</numerusform>
+            <numerusform>Marking %n older episodes of %1 as played</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Adding %n episodes to the playlist</source>
+        <translation>
+            <numerusform>Adding %n episode to the playlist</numerusform>
+            <numerusform>Adding %n episodes to the playlist</numerusform>
         </translation>
     </message>
     <message>
@@ -10484,6 +15129,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>No automatic sleep timer until %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backups are packed now. Older, larger copies in the Nextcloud can be cleaned up: Settings → Backup and restore</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10523,6 +15172,14 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Share podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Automatic sleep timer on again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10543,7 +15200,11 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Nothing to add in the shared content</source>
+        <source>The shared content has nothing to add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Removing %1 from Sailcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10567,19 +15228,19 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Marking all of %1 as played</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Marking all in %1 as played</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Marking %1 as played</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Marking older episodes as played</source>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop downloading?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All episodes stay in the list, and those already loaded stay on the phone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10591,6 +15252,14 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Too long to share. Copy it or save the transcript as a file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share paragraphs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Resetting statistics</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10599,7 +15268,15 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Deleting bookmark</source>
+        <source>Rename list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other list …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10607,11 +15284,39 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder for saved items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Local folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>read %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder picker is not available on this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Subscribe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Deleting %1 and its podcasts</source>
+        <source>Removing %1 and its contents from Sailcast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10667,6 +15372,10 @@ New folder: pull down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Nothing can be moved right now – open the move again to see why</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>d MMM</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10684,6 +15393,10 @@ New folder: pull down</source>
     </message>
     <message>
         <source>Removing %1 …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -17,6 +17,9 @@ BackgroundItem {
     property string kind: "secondary"
     // (398f) A quieter pill for hints (thin outline, secondary text, lower)
     property bool subtle: false
+    // (481) "destructive" filled red: the button that acts on the unsubscribe page
+    property bool filled: false
+    readonly property bool _filledRed: filled && kind === "destructive"
 
     readonly property color _accent: kind === "destructive" ? "#ff6a60" : Theme.highlightColor
     // In a Flow the page has already inset the Flow; in a Column the pill
@@ -50,10 +53,12 @@ BackgroundItem {
         width: parent.width
         height: Math.max(Theme.itemSizeExtraSmall * (pill.subtle ? 0.7 : 0.8), label.height + Theme.paddingMedium)
         radius: height / 2
-        color: pill.kind === "primary"
+        color: pill._filledRed
+               ? (pill.highlighted ? "#a3342e" : "#cc423a")
+               : pill.kind === "primary"
                ? Theme.rgba(Theme.highlightBackgroundColor, pill.highlighted ? 0.6 : 0.4)
                : (pill.highlighted ? Theme.rgba(pill._accent, 0.15) : "transparent")
-        border.width: pill.kind === "primary" ? 0 : (pill.subtle ? 1 : 2)
+        border.width: pill.kind === "primary" || pill._filledRed ? 0 : (pill.subtle ? 1 : 2)
         border.color: Theme.rgba(pill._accent, pill.highlighted ? 0.9 : (pill.subtle ? 0.35 : 0.55))
     }
     Label {
@@ -65,7 +70,7 @@ BackgroundItem {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         font.pixelSize: Theme.fontSizeExtraSmall
-        color: pill.kind === "destructive" ? pill._accent : (pill.subtle ? Theme.secondaryColor : Theme.primaryColor)
+        color: pill._filledRed ? "white" : pill.kind === "destructive" ? pill._accent : (pill.subtle ? Theme.secondaryColor : Theme.primaryColor)
         text: pill.text
     }
 }

@@ -48,6 +48,11 @@ struct MoveItem
     QString targetMount;
     qint64 reserve = 0;     // bytes that stay free at the target
     bool targetFat = false; // vfat: no file of 4 GiB or more
+    // (452) "Empty the memory card": the file is kept (archive folder / Videos
+    // folder); the GUI thread takes over the "kept" marks with the new path.
+    // fromCardClear: the clean-up period of a played episode starts anew
+    bool keepAfter = false;
+    bool fromCardClear = false;
 };
 
 // (398) The result of a move job, for the banner and the log

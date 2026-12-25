@@ -17,11 +17,16 @@ Page {
     id: page
     objectName: "sortPlaylistPage"
 
-    property string mode: core.setting("playlist.sortMode", "")
-    property bool keep: core.setting("playlist.sortKeep", "0") === "1"
-    property int pins: core.pinnedCount()
+    // (475) 0 = the playlist; an own list is sorted once ("Keep sorted" and Smart Shuffle
+    // stay with the playlist)
+    property int listId: 0
+    readonly property bool isPlaylist: listId === 0
+    property string mode: core.setting(isPlaylist ? "playlist.sortMode" : "list." + listId + ".sortMode", "")
+    property bool keep: isPlaylist && core.setting("playlist.sortKeep", "0") === "1"
+    property int pins: core.pinnedCount(listId)
 
-    readonly property var options: [
+    readonly property var options: (isPlaylist ? allOptions : allOptions.slice(0, allOptions.length - 1))
+    readonly property var allOptions: [
         { mode: "oldest", label: qsTr("Oldest first"), hint: qsTr("By release date, the oldest episode first") },
         { mode: "newest", label: qsTr("Newest first"), hint: qsTr("By release date, the newest episode first") },
         { mode: "shortest", label: qsTr("Shortest first"), hint: qsTr("Short episodes first (same length: the newer first), unknown length last") },
@@ -41,13 +46,14 @@ Page {
             width: parent.width
 
             PageHeader {
-                title: qsTr("Sort playlist")
+                title: page.isPlaylist ? qsTr("Sort playlist") : qsTr("Sort list")
             }
 
             // (278) Three groups under section headers like the other pages
-            SectionHeader { text: qsTr("Automatic") }
+            SectionHeader { visible: page.isPlaylist; text: qsTr("Automatic") }
 
             TextSwitch {
+                visible: page.isPlaylist
                 width: parent.width
                 text: qsTr("Keep sorted")
                 description: page.mode === ""
@@ -72,7 +78,7 @@ Page {
                     // The sorting chosen last: only its colour (no band)
                     readonly property bool current: page.mode === modelData.mode
                     onClicked: {
-                        core.queueSort(modelData.mode, page.keep)
+                        core.queueSort(modelData.mode, page.keep, page.listId)
                         pageStack.pop()
                     }
 
@@ -121,7 +127,7 @@ Page {
                 visible: page.pins > 0
                 height: Math.max(Theme.itemSizeMedium, releaseTexts.height + Theme.paddingLarge)
                 onClicked: {
-                    core.queueClearPins()
+                    core.queueClearPins(page.listId)
                     page.pins = 0
                 }
                 Column {

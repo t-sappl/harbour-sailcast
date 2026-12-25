@@ -22,6 +22,25 @@ Dialog {
     property string alternateLabel: ""
     signal alternateChosen()
     property bool _alternate: false
+    // (478) The overview of "Download all" leads here: what to load on "Download"
+    property var downloadIds: []
+    property int downloadList: -1       // -1 = not for a list
+    // (478) false: a question of another kind (closing the player)
+    property bool aboutMobileData: true
+    onAccepted: {
+        // First of all handlers: the caller starts its downloads after this one
+        if (aboutMobileData) {
+            core.mobileDataAccepted()
+        }
+        if (downloadIds.length === 0) {
+            return
+        }
+        if (downloadList >= 0) {
+            core.downloadList(downloadList, downloadIds)
+        } else {
+            core.downloadEpisodes(downloadIds)
+        }
+    }
     onRejected: {
         if (_alternate) {
             alternateChosen()

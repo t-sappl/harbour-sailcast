@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "emptyfolders.h"
+#include "localfolders.h"
 
 #include "folderextras.h"
 
@@ -83,7 +84,7 @@ Scan scan(const QStringList &roots, bool removeEmpty, const std::atomic<bool> *c
             switch (classify(path)) {
             case Empty:
                 if (removeEmpty) {
-                    if (QDir().rmdir(path)) {
+                    if (LocalFolders::removeDir(path)) {
                         ++result.removedEmpty;
                         qInfo("[EmptyFolders] Removed the empty folder %s", qPrintable(children.at(i).fileName()));
                     }

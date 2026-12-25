@@ -106,6 +106,7 @@ Dialog {
     PodcastListModel {
         id: podcasts
         firstIds: page.groupIds
+        noLocal: true       // (482) both settings are about downloads
     }
 
     SilicaListView {

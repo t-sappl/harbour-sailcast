@@ -296,6 +296,19 @@ Page {
 
             SectionHeader { text: qsTr("Playlist") }
 
+            // (460) "Add new episodes to the playlist" is a setting of each podcast: here the
+            // sum, so it is not forgotten
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: qsTr("New episodes go to the playlist by themselves for %1 of %2 podcasts. Set it in each podcast's settings.")
+                      .arg(core.podcastsWithSetting("autoAdd")).arg(core.podcastChoice("autoAdd", "end", false).total || 0)
+            }
+            Item { width: 1; height: Theme.paddingMedium }
+
             // (276) The playlist button of the rows
             ComboBox {
                 label: qsTr("Add to the playlist")

@@ -14,6 +14,12 @@ Page {
     objectName: "aboutPage"
 
     readonly property string sourceUrl: "https://github.com/t-sappl/harbour-sailcast"
+    // (460) Same ways as on the log page
+    readonly property string forumUrl: "https://forum.sailfishos.org/t/sailcast-podcast-client-with-podcast-index-integration/35669"
+    readonly property string issueUrl: "https://github.com/t-sappl/harbour-sailcast/issues/new?title="
+        + encodeURIComponent("Problem: ")
+        + "&body=" + encodeURIComponent("What happened, and what did you do before?\n\n\n"
+                                        + "Sailcast " + core.version + "\n")
     readonly property string privacyUrl: "https://github.com/t-sappl/harbour-sailcast/blob/main/PRIVACY.md"
 
     readonly property string updState: core.appUpdateState
@@ -119,7 +125,7 @@ Page {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Theme.fontSizeSmall
-                text: qsTr("Podcast app for Sailfish OS: discover new podcasts – suggestions for you, trending and new shows, categories and similar podcasts – and listen before subscribing. Playlist, chapters, bookmarks, downloads and archive, synchronized with other podcast apps through Nextcloud (GPodder Sync) or gpodder.net.")
+                text: qsTr("Podcast app for Sailfish OS: discover new podcasts – suggestions for you, trending and new shows, categories and similar podcasts – and listen before subscribing. Playlist, chapters, bookmarks, downloads and archive. Subscriptions and listening state are synchronized with other podcast apps through Nextcloud (GPodder Sync) or gpodder.net.")
             }
 
             // (350) Updates (GitHub build only)
@@ -243,6 +249,40 @@ Page {
                 visible: page.history.length > 0
                 text: qsTr("Version history")
             }
+            // (480) Christmas 2026: a tree above the changes of 1.8, the release at Christmas. Not from
+            // CHANGELOG.md (its lines are joined); the width decides the size of the letters
+            Label {
+                // (481) Only until the end of 2026 (local time)
+                visible: page.history.length > 0 && core.version.indexOf("1.8") === 0
+                         && new Date() < new Date(2027, 0, 1)
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, parent.width - 2 * Theme.horizontalPageMargin)
+                font.family: "monospace"
+                font.pixelSize: Theme.fontSizeExtraSmall
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Theme.fontSizeTiny / 2
+                wrapMode: Text.NoWrap
+                textFormat: Text.PlainText
+                color: Theme.highlightColor
+                text: ["   .      .    *       .    *",
+                      "      .       /o\\      .",
+                      "  .      *   /   \\          .",
+                      "            / o   \\     *",
+                      "     .     /     o \\        .",
+                      "  *       /__ o   __\\   .",
+                      "      .     /     \\        *",
+                      "   .       /   o   \\    .",
+                      "      *   / o       \\       .",
+                      "  .      /       o   \\   *",
+                      "     *  /_____________\\      .",
+                      "   .          |||        *",
+                      "     _____________________",
+                      "     \\  o  SAILCAST   o  /",
+                      "  ~~~~\\_________________/~~~~",
+                      "    ~~~~~~~~~~~~~~~~~~~~~~~",
+                      "      * MERRY CHRISTMAS *"].join("\n")
+            }
+
             // (review 347) Own column: no page spacing between the versions
             Column {
                 width: parent.width
@@ -371,7 +411,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("When something goes wrong, the log shows what the player and the updates did. It stays on this phone and is never sent by the app – only you can share it, after reading it.")
+                text: qsTr("When something goes wrong, tell me in the forum or on GitHub. The log shows what the player and the updates did; it stays on this phone and is never sent by the app – only you can share it, after reading it.")
             }
 
             // (372, Thomas 20 Nov) On unless switched off; off deletes it at
@@ -394,6 +434,23 @@ Page {
                 }
             }
 
+            // (460) The ways to reach the developer, also without a log
+            Flow {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                spacing: Theme.paddingMedium
+                ActionPill {
+                    kind: "secondary"
+                    text: qsTr("Forum thread")
+                    onClicked: Qt.openUrlExternally(page.forumUrl)
+                }
+                ActionPill {
+                    kind: "secondary"
+                    text: qsTr("GitHub issue")
+                    onClicked: Qt.openUrlExternally(page.issueUrl)
+                }
+            }
+
             // (354) One page: read, edit, share, save
             ActionPill {
                 visible: core.logEnabled
@@ -412,6 +469,16 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
                 text: qsTr("© 2026 Thomas Sappl. Free software under the GNU General Public License, version 3 or later.")
+            }
+
+            // (477)
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Contains TagLib (taglib.org, LGPL 2.1 or MPL 1.1) to read audio files, and utfcpp (Boost Software License).")
             }
 
             ActionPill {

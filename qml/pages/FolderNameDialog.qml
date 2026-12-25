@@ -7,12 +7,19 @@ import Sailfish.Silica 1.0
 Dialog {
     id: dialog
     objectName: "folderNameDialog"
+    readonly property bool hidesPlayerBar: true
 
     property string title: qsTr("New folder")
     property string initialName: ""
     property alias folderName: nameField.text
+    // (457) A folder of the favorites: the name must not be taken by any folder (of the
+    // Podcasts page or of the favorites); exceptId = the folder being renamed
+    property bool favoriteScope: false
+    property int exceptId: 0
+    property string info: qsTr("Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.")
+    readonly property int problem: favoriteScope ? core.favoriteFolderNameProblem(nameField.text, exceptId) : 0
 
-    canAccept: nameField.text.trim().length > 0
+    canAccept: nameField.text.trim().length > 0 && problem === 0
 
     SilicaFlickable {
         anchors.fill: parent
@@ -39,6 +46,7 @@ Dialog {
                 // reaches "text" when it is committed, so "Save" stayed disabled
                 // until tapping elsewhere (48, same fix as in Sailfeed)
                 inputMethodHints: Qt.ImhNoPredictiveText
+                errorHighlight: dialog.problem === 2
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.enabled: dialog.canAccept
                 EnterKey.onClicked: dialog.accept()
@@ -50,7 +58,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Folders are kept on this phone only: the sync with other podcast apps knows no folders. They are part of the database backup and of OPML exports.")
+                text: dialog.problem === 2 ? qsTr("A folder with this name exists already") : dialog.info
             }
         }
         VerticalScrollDecorator {}

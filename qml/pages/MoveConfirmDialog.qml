@@ -46,7 +46,7 @@ Dialog {
     readonly property bool enough: info.enough !== false
 
     canAccept: count > 0 && enough && (info.blocked || "") === ""
-    onAccepted: core.startMove([podcastId])
+    onAccepted: appWindow.startMoveJob("move", [podcastId])
 
     SilicaFlickable {
         anchors.fill: parent

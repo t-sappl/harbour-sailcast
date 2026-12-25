@@ -114,7 +114,7 @@ Page {
     // once there is a folder
     function folderHint() {
         if (core.podcastCount > 0) {
-            appWindow.showHint("podcastMenu", qsTr("Press and hold a podcast:\nsettings · move to folder\nNew folder: pull down"), page)
+            appWindow.showHint("podcastMenu", qsTr("Press and hold a podcast:\nsettings · move to folder\nNew folder: + above the list"), page)
         }
     }
     Component.onCompleted: folderHint()
@@ -128,6 +128,7 @@ Page {
     }
     onStatusChanged: {
         if (status === PageStatus.Active) {
+            appWindow.cardPickerOpen = false        // (478) back from the picker without a choice
             refreshOverview()
             // (362) A podcast marked ended or left out of "Update" on the
             // list of failed ones is no longer counted (x stays as it was)
@@ -175,7 +176,7 @@ Page {
         clip: true
         contentHeight: column.height + Theme.paddingLarge
 
-        PodcastsMenu { showNewFolder: folders.folderCount === 0 || page.flat }
+        PodcastsMenu {}
 
         Column {
             id: column
@@ -221,6 +222,8 @@ Page {
             // (350) A new Sailcast version: a line in the accent colour like the
             // listening line (no banner). Tap: About page; x: away until the
             // next version (About and Settings still show it).
+            YearLine { kind: "podcasts" }
+
             Item {
                 id: updateLine
                 visible: core.appUpdateHint
@@ -363,6 +366,38 @@ Page {
                     }
                 }
 
+                // (479) A new folder: the same "+" as beside the lists of the playlist page
+                BackgroundItem {
+                    id: newFolderChip
+                    anchors {
+                        left: foldersSwitch.visible ? foldersSwitch.right : parent.left
+                        leftMargin: foldersSwitch.visible ? Theme.paddingMedium : Theme.horizontalPageMargin
+                        verticalCenter: parent.verticalCenter
+                    }
+                    width: Math.max(height, newFolderLabel.width + (foldersSwitch.visible ? Theme.paddingMedium : 2 * Theme.paddingLarge))
+                    height: Theme.itemSizeExtraSmall * 0.8
+                    highlightedColor: "transparent"
+                    onClicked: {
+                        if (newFolderBubble.takeHeld()) return
+                        appWindow.newFolder()
+                    }
+                    HoldNameBubble { id: newFolderBubble; attached: true; name: qsTr("New folder") }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: newFolderChip.highlighted ? Theme.rgba(Theme.highlightBackgroundColor, 0.25) : "transparent"
+                        border.width: 1
+                        border.color: Theme.rgba(Theme.secondaryColor, 0.6)
+                    }
+                    Label {
+                        id: newFolderLabel
+                        anchors.centerIn: parent
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: newFolderChip.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        text: "\uff0b " + qsTr("Folder")     // (482) always said
+                    }
+                }
+
                 // (314) Grid or list in one tap (Thomas + Gemini 14 Nov: under
                 // ▲▼ nobody looks for it). Shows where the tap leads (list
                 // lines in the grid, squares in the list) - as "Show as list"
@@ -370,8 +405,8 @@ Page {
                 MouseArea {
                     id: viewToggle
                     anchors {
-                        left: foldersSwitch.visible ? foldersSwitch.right : parent.left
-                        leftMargin: foldersSwitch.visible ? Theme.paddingMedium : Theme.horizontalPageMargin - Theme.paddingSmall
+                        left: newFolderChip.right
+                        leftMargin: Theme.paddingSmall
                         verticalCenter: parent.verticalCenter
                     }
                     width: Theme.itemSizeExtraSmall

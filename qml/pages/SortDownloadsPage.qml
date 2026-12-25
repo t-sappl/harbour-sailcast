@@ -24,7 +24,7 @@ Page {
         // (303) Mode 5 (4 is the grouping of New episodes inside the model)
         { mode: 5, label: qsTr("Largest first"), hint: qsTr("The biggest files first, to free up space") },
         // (393) Mode 6: memory card, phone and Music folder, one after the other
-        { mode: 6, label: qsTr("Storage location"), hint: qsTr("Memory card, phone and Music folder, one after the other") }
+        { mode: 6, label: qsTr("Download location"), hint: qsTr("Memory card, phone and Music folder, one after the other") }
     ]
 
     SilicaFlickable {

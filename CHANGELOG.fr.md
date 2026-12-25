@@ -1,5 +1,59 @@
 # Nouveautés
 
+## 1.8 (2026-12-25)
+
+La version de Noël : revivez votre année en podcasts, écoutez vos propres livres audio, lisez les transcriptions en même temps, créez vos listes et emportez le tout sur un nouveau téléphone ou une nouvelle carte mémoire.
+
+### Nouveautés
+
+- **Mon année en podcasts :** votre écoute en un coup d’œil, en image à partager ou en page web : les heures écoutées, les podcasts les plus écoutés, la découverte de l’année et vos mois. Aussi pour les 30 derniers jours, l’année passée ou depuis toujours, avec votre propre titre. De la mi-décembre à la fin janvier, une ligne sur la page de démarrage vous le rappelle, s’il y a assez à montrer. Tout est créé sur le téléphone, et rien n’en sort tant que vous ne le partagez pas.
+- **Listes personnelles :** à côté de la liste de lecture, créez vos listes, par exemple pour vous endormir ou pour le trajet. Une liste lit ses épisodes à la suite et s’arrête à la fin. Elle peut aussi se remplir seule : avec tous les nouveaux épisodes des podcasts ou dossiers choisis, ou seulement ceux dont le titre ou le nom du podcast contient certains mots. Un aperçu montre ce qui correspond. Pour les actualités, elle peut ne garder que l’épisode le plus récent de chaque podcast.
+- **Livres audio et cours depuis un dossier :** ajoutez un dossier du téléphone ou de la carte mémoire, et chaque sous-dossier devient un livre audio sur la page « Podcasts », avec pochette, progression et « Continuer l’écoute ». Les fichiers sont lus l’un après l’autre. Sailcast ne fait que les lire : ils ne sont jamais modifiés, déplacés ni supprimés, et rien de ce qui les concerne n’est synchronisé ni partagé. Les dossiers d’enregistrements peuvent aussi être ajoutés comme épisodes de podcast, triés par date.
+- **Tout télécharger :** la liste de lecture et chaque liste se chargent en une fois, avec la taille et l’espace libre indiqués avant.
+- **Transcriptions :** si un podcast en propose, lisez en même temps et touchez un paragraphe pour écouter à partir de là. Elles viennent avec les épisodes téléchargés (désactivable), peuvent être chargées plus tard pour tout un podcast, et la recherche dans vos podcasts les parcourt toutes. Les paragraphes peuvent être copiés, partagés ou gardés comme marque-pages. Vous pouvez aussi ajouter votre propre fichier (SRT, VTT, JSON, HTML ou texte), par exemple de Speech Note. Pour les épisodes conservés, la transcription est aussi enregistrée à côté du fichier audio.
+- **Enregistrés :** une nouvelle page pour les favoris (le cœur, pour des épisodes entiers) et les marque-pages (pour des passages), avec dossiers, recherche et filtre. Les favoris ne sont jamais supprimés automatiquement.
+- **Exporter les éléments enregistrés :** favoris et marque-pages dans un fichier texte lisible, avec des citations des transcriptions, que Sailcast peut réimporter.
+- **Passer à un nouveau téléphone :** un parcours guidé avec une carte mémoire, avec la sauvegarde seule ou en copiant les dossiers. Le nouveau téléphone retrouve vos téléchargements et ne demande que les mots de passe.
+- **Tâches pour la carte mémoire :** déplacer tous les téléchargements, vider la carte ou en changer, avec progression et « Arrêter ». Les téléchargements peuvent ensuite revenir sur la nouvelle carte.
+- **Se désabonner** montre maintenant tous les choix sur une seule page, pour arrêter un podcast aussi sans perdre ses épisodes : se désabonner, le garder sans nouveaux épisodes, ou le garder et sauvegarder tous les épisodes.
+- **Partager en texte :** un podcast ou un dossier sous forme de message. Pour les textes et les pages web, choisissez français, anglais ou allemand.
+
+### Modifications
+
+- **Page web « Partager mes podcasts » :** champ de recherche, filtres par dossier et catégorie, « S’abonner » copie l’adresse du flux pour n’importe quelle application, et les pochettes s’agrandissent au survol ou au toucher.
+- **Textes partagés** d’épisodes, marque-pages, transcriptions, podcasts et dossiers : tous présentés de la même façon, avec les liens vers l’épisode et le podcast.
+- **Pochettes :** toucher la pochette d’un podcast ou d’un livre audio l’affiche en grand.
+- **Vignette de l’application :** sans épisode chargé, un bouton de lecture lance le suivant de la liste de lecture.
+- **Textes français et allemands :** les deux traductions ont été entièrement relues ; une même chose porte maintenant partout le même nom.
+- **Sauvegardes bien plus petites :** compressées à environ un quart, sur le téléphone, la carte et dans Nextcloud. Les anciennes sont compressées une fois en arrière-plan, et les grandes copies anciennes dans Nextcloud peuvent être nettoyées.
+- **Sauvegarder et restaurer sans attendre :** les deux se font en arrière-plan, les transferts montrent leur progression et peuvent être arrêtés. Chaque sauvegarde est vérifiée avant de remplacer vos données. Vos propres transcriptions sont comprises.
+- **« Que souhaitez-vous faire ? » :** les tâches les plus courantes sont en haut des pages de paramètres.
+- **Masquer des « Nouveaux épisodes » :** les podcasts changent de place aussitôt, vous pouvez voir les épisodes masqués, et « Annuler » rétablit votre choix.
+- **Stockage :** un avertissement quand la place manque sur le téléphone, et une liste claire de ce que Sailcast supprime de lui-même.
+- **Boutons et nombres plus clairs :** le marquage comme écouté indique combien d’épisodes il concerne et peut être annulé pendant le compte à rebours ; la désinscription d’un dossier entier affiche une seule progression.
+- **Plus facile à trouver :** « Ajouter un podcast » est toujours dans le menu supérieur de la page Podcasts, et « Paramètres » aussi sur la liste de lecture.
+
+### Corrections
+
+- **Les épisodes conservés sur la carte mémoire** ne sont plus supprimés quand vous vous désabonnez (erreur depuis la 1.6).
+- **Seulement en Wi-Fi :** quand le Wi-Fi est perdu, les téléchargements en cours s’arrêtent et reprennent seuls à son retour.
+- **Carte mémoire :** une carte neuve ou fraîchement formatée ne mène plus à une impasse.
+- **Se désabonner** indique à l’avance si des favoris ou des marque-pages seraient perdus.
+- **Les téléchargements** conservés par erreur à cause d’une ancienne copie d’archive sont de nouveau nettoyés normalement.
+- **Annuler des téléchargements** sur une carte mémoire ne bloque plus l’application, et les téléchargements incomplets y sont supprimés.
+- **« Partager mes podcasts »** s’ouvre sans à-coups, même avec beaucoup de podcasts.
+- **Les pages restent en place** au lieu de sauter pendant le chargement ou quand on utilise un interrupteur.
+- **Flux privés :** les adresses contenant une partie « private » ne sont plus partagées, et « Remplacer les noms » en masque davantage dans le journal.
+- **Les erreurs de mise à jour et de téléchargement** comme « Accès refusé » apparaissent aussi en français et en allemand.
+
+### À savoir
+
+- Sailcast 1.7.3 et les versions antérieures ne peuvent ouvrir ni la nouvelle base de données (version 24) ni les sauvegardes compressées. Gardez une ancienne sauvegarde si vous voulez revenir en arrière.
+- Après la mise à jour, tous les flux sont chargés entièrement une fois, pour trouver les transcriptions.
+- Nouvelle autorisation « Documents » : les transcriptions enregistrées vont dans Documents/Sailcast.
+- Les sauvegardes Nextcloud d’anciennes versions ne sont pas supprimées automatiquement, car elles pourraient venir d’un autre téléphone.
+- « Changer de carte mémoire » n’a pas encore été essayé du début à la fin avec deux vraies cartes. Faites d’abord une sauvegarde.
+
 ## 1.7.3 (2026-12-18)
 
 Reprendre vos podcasts depuis Podcatcher et PodQast, ouvrir une liste OPML de n’importe où, partager un podcast ou un dossier, et quelques améliorations du lecteur – presque tout suggéré sur le forum ou par message.

@@ -56,7 +56,8 @@ Page {
         return TimeFormat.clockOfDay(minutes)
     }
 
-    // (412) "Sleep 22:00–06:00" while the sleep timer starts by itself
+    // (412) "Sleep 22:00–06:00" while the sleep timer starts by itself (a part of the
+    // summary of "Playback and playlist"; (448) no row of its own: Thomas 19 Dec)
     function sleepWindowText() {
         if (core.setting("sleep.auto", "0") !== "1"
                 || appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
@@ -114,17 +115,21 @@ Page {
                 title: qsTr("Settings")
             }
 
-            // (326, settings restructured, SETTINGS-PLAN.md) Seven entries by
-            // purpose; every setting in one place only
-            // (327, Thomas) Order as when setting up the app: pages, account,
-            // playback, downloads, bringing data in, backup; About as a row
+            // (326, settings restructured, SETTINGS-PLAN.md) Entries by purpose;
+            // every setting in one place only.
+            // (449) Seven entries without group heads (Gemini review, Thomas 19 Dec),
+            // in the order of use; a one-line summary per entry: its parts in the
+            // order of importance, the last ones are left out when the line does not
+            // fit (any text size, any language)
+
             SettingsEntry {
                 icon: page.icons.general
                 showIcon: page.iconsOn
                 title: qsTr("Pages and navigation")
-                summary: page.settingsVersion >= 0
-                         && page.join([qsTr("Start: %1").arg(page.startPageName(core.setting("ui.startPage", "home"))),
-                                       core.setting("ui.downloadsRing", "0") === "1" ? qsTr("Downloads as a ring page") : ""])
+                summaryParts: page.settingsVersion >= 0
+                              ? [qsTr("Start: %1").arg(page.startPageName(core.setting("ui.startPage", "home"))),
+                                 core.setting("ui.downloadsRing", "0") === "1" ? qsTr("Downloads as a swipe page") : ""]
+                              : []
                 target: Qt.resolvedUrl("SettingsGeneralPage.qml")
             }
 
@@ -134,11 +139,13 @@ Page {
                 title: qsTr("Synchronization")
                 // (254, usability audit #4) Before an account is set up,
                 // "no account" alone didn't say what this is for
-                summary: page.settingsVersion >= 0 && (!core.syncConfigured
-                         ? qsTr("Keeps subscriptions and listening state the same on all your devices")
-                         : page.join([core.setting("sync.backend", "nextcloud") === "nextcloud" ? "Nextcloud" : "gpodder.net",
-                                      core.syncing ? qsTr("synchronizing …")
-                                                   : qsTr("Last sync %1").arg(page.dateText(parseInt(core.setting("sync.last_sync", "0")) * 1000))]))
+                summary: page.settingsVersion >= 0 && !core.syncConfigured
+                         ? qsTr("Keeps subscriptions and listening state the same on all your devices") : ""
+                summaryParts: page.settingsVersion >= 0 && core.syncConfigured
+                              ? [core.setting("sync.backend", "nextcloud") === "nextcloud" ? "Nextcloud" : "gpodder.net",
+                                 core.syncing ? qsTr("synchronizing …")
+                                              : qsTr("Last sync %1").arg(page.dateText(parseInt(core.setting("sync.last_sync", "0")) * 1000))]
+                              : []
                 target: Qt.resolvedUrl("SettingsSyncPage.qml")
             }
 
@@ -146,11 +153,12 @@ Page {
                 icon: page.icons.playback
                 showIcon: page.iconsOn
                 title: qsTr("Playback and playlist")
-                summary: page.settingsVersion >= 0
-                         && page.join([page.speedText(appWindow.player.globalRate),
-                                       qsTr("Skip %1/%2 s").arg(appWindow.player.skipBackSeconds).arg(appWindow.player.skipForwardSeconds),
-                                       core.setting("playlist.addTo", "end") === "next" ? qsTr("Add as next") : qsTr("Add to the end"),
-                                       page.sleepWindowText()])
+                summaryParts: page.settingsVersion >= 0
+                              ? [page.speedText(appWindow.player.globalRate),
+                                 qsTr("Skip %1/%2 s").arg(appWindow.player.skipBackSeconds).arg(appWindow.player.skipForwardSeconds),
+                                 page.sleepWindowText(),
+                                 core.setting("playlist.addTo", "end") === "next" ? qsTr("Add as next") : qsTr("Add to the end")]
+                              : []
                 target: Qt.resolvedUrl("SettingsPlaybackPage.qml")
             }
 
@@ -158,11 +166,12 @@ Page {
                 icon: page.icons.downloads
                 showIcon: page.iconsOn
                 title: qsTr("Downloads and storage")
-                summary: page.settingsVersion >= 0
-                         && page.join([core.setting("downloads.wifiOnly", "0") === "1" ? qsTr("Wi-Fi only") : "",
-                                       core.setting("downloads.auto", "0") === "1" ? qsTr("New episodes automatically") : "",
-                                       page.cleanupName(parseInt(core.setting("cleanup.days", "7"))),
-                                       page.locationName(core.locationOf(0))])
+                summaryParts: page.settingsVersion >= 0
+                              ? [core.setting("downloads.wifiOnly", "0") === "1" ? qsTr("Wi-Fi only") : "",
+                                 page.locationName(core.locationOf(0)),
+                                 page.cleanupName(parseInt(core.setting("cleanup.days", "7"))),
+                                 core.setting("downloads.auto", "0") === "1" ? qsTr("New episodes automatically") : ""]
+                              : []
                 target: Qt.resolvedUrl("SettingsDownloadsPage.qml")
             }
 
@@ -170,8 +179,8 @@ Page {
                 icon: page.icons.importExport
                 showIcon: page.iconsOn
                 title: qsTr("Import, export and sharing")
-                // (312) Its own line for "Share your podcasts"
-                summary: qsTr("OPML · Other apps · Share my podcasts · Archive folder")   // (437, Thomas 16 Dec: sharing belongs in the name)
+                // (437, Thomas 16 Dec: sharing belongs in the name); (448) short
+                summaryParts: [qsTr("OPML"), qsTr("other apps"), qsTr("share")]
                 target: Qt.resolvedUrl("ImportExportPage.qml")
             }
 
@@ -179,14 +188,14 @@ Page {
                 icon: page.icons.backup
                 showIcon: page.iconsOn
                 title: qsTr("Backup and restore")
-                summary: {
+                summaryParts: {
                     var dummy = page.settingsVersion
                     var days = parseInt(core.setting("backup.days", "7"))
                     var onNextcloud = core.syncConfigured && core.setting("sync.backend", "nextcloud") === "nextcloud"
                                       && core.setting("backup.nextcloud", "1") === "1"
-                    return page.join([days === 0 ? qsTr("Off") : (days === 1 ? qsTr("Daily") : qsTr("Weekly")),
-                                      onNextcloud ? qsTr("Phone and Nextcloud") : qsTr("Phone"),
-                                      qsTr("Last %1").arg(page.dateText(core.lastBackup()))])
+                    return [days === 0 ? qsTr("Off") : (days === 1 ? qsTr("Daily") : qsTr("Weekly")),
+                            qsTr("Last %1").arg(page.dateText(core.lastBackup())),
+                            onNextcloud ? qsTr("Phone and Nextcloud") : qsTr("Phone")]
                 }
                 target: Qt.resolvedUrl("SettingsBackupPage.qml")
             }
@@ -196,7 +205,7 @@ Page {
                 showIcon: page.iconsOn
                 title: qsTr("About Sailcast")
                 summary: page.updateFound ? qsTr("Sailcast %1 available").arg(core.appUpdateVersion)
-                                          : "Sailcast " + core.version
+                                          : qsTr("Version %1").arg(core.version)
                 summaryHighlighted: page.updateFound
                 target: Qt.resolvedUrl("AboutPage.qml")
             }

@@ -29,8 +29,7 @@ Rectangle {
     }
     readonly property bool sleepAutoOn: settingsRev >= 0 && core.setting("sleep.auto", "0") === "1"
     readonly property real sleepDismissedUntil: settingsRev >= 0 && sleepChoicesOpen ? appWindow.sleepTimer._dismissedUntil() : 0
-    readonly property bool sleepLinkShown: settingsRev >= 0
-                                           && (core.setting("sleep.autoSeen", "0") !== "1" || sleepAutoOn || sleepDismissedUntil > 0)
+    readonly property bool sleepLinkShown: true       // (465) as in the bar
     // (417) "On again", as in the player bar
     readonly property bool sleepResumeShown: settingsRev >= 0 && sleepChoicesOpen
                                              && appWindow.sleepTimer.canResumeAuto(sleepDismissedUntil)
@@ -39,17 +38,17 @@ Rectangle {
     }
     readonly property string sleepLinkText: {
         if (settingsRev < 0 || !sleepAutoOn) {
-            return qsTr("Start by itself …")
+            return qsTr("Start the sleep timer automatically")
         }
         if (appWindow.sleepTimer._windowFrom() === appWindow.sleepTimer._windowTo()) {
-            return qsTr("Auto-start: never (From = Until)")
+            return qsTr("Never starts automatically (From = Until)")
         }
         if (sleepDismissedUntil > 0) {
             var d = new Date(sleepDismissedUntil)
-            return qsTr("Auto-start: off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
+            return qsTr("Automatic start off until %1").arg(clockText(d.getHours() * 60 + d.getMinutes()))
         }
         var sleepTimer = appWindow.sleepTimer
-        return qsTr("Auto-start: %1–%2, %3 min").arg(clockText(sleepTimer._windowFrom()))
+        return qsTr("Starts automatically %1–%2 · %3 min").arg(clockText(sleepTimer._windowFrom()))
                                                .arg(clockText(sleepTimer._windowTo()))
                                                .arg(sleepTimer.autoMinutes())
     }
@@ -81,6 +80,7 @@ Rectangle {
     // (256) For the tabs - from the player bar, which keeps them up to date
     property var bookmarkList: []
     property var upNextList: []
+    property bool inBook: false
     readonly property var sleepOptions: [5, 10, 20, 30, 45, 60]
     // (255, usability check 254: no speed in landscape) as in the player bar
     property bool speedChoicesOpen: false
@@ -452,7 +452,7 @@ Rectangle {
                     truncationMode: TruncationMode.Fade
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: sleepAutoLink.highlighted ? Theme.highlightColor : Theme.secondaryColor
-                    text: panel.sleepLinkText
+                    text: panel.sleepLinkText + " ›"
                 }
                 // (417) as in the player bar
                 BackgroundItem {
@@ -501,7 +501,10 @@ Rectangle {
                 expanded: panel.shown
                 bookmarkList: panel.bookmarkList
                 upNextList: panel.upNextList
-                onOpenPlaylist: appWindow.showPlaylist()
+                inBook: panel.inBook
+                onOpenPlaylist: panel.inBook ? appWindow.openPlayingBook() : appWindow.showRunningList()
+                sideMargin: Theme.paddingLarge
+                onOpenTranscript: appWindow.openPlayingTranscript()
             }
         }
 

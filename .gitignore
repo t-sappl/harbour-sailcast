@@ -13,4 +13,6 @@ tests/.qmake.stash
 tests/*/target_wrapper.sh
 tests/archivetest/tst_archivetest
 tests/datatest/tst_datatest
+/tests/transcripttest/tst_transcripttest
+/tests/tagtest/tst_tagtest
 tests/*/*.moc

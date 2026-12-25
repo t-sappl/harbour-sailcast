@@ -17,6 +17,8 @@ Page {
     property string categoryMode: core.setting("statistics.categories", "main")
     // (324, code review) Filled once by refresh() (was a binding, plus
     // onCompleted, plus Active: three full calculations on opening)
+    // (479) Reading, not playing: more room
+    readonly property bool hidesPlayerBar: true
     property var stats: ({})
     readonly property bool empty: stats.empty === true
     property real maxBar: 1
@@ -116,6 +118,12 @@ Page {
                 // (336) Also when all podcasts with time are hidden (the log has data)
                 visible: !page.empty || page.hiddenWithTime
                 onClicked: appWindow.remorseResetStatistics()
+            }
+            // (479) The quick overview of the export page
+            MenuItem {
+                text: qsTr("Share my podcasts …")
+                visible: !page.empty
+                onClicked: pageStack.push(Qt.resolvedUrl("HtmlExportPage.qml"), { folders: [] })
             }
         }
 
@@ -356,7 +364,7 @@ Page {
                     value: topRank ? topRank.title + " · " + page.dur(topRank.seconds) : ""
                     // (427) was a BackgroundItem around the row (gap above, value cut at a large font)
                     clickable: visible && topRank.exists === true
-                    onClicked: pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: topRank.podcastId })
+                    onClicked: pageStack.push(appWindow.podcastPage(topRank.podcastId), { podcastId: topRank.podcastId })
                 }
                 NameValueRow {
                     visible: (page.stats.favouriteWeekday || "").length > 0
@@ -444,7 +452,7 @@ Page {
                         contentHeight: Theme.itemSizeLarge
                         readonly property real topSeconds: ((page.stats.ranking || [{ seconds: 1 }])[0]).seconds
                         enabled: true
-                        onClicked: if (modelData.exists) pageStack.push(Qt.resolvedUrl("EpisodesPage.qml"), { podcastId: modelData.podcastId })
+                        onClicked: if (modelData.exists) pageStack.push(appWindow.podcastPage(modelData.podcastId), { podcastId: modelData.podcastId })
                         menu: Component {
                             ContextMenu {
                                 // (334) Hiding comes first: it can be undone

@@ -19,14 +19,22 @@ ListItem {
     property string lastError: ""
     // (247) Video podcast: camera bottom left on a dark spot
     property bool video: false
+    // (478) A folder of the user (audiobook): the progress instead of the number of files
+    property bool local: false
+    property bool book: false       // ... of a book; else its files are episodes
+    property bool away: false       // ... that is not reachable now
+    property real listenedSeconds: 0
+    property real totalSeconds: 0
 
-    onClicked: pageStack.push(Qt.resolvedUrl("pages/EpisodesPage.qml"), { podcastId: cell.podcastId })
+    onClicked: pageStack.push(appWindow.podcastPage(cell.podcastId), { podcastId: cell.podcastId })
 
     menu: Component {
         PodcastMenu {
             podcastId: cell.podcastId
             title: cell.title
             unplayed: cell.unplayed
+            local: cell.local
+            book: cell.book
         }
     }
 
@@ -36,14 +44,14 @@ ListItem {
         source: cell.coverUrl
         fallbackText: cell.title
         fadeIn: true
-        opacity: cell.highlighted ? 0.7 : 1.0
+        opacity: cell.away ? 0.4 : cell.highlighted ? 0.7 : 1.0
     }
 
     // Unplayed episodes (the badge stays the same since 59; new episodes
     // get the dot top left instead)
     Rectangle {
         id: badge
-        visible: cell.unplayed > 0
+        visible: cell.unplayed > 0 && !cell.book
         anchors {
             top: parent.top
             right: parent.right
@@ -60,6 +68,23 @@ ListItem {
             font.pixelSize: Theme.fontSizeExtraSmall
             font.bold: true
             color: Theme.primaryColor
+        }
+    }
+
+    Rectangle {
+        visible: cell.book && cell.totalSeconds > 0
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            margins: Theme.paddingSmall
+        }
+        height: Math.max(3, Theme.paddingSmall * 0.75)
+        color: Qt.rgba(0, 0, 0, 0.55)
+        Rectangle {
+            width: cell.totalSeconds > 0 ? parent.width * Math.min(1, cell.listenedSeconds / cell.totalSeconds) : 0
+            height: parent.height
+            color: Theme.highlightColor
         }
     }
 
@@ -80,6 +105,28 @@ ListItem {
             anchors.centerIn: parent
             width: Math.round(parent.width * 0.62)
             color: "white"
+        }
+    }
+
+    // (478) A local folder: a folder on a dark spot, at the place of the camera
+    Rectangle {
+        visible: cell.local
+        anchors {
+            left: parent.left
+            bottom: parent.bottom
+            margins: Theme.paddingSmall * 2
+        }
+        width: Theme.iconSizeSmall
+        height: width
+        radius: width / 2
+        color: Qt.rgba(0, 0, 0, 0.55)
+        Image {
+            anchors.centerIn: parent
+            width: Math.round(parent.width * 0.72)
+            height: width
+            sourceSize.width: width
+            sourceSize.height: height
+            source: Qt.resolvedUrl("images/icon-folder.svg")     // (479) heavy lines
         }
     }
 

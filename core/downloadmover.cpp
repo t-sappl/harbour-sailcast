@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "downloadmover.h"
+#include "localfolders.h"
 
 #include <QAtomicInt>
 #include <QDateTime>
@@ -124,6 +125,9 @@ bool makeFolder(const QString &folder, const QString &mount, int *error)
 {
     if (error) {
         *error = EIO;
+    }
+    if (LocalFolders::isProtected(folder)) {        // (478)
+        return false;
     }
     if (QFileInfo(folder).isDir()) {
         return true;
@@ -330,7 +334,7 @@ private:
             const QString names[2] = { item.target + QLatin1String(PartSuffix),
                                        withEpisodeNumber(item.target, item.episodeId) + QLatin1String(PartSuffix) };
             for (int n = 0; n < 2; ++n) {
-                if (::unlink(native(names[n]).constData()) == 0) {
+                if (LocalFolders::sysUnlink(native(names[n]).constData()) == 0) {
                     qInfo("Move: old part file removed: %s", qPrintable(QFileInfo(names[n]).fileName()));
                 }
             }
@@ -385,7 +389,7 @@ private:
     {
         int error = EIO;
         if (!cardGone(item.sourceCard, item.sourceUuid, item.sourceMount)) {
-            error = ::rename(native(target).constData(), native(item.source).constData()) == 0 ? 0 : errno;
+            error = LocalFolders::sysRename(native(target).constData(), native(item.source).constData()) == 0 ? 0 : errno;
         }
         if (error != 0) {
             // The file stays at the new name; "Rescan folder" finds it (it
@@ -470,7 +474,7 @@ private:
             ++m_notMoved;
             return;
         }
-        if (::rename(native(item.source).constData(), native(target).constData()) != 0) {
+        if (LocalFolders::sysRename(native(item.source).constData(), native(target).constData()) != 0) {
             const int error = errno;
             releaseHold(index);
             if (error == EXDEV) {
@@ -569,7 +573,7 @@ private:
         if (cardGone(item.targetCard, item.targetUuid, item.targetMount)) {
             return;
         }
-        ::unlink(native(path).constData());
+        LocalFolders::sysUnlink(native(path).constData());
     }
 
     // A write error: what it means for the job
@@ -756,7 +760,7 @@ private:
             }
         }
         // ::rename, never QFile::rename (that copies and removes when it fails)
-        if (::rename(native(part).constData(), native(target).constData()) != 0) {
+        if (LocalFolders::sysRename(native(part).constData(), native(target).constData()) != 0) {
             writeFailed(item, errno, part, "renaming");
             return;
         }
@@ -799,7 +803,7 @@ private:
         // (419) keepSource: a copy for the episode, the source stays (gPodder)
         bool removed = false;
         if (!item.keepSource && cardThere(item.sourceCard, item.sourceUuid, item.sourceMount)) {
-            removed = ::unlink(native(item.source).constData()) == 0 || errno == ENOENT;
+            removed = LocalFolders::sysUnlink(native(item.source).constData()) == 0 || errno == ENOENT;
         }
         if (item.keepSource) {
             // nothing to remove, no folder to clean up
@@ -863,7 +867,7 @@ public:
             const QString mount = QDir::cleanPath(parts.at(1));
             QString folder = QDir::cleanPath(parts.at(0));
             while (isCardCleanupFolder(folder, mount)
-                   && folderEmpty(folder) && ::rmdir(native(folder).constData()) == 0) {
+                   && folderEmpty(folder) && LocalFolders::sysRmdir(native(folder).constData()) == 0) {
                 qInfo("Move: removed the empty folder %s on the card", qPrintable(QFileInfo(folder).fileName()));
                 folder = QFileInfo(folder).absolutePath();
             }

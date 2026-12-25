@@ -32,6 +32,15 @@ struct ParsedAlternate
     bool isDefault = false;
 };
 
+// (467) podcast:transcript: a transcript the feed offers (loaded only on demand)
+struct TranscriptOffer
+{
+    QString url;
+    QString type;       // MIME type as in the feed
+    QString language;   // as in the feed, may be empty
+    QString rel;        // "captions" or empty
+};
+
 struct ParsedEpisode
 {
     QString guid;           // falls back to the media URL if the feed has none
@@ -57,6 +66,7 @@ struct ParsedEpisode
     int episodeNumber = 0;  // itunes:episode / podcast:episode, 0 = none (83)
     QString type;           // itunes:episodeType "trailer" or "bonus"; empty = "full" (193)
     QList<ParsedAlternate> alternates; // podcast:alternateEnclosure with a source (244)
+    QList<TranscriptOffer> transcripts; // podcast:transcript (467)
 };
 
 // podcast:funding (83): a link to support the podcast

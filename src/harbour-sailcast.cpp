@@ -16,6 +16,7 @@
 #include "imagecache.h"
 #include "networkaccess.h"
 #include "podcastlistmodel.h"
+#include "transcriptmodel.h"
 #include "sailplaybridge.h"
 #include "secretstore.h"
 #include "stallwatch.h"
@@ -30,6 +31,7 @@ int main(int argc, char *argv[])
         AppLog::install(AppCore::versionText());
         if (AppLog::isEnabled()) {
             StallWatch::install();     // (428) stack in the log when the GUI thread stands
+            AppLog::installCrashHandler();      // (478)
         }
     } else {
         qWarning("Sailcast: app log off (SAILCAST_NO_LOG=1)");
@@ -39,6 +41,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<PodcastListModel>("harbour.sailcast", 1, 0, "PodcastListModel");
     qmlRegisterType<FolderListModel>("harbour.sailcast", 1, 0, "FolderListModel");
     qmlRegisterType<EpisodeListModel>("harbour.sailcast", 1, 0, "EpisodeListModel");
+    qmlRegisterType<TranscriptModel>("harbour.sailcast", 1, 0, "TranscriptModel");
     qmlRegisterType<ArtComposer>("harbour.sailcast", 1, 0, "ArtComposer");
 
     // Declared before the view so they outlive the QML engine that uses them
@@ -90,5 +93,7 @@ int main(int argc, char *argv[])
 
     view->show();
 
-    return app->exec();
+    const int result = app->exec();
+    AppLog::noteClosed();       // (478)
+    return result;
 }

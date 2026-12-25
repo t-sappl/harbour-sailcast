@@ -33,6 +33,8 @@ class EpisodeListModel : public RowListModel<EpisodeRow>
     Q_PROPERTY(int limit READ limit WRITE setLimit NOTIFY limitChanged)
     Q_PROPERTY(int episodeId READ episodeId WRITE setEpisodeId NOTIFY episodeIdChanged)
     Q_PROPERTY(int excludeEpisodeId READ excludeEpisodeId WRITE setExcludeEpisodeId NOTIFY excludeEpisodeIdChanged)
+    // (475) filter Queue: which list (0 = the playlist)
+    Q_PROPERTY(int listId READ listId WRITE setListId NOTIFY listIdChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     // Oldest first (53, per-podcast setting for serials) and a title search
     Q_PROPERTY(bool oldestFirst READ oldestFirst WRITE setOldestFirst NOTIFY oldestFirstChanged)
@@ -44,6 +46,9 @@ class EpisodeListModel : public RowListModel<EpisodeRow>
     // (293) New episodes list: group by podcast (sections = podcast title)
     Q_PROPERTY(bool groupByPodcast READ groupByPodcast WRITE setGroupByPodcast NOTIFY groupByPodcastChanged)
     Q_PROPERTY(QString downloadFilter READ downloadFilter WRITE setDownloadFilter NOTIFY downloadFilterChanged)
+    // (457) Favorites: only one folder (key "p:<id>", "f:<id>" or "none"); empty = all, in
+    // sections by folder as soon as the favorites lie in two or more
+    Q_PROPERTY(QString folderKey READ folderKey WRITE setFolderKey NOTIFY folderKeyChanged)
     // (302) New episodes page: an episode that was in the list and drops out
     // because the user dealt with it (flag gone, marked played) stays until
     // clearKept(): no jumping rows, the change is visible, a wrong tap can be
@@ -68,7 +73,9 @@ public:
                   DownloadedActive, DownloadedArchived, HomeNew,
                   // (397) The Downloads page: active downloads, then the kept and
                   // archived ones as real rows of the same list (no footer)
-                  DownloadsPage };
+                  DownloadsPage,
+                  // (445) The favorites (hearts), the latest mark first
+                  Favorites };
     Q_ENUM(Filter)
 
     enum Roles {
@@ -90,6 +97,7 @@ public:
         DownloadingRole,
         DownloadProgressRole,
         QueuedRole,
+        ListNameRole,        // (475) name of the own list the episode is in, else empty
         PinnedRole,
         AutoAddedRole,       // (286)
         BookmarkCountRole,
@@ -102,6 +110,8 @@ public:
         VideoRole,           // (245) a video episode or one with a video version
         VideoFileRole,       // (245) the episode's own file is a video
         FileBytesRole,       // (303) size of the downloaded file on disk, 0 = none
+        LocalRole,           // (478) a file in a folder of the user
+        BookRole,            // ... of a book (an order, no date)
         CardMissingRole,     // (391) the file lies on a memory card that is not there
         PodcastCoverRole,    // (306) the podcast's cover (group header)
         GroupCountRole,      // (306) episodes of this podcast in the view (header)
@@ -112,7 +122,11 @@ public:
         StorageMixedRole,    // (393) the episode's podcast has downloads in more than one place
         LeftFilterRole,      // (345) New episodes: downloaded under "only not downloaded" (or the reverse) - kept until the page is left
         InHiddenPodcastRole, // (398e) New episodes with "Show hidden episodes": the row is from a hidden podcast
-        ArchivedRowRole      // (397) filter DownloadsPage: the row is in the kept and archived part
+        ArchivedRowRole,     // (397) filter DownloadsPage: the row is in the kept and archived part
+        FavoriteRole,        // (445) marked with the heart
+        FavoriteFolderRole,  // (457) the folder key of a favorite (see Database::SavedFolder)
+        FavoriteFolderNameRole, // (457) its name ("" = no folder)
+        TranscriptRole       // (469) there is a transcript: the feed offers one, or an own file (470)
     };
 
     explicit EpisodeListModel(QObject *parent = nullptr);
@@ -132,6 +146,8 @@ public:
     int sortMode() const { return m_sortMode; }
     int placeRevision() const { return m_placeRevision; }
     bool groupByPodcast() const { return m_groupByPodcast; }
+    QString folderKey() const { return m_folderKey; }
+    void setFolderKey(const QString &key);
     QString downloadFilter() const { return m_downloadFilter; }
     void setDownloadFilter(const QString &filter);
     void setGroupByPodcast(bool on);
@@ -145,6 +161,8 @@ public:
     int episodeId() const { return m_episodeId; }
     void setEpisodeId(int id);
     int excludeEpisodeId() const { return m_excludeEpisodeId; }
+    int listId() const { return m_listId; }
+    void setListId(int id);
     void setExcludeEpisodeId(int id);
     int count() const { return m_rows.size(); }
     int activeCount() const { return m_activeCount; }
@@ -186,6 +204,7 @@ public:
     Q_INVOKABLE void commitQueueOrder(int movedId = -1);
 
 signals:
+    void listIdChanged();
     void podcastIdChanged();
     void filterChanged();
     void limitChanged();
@@ -194,6 +213,7 @@ signals:
     void sortModeChanged();
     void placeRevisionChanged();
     void groupByPodcastChanged();
+    void folderKeyChanged();
     void downloadFilterChanged();
     void sectionsChanged();
     void keepVanishedChanged();
@@ -236,9 +256,15 @@ private:
     mutable QHash<qint64, int> m_placeMasks;
     mutable bool m_placeMasksLoaded = false;
     bool m_groupByPodcast = false;
+    // (457) Favorites by folder
+    QString m_folderKey;
+    bool m_favGrouped = false;                  // sections by folder (set on reload)
+    QHash<QString, QString> m_favNames;         // folder key -> name (set on reload)
+    void arrangeFavorites(Database *db, QList<EpisodeRow> &rows);
     QString m_downloadFilter;   // (335) only to reload; the database reads the setting
     int m_episodeId = -1;
     int m_excludeEpisodeId = -1;
+    int m_listId = 0;
     bool m_reloadPending = false;
     qint64 m_lastReloadMs = 0;           // (385) cost of the last reload
     QElapsedTimer m_lastReloadEnd;

@@ -188,6 +188,19 @@ ParsedFeed parseOnce(const QByteArray &data, QString *error)
             } else if (ns == NsPodcast && name == QLatin1String("chapters")) {
                 setIfEmpty(item.chaptersUrl, attrs.value(QLatin1String("url")).toString());
                 stack.append(name.toString());
+            } else if (itemChild && ns == NsPodcast && name == QLatin1String("transcript")) {
+                // (467) Several formats or languages are possible
+                TranscriptOffer offer;
+                offer.url = attrs.value(QLatin1String("url")).toString().trimmed();
+                offer.type = attrs.value(QLatin1String("type")).toString().trimmed().toLower().left(80);
+                offer.language = attrs.value(QLatin1String("language")).toString().trimmed().left(16);
+                offer.rel = attrs.value(QLatin1String("rel")).toString().trimmed().toLower().left(16);
+                if ((offer.url.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
+                     || offer.url.startsWith(QLatin1String("https://"), Qt::CaseInsensitive))
+                        && offer.url.size() <= 2000 && item.transcripts.size() < 10) {
+                    item.transcripts.append(offer);
+                }
+                stack.append(name.toString());
             } else if (ns == NsPodcast && name == QLatin1String("alternateEnclosure")) {
                 // (244) Other versions of the media (video, HLS); kept once
                 // a podcast:source with an http(s) address follows
@@ -563,6 +576,11 @@ int copyThrough(const QByteArray &data, int from, const char *terminator, QByteA
 const int MaxEntityNameLength = 32;
 
 } // namespace
+
+int entityCode(const QByteArray &name)
+{
+    return htmlEntity(name);
+}
 
 QByteArray sanitize(const QByteArray &data)
 {

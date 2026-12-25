@@ -23,6 +23,11 @@ ListItem {
     property bool fresh: false      // new episodes since last opened (50)
     property bool video: false      // (247) video podcast: camera after the counts
     property string lastError: ""
+    // (478) A folder of the user (audiobook): progress and time left instead of the counts
+    property bool local: false
+    property bool book: false       // ... of a book; else its files are episodes
+    property bool away: false       // ... that is not reachable now
+    property real totalSeconds: 0
     // (286) Auto-Add is on for this podcast: the symbol of the playlist handle
     property bool autoAdd: core.setting("podcast." + podcastId + ".autoAdd", "") !== ""
 
@@ -32,13 +37,15 @@ ListItem {
     }
 
     contentHeight: Math.max(Theme.itemSizeLarge, textColumn.height + 2 * Theme.paddingMedium)
-    onClicked: pageStack.push(Qt.resolvedUrl("pages/EpisodesPage.qml"), { podcastId: row.podcastId })
+    onClicked: pageStack.push(appWindow.podcastPage(row.podcastId), { podcastId: row.podcastId })
 
     menu: Component {
         PodcastMenu {
             podcastId: row.podcastId
             title: row.title
             unplayed: row.unplayed
+            local: row.local
+            book: row.book
         }
     }
 
@@ -61,10 +68,11 @@ ListItem {
         height: width
         source: row.coverUrl
         fallbackText: row.title
+        opacity: row.away ? 0.4 : 1.0
 
         // (293) Number of unplayed episodes as in the grid (was only in the text)
         Rectangle {
-            visible: row.unplayed > 0
+            visible: row.unplayed > 0 && !row.book
             anchors {
                 top: parent.top
                 right: parent.right
@@ -101,6 +109,28 @@ ListItem {
                 anchors.centerIn: parent
                 width: Math.round(parent.width * 0.62)
                 color: "white"
+            }
+        }
+
+        // (478) A local folder: a folder on a dark spot, at the place of the camera
+        Rectangle {
+            visible: row.local
+            anchors {
+                left: parent.left
+                bottom: parent.bottom
+                margins: Theme.paddingSmall / 2
+            }
+            width: Math.round(parent.width * 0.38)
+            height: width
+            radius: width / 2
+            color: Qt.rgba(0, 0, 0, 0.55)
+            Image {
+                anchors.centerIn: parent
+                width: Math.round(parent.width * 0.72)
+                height: width
+                sourceSize.width: width
+                sourceSize.height: height
+                source: Qt.resolvedUrl("images/icon-folder.svg")     // (479) heavy lines
             }
         }
     }
@@ -151,6 +181,16 @@ ListItem {
                 font: countsLabel.font
             }
             text: {
+                if (row.book) {
+                    var left = Math.max(0, row.totalSeconds - row.listenedSeconds)
+                    var state = row.episodeCount > 0 && row.unplayed === 0 ? qsTr("finished")
+                              : row.totalSeconds > 0
+                                ? qsTr("%1 left").arg(TimeFormat.length(left, qsTr("%1 h %2 min"), qsTr("%1 min"))) : ""
+                    if (row.away) {
+                        state = qsTr("Folder not reachable")
+                    }
+                    return qsTr("Local folder") + " \u00b7 " + qsTr("%n files", "", row.episodeCount) + (state !== "" ? " \u00b7 " + state : "")
+                }
                 // (362, Thomas 19 Nov) "unplayed" = not finished; how many of
                 // them are started is said with it
                 var unplayedText = qsTr("%n unplayed", "", row.unplayed)
@@ -158,6 +198,9 @@ ListItem {
                     unplayedText += " " + qsTr("(%n started)", "", row.started)
                 }
                 var parts = [unplayedText, qsTr("%n episodes", "", row.episodeCount)]
+                if (row.local) {
+                    parts.unshift(row.away ? qsTr("Folder not reachable") : qsTr("Local folder"))
+                }
                 if (row.listenedSeconds >= 60) {
                     parts.push(qsTr("%1 listened").arg(TimeFormat.length(row.listenedSeconds, qsTr("%1 h %2 min"), qsTr("%1 min"))))
                 }
@@ -210,10 +253,29 @@ ListItem {
             font.pixelSize: Theme.fontSizeExtraSmall
             color: row.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
         }
+        Item {
+            visible: row.book && row.totalSeconds > 0
+            width: parent.width
+            height: Theme.paddingSmall + bar.height
+            Rectangle {
+                id: bar
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: Math.max(2, Theme.paddingSmall / 2)
+                radius: height / 2
+                color: Theme.rgba(Theme.highlightColor, 0.2)
+                Rectangle {
+                    width: row.totalSeconds > 0 ? parent.width * Math.min(1, row.listenedSeconds / row.totalSeconds) : 0
+                    height: parent.height
+                    radius: height / 2
+                    color: Theme.highlightColor
+                }
+            }
+        }
         Label {
             visible: row.lastError.length > 0
             width: parent.width
-            text: row.lastError
+            text: core.shownError(row.lastError)    // (482)
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.errorColor

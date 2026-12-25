@@ -82,15 +82,31 @@ Page {
             core.importOpml(path, importFolderId, markOlderSwitch.checked)
         } else if (action === "database") {
             remorse.execute(qsTr("Replacing the database"), function() {
-                core.importDatabase(path)
-                page.archiveFolders = core.archiveFolders()
+                core.restoreBackup(path)        // (472) onRestoreFinished follows
             })
+        }
+    }
+
+    // (472) The copy and its check run in the background; the page stays until it is done
+    backNavigation: !core.restoring
+    Connections {
+        target: core
+        onRestoreFinished: {
+            page.archiveFolders = core.archiveFolders()
+            if (ok && page.status === PageStatus.Active && !pageStack.busy) {
+                pageStack.push(Qt.resolvedUrl("RestoreResultPage.qml"))     // (464)
+            }
         }
     }
 
     Component {
         id: filePicker
         FilePickerPage {
+            // (462) The player bar covered the end of the list
+            readonly property bool hidesPlayerBar: true
+            // (462b) The sub-folder pages of the picker are the system's own: the flag covers them too
+            Component.onCompleted: appWindow.cardPickerOpen = true
+            Component.onDestruction: appWindow.cardPickerOpen = false
             onSelectedContentPropertiesChanged: page.pendingPath = selectedContentProperties.filePath
         }
     }
@@ -182,6 +198,7 @@ Page {
             // like settings; "Back up database" is gone (Backup and restore:
             // "Back up now")
             ValueButton {
+                rightMargin: Theme.horizontalPageMargin + Theme.paddingLarge * 2    // (482) room for the arrow
                 visible: page.hasFolders
                 // (328, Gemini) "OPML folders": only for the OPML file;
                 // "Share my podcasts" has its own folder choice on its page (330)
@@ -237,6 +254,13 @@ Page {
             }
 
             // ---------------------------------------------------------
+            // (461) Favorites and bookmarks as a text file, and back
+            ImportExportItem {
+                title: qsTr("Favorites and bookmarks")
+                description: qsTr("Save them as a text file, or read such a file back in – for example on a new phone.")
+                onClicked: pageStack.push(Qt.resolvedUrl("SavedExportPage.qml"))
+            }
+
             // (438, Thomas 16 Dec) The page is called "Import, export and
             // sharing": its own section, with the way to the share menus
             SectionHeader { text: qsTr("Share") }
@@ -246,7 +270,7 @@ Page {
             // for the OPML file only; 326-329 the page always got everything). (327, Gemini) A row with ›, as it opens a page
             ImportExportItem {
                 title: qsTr("Share my podcasts")
-                description: qsTr("An overview of your podcasts with covers, latest episodes and links – to send on or keep. Podcasts with a login are left out.")
+                description: qsTr("A web page with your podcasts, or what you listened to as a picture or web page – to send on or keep. Podcasts with a login are left out.")
                 enabled: core.podcastCount > 0
                 onClicked: pageStack.push(Qt.resolvedUrl("HtmlExportPage.qml"), { folders: [] })
             }
@@ -266,7 +290,7 @@ Page {
             // (331, Gemini) Rare and far-reaching: at the end of the page.
             // "Sailcast database" replaces everything (with a countdown and
             // before-restore.db)
-            SectionHeader { text: qsTr("Clean up and replace") }
+            SectionHeader { text: qsTr("More tools") }
 
             // (326, settings restructured) From General: needed mostly after a
             // move from another app
@@ -279,11 +303,13 @@ Page {
 
             ImportExportItem {
                 title: qsTr("Sailcast database")
-                description: qsTr("Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. Own backups: Backup and restore.")
-                onClicked: page.pick("database", ["*.db"])
+                description: qsTr("Replaces your entire Sailcast database (podcasts, listening state, playlist, sync account) with another file. For your own backups: Backup and restore.")
+                onClicked: page.pick("database", ["*.db", "*.db.gz"])
             }
         }
 
         VerticalScrollDecorator {}
     }
+
+    RestoreRunning {}       // (472)
 }

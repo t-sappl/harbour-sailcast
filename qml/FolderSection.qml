@@ -62,11 +62,21 @@ Column {
         id: header
         visible: section.showHeader
         width: parent.width
-        contentHeight: Theme.itemSizeExtraSmall
+        contentHeight: Math.max(Theme.itemSizeExtraSmall, folderName.height + 2 * Theme.paddingSmall)
         onClicked: section.toggle()
         menu: section.folderId > 0 ? folderMenu : null
 
         Row {
+            id: headerRow
+            // (480) What stands beside the name; the rest of the row is for it
+            readonly property real besideName: chevron.width + spacing
+                    + (freshMark.visible ? freshMark.width + spacing : 0)
+                    + (manualMark.visible ? manualMark.width + spacing : 0)
+                    + (failedCircle.visible ? failedCircle.width + spacing : 0)
+                    + (countBadge.visible ? countBadge.width + spacing : 0)
+            // (480) A wrapped name is narrower than its box: the marks left
+            // of it move up to the text
+            readonly property real slack: Math.max(0, folderName.width - folderName.contentWidth)
             anchors {
                 right: parent.right
                 rightMargin: Theme.horizontalPageMargin
@@ -77,13 +87,16 @@ Column {
             // New episodes in this folder (70): the glowing ball, small and
             // dim, left of the folder name
             NewDot {
+                id: freshMark
                 visible: podcasts.freshCount > 0
                 anchors.verticalCenter: parent.verticalCenter
                 size: Theme.iconSizeSmall
                 opacity: 0.8
+                transform: Translate { x: headerRow.slack }
             }
 
             Image {
+                id: chevron
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.iconSizeExtraSmall
                 height: width
@@ -91,16 +104,23 @@ Column {
                 sourceSize.height: height
                 source: "image://theme/icon-m-right?" + Theme.highlightColor
                 rotation: section.collapsed ? 0 : 90
+                transform: Translate { x: headerRow.slack }
                 Behavior on rotation { NumberAnimation { duration: 150 } }
             }
+            // (480) A long name goes on in a second line instead of being cut
             Label {
+                id: folderName
                 anchors.verticalCenter: parent.verticalCenter
                 text: section.name
                 color: header.highlighted ? Theme.primaryColor : Theme.highlightColor
-                truncationMode: TruncationMode.Fade
-                width: Math.min(implicitWidth, header.width / 2)
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                width: Math.min(implicitWidth, header.width - 2 * Theme.horizontalPageMargin - headerRow.besideName)
             }
             Label {
+                id: manualMark
                 visible: section.manualUpdate
                 anchors.verticalCenter: parent.verticalCenter
                 text: "⏸"
@@ -110,6 +130,7 @@ Column {
             // (355, Thomas 18 Nov) A podcast in this folder could not be
             // updated: "!" in the error colour, also when unfolded
             Rectangle {
+                id: failedCircle
                 visible: podcasts.failedCount > 0 && !section.manualUpdate
                 anchors.verticalCenter: parent.verticalCenter
                 width: failedMark.height + Theme.paddingSmall / 2
@@ -126,6 +147,7 @@ Column {
                 }
             }
             Rectangle {
+                id: countBadge
                 visible: section.unplayed > 0
                 anchors.verticalCenter: parent.verticalCenter
                 height: countLabel.height + Theme.paddingSmall / 2
@@ -229,6 +251,11 @@ Column {
                 lastError: model.lastError
                 fresh: model.fresh
                 video: model.video === true
+                local: model.local === true
+                book: model.book === true
+                away: model.away === true
+                listenedSeconds: model.listenedSeconds
+                totalSeconds: model.totalSeconds || 0
             }
         }
     }
@@ -254,6 +281,10 @@ Column {
                 lastError: model.lastError
                 fresh: model.fresh
                 video: model.video === true
+                local: model.local === true
+                book: model.book === true
+                away: model.away === true
+                totalSeconds: model.totalSeconds || 0
             }
         }
     }

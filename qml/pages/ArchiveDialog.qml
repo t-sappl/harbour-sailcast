@@ -25,7 +25,7 @@ Dialog {
             spacing: Theme.paddingMedium
 
             DialogHeader {
-                acceptText: qsTr("Start")
+                acceptText: qsTr("Copy")
             }
 
             Label {

@@ -143,6 +143,9 @@ public:
     // independent of an own archive folder (saved / only looked at)
     QString cardFolderName(const PodcastRow &podcast);
     QString cardFolderNameFor(const PodcastRow &podcast) const;
+    // (452) The folder name of a podcast in the archive folder (kept files): its
+    // own, else the name a first keep would choose - only looked at, never saved
+    QString archiveFolderNameFor(const PodcastRow &podcast) const;
 
 signals:
     void progress(const QString &step);
