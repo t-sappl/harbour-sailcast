@@ -48,9 +48,9 @@ Sailcast is in [SailfishOS:Chum](https://sailfishos-chum.github.io/apps/harbour-
 install it with the Chum app; updates come through Chum.
 
 You can also use [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon), which
-installs apps straight from their releases and keeps them up to date. With
-Harpoon installed, tap this link on your phone or scan the code with Harpoon's
-"Scan QR code": <https://github.com/t-sappl/harbour-sailcast>
+installs apps straight from their releases and keeps them up to date. In
+Harpoon, choose "Add app" and scan this code, or enter
+`https://github.com/t-sappl/harbour-sailcast`.
 
 <img src="screenshots/add-to-harpoon.png" alt="QR code to add Sailcast to Harpoon" width="180">
 
