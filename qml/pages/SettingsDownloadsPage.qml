@@ -320,8 +320,8 @@ Page {
     // (401g, Thomas 29 Nov) Downloads on a card that is neither inserted nor
     // the card downloads go to (broke, formatted, replaced): only removable here
     readonly property int formerCardCount: (revision + cardRevision) >= 0 ? core.formerCardEntries() : 0
-    RemorsePopup { id: formerRemorse }
-    RemorsePopup { id: cleanupRemorse }
+    CountdownPopup { id: formerRemorse }
+    CountdownPopup { id: cleanupRemorse }
     // card id -> "running" or a result code of core.cardWriteTested (a copy
     // is assigned: a var object does not notify changes inside)
     property var writeResults: ({})
@@ -720,7 +720,7 @@ Page {
                 visible: (page.transcripts.count || 0) > 0
                 enabled: !transcriptTask.running
                 text: qsTr("Delete loaded transcripts …")
-                onClicked: cleanupRemorse.execute(qsTr("Deleting %n loaded transcripts", "", page.transcripts.count),
+                onClicked: cleanupRemorse.run(qsTr("Deleting %n loaded transcripts", "", page.transcripts.count),
                                                   function() { core.removeLoadedTranscripts() })
             }
 
@@ -803,7 +803,7 @@ Page {
                 visible: page.cleanupOptions[cleanupBox.currentIndex] >= 0
                 text: qsTr("Clean up now")
                 // (413, GUI review) a few seconds to take it back, as on the Downloads page
-                onClicked: cleanupRemorse.execute(qsTr("Cleaning up played downloads"), function() { core.cleanupDownloads(-1) })
+                onClicked: cleanupRemorse.run(qsTr("Cleaning up played downloads"), function() { core.cleanupDownloads(-1) })
             }
 
             // (412) Belongs to the whole section, not to "Never delete"
@@ -1069,7 +1069,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 kind: "destructive"
                 text: qsTr("Remove entries")
-                onClicked: formerRemorse.execute(qsTr("Removing %n entries", "", page.formerCardCount),
+                onClicked: formerRemorse.run(qsTr("Removing %n entries", "", page.formerCardCount),
                                                 function() { core.removeFormerCardEntries() }, 5000)
             }
             Label {

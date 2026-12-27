@@ -20,6 +20,7 @@ ListItem {
     property bool closed: false
     property int count: 0
     signal toggled()
+    property bool menuEnabled: true     // (490) no menu in a selection
 
     contentHeight: Theme.itemSizeExtraSmall
     onClicked: toggled()
@@ -52,7 +53,9 @@ ListItem {
         color: item.highlighted ? Theme.primaryColor : Theme.highlightColor
     }
 
-    menu: Component {
+    menu: menuEnabled ? folderMenu : null
+
+    property Component folderMenu: Component {
         ContextMenu {
             property int notQueued: core.folderNotQueued(item.folderKey === "" ? "none" : item.folderKey, item.scope)
             property var ownList: item.own ? item.ownFolders() : []

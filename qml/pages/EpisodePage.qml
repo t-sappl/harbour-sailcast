@@ -383,7 +383,9 @@ Page {
             }
             MenuItem {
                 visible: page.episode.downloaded === true && page.episode.kept !== true
-                text: qsTr("Keep download …")     // (482) one name everywhere
+                // (482) one name everywhere; (488) "…" only when a page follows
+                text: page.episode.downloaded === true && core.keepMovesFile(page.episodeId)
+                      ? qsTr("Keep download …") : qsTr("Keep download")
                 onClicked: {
                     // (398b, Thomas 25 Nov) First what keeping means.
                     // (398c, Thomas 26 Nov) Only when the file moves (phone →
@@ -407,12 +409,7 @@ Page {
             MenuItem {
                 visible: page.episode.kept === true && core.canStopKeeping(page.episode.episodeId || page.episodeId)
                 text: qsTr("Stop keeping …")
-                onClicked: {
-                    var stopId = page.episodeId
-                    var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"),
-                                                { podcastId: page.episode.podcastId || 0, episodeId: stopId, stop: true })
-                    dialog.accepted.connect(function() { core.stopKeeping(stopId) })
-                }
+                onClicked: appWindow.askStopKeeping(page.episodeId)      // (489) with "Also delete"
             }
             MenuItem {
                 visible: (page.episode.link || "").length > 0
@@ -901,9 +898,12 @@ Page {
                             // (320, code review) The page follows the player: the id is fixed now
                             var deleteId = page.episodeId
                             // (390) The episode in the player: asked to close it first
-                            appWindow.withPlayerClosed(deleteId, function() {
-                                remorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(deleteId) })
-                            })
+                            if (!appWindow.refuseKeptDelete(deleteId)) {
+                                appWindow.withPlayerClosed(deleteId, function() {
+                                    remorse.run(qsTr("Deleting download"), function() { core.deleteDownload(deleteId) },
+                                                undefined, "download " + deleteId)
+                                })
+                            }
                         } else {
                             appWindow.requestDownload(page.episodeId)
                         }
@@ -1454,7 +1454,7 @@ Page {
         VerticalScrollDecorator {}
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 

@@ -80,7 +80,7 @@ Page {
         return path
     }
 
-    RemorsePopup { id: resetRemorse }
+    CountdownPopup { id: resetRemorse }
 
     // (357, Thomas 18 Nov) Opens at the top: hint and header first, and the
     // pull-down menu (Share, Save) can only be pulled there
@@ -96,7 +96,7 @@ Page {
             MenuItem {
                 text: qsTr("Reset")
                 // (review 354) Edits are dropped only after a countdown
-                onClicked: resetRemorse.execute(qsTr("Resetting"), function() { page.load() })
+                onClicked: resetRemorse.run(qsTr("Resetting"), function() { page.load() })
             }
             MenuItem {
                 text: qsTr("Replace names")

@@ -11,8 +11,14 @@ Page {
 
     property int episodeId: 0
     property string episodeTitle: ""
+    // (490) Several episodes (selection in a list): where they are now; the page that asked
+    // moves them when chosen() comes
+    property var episodeIds: []
+    property int fromList: -1
+    signal chosen(int target)
+    readonly property bool several: episodeIds.length > 0
     // -1 = in none
-    property int current: core.queueList(episodeId)
+    property int current: several ? fromList : core.queueList(episodeId)
     // The page closes when it is shown again after the name dialog ("New list …")
     property bool closeWhenBack: false
 
@@ -30,7 +36,7 @@ Page {
                         hint: qsTr("%n episodes", "", all[i].count) })
         }
         rows.push({ key: "new", name: qsTr("New list …"), hint: "" })
-        if (current >= 0) {
+        if (current >= 0 && !several) {
             rows.push({ key: "remove", name: current === 0 ? qsTr("Remove from playlist") : qsTr("Remove from list"),
                         hint: qsTr("A download stays") })
         }
@@ -44,7 +50,7 @@ Page {
 
         header: PageHeader {
             title: page.current >= 0 ? qsTr("Move to list") : qsTr("Add to list")
-            description: page.episodeTitle
+            description: page.several ? qsTr("%n episodes", "", page.episodeIds.length) : page.episodeTitle
         }
 
         model: page.rows()
@@ -61,7 +67,11 @@ Page {
                     dialog.accepted.connect(function() {
                         var listId = core.createList(dialog.listName)
                         if (listId > 0) {
-                            core.moveToList(page.episodeId, listId)
+                            if (page.several) {
+                                page.chosen(listId)
+                            } else {
+                                core.moveToList(page.episodeId, listId)
+                            }
                         }
                         page.closeWhenBack = true      // cancelled: back to this page
                     })
@@ -70,7 +80,11 @@ Page {
                 if (modelData.key === "remove") {
                     core.queueRemove(page.episodeId)
                 } else if (!isCurrent) {
-                    core.moveToList(page.episodeId, parseInt(modelData.key))
+                    if (page.several) {
+                        page.chosen(parseInt(modelData.key))
+                    } else {
+                        core.moveToList(page.episodeId, parseInt(modelData.key))
+                    }
                 }
                 pageStack.pop()
             }

@@ -924,6 +924,22 @@ QVariantList EpisodeListModel::allEpisodeIds() const
     return ids;
 }
 
+QVariantList EpisodeListModel::unfoldedEpisodeIds(const QVariantList &closedFolders) const
+{
+    QSet<QString> closed;
+    for (const QVariant &v : closedFolders) {
+        closed.insert(v.toString());
+    }
+    QVariantList ids;
+    for (const EpisodeRow &e : m_rows) {
+        // As the page: folding only where the folders have headers (two or more)
+        if (!m_favGrouped || !closed.contains(e.favoriteFolder.isEmpty() ? QStringLiteral("none") : e.favoriteFolder)) {
+            ids.append(int(e.id));
+        }
+    }
+    return ids;
+}
+
 QVariantList EpisodeListModel::archivedEpisodeIds() const
 {
     QVariantList ids;
@@ -936,7 +952,7 @@ QVariantList EpisodeListModel::archivedEpisodeIds() const
 }
 
 // Both ends included, in the order of the list as it is now
-QVariantList EpisodeListModel::episodeIdsBetween(int idA, int idB) const
+QVariantList EpisodeListModel::episodeIdsBetween(int idA, int idB, bool archived) const
 {
     QVariantList ids;
     int a = rowOfEpisode(idA);
@@ -948,7 +964,7 @@ QVariantList EpisodeListModel::episodeIdsBetween(int idA, int idB) const
         qSwap(a, b);
     }
     for (int i = a; i <= b; ++i) {
-        if (!isArchivedRow(m_rows.at(i))) {
+        if (isArchivedRow(m_rows.at(i)) == archived) {      // (489) within one part of the list
             ids.append(int(m_rows.at(i).id));
         }
     }

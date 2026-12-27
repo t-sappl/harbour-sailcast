@@ -2,7 +2,7 @@
 Name:       harbour-sailcast
 
 Summary:    Podcast player for Sailfish OS
-Version:    1.8.1
+Version:    1.8.2
 Release:    1
 License:    GPL-3.0-or-later
 Source0:    %{name}-%{version}.tar.bz2
@@ -97,6 +97,13 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sun Dec 27 2026 Thomas Sappl <sailcast@proton.me> - 1.8.2-1
+- "Select ..." for several episodes, list entries, favorites and
+  bookmarks; keep a podcast's downloads automatically; delete all
+  bookmarks of an episode or podcast; countdown on the entry
+- No more freezes while downloading to a slow memory card or deleting
+  many downloads; a second countdown no longer drops the first action
+
 * Fri Dec 25 2026 Thomas Sappl <sailcast@proton.me> - 1.8.1-1
 - Lists that fill themselves: minimum and maximum episode length, move
   matching episodes from the playlist, stop filling automatically,

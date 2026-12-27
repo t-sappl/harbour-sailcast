@@ -79,6 +79,10 @@ ListItem {
 
     signal selectRange()
     signal selectPodcast()
+    // (489) Downloads page: a kept row that can be marked ("Stop keeping")
+    property bool stopSelectable: false
+    // (490) "Select …" in the menu of the playlist and the favorites
+    property bool listSelect: false
 
     signal dragStarted(real viewY)
     signal dragMoved(real viewY)
@@ -133,7 +137,23 @@ ListItem {
             showMarkPlayed: item.showMarkPlayed
             onSelectStart: item.selectStart()
             onSelectPodcast: item.selectPodcast()
+            stopSelectable: item.stopSelectable
+            listSelect: item.listSelect
+            onDeleteRequested: item.deleteWithCountdown(episodeId)
         }
+    }
+
+    // (488) "Delete download" from the menu: the countdown on this row. The episode in the
+    // player: the question to close it first, then the countdown of the window (390)
+    function deleteWithCountdown(episodeId) {
+        if (appWindow.refuseKeptDelete(episodeId)) {
+            return
+        }
+        if (appWindow.player.hasEpisode && appWindow.player.episodeId === episodeId) {
+            appWindow.remorseDeleteDownload(episodeId)
+            return
+        }
+        item.remorseAction(qsTr("Deleting download"), appWindow.deleteDownloadAction(episodeId))
     }
 
     // Drag handle: only here a drag starts, so the list can still be
@@ -831,8 +851,6 @@ ListItem {
 
         // (313) Selection mode: the circle, filled with a check mark when
         // marked (the whole row is the touch area, this only shows it).
-        // (314) A plain drawn check (the theme icon is a box with a check);
-        // the episode in the player cannot be marked: a dimmed ▶ instead
         Item {
             id: selectCircle
             visible: item.selectMode
@@ -843,49 +861,9 @@ ListItem {
             }
             width: Theme.iconSizeMedium
             height: width
-            Rectangle {
-                visible: !item.isCurrent
+            SelectionMark {
                 anchors.centerIn: parent
-                width: Theme.iconSizeSmallPlus
-                height: width
-                radius: width / 2
-                color: item.selected ? Theme.highlightColor : "transparent"
-                border.width: Math.max(2, Math.round(Theme.paddingSmall / 3))
-                border.color: item.selected ? Theme.highlightColor : Theme.secondaryColor
-                // The check: a short and a long stroke
-                Item {
-                    visible: item.selected
-                    anchors.centerIn: parent
-                    width: parent.width * 0.5
-                    height: width
-                    readonly property real stroke: Math.max(2, Math.round(Theme.paddingSmall / 2.5))
-                    Rectangle {
-                        width: parent.width * 0.42
-                        height: parent.stroke
-                        radius: height / 2
-                        color: Theme.highlightDimmerColor
-                        x: parent.width * 0.02
-                        y: parent.height * 0.55
-                        rotation: 45
-                        transformOrigin: Item.Left
-                    }
-                    Rectangle {
-                        width: parent.width * 0.78
-                        height: parent.stroke
-                        radius: height / 2
-                        color: Theme.highlightDimmerColor
-                        x: parent.width * 0.30
-                        y: parent.height * 0.84
-                        rotation: -50
-                        transformOrigin: Item.Left
-                    }
-                }
-            }
-            Image {
-                visible: item.isCurrent
-                anchors.centerIn: parent
-                source: "image://theme/icon-m-play?" + Theme.secondaryColor
-                opacity: 0.5
+                marked: item.selected
             }
         }
 

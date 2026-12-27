@@ -65,6 +65,7 @@
  "%n episodes in the list no longer match": "%n episode in the list no longer matches",
  "%n episodes keep their current folder": "%n episode keeps its current folder",
  "%n episodes kept in %1": "%n episode kept in %1",
+ "%n episodes could not be saved: %1": "%n episode could not be saved: %1",
  "%n episodes marked as played": "%n episode marked as played",
  "%n episodes marked as unplayed": "%n episode marked as unplayed",
  "%n episodes moved to \"%1\"": "%n episode moved to \"%1\"",
@@ -314,6 +315,8 @@
  "Sleep timer started: %n min": "Sleep timer started: %n min",
  "Sleep timer: %n min": "Sleep timer: %n min",
  "Stop keeping %n downloads …": "Stop keeping %n download …",
+ "Stop keeping and delete %n downloads?": "Stop keeping and delete %n download?",
+ "%n files on a memory card that is not there stay.": "%n file on a memory card that is not there stays.",
  "Stop keeping %n downloads?": "Stop keeping %n download?",
  "Take over %n files": "Take over %n file",
  "The %n episodes in it stay saved and go back to the folder of their podcast.": "The %n episode in it stays saved and goes back to the folder of its podcast.",
@@ -337,5 +340,10 @@
  "size of %n unknown": "size of %n unknown",
  "that is %n days and nights without a break": "that is %n day and night without a break",
  "… and %n more waiting": "… and %n more waiting",
- "☾ %n min": "☾ %n min"
+ "☾ %n min": "☾ %n min",
+ "Removing %n episodes from the playlist": "Removing %n episode from the playlist",
+ "Removing %n episodes from the list": "Removing %n episode from the list",
+ "Removing %n favorites": "Removing %n favorite",
+ "Deleting %n bookmarks": "Deleting %n bookmark",
+ "Move %n episodes": "Move %n episode"
 }

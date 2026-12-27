@@ -193,7 +193,9 @@ public:
     // (397) They leave the kept and archived rows out (not selectable)
     Q_INVOKABLE int rowOfEpisode(int episodeId) const;
     Q_INVOKABLE QVariantList allEpisodeIds() const;
-    Q_INVOKABLE QVariantList episodeIdsBetween(int idA, int idB) const;
+    // (490) Page "Saved": the favorites that are not in a folded folder ("none" = no folder)
+    Q_INVOKABLE QVariantList unfoldedEpisodeIds(const QVariantList &closedFolders) const;
+    Q_INVOKABLE QVariantList episodeIdsBetween(int idA, int idB, bool archived = false) const;
     Q_INVOKABLE QVariantList episodeIdsNotQueued() const;
     Q_INVOKABLE QVariantList episodeIdsOfPodcast(int podcastId) const;
     Q_INVOKABLE double bytesOf(const QVariantList &ids) const;

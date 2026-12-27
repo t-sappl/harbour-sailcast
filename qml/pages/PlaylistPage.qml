@@ -108,6 +108,7 @@ Page {
         }
     }
     onListIdChanged: {
+        endSelect()         // (490)
         refreshLists()
         list._keepTop = true
         queueStats = core.queueStats(playingId, listId)
@@ -306,18 +307,70 @@ Page {
         onCountChanged: {
             page._playlistHint()
             page.askWhyEmpty()
+            page.pruneSelection()
         }
+        // (490) The same number of rows, but others
+        onRowsRemoved: page.pruneSelection()
+        onModelReset: page.pruneSelection()
     }
     onStatusChanged: {
         _playlistHint()
+        // (490) Leaving the page ends the selection (not for the list choice over it)
+        if (status === PageStatus.Inactive && selectMode && !_inDialog) {
+            endSelect()
+        }
         if (status === PageStatus.Active) {
+            _inDialog = false
             sortLine = sortLineText()
             askWhyEmpty()
         }
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
+    }
+
+    // (490) The selection in the playlist or the list shown ("Remove", "Move"); the other parts of the page are dimmed meanwhile
+    readonly property bool selectMode: selection.active
+    property bool _inDialog: false
+    SelectionState {
+        id: selection
+        allKeys: function() { return queue.allEpisodeIds() }
+        keysBetween: function(a, b) { return queue.episodeIdsBetween(a, b) }
+        onMarked: appWindow.showHint("selectRange", qsTr("Press and hold another episode to mark all episodes in between"), page, true)
+    }
+    function startSelect(ids) {
+        list._keepTop = false
+        appWindow.collapsePlayerBar()
+        selection.begin("queue", ids)
+    }
+    function endSelect() {
+        selection.end()
+    }
+    // Rows gone or moved away meanwhile: their marks go, an empty list ends the mode
+    function pruneSelection() {
+        if (!selectMode) return
+        if (queue.count === 0) endSelect()
+        else selection.prune()
+    }
+    function removeSelected() {
+        var ids = selection.visibleKeys()
+        if (ids.length === 0) return
+        var from = listId
+        var text = from === 0 ? qsTr("Removing %n episodes from the playlist", "", ids.length)
+                              : qsTr("Removing %n episodes from the list", "", ids.length)
+        endSelect()
+        remorse.run(text, function() { core.queueRemoveSeveral(ids, from) }, undefined, "remove " + ids.join(","))
+    }
+    function moveSelected() {
+        var ids = selection.visibleKeys()
+        if (ids.length === 0) return
+        _inDialog = true
+        var choice = pageStack.push(Qt.resolvedUrl("ListChoicePage.qml"), { episodeIds: ids, fromList: listId })
+        choice.chosen.connect(function(target) {
+            page.endSelect()
+            core.moveSeveralToList(ids, target)
+        })
     }
 
     // --- Dragging (as the favourites in Sailwave) ---
@@ -378,8 +431,8 @@ Page {
             queue.commitQueueOrder(movedId)
         }
         if (removeId > 0) {
-            remorse.execute(page.isPlaylist ? qsTr("Removing from playlist") : qsTr("Removing from list"),
-                            function() { core.queueRemove(removeId) })
+            remorse.run(page.isPlaylist ? qsTr("Removing from playlist") : qsTr("Removing from list"),
+                            function() { core.queueRemove(removeId) }, undefined, "remove " + removeId)
         }
     }
 
@@ -428,7 +481,7 @@ Page {
     SilicaListView {
         id: list
         anchors.fill: parent
-        anchors.bottomMargin: appWindow.playerBarHeight
+        anchors.bottomMargin: appWindow.playerBarHeight + selectBar.height
         anchors.rightMargin: appWindow.playerPanelWidth
         clip: true
         model: queue
@@ -592,6 +645,8 @@ Page {
                 delegate: EpisodeDelegate {
                     id: nowRow
                     width: list.width
+                    enabled: !page.selectMode                   // (490)
+                    opacity: enabled ? 1.0 : Theme.opacityLow
                     inPlaylist: model.queued
                     playlistContext: model.queued
                     // (391, Thomas 20 Nov) The menu is back here. It grows the list
@@ -750,37 +805,56 @@ Page {
             // removed (▶ in the rows, "Now playing" and the player bar)
             id: playlistMenu
             onActiveChanged: if (active) playlistDownloads.refresh()
+            // (490) Selection mode: only the quick selections
+            MenuItem {
+                visible: page.selectMode
+                text: qsTr("Invert selection")
+                onClicked: selection.invert()
+            }
+            MenuItem {
+                visible: page.selectMode
+                text: qsTr("Select all")
+                onClicked: selection.selectAll()
+            }
             // (482) Also here: the playlist may be the start page
             MenuItem {
+                visible: !page.selectMode
                 text: qsTr("Settings")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
             }
             MenuItem {
-                visible: queue.count > 0
+                visible: queue.count > 0 && !page.selectMode
                 text: page.isPlaylist ? qsTr("Clear playlist") : qsTr("Clear list")
                 onClicked: {
                     var listId = page.listId
-                    remorse.execute(appWindow.player.playing && core.queueList(appWindow.player.episodeId) === listId
+                    remorse.run(appWindow.player.playing && core.queueList(appWindow.player.episodeId) === listId
                                     ? (listId === 0 ? qsTr("Clearing playlist, the playing episode goes on")
                                                     : qsTr("Clearing list, the playing episode goes on"))
                                     : (listId === 0 ? qsTr("Clearing playlist") : qsTr("Clearing list")),
-                                    function() { core.queueClear(listId) })
+                                    function() { core.queueClear(listId) }, undefined, "clear " + listId)
                 }
             }
             // (475) The page to order, rename and delete the lists and (476) for their rules
             MenuItem {
-                visible: page.lists.length > 0
+                visible: page.lists.length > 0 && !page.selectMode
                 text: qsTr("Manage lists …")
                 onClicked: pageStack.push(Qt.resolvedUrl("ListsPage.qml"))
             }
             // (445) One entry for favorites and bookmarks
-            SavedMenuItem {}
+            SavedMenuItem { visible: !page.selectMode && core.favoriteCount + core.bookmarkCount > 0 }
             DownloadsMenuItem {
                 id: playlistDownloads
+                visible: !page.selectMode && core.podcastCount > 0 && !appWindow.downloadsRingOn
+            }
+            // (490)
+            MenuItem {
+                visible: queue.count > 1 && !page.selectMode
+                text: qsTr("Select …")
+                onDelayedClick: page.startSelect([])
             }
             // Search on the device (86)
             MenuItem {
-                visible: core.podcastCount > 0
+                visible: core.podcastCount > 0 && !page.selectMode
                 text: qsTr("Search my podcasts")
                 onClicked: pageStack.push(Qt.resolvedUrl("LocalSearchPage.qml"))
             }
@@ -789,7 +863,14 @@ Page {
         delegate: EpisodeDelegate {
             inPlaylist: true
             playlistContext: true
-            dragHandle: true
+            dragHandle: !page.selectMode
+            // (490)
+            listSelect: true
+            selectMode: page.selectMode
+            selected: page.selectMode && selection.selected[model.episodeId] === true
+            onSelectStart: page.startSelect([model.episodeId])
+            onSelectToggled: selection.toggle(model.episodeId)
+            onSelectRange: selection.range(model.episodeId)
             // (259) An opening menu ends "keep the top" (else the list is
             // pulled back up and the menu runs behind the player bar)
             onMenuOpenChanged: if (menuOpen) list._keepTop = false
@@ -886,6 +967,8 @@ Page {
                 delegate: EpisodeDelegate {
                     // The extra row only tells that there are more
                     id: continueRow
+                    enabled: !page.selectMode
+                    opacity: enabled ? 1.0 : Theme.opacityLow
                     visible: page.isPlaylist && page.continueExpanded && index < page.collapsedRows
                     width: list.width
                     onMenuOpenChanged: if (menuOpen) { list._keepTop = false; page.revealRow(continueRow) }
@@ -973,6 +1056,8 @@ Page {
                 model: recent
                 delegate: EpisodeDelegate {
                     id: recentRow
+                    enabled: !page.selectMode
+                    opacity: enabled ? 1.0 : Theme.opacityLow
                     visible: page.isPlaylist && page.recentExpanded
                     width: list.width
                     onMenuOpenChanged: if (menuOpen) { list._keepTop = false; page.revealRow(recentRow) }
@@ -991,5 +1076,26 @@ Page {
         }
 
         VerticalScrollDecorator {}
+    }
+
+    // (490) Above the player bar, as on the Downloads page
+    SelectionBar {
+        id: selectBar
+        visible: page.selectMode
+        anchors {
+            bottom: parent.bottom
+            bottomMargin: appWindow.playerBarHeight
+            left: parent.left
+            right: parent.right
+            rightMargin: appWindow.playerPanelWidth
+        }
+        count: selection.count
+        actionText: qsTr("Remove %1").arg(selection.count)
+        destructive: true
+        // Moving needs somewhere to go: with own lists
+        secondText: core.listCount > 0 ? qsTr("Move %1").arg(selection.count) : ""
+        onTriggered: page.removeSelected()
+        onSecondTriggered: page.moveSelected()
+        onCancelled: page.endSelect()
     }
 }

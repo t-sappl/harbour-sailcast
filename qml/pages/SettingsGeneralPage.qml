@@ -50,17 +50,6 @@ Page {
                 }
             }
 
-            TextSwitch {
-                text: qsTr("New episodes: group by podcast")
-                description: qsTr("A header per podcast. Also a switch on the page.")
-                checked: core.setting("home.grouped", "0") === "1"
-                automaticCheck: false
-                onClicked: {
-                    checked = !checked
-                    core.setSetting("home.grouped", checked ? "1" : "0")
-                }
-            }
-
             // (329) The line on the Podcasts page; off: the statistics are in
             // its pull-down menu
             TextSwitch {

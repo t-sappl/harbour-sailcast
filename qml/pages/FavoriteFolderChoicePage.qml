@@ -12,9 +12,14 @@ Page {
 
     property int episodeId: 0
     property string episodeTitle: ""
+    // (490) Several episodes (selection on the page Saved); the page that asked moves them
+    // when chosen() comes
+    property var episodeIds: []
+    signal chosen(string key)
+    readonly property bool several: episodeIds.length > 0
     // The page closes when it is shown again after the name dialog ("New folder …")
     property bool closeWhenBack: false
-    property string current: core.savedFolderOverridden(episodeId) ? core.savedFolderKey(episodeId) : "default"
+    property string current: several ? "" : core.savedFolderOverridden(episodeId) ? core.savedFolderKey(episodeId) : "default"
 
     onStatusChanged: {
         if (status === PageStatus.Active && closeWhenBack) {
@@ -29,7 +34,7 @@ Page {
 
         header: PageHeader {
             title: qsTr("Move to folder")
-            description: page.episodeTitle
+            description: page.several ? qsTr("%n episodes", "", page.episodeIds.length) : page.episodeTitle
         }
 
         // "default", the folders of the Podcasts page, the own ones, last "New folder …"
@@ -62,12 +67,20 @@ Page {
                     dialog.accepted.connect(function() {
                         var folderId = core.createFavoriteFolder(dialog.folderName)
                         if (folderId > 0) {
-                            core.moveSaved(id, "f:" + folderId)
+                            if (page.several) {
+                                page.chosen("f:" + folderId)
+                            } else {
+                                core.moveSaved(id, "f:" + folderId)
+                            }
                         }
                         page.closeWhenBack = true      // cancelled: back to this page
                     })
                 } else {
-                    core.moveSaved(page.episodeId, modelData.key)
+                    if (page.several) {
+                        page.chosen(modelData.key)
+                    } else {
+                        core.moveSaved(page.episodeId, modelData.key)
+                    }
                     pageStack.pop()
                 }
             }

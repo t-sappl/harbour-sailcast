@@ -51,7 +51,7 @@ Page {
     readonly property int otherFolders: emptyInfo.otherFolders || 0
     readonly property int archiveStays: emptyInfo.archiveStays || 0
     Component.onCompleted: core.scanEmptyFolders(false)
-    RemorsePopup {
+    CountdownPopup {
         id: archiveRemorse
     }
     // (398) What "Move downloads …" in a row's menu would move: podcastId ->
@@ -455,7 +455,7 @@ Page {
                 kind: "secondary"
                 enabled: page.move.running !== true && !archiveRemorse.visible
                 text: qsTr("Delete …")
-                onClicked: archiveRemorse.execute(qsTr("Deleting archive entries"), function() {
+                onClicked: archiveRemorse.run(qsTr("Deleting archive entries"), function() {
                     var n = core.deleteArchiveEntries()
                     appWindow.showMessage(qsTr("%n archive entries deleted", "", n))
                 })

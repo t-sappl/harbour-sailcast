@@ -2,6 +2,7 @@
 #ifndef APPCORE_H
 #define APPCORE_H
 
+#include <functional>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QLocale>
@@ -85,6 +86,11 @@ class AppCore : public QObject
     // (482) Several at once (a folder): "3 of 13", 0 of 0 for a single one
     Q_PROPERTY(int removingNumber READ removingNumber NOTIFY removingChanged)
     Q_PROPERTY(int removingCount READ removingCount NOTIFY removingChanged)
+    // (488) Work on many episodes in portions (bulkSlice): shown once it takes a moment
+    Q_PROPERTY(bool bulkShown READ bulkShown NOTIFY bulkChanged)
+    Q_PROPERTY(QString bulkText READ bulkText NOTIFY bulkChanged)
+    Q_PROPERTY(int bulkDone READ bulkDone NOTIFY bulkChanged)
+    Q_PROPERTY(int bulkTotal READ bulkTotal NOTIFY bulkChanged)
     // (372) "Keep a log" (About, Log page): off deletes the log
     Q_PROPERTY(bool logEnabled READ logEnabled WRITE setLogEnabled NOTIFY logEnabledChanged)
     // (398e) New episodes: also list the episodes of the hidden podcasts (memory only, off at start)
@@ -317,6 +323,10 @@ public:
     bool removing() const { return m_removal.active || (m_removalBatch && (m_removalStarting > 0 || !m_removalWaiting.isEmpty())); }
     int removingNumber() const { return m_removalBatch ? m_removalNumber : 0; }
     int removingCount() const { return m_removalBatch ? m_removalTotal : 0; }
+    bool bulkShown() const { return m_bulkShown; }
+    QString bulkText() const { return m_bulk.title; }
+    int bulkDone() const { return m_bulk.next; }
+    int bulkTotal() const { return m_bulk.ids.size(); }
     // (482) Unsubscribe several podcasts: one overlay, one message at the end
     Q_INVOKABLE void unsubscribeMany(const QVariantList &podcastIds);
     // (482) In a series the last title stays until the next podcast starts
@@ -633,10 +643,19 @@ public:
     Q_INVOKABLE bool canStopKeeping(int episodeId) const;
     Q_INVOKABLE void stopKeeping(int episodeId);
     Q_INVOKABLE int stopKeepingPodcast(int podcastId);
+    // (489) Several at once, in portions; with "alsoDelete" the downloads are deleted afterwards
+    Q_INVOKABLE void keepEpisodes(const QVariantList &episodeIds);
+    Q_INVOKABLE void stopKeepingEpisodes(const QVariantList &episodeIds, bool alsoDelete);
+    Q_INVOKABLE QVariantList keptEpisodeIds(int podcastId) const;
+    Q_INVOKABLE QVariantList stoppableEpisodeIds(const QVariantList &episodeIds) const;
+    // (490) Of these, what "Delete" and "Keep" of a selection take
+    Q_INVOKABLE QVariantList deletableEpisodeIds(const QVariantList &episodeIds) const;
+    Q_INVOKABLE QVariantList keepableEpisodeIds(const QVariantList &episodeIds) const;
     // For the confirmations: keep {count, move (phone files that go to the
     // Music folder)}; stop {count, played, cleanup (on for this podcast)};
     // episodeId 0 = all downloads of the podcast
     Q_INVOKABLE QVariantMap keepInfo(int podcastId, int episodeId, bool stop) const;
+    Q_INVOKABLE QVariantMap keepInfoFor(const QVariantList &episodeIds, bool stop) const;
     // (217) Downloads not in the place their podcast's download location
     // asks for (after changing it): per podcast {podcastId, title, count,
     // bytes, toMusic}; podcastId > 0 = only that podcast. Kept files,
@@ -901,6 +920,10 @@ public:
     // (277) Releases the pin of one episode (re-sorts with "Sorted: keep")
     Q_INVOKABLE void queueUnpin(int episodeId);
     Q_INVOKABLE void queueRemove(int episodeId);
+    // (490) "Remove several …" and "Move several to list …": only those still in a list (remove:
+    // in this list); one refresh of the lists at the end. Returns how many
+    Q_INVOKABLE int queueRemoveSeveral(const QVariantList &episodeIds, int listId);
+    Q_INVOKABLE int moveSeveralToList(const QVariantList &episodeIds, int listId);
     Q_INVOKABLE void queueMove(int episodeId, int newIndex);
     // Drag and drop: the shown order of the playlist (ids); episodes left out
     // (the one playing) stay in front
@@ -1004,6 +1027,10 @@ public:
     // Name and note at once (50)
     Q_INVOKABLE void editBookmark(int bookmarkId, const QString &title, const QString &note);
     Q_INVOKABLE void removeBookmark(int bookmarkId);
+    // (490) Several at once; the ids of all bookmarks of an episode or a podcast
+    Q_INVOKABLE int removeBookmarks(const QVariantList &bookmarkIds);
+    Q_INVOKABLE QVariantList bookmarkIdsOfEpisode(int episodeId) const;
+    Q_INVOKABLE QVariantList bookmarkIdsOfPodcast(int podcastId) const;
     int bookmarkCount() const;
 
     // --- Favorites (445): whole episodes marked with a heart, local only (not
@@ -1011,6 +1038,9 @@ public:
     // never deleted by the automatic clean-up (see DownloadManager::cleanup) ---
     Q_INVOKABLE bool isFavorite(int episodeId) const;
     Q_INVOKABLE void setFavorite(int episodeId, bool on);
+    // (490) Several at once: the marks taken away, the episodes moved to one folder
+    Q_INVOKABLE int removeFavorites(const QVariantList &episodeIds);
+    Q_INVOKABLE int moveSavedSeveral(const QVariantList &episodeIds, const QString &key);
     // (457) Folders of the favorites: [{key, name, own, count}] in display order. The key is
     // "p:<id>" (a folder of the Podcasts page, the default), "f:<id>" (a folder of the
     // favorites alone) or empty (no folder). all: also the folders without favorites
@@ -1426,6 +1456,7 @@ signals:
     // of a burst - for the pages' own counts (the list models keep dataChanged)
     void dataSettled();
     void episodeChanged(int episodeId);
+    void bulkChanged();     // (488)
     void transcriptChanged(int episodeId);      // (468) transcriptInfo() may differ now
     void transcriptProgress(int episodeId, double received, double total);
     void transcriptFailed(int episodeId, const QString &error);
@@ -1609,6 +1640,10 @@ private:
     bool m_keptByHandDirty = false;
     bool canStopKeepingRow(const EpisodeRow &e) const;
     bool stopKeepingRow(const EpisodeRow &e);
+    bool keepRow(const EpisodeRow &e, QString *folder, QSet<QString> *movedFrom, QString *error, bool *inPlayer);     // (489)
+    void keepFinished(const QSet<qint64> &podcasts, int saved, const QString &folder,
+                      const QSet<QString> &movedFrom, const QString &error, int failed, bool inPlayer);
+    QVariantMap keepInfoRows(const QList<EpisodeRow> &rows, bool stop, bool single) const;
     // (398c) 0 = not kept, 1 = kept by hand, 2 = archive copy, 3 = not
     // checked yet (the migration waits for a memory card)
     enum KeptKind { NotKept = 0, KeptByHandKind = 1, ArchiveCopyKind = 2, UncheckedKind = 3 };
@@ -1646,6 +1681,32 @@ private:
     QTimer *m_holdTimer = nullptr;           // (391) safety: a hold never lasts longer than 10 minutes
 
     // (391) Unsubscribe in slices (BACKGROUND-WORK-DESIGN section 6)
+    // (488) Work on many episodes in portions, so the screen stays alive: one job at a time,
+    // further ones wait. step() does one episode (without signals: the lists are read again
+    // once, by finish()), a portion is one database transaction. Used by "Delete several"
+    struct BulkJob {
+        QString title;                          // shown with "%1 of %2"
+        QList<qint64> ids;
+        int next = 0;
+        std::function<void(qint64)> step;
+        std::function<void()> finish;
+    };
+    bool bulkBusy() const { return m_bulkActive || !m_bulkWaiting.isEmpty(); }
+    void runBulk(const BulkJob &job);
+    void startNextBulk();
+    void bulkSlice();
+    void dropBulk();
+    int startDeleteDownloads(const QVariantList &episodeIds, const std::function<void()> &after);
+    BulkJob m_bulk;
+    QList<BulkJob> m_bulkWaiting;
+    QTimer *m_bulkTimer = nullptr;
+    QElapsedTimer m_bulkWall;
+    bool m_bulkActive = false;
+    bool m_bulkShown = false;
+    int m_bulkSliceMs = 40;                     // time budget of one portion (tests: 0 = one episode)
+    int m_bulkSlices = 0;
+    qint64 m_bulkLongestMs = 0;
+
     struct RemovalJob {
         bool active = false;
         int podcastId = 0;
@@ -2268,6 +2329,9 @@ private:
     void triageByUser(int episodeId, bool viaPlaylist);
     // (275) Puts an episode just added to the end where "Sorted: keep" wants it
     void placeSorted(int episodeId);
+    // (490) The parts of queueRemove, shared with queueRemoveSeveral
+    void queueStopLoading(int episodeId);
+    bool queueForget(int episodeId);
     bool keepSorted() const;
     void queueAddImpl(int episodeId, bool next, bool sortIn, bool pin, bool autoAdded = false, qint64 listId = 0);
     void rememberList(qint64 listId);

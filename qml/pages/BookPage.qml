@@ -98,7 +98,7 @@ Page {
     }
 
     ListModel { id: rows }
-    RemorsePopup { id: remorse }
+    CountdownPopup { id: remorse }
 
     SilicaListView {
         id: list
@@ -121,7 +121,7 @@ Page {
             MenuItem {
                 visible: (page.book.playedFiles || 0) > 0 || (page.book.currentPosition || 0) > 0
                 text: qsTr("Start the book over")
-                onClicked: remorse.execute(qsTr("Marking all files as unplayed"), function() {
+                onClicked: remorse.run(qsTr("Marking all files as unplayed"), function() {
                     if (page.playsHere) {
                         page.player.pause()
                         page.player.seek(0)

@@ -762,10 +762,24 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n episodes could not be saved: %1</source>
+        <translation>
+            <numerusform>%n episode could not be saved: %1</numerusform>
+            <numerusform>%n episodes could not be saved: %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n episodes kept in %1</source>
         <translation>
             <numerusform>%n episode kept in %1</numerusform>
             <numerusform>%n episodes kept in %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads no longer kept</source>
+        <translation>
+            <numerusform>%n download no longer kept</numerusform>
+            <numerusform>%n downloads no longer kept</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -885,13 +899,6 @@
         <translation>
             <numerusform>%n entry removed</numerusform>
             <numerusform>%n entries removed</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n downloads no longer kept</source>
-        <translation>
-            <numerusform>%n download no longer kept</numerusform>
-            <numerusform>%n downloads no longer kept</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1468,6 +1475,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Deleting downloads …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Already kept in %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1585,6 +1596,14 @@
     </message>
     <message>
         <source>All downloads are already kept</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keeping downloads …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopping keeping …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1877,6 +1896,10 @@
     </message>
     <message>
         <source>Please wait until updates and downloads are finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please wait until the downloads are deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2966,7 +2989,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>In an episode&apos;s menu choose &quot;Keep download …&quot;, or set &quot;Delete played downloads&quot; in a podcast&apos;s settings to &quot;Never&quot;. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
+        <source>In an episode&apos;s menu choose &quot;Keep download&quot;, turn on &quot;Keep downloads automatically&quot; in a podcast&apos;s settings, or set &quot;Delete played downloads&quot; there to &quot;Never&quot;. &quot;Stop keeping …&quot; undoes it for one episode: the file stays where it is and the normal rules apply again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3261,6 +3284,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Deleting bookmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No matching bookmarks</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3274,6 +3301,26 @@
     </message>
     <message>
         <source>Set one with the bookmark button on the episode page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete all bookmarks of this episode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete all bookmarks of this podcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3599,10 +3646,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not allowed on memory cards: \ : * ? &quot; &lt; &gt; |</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>A name must not start or end with a space or end with &quot;.&quot;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3688,6 +3731,10 @@
     </message>
     <message>
         <source>New downloads on the memory card go here, one folder per podcast. Missing folders are created. Other files in it are never touched. Downloads already on the card can be moved afterwards. &quot;Rescan folder&quot; only looks in this folder. The archive folder is a setting of its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not allowed on memory cards: \ : * ? &quot; &lt; &gt; |</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4328,13 +4375,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n selected</source>
-        <translation>
-            <numerusform>%n selected</numerusform>
-            <numerusform>%n selected</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Deleting %n played downloads</source>
         <translation>
             <numerusform>Deleting %n played download</numerusform>
@@ -4437,14 +4477,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Invert selection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4474,10 +4506,6 @@
     </message>
     <message>
         <source>Download unplayed …</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete several …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4616,6 +4644,22 @@
         <source>Download episodes from their menu or page</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Stop keeping %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select …</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EpisodeDelegate</name>
@@ -4636,6 +4680,10 @@
     </message>
     <message>
         <source>%1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4861,11 +4909,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop keeping …</source>
+        <source>Keep download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete several …</source>
+        <source>Stop keeping …</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4886,6 +4934,10 @@
     </message>
     <message>
         <source>Share …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select …</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4948,6 +5000,10 @@
     </message>
     <message>
         <source>Keep download …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5708,6 +5764,13 @@
     <message>
         <source>This folder is for saved items (favorites and bookmarks) alone; the Podcasts page does not show it. It stays on this phone and is part of the database backup.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n episode</numerusform>
+            <numerusform>%n episodes</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -7422,17 +7485,24 @@
 <context>
     <name>KeepConfirmDialog</name>
     <message numerus="yes">
-        <source>Stop keeping %n downloads?</source>
-        <translation>
-            <numerusform>Stop keeping %n download?</numerusform>
-            <numerusform>Stop keeping %n downloads?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Keep %n downloads?</source>
         <translation>
             <numerusform>Keep %n download?</numerusform>
             <numerusform>Keep %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Stop keeping and delete %n downloads?</source>
+        <translation>
+            <numerusform>Stop keeping and delete %n download?</numerusform>
+            <numerusform>Stop keeping and delete %n downloads?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads?</source>
+        <translation>
+            <numerusform>Stop keeping %n download?</numerusform>
+            <numerusform>Stop keeping %n downloads?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7477,12 +7547,23 @@
             <numerusform>%n of them are played, so the clean-up can delete those right away; the others after you have listened to them.</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Stop keeping</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%n files on a memory card that is not there stay.</source>
+        <translation>
+            <numerusform>%n file on a memory card that is not there stays.</numerusform>
+            <numerusform>%n files on a memory card that is not there stay.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Keep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop keeping</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7555,6 +7636,22 @@
     </message>
     <message>
         <source>They are played, so the clean-up can delete them right away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting removes it from the archive as well. It may not be available to download again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting removes those from the archive as well. They may not be available to download again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The episode in the player is no longer kept, but its file stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Also delete the downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8274,6 +8371,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Deleting download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>today</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8283,6 +8384,10 @@
     </message>
     <message>
         <source>played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleting bookmark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10321,6 +10426,44 @@
         <source>Recently finished (%1)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Press and hold another episode to mark all episodes in between</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n episodes from the playlist</source>
+        <translation>
+            <numerusform>Removing %n episode from the playlist</numerusform>
+            <numerusform>Removing %n episodes from the playlist</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n episodes from the list</source>
+        <translation>
+            <numerusform>Removing %n episode from the list</numerusform>
+            <numerusform>Removing %n episodes from the list</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PodcastChoiceDialog</name>
@@ -11007,6 +11150,18 @@
     </message>
     <message>
         <source>Always</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep downloads automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each download of this podcast is kept when it finishes, as with &quot;Keep download&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Download new episodes&quot; is off: only downloads started by hand or by the playlist are kept.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11925,6 +12080,59 @@ New folder: + above the list</source>
         <source>Mark an episode with &quot;Add to favorites&quot; in its menu</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Press and hold another bookmark to mark all bookmarks in between</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press and hold another episode to mark all episodes in between</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n favorites</source>
+        <translation>
+            <numerusform>Removing %n favorite</numerusform>
+            <numerusform>Removing %n favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n bookmarks</source>
+        <translation>
+            <numerusform>Deleting %n bookmark</numerusform>
+            <numerusform>Deleting %n bookmarks</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n episodes</source>
+        <translation>
+            <numerusform>Move %n episode</numerusform>
+            <numerusform>Move %n episodes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SearchPage</name>
@@ -12169,6 +12377,20 @@ New folder: + above the list</source>
     </message>
     <message>
         <source>Nothing found in this language right now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SelectionBar</name>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <translation>
+            <numerusform>%n selected</numerusform>
+            <numerusform>%n selected</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12931,14 +13153,6 @@ New folder: + above the list</source>
     </message>
     <message>
         <source>Playlist</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New episodes: group by podcast</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A header per podcast. Also a switch on the page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15208,6 +15422,13 @@ New folder: + above the list</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>Deleting %n downloads</source>
+        <translation>
+            <numerusform>Deleting %n download</numerusform>
+            <numerusform>Deleting %n downloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Sleep timer: %n min</source>
         <translation>
             <numerusform>Sleep timer: %n min</numerusform>
@@ -15574,6 +15795,13 @@ New folder: + above the list</source>
     <message>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n bookmarks</source>
+        <translation>
+            <numerusform>Deleting %n bookmark</numerusform>
+            <numerusform>Deleting %n bookmarks</numerusform>
+        </translation>
     </message>
 </context>
 </TS>

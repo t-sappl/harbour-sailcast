@@ -231,7 +231,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.primaryColor
-                text: qsTr("In an episode's menu choose \"Keep download …\", or set \"Delete played downloads\" in a podcast's settings to \"Never\". \"Stop keeping …\" undoes it: the file stays where it is and the normal rules apply again.")
+                text: qsTr("In an episode's menu choose \"Keep download\", turn on \"Keep downloads automatically\" in a podcast's settings, or set \"Delete played downloads\" there to \"Never\". \"Stop keeping …\" undoes it for one episode: the file stays where it is and the normal rules apply again.")
             }
 
             Label {

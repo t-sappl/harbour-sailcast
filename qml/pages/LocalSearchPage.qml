@@ -77,7 +77,24 @@ Page {
     }
     property bool transcriptsStale: false
     onOpenMenusChanged: {
-        if (openMenus > 0) {
+        // (489, review) Not at once: the menu says "closed" before its delayed click
+        if (openMenus === 0) {
+            heldTimer.restart()
+        }
+    }
+    // (488) The rows are built from JS arrays: not anew while a menu is open or a countdown of a
+    // row has not run (the row would take it along and run it at once)
+    property var countdownRows: []
+    function holdFor(countdown) {
+        countdownRows = countdownRows.concat([countdown])
+    }
+    function rowsHeld() {
+        countdownRows = countdownRows.filter(appWindow.rowCountdownBusy)
+        return openMenus > 0 || countdownRows.length > 0
+    }
+    function applyHeld() {
+        if (rowsHeld()) {
+            heldTimer.restart()
             return
         }
         if (heldHits !== null) {
@@ -86,6 +103,11 @@ Page {
         if (transcriptsStale) {
             transcriptsTimer.restart()
         }
+    }
+    Timer {
+        id: heldTimer
+        interval: 300
+        onTriggered: page.applyHeld()
     }
     onStatusChanged: if (status === PageStatus.Active && transcriptsStale) transcriptsTimer.restart()
     function showAll(episodeId) {
@@ -104,7 +126,7 @@ Page {
             }
             page.transcriptsDone = done
             page.transcriptsTotal = total
-            if (!page.transcriptBusy && page.openMenus === 0) {
+            if (!page.transcriptBusy && !page.rowsHeld()) {
                 page.keepPlace(function() { page.transcriptBusy = true })
             }
         }
@@ -112,8 +134,9 @@ Page {
             if (number !== page.transcriptSearch) {
                 return
             }
-            if (page.openMenus > 0) {
+            if (page.rowsHeld()) {
                 page.heldHits = result
+                heldTimer.restart()
             } else {
                 page.takeHits(result)
             }
@@ -126,8 +149,12 @@ Page {
         interval: 600
         running: true
         onTriggered: {
-            if (page.openMenus > 0 || page.status !== PageStatus.Active) {
+            var held = page.rowsHeld()
+            if (held || page.status !== PageStatus.Active) {
                 page.transcriptsStale = true    // the rows are built anew: later
+                if (held) {
+                    heldTimer.restart()
+                }
                 return
             }
             page.transcriptsStale = false
@@ -236,7 +263,7 @@ Page {
         if (localTerm.length === 0) {
             return
         }
-        if (openMenus > 0) {
+        if (rowsHeld()) {
             refreshTimer.restart()
             return
         }
@@ -448,10 +475,22 @@ Page {
                     contentHeight: Math.max(Theme.itemSizeLarge, episodeColumn.height + 2 * Theme.paddingMedium)
                     onClicked: pageStack.push(Qt.resolvedUrl("EpisodePage.qml"), { episodeId: rowItem.entry.episodeId })
                     onMenuOpenChanged: page.openMenus += menuOpen ? 1 : -1
+                    // (488) As in the episode lists (EpisodeDelegate)
+                    function deleteWithCountdown(episodeId) {
+                        if (appWindow.refuseKeptDelete(episodeId)) {
+                            return
+                        }
+                        if (appWindow.player.hasEpisode && appWindow.player.episodeId === episodeId) {
+                            appWindow.remorseDeleteDownload(episodeId)
+                            return
+                        }
+                        page.holdFor(remorseAction(qsTr("Deleting download"), appWindow.deleteDownloadAction(episodeId)))
+                    }
                     // (348) The same menu as in every episode list
                     menu: Component {
                         EpisodeMenu {
                             ep: page.statusOf(rowItem.entry.episodeId, page.statusRevision)
+                            onDeleteRequested: episodeItem.deleteWithCountdown(episodeId)
                         }
                     }
                     CoverImage {
@@ -519,6 +558,18 @@ Page {
                     contentHeight: Math.max(Theme.itemSizeMedium, bookmarkColumn.height + 2 * Theme.paddingMedium)
                     onClicked: appWindow.player.playFrom(rowItem.entry.episodeId, rowItem.entry.position)
                     onMenuOpenChanged: page.openMenus += menuOpen ? 1 : -1
+                    // (488) The countdown on the row
+                    function deleteWithCountdown(bookmarkId) {
+                        var countdown = remorseAction(qsTr("Deleting bookmark"), appWindow.deleteBookmarkAction(bookmarkId))
+                        page.holdFor(countdown)
+                        ranCountdown.target = countdown
+                    }
+                    // (488) Deleted, but the rows wait for another countdown: not shown again
+                    Connections {
+                        id: ranCountdown
+                        target: null
+                        onTriggered: bookmarkItem.hidden = true
+                    }
                     // (348) As on the bookmarks page
                     menu: Component {
                         ContextMenu {
@@ -532,7 +583,7 @@ Page {
                             }
                             MenuItem {
                                 text: qsTr("Delete bookmark")
-                                onClicked: appWindow.remorseDeleteBookmark(rowItem.entry.bookmarkId)
+                                onClicked: bookmarkItem.deleteWithCountdown(rowItem.entry.bookmarkId)
                             }
                         }
                     }

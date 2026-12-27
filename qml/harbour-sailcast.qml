@@ -327,7 +327,7 @@ ApplicationWindow {
     // not be reached any more and nothing happened (unsubscribing and
     // deleting downloads from lists, 11-24). These functions and their
     // callbacks belong to the window, which lives as long as the app.
-    RemorsePopup {
+    CountdownPopup {
         id: windowRemorse
         z: 200
         onCanceled: appWindow._countdownId = 0
@@ -367,12 +367,56 @@ ApplicationWindow {
         var info = core.episode(episodeId)
         var dialog = pageStack.push(Qt.resolvedUrl("pages/KeepConfirmDialog.qml"),
                                     { podcastId: info.podcastId || 0, episodeId: episodeId, stop: true })
-        dialog.accepted.connect(function() { core.stopKeeping(episodeId) })
+        dialog.accepted.connect(function() {
+            if (dialog.alsoDelete) {
+                appWindow.stopKeepingSeveral([episodeId], true, dialog.deleteCount)
+            } else {
+                core.stopKeeping(episodeId)
+            }
+        })
     }
+    // (489) "Stop keeping" of several downloads; with "Also delete the downloads" after the
+    // countdown, as "Delete"
+    function stopKeepingSeveral(episodeIds, alsoDelete, deleteCount) {
+        if (!alsoDelete || deleteCount <= 0) {
+            core.stopKeepingEpisodes(episodeIds, alsoDelete)
+            return
+        }
+        windowRemorse.run(qsTr("Deleting %n downloads", "", deleteCount),
+                          function() { core.stopKeepingEpisodes(episodeIds, true) },
+                          undefined, "stop and delete " + episodeIds.join(","))
+    }
+    // (488) The actions of the countdowns on a row (ListItem.remorseAction). Made here: they
+    // live as long as the app, with ids only - the row may be gone when they run
+    function deleteDownloadAction(episodeId) {
+        return function() { core.deleteDownload(episodeId) }
+    }
+    function deleteBookmarkAction(bookmarkId) {
+        return function() { core.removeBookmark(bookmarkId) }
+    }
+
+    // (488) Kept: nothing to count down, deleteDownload says at once that the file stays
+    function refuseKeptDelete(episodeId) {
+        if (!core.canStopKeeping(episodeId)) {
+            return false
+        }
+        core.deleteDownload(episodeId)
+        return true
+    }
+    // (488) A countdown of a row (RemorseItem) that has not run yet: counting, or swiping away.
+    // Lists with a JS array as model are not built anew meanwhile (the row would take it along)
+    function rowCountdownBusy(countdown) {
+        return !!countdown && (countdown.pending || (countdown.state === "active" && !countdown._triggered))
+    }
+
     function remorseDeleteDownload(episodeId) {
+        if (refuseKeptDelete(episodeId)) {
+            return
+        }
         // (390) The episode in the player: asked to close it first
         withPlayerClosed(episodeId, function() {
-            windowRemorse.execute(qsTr("Deleting download"), function() { core.deleteDownload(episodeId) })
+            windowRemorse.run(qsTr("Deleting download"), function() { core.deleteDownload(episodeId) },
+                              undefined, "download " + episodeId)
         })
     }
 
@@ -755,11 +799,11 @@ ApplicationWindow {
         var hearts = core.favoriteCountOf(podcastId)
         var marks = core.bookmarkCountOf(podcastId)
         if ((d.count || 0) === 0 && hearts === 0 && marks === 0) {
-            windowRemorse.execute((core.isLocalPodcast(podcastId) ? qsTr("Removing %1 from Sailcast")      // (478)
+            windowRemorse.run((core.isLocalPodcast(podcastId) ? qsTr("Removing %1 from Sailcast")      // (478)
                                                                  : qsTr("Unsubscribing %1")).arg(title), function() {
                 appWindow._countdownId = 0
                 appWindow._startUnsubscribe(podcastId, false)
-            })
+            }, undefined, "unsubscribe " + podcastId)
             _countdownId = podcastId
             _countdownText = windowRemorse.text
             return
@@ -926,9 +970,9 @@ ApplicationWindow {
 
     // --- Mass "played" actions with a countdown (53) ---
     // (482) The countdowns name the number; nothing to mark: the action says so at once
-    function remorseMarking(n, text, action) {
+    function remorseMarking(n, text, action, key) {
         if (n > 0) {
-            windowRemorse.execute(text, action)
+            windowRemorse.run(text, action, undefined, key)
         } else {
             action()
         }
@@ -938,19 +982,20 @@ ApplicationWindow {
         var n = core.unplayedCount(podcastId)
         remorseMarking(n, (core.isLocalBook(podcastId) ? qsTr("Marking %n files of %1 as played", "", n)     // (484)
                                                        : qsTr("Marking %n episodes of %1 as played", "", n)).arg(title),
-                       function() { core.markAllPlayed(podcastId) })
+                       function() { core.markAllPlayed(podcastId) }, "played " + podcastId)
     }
 
     // (485) Here and not in the menu: it is gone before the countdown ends
     function remorseStopFilling(listId, name) {
-        windowRemorse.execute(qsTr("Deleting the rule of \"%1\"").arg(name),
-                              function() { core.removeListRules(listId) })
+        windowRemorse.run(qsTr("Deleting the rule of \"%1\"").arg(name),
+                              function() { core.removeListRules(listId) },
+                              undefined, "rule " + listId)
     }
 
     function remorseMarkFolderPlayed(folderId, name) {
         var n = core.folderUnplayedCount(folderId)
         remorseMarking(n, qsTr("Marking %n episodes in %1 as played", "", n).arg(name),
-                       function() { core.markFolderPlayed(folderId) })
+                       function() { core.markFolderPlayed(folderId) }, "folder played " + folderId)
     }
 
     function remorseMarkEverythingPlayed(keepNewest, ids, n) {
@@ -960,8 +1005,9 @@ ApplicationWindow {
 
     // (159) A group of a long podcast list
     function remorseMarkSectionPlayed(podcastId, section) {
-        windowRemorse.execute(qsTr("Marking %1 as played").arg(section),
-                              function() { core.markSectionPlayed(podcastId, section) })
+        windowRemorse.run(qsTr("Marking %1 as played").arg(section),
+                              function() { core.markSectionPlayed(podcastId, section) },
+                              undefined, "section " + podcastId + " " + section)
     }
 
     // (159) Without Wi-Fi (setting "only on Wi-Fi") asked first, as single
@@ -1010,12 +1056,12 @@ ApplicationWindow {
         remorseMarking(n, qsTr("Marking %n older episodes as played", "", n), function() {
             core.setSetting("podcast." + podcastId + ".newestOffer", "1")
             core.markEverythingPlayed(true, [podcastId])
-        })
+        }, "newest " + podcastId)
     }
 
     // (431, code review 412) "Keep a log" off deletes the log: a countdown first
     function remorseLogOff() {
-        windowRemorse.execute(qsTr("Deleting the log"), function() {
+        windowRemorse.run(qsTr("Deleting the log"), function() {
             core.logEnabled = false
             appWindow.showMessage(qsTr("Log deleted"))
         })
@@ -1023,13 +1069,13 @@ ApplicationWindow {
 
     // (431, code review 412) "Remove old card from Sailcast": its download entries go
     function remorseRemoveOldCard(entries) {
-        windowRemorse.execute(qsTr("Removing %n entries", "", entries), function() { core.decideNewCard(true) })
+        windowRemorse.run(qsTr("Removing %n entries", "", entries), function() { core.decideNewCard(true) })
     }
 
     function remorseMarkOlderPlayed(episodeId) {
         var n = core.olderUnplayedCount(episodeId)
         remorseMarking(n, qsTr("Marking %n older episodes of %1 as played", "", n).arg(core.podcastTitleOfEpisode(episodeId)),
-                       function() { core.markOlderPlayed(episodeId) })
+                       function() { core.markOlderPlayed(episodeId) }, "older " + episodeId)
     }
 
     // --- Bookmarks (47) - called from context menus, so the dialog and the
@@ -1104,18 +1150,20 @@ ApplicationWindow {
 
     // (297) Statistics page: countdowns here, as the page itself may be left
     function remorseResetStatistics() {
-        windowRemorse.execute(qsTr("Resetting statistics"), function() { core.resetListeningStatistics() })
+        windowRemorse.run(qsTr("Resetting statistics"), function() { core.resetListeningStatistics() })
     }
     function remorseResetListeningOf(podcastId) {
-        windowRemorse.execute(qsTr("Deleting listening history"), function() { core.resetListeningOf(podcastId) })
+        windowRemorse.run(qsTr("Deleting listening history"), function() { core.resetListeningOf(podcastId) },
+                          undefined, "listening " + podcastId)
     }
 
     // (458) "Add all to playlist" of a folder on the Saved page (context menu of its header: the
     // countdown lives here); from 10 episodes on with a countdown, so a slip does not flood the playlist
     function addFolderToPlaylist(key, scope, count) {
         if (count >= 10) {
-            windowRemorse.execute(qsTr("Adding %n episodes to the playlist", "", count),
-                                  function() { core.queueAddFolder(key, scope) })
+            windowRemorse.run(qsTr("Adding %n episodes to the playlist", "", count),
+                                  function() { core.queueAddFolder(key, scope) },
+                                  undefined, "add folder " + key + " " + scope)
         } else {
             core.queueAddFolder(key, scope)
         }
@@ -1205,8 +1253,19 @@ ApplicationWindow {
         dialog.accepted.connect(function() { core.createFavoriteFolder(dialog.folderName) })
     }
 
+    // (490) All bookmarks of an episode or a podcast (from a menu of the page Saved)
+    function remorseDeleteBookmarks(bookmarkIds, name) {
+        if (bookmarkIds.length === 0) {
+            return
+        }
+        windowRemorse.run(qsTr("Deleting %n bookmarks", "", bookmarkIds.length) + " · " + name,
+                          function() { core.removeBookmarks(bookmarkIds) },
+                          undefined, "bookmarks " + bookmarkIds.join(","))
+    }
+
     function remorseDeleteBookmark(bookmarkId) {
-        windowRemorse.execute(qsTr("Deleting bookmark"), function() { core.removeBookmark(bookmarkId) })
+        windowRemorse.run(qsTr("Deleting bookmark"), function() { core.removeBookmark(bookmarkId) },
+                          undefined, "bookmark " + bookmarkId)
     }
 
     // (478) The page of a podcast: a folder of the user (audiobook) has its own
@@ -1314,13 +1373,13 @@ ApplicationWindow {
 
     // withPodcasts: unsubscribe its podcasts too (also their feed secrets)
     function remorseDeleteFolder(folderId, name, withPodcasts) {
-        windowRemorse.execute(withPodcasts ? qsTr("Removing %1 and its contents from Sailcast").arg(name)
+        windowRemorse.run(withPodcasts ? qsTr("Removing %1 and its contents from Sailcast").arg(name)
                                            : qsTr("Deleting folder %1").arg(name), function() {
             if (withPodcasts) {
                 core.unsubscribeMany(core.podcastIdsInFolder(folderId))     // (482)
             }
             core.deleteFolder(folderId)
-        })
+        }, undefined, "folder " + folderId + " " + withPodcasts)
     }
 
     // Unsubscribing also forgets the password of a feed with login.
@@ -2051,6 +2110,35 @@ ApplicationWindow {
                     color: Theme.highlightColor
                     text: qsTr("Removing %1 …").arg(core.removingTitle)
                           + (core.removingCount > 1 ? "\n" + qsTr("%1 of %2").arg(Math.max(1, core.removingNumber)).arg(core.removingCount) : "")
+                }
+            }
+        }
+
+        // (488) Deleting many downloads goes on in portions: said once it takes a moment
+        Rectangle {
+            id: bulkOverlay
+            anchors.fill: parent
+            z: 90
+            visible: core.bulkShown
+            color: Theme.rgba(Theme.overlayBackgroundColor, 0.85)
+            MouseArea {
+                anchors.fill: parent    // swallows every touch
+            }
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                spacing: Theme.paddingLarge
+                BusyIndicator {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: BusyIndicatorSize.Large
+                    running: bulkOverlay.visible
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: Theme.highlightColor
+                    text: core.bulkText + "\n" + qsTr("%1 of %2").arg(core.bulkDone).arg(core.bulkTotal)
                 }
             }
         }

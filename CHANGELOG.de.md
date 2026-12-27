@@ -1,5 +1,30 @@
 # Änderungen
 
+## 1.8.2 (2026-12-27)
+
+**Auswählen …**: mehrere Einträge gemeinsam löschen, behalten, entfernen oder verschieben, die Downloads eines Podcasts automatisch behalten und kein Hängen mehr beim Laden auf eine langsame Speicherkarte.
+
+### Neu
+
+- **Auswählen …:** mehrere Einträge markieren und gemeinsam bearbeiten: Downloads löschen, behalten oder nicht mehr behalten, aus der Playlist oder einer Liste entfernen, in eine andere Liste verschieben sowie gemerkte Favoriten und Lesezeichen verschieben oder löschen.
+- **Downloads automatisch behalten:** ein Schalter je Podcast, für Feeds, die nur die neuesten Folgen anbieten. Jeder fertige Download wird dann behalten.
+- **Alle Lesezeichen löschen**, für eine Folge oder einen Podcast, auf der Seite „Gemerkt“. Favoriten bleiben.
+- **Nicht mehr behalten** kann die Downloads gleich mit löschen.
+
+### Geändert
+
+- **„Download löschen“ und „Lesezeichen löschen“** zählen direkt auf dem Eintrag herunter, so lassen sich mehrere nacheinander löschen.
+- **Kürzere Menüs:** ein „Auswählen …“ ersetzt die einzelnen Einträge für mehrere.
+- **„Download behalten“** wirkt sofort, wenn die Datei nicht verschoben werden muss.
+- **„Abbestellen“** ist in den Podcast-Einstellungen ein roter Knopf. Der zweite Schalter zum Gruppieren nach Podcast in den Einstellungen ist weg; er ist auf der Seite „Neue Folgen“.
+
+### Behoben
+
+- **Speicherkarte:** Die App bleibt nicht mehr stehen, während Folgen auf eine langsame Karte geladen werden.
+- **Zwei Countdowns nacheinander:** Die erste Aktion ging verloren, wenn innerhalb weniger Sekunden eine zweite startete.
+- **Viele Downloads löschen** blockiert die App nicht mehr und zeigt den Fortschritt.
+- **Kontextmenü:** „Download“ und andere Aktionen schließen das Menü ohne Ruckeln.
+
 ## 1.8.1 (2026-12-25)
 
 Ein kleines Update für die Listen, die sich selbst füllen.

@@ -15,6 +15,9 @@
 
 #include <QCryptographicHash>
 #include <QRegularExpression>
+#include <QRunnable>
+#include <QThread>
+#include <unistd.h>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QtCore>
@@ -304,6 +307,47 @@ public:
     int ranges = 0;
 };
 
+// (489) A media file of 8 MB, all at once
+class BigFile : public QTcpServer
+{
+public:
+    enum { Size = 8 * 1024 * 1024 };
+    BigFile()
+    {
+        listen(QHostAddress::LocalHost);
+        connect(this, &QTcpServer::newConnection, this, [this]() {
+            while (QTcpSocket *socket = nextPendingConnection()) {
+                connect(socket, &QTcpSocket::readyRead, this, [socket]() {
+                    if (!socket->readAll().contains("\r\n\r\n")) {
+                        return;
+                    }
+                    socket->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(int(Size)) + "\r\n\r\n");
+                    socket->write(content());
+                });
+            }
+        });
+    }
+    static QByteArray content()
+    {
+        QByteArray data(Size, 0);
+        for (int i = 0; i < Size; ++i) {
+            data[i] = char(i % 251);
+        }
+        return data;
+    }
+    QString address() const { return QStringLiteral("http://127.0.0.1:%1/big.mp3").arg(serverPort()); }
+};
+
+// (489) Keeps the writer thread busy, as a slow card
+class Sleeper : public QRunnable
+{
+public:
+    explicit Sleeper(int ms) : m_ms(ms) {}
+    void run() override { QThread::msleep(m_ms); }
+private:
+    int m_ms;
+};
+
 static QByteArray readFile(const QString &path)
 {
     QFile file(path);
@@ -344,6 +388,12 @@ class DataTest : public QObject
 private slots:
     void init();
     void cleanup();
+    // (489) card downloads written in a thread of their own, several kept / no longer kept
+    void cardWriter_inOrderAndHandedOver();
+    void cardDownload_resumedThroughTheWriter();
+    void cardDownload_slowCardBrakesTheNetwork();
+    void cardDownload_cancelledWhilePaused();
+    void keepSeveral_andStopKeepingWithDelete();
     void versionHistory_newForTheUser();
 
     // (454) language of exports and shared texts
@@ -358,6 +408,10 @@ private slots:
     void lists_playNextGoesIntoTheRunningList();
     void lists_clearDeleteAndPlayed();
     void lists_moveKeepsTheDownloadState();
+    // (490) "Remove several …", "Move several …", "Delete several …"
+    void several_queueRemoveAndMove();
+    void several_favoritesFoldersAndBookmarks();
+    void several_whatDeleteAndKeepTake();
     void lists_migrationFrom23();
     void lists_surviveARestore();
     void listRules_matching_data();
@@ -552,6 +606,15 @@ private slots:
     void rekeep_downloadedAgain();
     void rekeep_inThePlayer();
     void rekeep_whileSearching();
+    // (488)
+    void delete_inPortions();
+    void delete_appClosedBetweenPortions();
+    void keepAuto_whenFinished();
+    void keepAuto_inThePlayer();
+    void keepAuto_card();
+    void keepAuto_afterMove();
+    void keepAuto_markCleared();
+    void keepAuto_otherFileSystem();
 
     // U10: interrupted downloads
     void resume_listSurvivesCleanExit();
@@ -639,6 +702,8 @@ private:
     QString dbPath() const { return m_core->databasePath(); }
 
     Show addShow(const QString &title, int episodes);
+    // (489) A running card download as start() leaves it, without the card checks
+    DownloadManager::JobPtr cardDownload(const Show &s, const QString &url, const QString &target);
     // An update that brings new episodes with these titles (and descriptions), as after a feed
     QList<qint64> update(const Show &show, const QStringList &titles, const QStringList &descriptions = QStringList());
     static QVariantMap ruleMap(const QString &words, const QString &without = QString(),
@@ -4108,6 +4173,200 @@ void DataTest::rekeep_inThePlayer()
     db()->setArchiveFile(id, QString());
     m_core->relinkAgain();
     runRelink();
+    QVERIFY(!m_core->isKept(row(id)));
+}
+
+// (488) "Delete several" goes on in portions: what is in the player when its turn comes stays,
+// the lists are told once, a second deletion waits, no restore meanwhile
+void DataTest::delete_inPortions()
+{
+    const Show s = addShow(QStringLiteral("Show"), 5);
+    QStringList files;
+    for (int i = 0; i < 5; ++i) {
+        files << download(s.episodes.at(i), phoneDownloads(), QStringLiteral("%1.mp3").arg(i));
+    }
+    QSignalSpy changed(m_core.get(), &AppCore::dataChanged);
+    QSignalSpy single(m_core.get(), &AppCore::episodeChanged);
+    m_core->m_bulkSliceMs = 0;      // one episode a portion
+    QCOMPARE(m_core->deleteDownloads(QVariantList() << s.episodes.at(0) << s.episodes.at(1) << s.episodes.at(2)
+                                     << s.episodes.at(3)), 1);
+    QVERIFY(m_core->bulkBusy());
+    QCOMPARE(m_core->bulkDone(), 1);
+    QCOMPARE(m_core->bulkTotal(), 4);
+    QVERIFY(!QFile::exists(files.at(0)));
+    QVERIFY(QFile::exists(files.at(1)));
+    QVERIFY(!m_core->restoreHindrance().isEmpty());
+    m_core->deleteDownloads(QVariantList() << s.episodes.at(1) << s.episodes.at(4));     // waits
+    m_core->setCurrentEpisode(int(s.episodes.at(2)));
+    QCOMPARE(changed.count(), 0);
+    QTRY_VERIFY(!m_core->bulkBusy());
+    QVERIFY(!QFile::exists(files.at(1)));
+    QVERIFY(QFile::exists(files.at(2)));
+    QVERIFY(row(s.episodes.at(2)).downloaded);
+    QVERIFY(!QFile::exists(files.at(3)));
+    QVERIFY(!QFile::exists(files.at(4)));
+    QVERIFY(!row(s.episodes.at(4)).downloaded);
+    QCOMPARE(changed.count(), 2);       // once per deletion
+    QCOMPARE(single.count(), 0);
+}
+
+// (490) The counts in the bar of a selection: what "Delete" and "Keep" take
+void DataTest::several_whatDeleteAndKeepTake()
+{
+    const Show s = addShow(QStringLiteral("Counts"), 4);
+    for (int i = 0; i < 3; ++i) {
+        download(s.episodes.at(i), phoneDownloads(), QStringLiteral("%1.mp3").arg(i));
+    }
+    const int e0 = int(s.episodes.at(0));
+    const int e1 = int(s.episodes.at(1));
+    const int e2 = int(s.episodes.at(2));
+    const QVariantList all = QVariantList() << e0 << e1 << e2 << int(s.episodes.at(3));
+    QCOMPARE(m_core->deletableEpisodeIds(all), QVariantList() << e0 << e1 << e2);
+    QCOMPARE(m_core->keepableEpisodeIds(all), QVariantList() << e0 << e1 << e2);
+
+    // The episode in the player: not deleted, and not kept when its file would have to move
+    m_core->setCurrentEpisode(e1);
+    QCOMPARE(m_core->deletableEpisodeIds(all), QVariantList() << e0 << e2);
+    QVERIFY(m_core->keepMovesFile(e1));
+    QCOMPARE(m_core->keepableEpisodeIds(all), QVariantList() << e0 << e2);
+    QCOMPARE(m_core->keepInfoFor(all, false).value(QStringLiteral("count")).toInt(), 2);
+
+    // A kept one: neither
+    m_core->keepEpisodes(QVariantList() << e2);
+    QTRY_VERIFY(!m_core->bulkBusy());
+    QCOMPARE(m_core->deletableEpisodeIds(all), QVariantList() << e0);
+    QCOMPARE(m_core->keepableEpisodeIds(all), QVariantList() << e0);
+}
+
+void DataTest::delete_appClosedBetweenPortions()
+{
+    const Show s = addShow(QStringLiteral("Show"), 3);
+    QStringList files;
+    for (int i = 0; i < 3; ++i) {
+        files << download(s.episodes.at(i), phoneDownloads(), QStringLiteral("%1.mp3").arg(i));
+    }
+    m_core->m_bulkSliceMs = 0;
+    m_core->deleteDownloads(QVariantList() << s.episodes.at(0) << s.episodes.at(1) << s.episodes.at(2));
+    newCore();
+    QVERIFY(!m_core->bulkBusy());
+    QVERIFY(!row(s.episodes.at(0)).downloaded);
+    QVERIFY(row(s.episodes.at(1)).downloaded);
+    QVERIFY(QFile::exists(files.at(1)));
+    QVERIFY(QFile::exists(files.at(2)));
+}
+
+// (488) "Keep downloads automatically": what the download manager reports as finished
+void DataTest::keepAuto_whenFinished()
+{
+    const Show on = addShow(QStringLiteral("On"), 2);
+    const Show off = addShow(QStringLiteral("Off"), 1);
+    db()->setSetting(QStringLiteral("podcast.%1.keepDownloads").arg(on.id), QStringLiteral("1"));
+    // Downloaded before the switch: stays as it is
+    download(on.episodes.at(1), phoneDownloads(), QStringLiteral("old.mp3"));
+    const QString first = download(on.episodes.at(0), phoneDownloads(), QStringLiteral("a.mp3"));
+    const QString other = download(off.episodes.at(0), phoneDownloads(), QStringLiteral("b.mp3"));
+    emit m_core->m_downloads->downloaded(on.episodes.at(0), first);
+    emit m_core->m_downloads->downloaded(off.episodes.at(0), other);
+    QTRY_VERIFY(m_core->isKept(row(on.episodes.at(0))));
+    QVERIFY(row(on.episodes.at(0)).downloadPath != first);      // moved, as with "Keep"
+    QVERIFY(QFile::exists(row(on.episodes.at(0)).downloadPath));
+    QVERIFY(m_core->rekeepIds().isEmpty());
+    QVERIFY(!m_core->isKept(row(on.episodes.at(1))));
+    QVERIFY(!m_core->isKept(row(off.episodes.at(0))));
+    QVERIFY(QFile::exists(other));
+    // "Stop keeping" for one episode stays
+    m_core->stopKeeping(int(on.episodes.at(0)));
+    m_core->rekeepPending();
+    QVERIFY(!m_core->isKept(row(on.episodes.at(0))));
+}
+
+void DataTest::keepAuto_inThePlayer()
+{
+    const Show s = addShow(QStringLiteral("Show"), 2);
+    db()->setSetting(QStringLiteral("podcast.%1.keepDownloads").arg(s.id), QStringLiteral("1"));
+    const qint64 id = s.episodes.at(0);
+    const QString file = download(id, phoneDownloads(), QStringLiteral("a.mp3"));
+    m_core->setCurrentEpisode(int(id));
+    emit m_core->m_downloads->downloaded(id, file);
+    QTest::qWait(50);
+    QCOMPARE(row(id).downloadPath, file);       // not moved under the player
+    QVERIFY(m_core->staysOnDelete(row(id)));
+    m_core->setCurrentEpisode(0);
+    QTRY_VERIFY(m_core->isKept(row(id)));
+    // Deleted on purpose while it waits: nothing is left to keep a later download
+    const qint64 second = s.episodes.at(1);
+    const QString waiting = download(second, phoneDownloads(), QStringLiteral("c.mp3"));
+    m_core->setRekeep(second, true);
+    m_core->deleteDownload(int(second));
+    QVERIFY(!QFile::exists(waiting));
+    QVERIFY(!m_core->rekeepIds().contains(second));
+}
+
+void DataTest::keepAuto_card()
+{
+    insertCard();
+    const Show s = addShow(QStringLiteral("Card"), 1);
+    db()->setSetting(QStringLiteral("podcast.%1.keepDownloads").arg(s.id), QStringLiteral("1"));
+    const qint64 id = s.episodes.at(0);
+    const QString file = download(id, joined(mediaRoot(), QStringLiteral("SDCARD/Podcasts/Card")), QStringLiteral("a.mp3"));
+    emit m_core->m_downloads->downloaded(id, file);
+    QTRY_VERIFY(m_core->isKept(row(id)));
+    QCOMPARE(row(id).downloadPath, file);       // only marked
+    QVERIFY(m_core->cardKept().contains(id));
+}
+
+// (488) A mark that waited for a move is looked at when the move ends
+void DataTest::keepAuto_afterMove()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const qint64 id = s.episodes.at(0);
+    download(id, phoneDownloads(), QStringLiteral("a.mp3"));
+    m_core->setRekeep(id, true);
+    m_core->onMoveFinished(MoveSummary());
+    QTRY_VERIFY(m_core->isKept(row(id)));
+    QVERIFY(m_core->rekeepIds().isEmpty());
+}
+
+// (488) "Keep" and "Stop keeping" leave no mark behind that would keep it again
+void DataTest::keepAuto_markCleared()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const qint64 id = s.episodes.at(0);
+    download(id, phoneDownloads(), QStringLiteral("a.mp3"));
+    m_core->setRekeep(id, true);
+    m_core->keepEpisode(int(id));
+    QVERIFY(m_core->isKept(row(id)));
+    QVERIFY(m_core->rekeepIds().isEmpty());
+    m_core->setRekeep(id, true);
+    m_core->stopKeeping(int(id));
+    QVERIFY(m_core->rekeepIds().isEmpty());
+    m_core->rekeepPending();
+    QVERIFY(!m_core->isKept(row(id)));
+}
+
+// (488) The archive folder on another file system: nothing is copied, kept where it lies
+void DataTest::keepAuto_otherFileSystem()
+{
+    QTemporaryDir other(QStringLiteral("/dev/shm/sailcast-test-XXXXXX"));
+    struct stat here;
+    struct stat there;
+    if (!other.isValid() || ::stat(QFile::encodeName(m_home).constData(), &here) != 0
+            || ::stat(QFile::encodeName(other.path()).constData(), &there) != 0 || here.st_dev == there.st_dev) {
+        QSKIP("no second file system");
+    }
+    db()->setSetting(QStringLiteral("archive.dir"), other.path());
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    const qint64 id = s.episodes.at(0);
+    db()->setSetting(QStringLiteral("podcast.%1.keepDownloads").arg(s.id), QStringLiteral("1"));
+    const QString file = download(id, phoneDownloads(), QStringLiteral("a.mp3"));
+    emit m_core->m_downloads->downloaded(id, file);
+    QTRY_VERIFY(m_core->isKept(row(id)));
+    QCOMPARE(row(id).downloadPath, file);
+    QVERIFY(QFile::exists(file));
+    QVERIFY(m_core->staysOnDelete(row(id)));
+    m_core->deleteDownload(int(id));
+    QVERIFY(QFile::exists(file));
+    m_core->stopKeeping(int(id));
     QVERIFY(!m_core->isKept(row(id)));
 }
 
@@ -8595,6 +8854,101 @@ void DataTest::lists_moveKeepsTheDownloadState()
     QCOMPARE(db()->queueIds(), QList<qint64>() << e0);
 }
 
+void DataTest::several_queueRemoveAndMove()
+{
+    const Show s = addShow(QStringLiteral("Several"), 5);
+    const int list = m_core->createList(QStringLiteral("A"));
+    QList<int> e;
+    for (int i = 0; i < 5; ++i) {
+        e.append(int(s.episodes.at(i)));
+    }
+    for (int i = 0; i < 4; ++i) {
+        m_core->queueAddPlaced(e.at(i), false);
+    }
+    db()->queueSetPinned(e.at(1), true);
+    m_core->reloadQueue();
+    QSignalSpy changed(m_core.get(), SIGNAL(queueChanged()));
+
+    // Moved in the order given, to the end of the list; the pin goes; one not queued is left out
+    QCOMPARE(m_core->moveSeveralToList(QVariantList() << e.at(2) << e.at(1) << e.at(4), list), 2);
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << e.at(2) << e.at(1));
+    QCOMPARE(db()->queueIds(), QList<qint64>() << e.at(0) << e.at(3));
+    QVERIFY(!m_core->isPinned(e.at(1)));
+    QVERIFY(!m_core->isQueued(e.at(4)));
+    QCOMPARE(changed.count(), 1);
+    // Already there, or no such list
+    QCOMPARE(m_core->moveSeveralToList(QVariantList() << e.at(2), list), 0);
+    QCOMPARE(m_core->moveSeveralToList(QVariantList() << e.at(0), 9999), 0);
+
+    // Removed: only those still in the list named; one refresh
+    changed.clear();
+    QCOMPARE(m_core->queueRemoveSeveral(QVariantList() << e.at(0) << e.at(2) << e.at(3), 0), 2);
+    QCOMPARE(db()->queueIds(), QList<qint64>());
+    QCOMPARE(db()->queueIds(list), QList<qint64>() << e.at(2) << e.at(1));
+    QVERIFY(!m_core->isQueued(e.at(0)));
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(m_core->queueRemoveSeveral(QVariantList() << e.at(1) << e.at(2), list), 2);
+    QCOMPARE(db()->queueIds(list), QList<qint64>());
+}
+
+void DataTest::several_favoritesFoldersAndBookmarks()
+{
+    const Show a = addShow(QStringLiteral("Several A"), 3);
+    const Show b = addShow(QStringLiteral("Several B"), 1);
+    const int a0 = int(a.episodes.at(0));
+    const int a1 = int(a.episodes.at(1));
+    const int a2 = int(a.episodes.at(2));
+    const int b0 = int(b.episodes.at(0));
+    QVERIFY(db()->setFavorite(a0, true));
+    QVERIFY(db()->setFavorite(a1, true));
+    const qint64 m1 = db()->addBookmark(a0, 10);
+    const qint64 m2 = db()->addBookmark(a0, 20);
+    const qint64 m3 = db()->addBookmark(a2, 30);
+    const qint64 m4 = db()->addBookmark(b0, 40);
+    Q_UNUSED(m3)
+
+    // All bookmarks of an episode, of a podcast
+    QCOMPARE(m_core->bookmarkIdsOfEpisode(a0).size(), 2);
+    QCOMPARE(m_core->bookmarkIdsOfPodcast(int(a.id)).size(), 3);
+    QCOMPARE(m_core->bookmarkIdsOfPodcast(int(b.id)), QVariantList() << int(m4));
+    QVERIFY(m_core->bookmarkIdsOfEpisode(0).isEmpty());
+
+    // Folder: the whole episode (favorite and bookmarks); what is not saved stays out
+    const int folder = m_core->createFavoriteFolder(QStringLiteral("Trip"));
+    const QString key = QStringLiteral("f:") + QString::number(folder);
+    QSignalSpy folders(m_core.get(), SIGNAL(savedFoldersChanged()));
+    QCOMPARE(m_core->moveSavedSeveral(QVariantList() << a0 << a2 << int(a.episodes.at(2)) + 1000, key), 2);
+    QCOMPARE(folders.count(), 1);
+    QCOMPARE(db()->savedFolderKey(a0), key);
+    QCOMPARE(db()->savedFolderKey(a2), key);
+    QCOMPARE(db()->savedFolderKey(a1), QString());
+
+    // The list: the favorites not in a folded folder
+    EpisodeListModel model;
+    model.setFilter(EpisodeListModel::Favorites);
+    model.reload();
+    QCOMPARE(model.unfoldedEpisodeIds(QVariantList()).size(), 2);
+    QCOMPARE(model.unfoldedEpisodeIds(QVariantList() << key), QVariantList() << a1);
+    QCOMPARE(model.unfoldedEpisodeIds(QVariantList() << QStringLiteral("none")), QVariantList() << a0);
+
+    // Marked bookmarks only; the favorite and the others stay
+    QSignalSpy bookmarks(m_core.get(), SIGNAL(bookmarksChanged(int)));
+    QCOMPARE(m_core->removeBookmarks(QVariantList() << int(m1) << int(m4) << 99999), 2);
+    QCOMPARE(bookmarks.count(), 1);
+    QCOMPARE(m_core->bookmarkIdsOfEpisode(a0), QVariantList() << int(m2));
+    QVERIFY(db()->isFavorite(a0));
+    QCOMPARE(m_core->removeBookmarks(QVariantList() << int(m1)), 0);
+    QCOMPARE(bookmarks.count(), 1);
+
+    // Favorites taken away; the bookmarks stay
+    QSignalSpy favorites(m_core.get(), SIGNAL(favoritesChanged(int)));
+    QCOMPARE(m_core->removeFavorites(QVariantList() << a0 << a1 << b0), 2);
+    QCOMPARE(favorites.count(), 1);
+    QCOMPARE(db()->favoriteCount(), 0);
+    QCOMPARE(m_core->bookmarkIdsOfEpisode(a0).size(), 1);
+    QCOMPARE(db()->savedFolderKey(a0), key);        // still bookmarked
+}
+
 void DataTest::lists_migrationFrom23()
 {
     const Show s = addShow(QStringLiteral("Migrate"), 3);
@@ -10881,6 +11235,145 @@ void DataTest::local_nestedAndRemovedBooks()
     QCOMPARE(db()->localBooks().size(), 1);
     QVERIFY(addBooks(root));
     QCOMPARE(db()->localBooks().size(), 2);
+}
+
+DownloadManager::JobPtr DataTest::cardDownload(const Show &s, const QString &url, const QString &target)
+{
+    DownloadManager *d = m_core->m_downloads;
+    QDir().mkpath(QFileInfo(target).absolutePath());
+    DownloadManager::JobPtr job(new DownloadManager::Job);
+    job->episodeId = s.episodes.at(0);
+    job->podcastId = s.id;
+    job->url = QUrl(url);
+    job->target = target;
+    job->onCard = true;
+    job->opening = true;
+    d->m_active.insert(job->episodeId, job);
+    job->card = d->m_writer->open(job->episodeId, target + QStringLiteral(".part"), QString());
+    return job;
+}
+
+void DataTest::cardWriter_inOrderAndHandedOver()
+{
+    const QString path = touch(joined(m_home, QStringLiteral("w/a.part")), "abc");
+    CardWriter writer;
+    QSignalSpy opened(&writer, SIGNAL(opened(qint64,qint64,bool,qint64,int,int)));
+    QSignalSpy finished(&writer, SIGNAL(finished(qint64,qint64,bool,int,int)));
+    QSignalSpy closed(&writer, SIGNAL(closed(qint64)));
+    CardWriter::FilePtr file = writer.open(7, path, QString());
+    writer.write(file, "def");
+    QTRY_COMPARE(opened.count(), 1);
+    QCOMPARE(opened.at(0).at(3).toLongLong(), qint64(3));
+    writer.finish(file);
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(finished.at(0).at(2).toBool());
+    ::close(finished.at(0).at(3).toInt());
+    QCOMPARE(file->pending(), 0);
+    QCOMPARE(readFile(path), QByteArray("abcdef"));
+    file = writer.open(7, path, QString());
+    writer.truncate(file);
+    writer.write(file, "new");
+    writer.close(file, false);
+    QTRY_COMPARE(closed.count(), 1);
+    QCOMPARE(readFile(path), QByteArray("new"));
+    writer.remove(7, path);
+    QTRY_COMPARE(closed.count(), 2);
+    QVERIFY(!QFile::exists(path));
+    // A folder that is not there
+    writer.open(8, joined(m_home, QStringLiteral("none/b.part")), QString());
+    QTRY_COMPARE(opened.count(), 3);
+    QVERIFY(!opened.at(2).at(2).toBool());
+}
+
+void DataTest::cardDownload_resumedThroughTheWriter()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    HalfFile server;
+    const QString target = joined(m_home, QStringLiteral("card/a.mp3"));
+    touch(target + QStringLiteral(".part"), QByteArray(1000, 'a'));
+    QSignalSpy done(m_core->m_downloads, SIGNAL(downloaded(qint64,QString)));
+    cardDownload(s, server.address(QStringLiteral("a")), target);
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 5000);
+    QCOMPARE(server.ranges, 1);
+    QCOMPARE(readFile(target), QByteArray(1000, 'a') + QByteArray(1000, 'b'));
+    QVERIFY(!QFile::exists(target + QStringLiteral(".part")));
+    QCOMPARE(row(s.episodes.at(0)).downloadPath, target);
+}
+
+void DataTest::cardDownload_slowCardBrakesTheNetwork()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    BigFile server;
+    DownloadManager *d = m_core->m_downloads;
+    const QString target = joined(m_home, QStringLiteral("card/a.mp3"));
+    QSignalSpy done(d, SIGNAL(downloaded(qint64,QString)));
+    // The card takes nothing for a while, from the moment it is opened
+    connect(d->m_writer, &CardWriter::opened, this, [d]() { d->m_writer->m_pool->start(new Sleeper(1000)); });
+    const DownloadManager::JobPtr job = cardDownload(s, server.address(), target);
+    QTRY_VERIFY_WITH_TIMEOUT(job->paused, 5000);
+    QVERIFY(job->card->pending() < 5 * 1024 * 1024);      // not the whole file in memory
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 10000);
+    QCOMPARE(readFile(target), BigFile::content());
+    QCoreApplication::processEvents();
+}
+
+void DataTest::cardDownload_cancelledWhilePaused()
+{
+    const Show s = addShow(QStringLiteral("Show"), 1);
+    BigFile server;
+    DownloadManager *d = m_core->m_downloads;
+    const QString target = joined(m_home, QStringLiteral("card/a.mp3"));
+    QSignalSpy failed(d, SIGNAL(failed(qint64,QString)));
+    connect(d->m_writer, &CardWriter::opened, this, [d]() { d->m_writer->m_pool->start(new Sleeper(500)); });
+    const DownloadManager::JobPtr job = cardDownload(s, server.address(), target);
+    QTRY_VERIFY_WITH_TIMEOUT(job->paused, 5000);
+    QVERIFY(d->cancel(s.episodes.at(0)));
+    QCOMPARE(failed.count(), 1);                // at once
+    QTRY_VERIFY_WITH_TIMEOUT(d->m_ending.isEmpty(), 5000);
+    QVERIFY(!QFile::exists(target + QStringLiteral(".part")));
+    QVERIFY(!QFile::exists(target));
+}
+
+void DataTest::keepSeveral_andStopKeepingWithDelete()
+{
+    const Show s = addShow(QStringLiteral("Show"), 4);
+    const QString folder = joined(phoneDownloads(), QStringLiteral("Show"));
+    QVariantList ids;
+    for (int i = 0; i < 4; ++i) {
+        download(s.episodes.at(i), folder, QStringLiteral("%1.mp3").arg(i));
+        ids << int(s.episodes.at(i));
+    }
+    m_core->m_bulkSliceMs = 0;
+    QCOMPARE(m_core->keepInfoFor(ids, false).value(QStringLiteral("move")).toInt(), 4);
+    m_core->keepEpisodes(ids.mid(0, 3));
+    QTRY_VERIFY(!m_core->bulkBusy());
+    for (int i = 0; i < 3; ++i) {
+        QVERIFY(row(s.episodes.at(i)).downloadPath.startsWith(musicRoot()));
+        QVERIFY(m_core->canStopKeeping(int(s.episodes.at(i))));
+    }
+    QVERIFY(!m_core->canStopKeeping(int(s.episodes.at(3))));
+    QCOMPARE(m_core->stoppableEpisodeIds(ids), QVariantList(ids.mid(0, 3)));
+    QCOMPARE(m_core->keptEpisodeIds(int(s.id)).size(), 3);
+    // Without "delete": the file stays
+    m_core->stopKeepingEpisodes(ids.mid(0, 1), false);
+    QTRY_VERIFY(!m_core->bulkBusy());
+    QVERIFY(!m_core->canStopKeeping(int(s.episodes.at(0))));
+    QVERIFY(QFile::exists(row(s.episodes.at(0)).downloadPath));
+    // With "delete": the episode in the player keeps its file
+    m_core->setCurrentEpisode(int(s.episodes.at(2)));
+    const QVariantMap info = m_core->keepInfoFor(m_core->keptEpisodeIds(int(s.id)), true);
+    QCOMPARE(info.value(QStringLiteral("count")).toInt(), 2);
+    QCOMPARE(info.value(QStringLiteral("playing")).toInt(), 1);
+    const QString gone = row(s.episodes.at(1)).downloadPath;
+    const QString playing = row(s.episodes.at(2)).downloadPath;
+    m_core->stopKeepingEpisodes(m_core->keptEpisodeIds(int(s.id)), true);
+    QTRY_VERIFY(!m_core->bulkBusy());
+    QVERIFY(!QFile::exists(gone));
+    QVERIFY(!row(s.episodes.at(1)).downloaded);
+    QVERIFY(QFile::exists(playing));
+    QVERIFY(row(s.episodes.at(2)).downloaded);
+    QVERIFY(!m_core->canStopKeeping(int(s.episodes.at(2))));
+    QVERIFY(row(s.episodes.at(3)).downloaded);      // not among them
 }
 
 // (487) 1.7.3 to 1.8.1: 1.8 is new as well; from 1.8 or as a new installation it is not

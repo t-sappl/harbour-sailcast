@@ -321,7 +321,7 @@ Page {
         }
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 
@@ -643,6 +643,21 @@ Page {
                 }
             }
 
+            // (488) Every download of the podcast is kept when it has finished, also one of an
+            // older episode; what is downloaded already stays as it is ("Keep downloads …")
+            TextSwitch {
+                text: qsTr("Keep downloads automatically")
+                description: {
+                    var lines = qsTr("Each download of this podcast is kept when it finishes, as with \"Keep download\".")
+                    var loadsNew = page.autoDownload === "1" || (page.autoDownload === "" && page.globalAutoDownload)
+                    return loadsNew ? lines
+                                    : lines + "\n" + qsTr("\"Download new episodes\" is off: only downloads started by hand or by the playlist are kept.")
+                }
+                checked: page.locationRevision >= 0 && core.setting(page.key("keepDownloads"), "") === "1"
+                automaticCheck: false
+                onClicked: core.setSetting(page.key("keepDownloads"), checked ? "" : "1")
+            }
+
             // (143) All episodes at once - all or only the unplayed ones
             ActionPill {
                 kind: "secondary"
@@ -796,7 +811,7 @@ Page {
                       .arg(TimeFormat.size(info.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB")))
                 onClicked: {
                     var id = page.podcastId
-                    remorse.execute(qsTr("Deleting %n downloads", "", info.count || 0) + " · "
+                    remorse.run(qsTr("Deleting %n downloads", "", info.count || 0) + " · "
                                     + TimeFormat.size(info.bytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                                     function() { core.deletePodcastDownloads(id) }, 5000)
                 }
@@ -825,7 +840,14 @@ Page {
                 onClicked: {
                     var dialog = page.keptPush(Qt.resolvedUrl("KeepConfirmDialog.qml"),
                                                 { podcastId: page.podcastId, stop: true })
-                    dialog.accepted.connect(function() { core.stopKeepingPodcast(page.podcastId) })
+                    var id = page.podcastId
+                    dialog.accepted.connect(function() {
+                        if (dialog.alsoDelete) {
+                            appWindow.stopKeepingSeveral(core.keptEpisodeIds(id), true, dialog.deleteCount)
+                        } else {
+                            core.stopKeepingPodcast(id)
+                        }
+                    })
                 }
             }
 
@@ -960,7 +982,8 @@ Page {
 
             // (466) The ways to stop side by side; unsubscribing is one of them
             ActionPill {
-                kind: "secondary"
+                kind: "destructive"
+                filled: true        // (488) red like the button on the page it opens
                 x: Theme.horizontalPageMargin
                 text: qsTr("Unsubscribe …")
                 onClicked: page.keptPush(Qt.resolvedUrl("UnsubscribeDialog.qml"),

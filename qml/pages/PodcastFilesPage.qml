@@ -182,7 +182,7 @@ Page {
     }
 
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 
@@ -441,7 +441,7 @@ Page {
                 total: page.cardNotice.total || 0
                 folderMissing: page.cardNotice.folderMissing === true
                 onRescanClicked: core.rescanCardEntries(page.podcastId)
-                onRemoveClicked: remorse.execute(qsTr("Removing %n entries", "", missing),
+                onRemoveClicked: remorse.run(qsTr("Removing %n entries", "", missing),
                                                  function() { core.removeMissingCardEntries(page.podcastId) }, 5000)
             }
 

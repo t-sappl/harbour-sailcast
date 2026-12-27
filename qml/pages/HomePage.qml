@@ -386,15 +386,16 @@ Page {
                     if (page.filtered) {
                         // (336, review) The filter of the tap
                         var filter = page.downloadFilter
-                        removeAllRemorse.execute(qsTr("Setting aside %n shown episodes", "", total),
-                                                 function() { episodes.clearKept(); core.removeShownFromNew(upTo, filter) })
+                        removeAllRemorse.run(qsTr("Setting aside %n shown episodes", "", total),
+                                                 function() { episodes.clearKept(); core.removeShownFromNew(upTo, filter) },
+                                                 undefined, "new " + filter)
                     } else if (core.showHiddenEpisodes && page.hiddenEpisodes > 0) {
                         // (398e) The hidden ones are on the page, so they are cleared too
-                        removeAllRemorse.execute(qsTr("Setting aside %n new episodes (%1 from hidden podcasts)", "", total)
+                        removeAllRemorse.run(qsTr("Setting aside %n new episodes (%1 from hidden podcasts)", "", total)
                                                  .arg(page.hiddenEpisodes),
                                                  function() { episodes.clearKept(); core.removeAllFromNew(upTo) })
                     } else {
-                        removeAllRemorse.execute(qsTr("Setting aside %n new episodes", "", total),
+                        removeAllRemorse.run(qsTr("Setting aside %n new episodes", "", total),
                                                  function() { episodes.clearKept(); core.removeAllFromNew(upTo) })
                     }
                 }
@@ -632,7 +633,7 @@ Page {
         VerticalScrollDecorator {}
     }
 
-    RemorsePopup { id: removeAllRemorse }
+    CountdownPopup { id: removeAllRemorse }
 
     // --- (310) The page header always whole (taken over from Sailwave's
     // TopStationsPage/TrackHistoryPage, where the same fault was solved) ---

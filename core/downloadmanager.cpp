@@ -22,6 +22,7 @@
 #include <QThreadPool>
 #include <QTimer>
 
+#include <cstring>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -30,6 +31,7 @@
 #include "database.h"
 #include "feedupdater.h"
 #include "filenames.h"
+#include "slowcall.h"
 #include "netutil.h"
 #include "removablemedia.h"
 
@@ -37,6 +39,11 @@ namespace {
 const int MaxRedirects = 10;
 const int StallTimeoutMs = 60000;
 const char PartSuffix[] = ".part";
+// (489) A card download: what may wait for the card before nothing more is taken from the network,
+// when it goes on, and what the reply may hold itself
+const int CardPendingMax = 2 * 1024 * 1024;
+const int CardPendingResume = 512 * 1024;
+const int CardReadBuffer = 1024 * 1024;
 }
 
 // (377) Lets the worker reach the manager as long as it lives (same pattern
@@ -615,43 +622,6 @@ private:
     QString m_own;
 };
 
-// (473) The end of a download to a card that did not finish: closing waits until what was written is
-// on the card, and removing waits as well. One that was cancelled is emptied first, so nothing of it
-// has to be written any more. `file` may be null: only the file of that name goes
-class CardPartEndJob : public QRunnable
-{
-public:
-    CardPartEndJob(const QSharedPointer<DownloadManager::VerifyShared> &shared, qint64 episodeId, QFile *file,
-                   const QString &path, bool remove)
-        : m_shared(shared), m_episodeId(episodeId), m_file(file), m_path(path), m_remove(remove) {}
-    void run() override
-    {
-        QElapsedTimer clock;
-        clock.start();
-        if (m_remove && m_file && ::ftruncate(m_file->handle(), 0) != 0) {
-            qInfo("Downloads: a half download could not be emptied (errno %d)", errno);
-        }
-        if (m_remove && LocalFolders::sysUnlink(QFile::encodeName(m_path).constData()) != 0 && errno != ENOENT) {
-            qWarning("Downloads: %s not removed (errno %d)", qPrintable(QFileInfo(m_path).fileName()), errno);
-        }
-        delete m_file;      // closes it
-        if (clock.elapsed() > 300) {
-            qInfo("Downloads: %s a half download on the card took %lld ms", m_remove ? "removing" : "closing",
-                  (long long)clock.elapsed());
-        }
-        QMutexLocker lock(&m_shared->mutex);
-        if (m_shared->target) {
-            QMetaObject::invokeMethod(m_shared->target, "onCardPartEnded", Qt::QueuedConnection, Q_ARG(qint64, m_episodeId));
-        }
-    }
-private:
-    QSharedPointer<DownloadManager::VerifyShared> m_shared;
-    qint64 m_episodeId;
-    QFile *m_file;
-    QString m_path;
-    bool m_remove;
-};
-
 // (473) ".part" files left on a card, in two steps: first a list of the old ones in the folders of
 // Sailcast's podcasts; the GUI thread knows which are named like an episode; those are removed. At least
 // 24 h old (vfat keeps local time with 2 s resolution; a changed clock must not make a fresh file old)
@@ -846,6 +816,12 @@ DownloadManager::DownloadManager(Database *database, FeedUpdater *updater, QObje
     qRegisterMetaType<QList<qint64> >("QList<qint64>");
     m_verifyShared.reset(new VerifyShared);
     m_verifyShared->target = this;
+    m_writer = new CardWriter(this);
+    connect(m_writer, &CardWriter::opened, this, &DownloadManager::onPartOpened);
+    connect(m_writer, &CardWriter::written, this, &DownloadManager::onPartWritten);
+    connect(m_writer, &CardWriter::writeFailed, this, &DownloadManager::onPartWriteFailed);
+    connect(m_writer, &CardWriter::finished, this, &DownloadManager::onPartFinished);
+    connect(m_writer, &CardWriter::closed, this, &DownloadManager::onCardPartEnded);
     if (m_updater) {
         // Retry downloads that waited for a feed update (expired links)
         connect(m_updater, &FeedUpdater::podcastUpdated, this,
@@ -880,14 +856,6 @@ DownloadManager::~DownloadManager()
             qWarning("Downloads: a card does not finish a file - not waiting for it");
         }
     }
-    if (m_endPool) {
-        // (473) As above; a ".part" that stays is cleaned up later
-        if (m_endPool->waitForDone(2000)) {
-            delete m_endPool;
-        } else {
-            qWarning("Downloads: a card does not close a half download - not waiting for it");
-        }
-    }
     // (412, code review) abort() reports "finished" at once and onFinished()
     // takes the job out of m_active: not while this loop walks it. A copy of
     // the list, and the reply no longer talks to us.
@@ -899,6 +867,10 @@ DownloadManager::~DownloadManager()
         }
         closeFile(job);
     }
+    // (489) Waits a moment for the card (what is on the way is written); a ".part" that
+    // stays is resumed or cleaned up later
+    delete m_writer;
+    m_writer = nullptr;
 }
 
 void DownloadManager::setMaxParallel(int count)
@@ -991,7 +963,7 @@ bool DownloadManager::cancel(qint64 episodeId)
             if (queued.started && !queued.target.isEmpty()) {       // (478) its half file goes, too
                 const QString part = queued.target + QLatin1String(PartSuffix);
                 if (isCardPath(part) && m_verifyShared) {
-                    endPart(episodeId, queued.target, nullptr, part, true);
+                    endPart(episodeId, queued.target, part);
                 } else {
                     LocalFolders::removeFile(part);
                 }
@@ -1222,7 +1194,7 @@ QString DownloadManager::withEpisodeNumber(const QString &target, qint64 episode
 bool DownloadManager::targetInUse(const JobPtr &job) const
 {
     for (QHash<qint64, JobPtr>::const_iterator it = m_active.constBegin(); it != m_active.constEnd(); ++it) {
-        if (it.value() && it.value() != job && (it.value()->file || it.value()->finishing)
+        if (it.value() && it.value() != job && (it.value()->file || it.value()->card || it.value()->finishing)
                 && it.value()->target.compare(job->target, Qt::CaseInsensitive) == 0) {
             return true;
         }
@@ -1280,8 +1252,17 @@ bool DownloadManager::prepareCardTarget(const JobPtr &job, qint64 fileSize, QStr
     return true;
 }
 
+void DownloadManager::logCardStats(const JobPtr &job) const
+{
+    if (job->card) {
+        job->writes = job->card->writes.load();
+        job->slowestWriteMs = job->card->slowestWriteMs.load();
+    }
+}
+
 void DownloadManager::logCardTiming(const JobPtr &job, const char *result) const
 {
+    logCardStats(job);
     if (!m_timingLog || !job->onCard || job->startedAt <= 0) {
         return;
     }
@@ -1315,6 +1296,7 @@ void DownloadManager::start(const Queued &queued)
     // instead
     if (isCardPath(job->target)) {
         QString error;
+        const SlowCall slow("download start: checking the memory card");
         if (!prepareCardTarget(job, qMax<qint64>(0, episode.fileSize), &error)) {
             fail(job, error);
             return;
@@ -1349,9 +1331,15 @@ void DownloadManager::start(const Queued &queued)
         fail(job, QStringLiteral("The download folder is a folder of the user"));
         return;
     }
+    if (job->onCard) {
+        // (489) Opened in the writer thread, the request follows (onPartOpened)
+        job->opening = true;
+        job->card = m_writer->open(job->episodeId, job->target + QLatin1String(PartSuffix), job->cardRoot);
+        return;
+    }
     job->file = new QFile(job->target + QLatin1String(PartSuffix));
     bool opened = job->file->open(QIODevice::WriteOnly | QIODevice::Append);
-    if (!opened && !job->onCard && !QFileInfo(job->target).absoluteDir().exists()) {
+    if (!opened && !QFileInfo(job->target).absoluteDir().exists()) {
         // (431) The folder made just before was removed again (the job that
         // removes empty folders ran at that moment): once more
         QString again;
@@ -1360,14 +1348,6 @@ void DownloadManager::start(const Queued &queued)
     }
     if (!opened) {
         const QString error = job->file->errorString();
-        // (380) Opening the part is the write test of the card (a vfat card
-        // turns read-only after errors: errors=remount-ro)
-        if (job->onCard) {
-            fail(job, !isMountRoot(job->cardRoot) ? cardMissingError()
-                      : (QStorageInfo(job->cardRoot).isReadOnly() ? cardReadOnlyError()
-                         : QStringLiteral("Cannot write %1: %2").arg(job->file->fileName(), error)));
-            return;
-        }
         fail(job, QStringLiteral("Cannot write %1: %2").arg(job->file->fileName(), error));
         return;
     }
@@ -1399,8 +1379,13 @@ void DownloadManager::send(const JobPtr &job)
     job->status = 0;
     QNetworkReply *reply = m_network->get(request);
     job->reply = reply;
+    job->paused = false;
+    if (job->onCard) {
+        reply->setReadBufferSize(CardReadBuffer);     // (489) a slow card brakes the network
+    }
 
     QTimer *stall = new QTimer(reply);
+    job->stall = stall;
     stall->setSingleShot(true);
     stall->setInterval(StallTimeoutMs);
     connect(stall, &QTimer::timeout, reply, &QNetworkReply::abort);
@@ -1423,7 +1408,7 @@ void DownloadManager::send(const JobPtr &job)
     connect(reply, &QNetworkReply::finished, this, [this, job]() { onFinished(job); });
 }
 
-void DownloadManager::onReadyRead(const JobPtr &job)
+void DownloadManager::onReadyRead(const JobPtr &job, bool all)
 {
     QNetworkReply *reply = job->reply;
     if (!reply) {
@@ -1433,12 +1418,22 @@ void DownloadManager::onReadyRead(const JobPtr &job)
         job->status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (job->status == 200 && job->resumeFrom > 0) {
             // The server ignored the Range header: start from the beginning
-            job->file->resize(0);
+            if (job->card) {
+                m_writer->truncate(job->card);
+            } else {
+                job->file->resize(0);
+            }
             job->resumeFrom = 0;
             job->fileBytes = 0;
         } else if (job->status == 206 && job->resumeFrom > 0) {
             emit resumed(job->episodeId, job->resumeFrom);
         }
+    }
+    // (489) Too much is waiting for the card: left in the reply, taken in onPartWritten
+    if (!all && job->card && !job->cancelled && job->card->pending() > CardPendingMax
+            && (job->status == 200 || job->status == 206)) {
+        job->paused = true;
+        return;
     }
     const QByteArray data = reply->readAll();
     // (478) Cancelled: nothing more is written. abort() reports "finished" at
@@ -1448,7 +1443,18 @@ void DownloadManager::onReadyRead(const JobPtr &job)
     if (job->cancelled || (job->held && reply->error() != QNetworkReply::NoError)) {
         return;
     }
-    if ((job->status == 200 || job->status == 206) && job->file) {
+    if ((job->status == 200 || job->status == 206) && job->card) {
+        // (380) FAT32, as below
+        if (job->fatLimit > 0 && job->fileBytes + data.size() > job->fatLimit) {
+            job->tooBig = true;
+            reply->abort();
+            return;
+        }
+        if (!job->writeError && !data.isEmpty()) {
+            job->fileBytes += data.size();
+            m_writer->write(job->card, data);     // (489)
+        }
+    } else if ((job->status == 200 || job->status == 206) && job->file) {
         // (380) FAT32: no file above 4 GiB - 1; the feed's size is often 0 or
         // wrong, so checked before each write
         if (job->fatLimit > 0 && job->fileBytes + data.size() > job->fatLimit) {
@@ -1462,31 +1468,15 @@ void DownloadManager::onReadyRead(const JobPtr &job)
         if (written) {
             job->fileBytes += data.size();
         }
-        if (job->onCard) {
-            job->writes += 1;
-            job->slowestWriteMs = qMax(job->slowestWriteMs, qint64(clock.elapsed()));
-        }
         if (clock.elapsed() > 300 && !job->slowLogged) {
-            // (473) Writing waits for the storage in the GUI thread: seen once per download
+            // (473) Writing waits for the storage in the interface thread: seen once per download
             job->slowLogged = true;
-            qInfo("Downloads: writing %d KB%s took %lld ms", int(data.size() / 1024), job->onCard ? " to the card" : "",
-                  (long long)clock.elapsed());
+            qInfo("Downloads: writing %d KB took %lld ms", int(data.size() / 1024), (long long)clock.elapsed());
         }
         if (!written) {
-            if (job->onCard) {
-                // (380) The card was pulled or turned read-only - not "full"
-                // unless it really is
-                job->cardLost = !isMountRoot(job->cardRoot);
-                job->cardReadOnly = !job->cardLost && QStorageInfo(job->cardRoot).isReadOnly();
-                if (!job->cardLost && !job->cardReadOnly) {
-                    const qint64 free = QStorageInfo(job->cardRoot).bytesAvailable();
-                    job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
-                }
-            } else {
-                // (289) Almost nothing free: the storage is full, not the network
-                const qint64 free = freeBytes();
-                job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
-            }
+            // (289) Almost nothing free: the storage is full, not the network
+            const qint64 free = freeBytes();
+            job->noSpace = free >= 0 && free < 5 * 1024 * 1024;
             reply->abort();
         }
     }
@@ -1500,7 +1490,7 @@ void DownloadManager::onFinished(const JobPtr &job)
         return;
     }
     if (reply->bytesAvailable() > 0) {
-        onReadyRead(job);
+        onReadyRead(job, true);
     }
     job->reply = nullptr;
     reply->deleteLater();
@@ -1545,7 +1535,12 @@ void DownloadManager::onFinished(const JobPtr &job)
     if (status == 416 && job->resumeFrom > 0 && !job->restarted) {
         // The stored part does not fit the file on the server any more
         job->restarted = true;
-        job->file->resize(0);
+        if (job->card) {
+            m_writer->truncate(job->card);
+            job->writeError = false;
+        } else {
+            job->file->resize(0);
+        }
         job->resumeFrom = 0;
         job->fileBytes = 0;
         send(job);
@@ -1610,52 +1605,25 @@ void DownloadManager::onFeedUpdated(qint64 podcastId)
 
 void DownloadManager::succeed(const JobPtr &job)
 {
-    const QString part = job->file->fileName();
-    // (review 380) The last bytes may still be in QFile's buffer: a full or
-    // pulled card must not leave a cut file marked as complete
-    QElapsedTimer flushClock;
-    flushClock.start();
-    const bool flushed = job->file->flush();
-    job->flushMs = flushClock.elapsed();
-    if (!flushed) {
-        if (job->onCard) {
-            const bool lost = !isMountRoot(job->cardRoot);
-            const bool readOnly = !lost && QStorageInfo(job->cardRoot).isReadOnly();
-            if (!lost && !readOnly) {
-                job->cancelled = true;      // the part would only fill the card
-            }
-            fail(job, lost ? cardMissingError() : (readOnly ? cardReadOnlyError() : cardNoSpaceError()));
-        } else {
-            const qint64 free = freeBytes();
-            const bool full = free >= 0 && free < 5 * 1024 * 1024;
-            job->cancelled = full;
-            fail(job, full ? noSpaceError() : QStringLiteral("Cannot write %1").arg(part));
-        }
+    if (job->card) {
+        // (389) A worker closes the file and puts it in place; the job stays active meanwhile
+        // (no second download of it, no cancel). (489) First all has to be written: onPartFinished
+        job->finishing = true;
+        job->startedFlushAt = QDateTime::currentMSecsSinceEpoch();
+        m_writer->finish(job->card);
         return;
     }
-    if (job->onCard && m_verifyShared) {
-        // (389) A worker closes the file and puts it in place; the job stays
-        // active meanwhile (no second download of it, no cancel)
-        const int fd = ::fcntl(job->file->handle(), F_DUPFD_CLOEXEC, 0);   // not inherited by child processes
-        if (fd >= 0) {
-            closeFile(job);         // not the last holder of the file: returns at once
-            job->finishing = true;
-            if (!m_finishPool) {
-                m_finishPool = new QThreadPool;
-                m_finishPool->setMaxThreadCount(2);
-            }
-            m_finishPool->start(new CardFinishJob(m_verifyShared, job->episodeId, fd, part, job->target,
-                                                  m_database->episode(job->episodeId).downloadPath));
-            return;
-        }
+    const QString part = job->file->fileName();
+    // (review 380) The last bytes may still be in QFile's buffer: a full
+    // storage must not leave a cut file marked as complete
+    if (!job->file->flush()) {
+        const qint64 free = freeBytes();
+        const bool full = free >= 0 && free < 5 * 1024 * 1024;
+        job->cancelled = full;
+        fail(job, full ? noSpaceError() : QStringLiteral("Cannot write %1").arg(part));
+        return;
     }
     closeFile(job);
-    // (review 380, M1) A file of that name on the card that is not this
-    // episode's own (another episode, another app): not replaced
-    if (job->onCard && QFile::exists(job->target)
-            && m_database->episode(job->episodeId).downloadPath != job->target) {
-        job->target = withEpisodeNumber(job->target, job->episodeId);
-    }
     // (380) An old file of the same name is kept as ".old" until the new one
     // is in place (a failed rename on a card would have lost both); an
     // ".old" left by an earlier attempt goes first
@@ -1672,14 +1640,12 @@ void DownloadManager::succeed(const JobPtr &job)
         if (replacing) {
             LocalFolders::renameFile(old, job->target);
         }
-        fail(job, job->onCard && !isMountRoot(job->cardRoot) ? cardMissingError()
-                                                            : QStringLiteral("Cannot rename %1").arg(part));
+        fail(job, QStringLiteral("Cannot rename %1").arg(part));
         return;
     }
     if (replacing) {
         LocalFolders::removeFile(old);
     }
-    logCardTiming(job, "done");
     // (448) A new download is a plain download: a name left in archive_file by
     // an earlier copy must not make it "kept" (the Downloads page, the counters)
     if (!job->keepArchiveName) {
@@ -1740,9 +1706,9 @@ void DownloadManager::fail(const JobPtr &job, const QString &error)
     }
     // (386) A cancel is no failure (the line read "failed" for "Cancel all")
     logCardTiming(job, error == cancelledError() ? "cancelled" : "failed");
-    if (job->onCard && job->file && m_verifyShared) {
-        // (473) Not here: both wait for the card, and the interface with them
-        endCardPart(job, job->file->fileName(), job->cancelled);
+    if (job->card) {
+        // (473) Not here: both wait for the card
+        endCardPart(job, job->card->path, job->cancelled);
     } else {
         closeFile(job);
         if (!part.isEmpty()) {
@@ -1754,29 +1720,128 @@ void DownloadManager::fail(const JobPtr &job, const QString &error)
     emit failed(keep->episodeId, error);
 }
 
+// The ".part" of the job (closed, with "remove" removed) or, when the job has none any more,
+// the file at "path" (removed): in the writer thread. pump() waits for it
 void DownloadManager::endCardPart(const JobPtr &job, const QString &path, bool remove)
 {
-    QFile *file = job->file;
-    job->file = nullptr;
-    if (file) {
-        file->moveToThread(nullptr);
+    m_ending.insertMulti(job->episodeId, job->target);
+    if (job->card && job->card->path == path) {
+        const CardWriter::FilePtr file = job->card;
+        job->card.clear();
+        m_writer->close(file, remove);
+    } else {
+        m_writer->remove(job->episodeId, path);
     }
-    endPart(job->episodeId, job->target, file, path, remove);
 }
 
-void DownloadManager::endPart(qint64 episodeId, const QString &target, QFile *file, const QString &path, bool remove)
+void DownloadManager::endPart(qint64 episodeId, const QString &target, const QString &path)
 {
-    if (!m_endPool) {
-        m_endPool = new QThreadPool;
-        m_endPool->setMaxThreadCount(1);
+    m_ending.insertMulti(episodeId, target);
+    m_writer->remove(episodeId, path);
+}
+
+DownloadManager::JobPtr DownloadManager::cardJob(qint64 token, qint64 episodeId) const
+{
+    const JobPtr job = m_active.value(episodeId);
+    return job && job->card && job->card->token == token ? job : JobPtr();
+}
+
+void DownloadManager::onPartOpened(qint64 token, qint64 episodeId, bool ok, qint64 size, int error, int problems)
+{
+    const JobPtr job = cardJob(token, episodeId);
+    if (!job || !job->opening) {
+        return;     // cancelled meanwhile: it is closed already
     }
-    m_ending.insert(episodeId, target);
-    m_endPool->start(new CardPartEndJob(m_verifyShared, episodeId, file, path, remove));
+    job->opening = false;
+    if (!ok) {
+        // (380) Opening the part is the write test of the card (a vfat card turns
+        // read-only after errors: errors=remount-ro)
+        fail(job, (problems & CardWriter::CardLost) ? cardMissingError()
+                  : (problems & CardWriter::ReadOnly) ? cardReadOnlyError()
+                  : QStringLiteral("Cannot write %1: %2").arg(job->card->path, QString::fromLocal8Bit(::strerror(error))));
+        return;
+    }
+    job->resumeFrom = size;
+    job->fileBytes = size;
+    send(job);
+}
+
+void DownloadManager::onPartWritten(qint64 token, qint64 episodeId)
+{
+    const JobPtr job = cardJob(token, episodeId);
+    if (!job) {
+        return;
+    }
+    if (job->stall && job->reply) {
+        job->stall->start();    // the card takes data: not stalled
+    }
+    if (job->paused && job->reply && job->card->pending() <= CardPendingResume) {
+        job->paused = false;
+        onReadyRead(job);
+    }
+}
+
+void DownloadManager::onPartWriteFailed(qint64 token, qint64 episodeId, int problems)
+{
+    const JobPtr job = cardJob(token, episodeId);
+    if (!job) {
+        return;
+    }
+    // (380) The card was pulled or turned read-only - not "full" unless it really is
+    job->writeError = true;
+    job->cardLost = problems & CardWriter::CardLost;
+    job->cardReadOnly = problems & CardWriter::ReadOnly;
+    job->noSpace = !job->cardLost && !job->cardReadOnly && (problems & CardWriter::NoSpace);
+    if (job->reply) {
+        job->reply->abort();        // onFinished() sees why
+    }
+}
+
+void DownloadManager::onPartFinished(qint64 token, qint64 episodeId, bool ok, int fd, int problems)
+{
+    const JobPtr job = cardJob(token, episodeId);
+    if (!job || !job->finishing) {
+        if (fd >= 0) {
+            m_writer->closeDescriptor(fd);      // (489, review) the last holder: not in this thread
+        }
+        return;
+    }
+    job->flushMs = QDateTime::currentMSecsSinceEpoch() - job->startedFlushAt;
+    if (job->cancelRequested || !ok) {
+        job->finishing = false;
+        if (fd >= 0) {
+            m_writer->closeDescriptor(fd);      // before fail() removes the part
+        }
+        if (job->cancelRequested) {
+            job->cancelled = true;
+            fail(job, cancelledError());
+            return;
+        }
+        // (review 380) A full or pulled card must not leave a cut file marked as complete
+        const bool lost = job->cardLost || (problems & CardWriter::CardLost);
+        const bool readOnly = !lost && (job->cardReadOnly || (problems & CardWriter::ReadOnly));
+        const bool full = !lost && !readOnly && (job->noSpace || (problems & CardWriter::NoSpace));
+        if (full) {
+            job->cancelled = true;      // the part would only fill the card
+        }
+        fail(job, lost ? cardMissingError() : readOnly ? cardReadOnlyError() : full ? cardNoSpaceError()
+                  : QStringLiteral("Cannot write %1").arg(job->card->path));
+        return;
+    }
+    const QString part = job->card->path;
+    logCardStats(job);
+    job->card.clear();
+    if (!m_finishPool) {
+        m_finishPool = new QThreadPool;
+        m_finishPool->setMaxThreadCount(2);
+    }
+    m_finishPool->start(new CardFinishJob(m_verifyShared, job->episodeId, fd, part, job->target,
+                                          m_database->episode(job->episodeId).downloadPath));
 }
 
 void DownloadManager::onCardPartEnded(qint64 episodeId)
 {
-    m_ending.remove(episodeId);
+    m_ending.take(episodeId);     // one of them
     if (m_ending.isEmpty() && !m_removeAfterEnd.isEmpty()) {
         const QList<CardEntry> entries = m_removeAfterEnd;
         m_removeAfterEnd.clear();
@@ -1934,6 +1999,10 @@ void DownloadManager::onCardPartsRemoved()
 
 void DownloadManager::closeFile(const JobPtr &job)
 {
+    if (job->card) {
+        m_writer->close(job->card, false);
+        job->card.clear();
+    }
     if (job->file) {
         job->file->close();
         delete job->file;
@@ -1961,6 +2030,8 @@ void DownloadManager::setHold(bool hold)
         job->held = true;
         if (job->reply) {
             job->reply->abort();
+        } else if (job->opening) {
+            putBack(job);
         } else if (job->waitingForFeed) {
             job->waitingForFeed = false;
             putBack(job);
@@ -1978,8 +2049,8 @@ void DownloadManager::putBack(const JobPtr &job, qint64 notBefore)
     queued.started = true;
     queued.retried = job->retried;
     queued.notBefore = notBefore;
-    if (job->onCard && job->file && m_verifyShared) {
-        endCardPart(job, job->file->fileName(), false);
+    if (job->card) {
+        endCardPart(job, job->card->path, false);
     } else {
         closeFile(job);
     }

@@ -60,123 +60,68 @@ Page {
              : qsTr("last downloaded first")
     }
 
-    // (313) Selection mode: marked episode ids (object id -> true, replaced
-    // as a whole so the rows see the change), the anchor of the range long
-    // press is an id too and is dropped when the order changes (Gemini)
-    property bool selectMode: false
-    property var selected: ({})
-    property int selectedCount: 0
-    property real selectedBytes: 0
-    property int anchorId: -1
-    onSortModeChanged: anchorId = -1
+    // (313, 489, 490) Selection mode (SelectionState): kind "normal" (the downloads above:
+    // "Delete", "Keep") or "kept" (the kept ones below: "Stop keeping"). Each action takes
+    // of the marked ones what it can (not deleted: the episode in the player)
+    readonly property bool selectMode: selection.active
+    // (490, review) What a card or the database changes under the marks is not seen by a
+    // binding: counted up, and the two lists are made again (once for each change)
+    property int _stateTick: 0
+    function actionIds() {
+        var ids = selection.active && selection.kind === "normal" ? selection.visibleKeys() : []
+        return ids.length > 0 ? { del: core.deletableEpisodeIds(ids), keep: core.keepableEpisodeIds(ids) }
+                              : { del: [], keep: [] }
+    }
+    readonly property var _actionIds: {
+        _stateTick
+        appWindow.player.episodeId
+        selection.selected      // not "count": it changes right after, all would be asked twice
+        return actionIds()
+    }
+    readonly property var deleteIds: _actionIds.del
+    readonly property var keepIds: _actionIds.keep
+    function refreshSelection() {
+        if (!selection.active) return
+        selection.prune()
+        _stateTick++
+    }
+    readonly property var stopIds: selection.active && selection.kind === "kept" && selection.count > 0
+                                   ? selection.visibleKeys() : []
+    // The bytes of the files "Delete" (kept: "Stop keeping") takes
+    readonly property real selectedBytes: {
+        selection.selected
+        return selection.active ? downloaded.bytesOf(selection.kind === "kept" ? stopIds : deleteIds) : 0
+    }
+    // While a confirmation of a selection lies over the page, the marks stay
+    property bool _inDialog: false
+    onSortModeChanged: selection.anchorId = -1
 
-    // (314) The episode in the player cannot be deleted: never marked, so
-    // the number and the size in the bar are what goes (Gemini)
-    function applySelection(map) {
-        var ids = []
-        var playing = appWindow.player.episodeId
-        if (map[playing] === true) delete map[playing]
-        for (var k in map) {
-            if (map[k] === true) ids.push(parseInt(k, 10))
+    SelectionState {
+        id: selection
+        allKeys: function() {
+            return selection.kind === "kept" ? core.stoppableEpisodeIds(downloaded.archivedEpisodeIds())
+                                             : downloaded.allEpisodeIds()
         }
-        selected = map
-        selectedCount = ids.length
-        selectedBytes = downloaded.bytesOf(ids)
-    }
-    // (345, review UI 13) A marked episode that becomes the one playing (the
-    // playlist moved on) leaves the selection - it cannot be deleted
-    Connections {
-        target: appWindow.player
-        onEpisodeIdChanged: {
-            if (page.anchorId === appWindow.player.episodeId) page.anchorId = -1
-            if (page.selectMode && page.selected[appWindow.player.episodeId] === true) page.applySelection(page.copySelection())
+        keysBetween: function(a, b) {
+            var ids = downloaded.episodeIdsBetween(a, b, selection.kind === "kept")
+            return selection.kind === "kept" ? core.stoppableEpisodeIds(ids) : ids
         }
+        // (314) Once: how the range works (after the first mark)
+        onMarked: appWindow.showHint("selectRange", qsTr("Press and hold another episode to mark all episodes in between"), page, true)
     }
-    function selectedIds() {
-        var ids = []
-        for (var k in selected) {
-            if (selected[k] === true) ids.push(parseInt(k, 10))
-        }
-        return ids
-    }
-    function copySelection() {
-        var map = {}
-        for (var k in selected) {
-            if (selected[k] === true) map[k] = true
-        }
-        return map
-    }
-    function startSelect(ids) {
-        var map = {}
-        for (var i = 0; i < ids.length; i++) map[ids[i]] = true
-        anchorId = ids.length === 1 ? ids[0] : -1
-        selectMode = true
+
+    function startSelect(kind, ids) {
         list._keepTop = false
         appWindow.collapsePlayerBar()
-        applySelection(map)
-        hintRange()
-    }
-    function toggleSelect(id) {
-        if (id === appWindow.player.episodeId) return
-        var map = copySelection()
-        if (map[id] === true) {
-            delete map[id]
-            // (345, review UI 13) The anchor of a range only on a marked row
-            if (anchorId === id) anchorId = -1
-        } else {
-            map[id] = true
-            anchorId = id
-        }
-        applySelection(map)
-        hintRange()
-    }
-    // (314) Once: how the range works (after the first mark)
-    function hintRange() {
-        if (selectedCount > 0) {
-            appWindow.showHint("selectRange", qsTr("Press and hold another episode to mark all episodes in between"), page, true)
-        }
-    }
-    // From the last tapped row to this one (all marked); without an anchor
-    // only this row
-    function rangeSelect(id) {
-        var map = copySelection()
-        var ids = anchorId >= 0 ? downloaded.episodeIdsBetween(anchorId, id) : []
-        if (ids.length === 0) ids = [id]
-        for (var i = 0; i < ids.length; i++) map[ids[i]] = true
-        anchorId = id
-        applySelection(map)
-    }
-    function selectList(ids) {
-        var map = {}
-        for (var i = 0; i < ids.length; i++) map[ids[i]] = true
-        anchorId = -1
-        applySelection(map)
-    }
-    function invertSelection() {
-        var all = downloaded.allEpisodeIds()
-        var map = {}
-        for (var i = 0; i < all.length; i++) {
-            if (selected[all[i]] !== true) map[all[i]] = true
-        }
-        anchorId = -1
-        applySelection(map)
+        selection.begin(kind, ids)
     }
     function endSelect() {
-        selectMode = false
-        anchorId = -1
-        applySelection({})
+        selection.end()
     }
     function deleteSelected() {
-        // (321, code review) Only what is in the list now (a mark left over
-        // from an earlier search or filter stays out)
-        var visible = {}
-        var all = downloaded.allEpisodeIds()
-        for (var v = 0; v < all.length; v++) visible[all[v]] = true
-        var ids = []
-        var marked = selectedIds()
-        for (var m = 0; m < marked.length; m++) {
-            if (visible[marked[m]] === true) ids.push(marked[m])
-        }
+        // (321, code review) Only what is in the list now, and as it is now
+        _stateTick++
+        var ids = page.deleteIds
         if (ids.length === 0) return
         var queued = 0
         for (var i = 0; i < ids.length; i++) {
@@ -186,8 +131,23 @@ Page {
                 + TimeFormat.size(selectedBytes, qsTr("%1 MB"), qsTr("%1 GB"))
         if (queued > 0) text += " · " + qsTr("%n in the playlist", "", queued)
         endSelect()
-        page.remorseBusy = true
-        remorse.execute(text, function() { core.deleteDownloads(ids) })
+        remorse.run(text, function() { core.deleteDownloads(ids) }, undefined, "delete " + ids.join(","))
+    }
+    // (489) "Keep" and "Stop keeping" of several: one confirmation for all
+    function keepSelected(stop) {
+        _stateTick++
+        var ids = stop ? page.stopIds : page.keepIds
+        if (ids.length === 0) return
+        _inDialog = true
+        var dialog = pageStack.push(Qt.resolvedUrl("KeepConfirmDialog.qml"), { episodeIds: ids, stop: stop })
+        dialog.accepted.connect(function() {
+            page.endSelect()
+            if (stop) {
+                appWindow.stopKeepingSeveral(ids, dialog.alsoDelete, dialog.deleteCount)
+            } else {
+                core.keepEpisodes(ids)
+            }
+        })
     }
 
     // (314) Short names for the line above the list
@@ -233,9 +193,10 @@ Page {
     // (282) The order is chosen on its own page
     // (314) Leaving the page ends the selection (no half selection left in
     // the ring, the player bar is back on the other pages)
-    onStatusChanged: if (status === PageStatus.Inactive && selectMode) {
+    onStatusChanged: if (status === PageStatus.Inactive && selectMode && !_inDialog) {
         endSelect()
     } else if (status === PageStatus.Active) {
+        _inDialog = false
         sortMode = parseInt(core.setting("downloads.sort", "0"))
         // (301) A page that stays alive in the ring: current numbers on arrival
         // (324) not on the first arrival (onCompleted has just calculated),
@@ -256,6 +217,7 @@ Page {
         onRemovableCardsChanged: {
             page.missingCardCount = core.episodesOnMissingCard()
             page.newCardPending = core.cardDecisionPending()
+            page.refreshSelection()     // (490)
         }
         onSettingsChanged: page.newCardPending = core.cardDecisionPending()
         onVanishedChanged: page.vanished = core.vanishedNotices()
@@ -270,6 +232,7 @@ Page {
             }
         }
         onDataSettled: {
+            page.refreshSelection()     // (490) kept meanwhile, deleted elsewhere
             if (page.status === PageStatus.Active) {
                 page.stats = core.downloadStats()
                 page.missingCardCount = core.episodesOnMissingCard()    // (391, review)
@@ -294,30 +257,23 @@ Page {
         // in the list are dropped, an empty list ends the mode
         onCountChanged: {
             if (!page.selectMode) return
-            if (activeCount === 0) { page.endSelect(); return }
-            var all = allEpisodeIds()
-            var map = {}
-            for (var i = 0; i < all.length; i++) {
-                if (page.selected[all[i]] === true) map[all[i]] = true
-            }
-            page.applySelection(map)
+            if ((selection.kind === "kept" ? archivedCount : activeCount) === 0) { page.endSelect(); return }
+            selection.prune()
         }
     }
 
     // (319) True while a countdown runs: a second tap on the tile would
-    // trigger the waiting action at once (no more "Tap to undo")
-    property bool remorseBusy: false
+    // trigger the waiting action at once (no more "Tap to undo").
+    // (488) Read from the popup: a countdown that takes over carries the waiting one out
+    readonly property bool remorseBusy: remorse.active
     // (426) With a memory card set up (chosen, or downloads on one) the texts say "on the phone"
     readonly property bool withCard: (stats.cardState || "none") !== "none" || (stats.onCard || 0) > 0
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
-        onTriggered: page.remorseBusy = false
-        onCanceled: page.remorseBusy = false
     }
 
-    // (313) Selection mode: number and size of the marked files, cancel and
-    // delete - fixed below the list so "Delete" stays in reach while scrolling
-    Rectangle {
+    // (313) Number and size of the marked files, cancel and the action - (489) SelectionBar
+    SelectionBar {
         id: selectBar
         visible: page.selectMode
         // (314) At the bottom, above the player bar: in reach of the thumb
@@ -329,47 +285,20 @@ Page {
             right: parent.right
             rightMargin: appWindow.playerPanelWidth
         }
-        // (425) The bar grows when its buttons wrap (French, largest font)
-        height: visible ? Math.max(Theme.itemSizeLarge, selectButtons.height + 2 * Theme.paddingSmall) : 0
-        color: Theme.rgba(Theme.highlightBackgroundColor, 0.2)
-        z: 2
-
-        Label {
-            anchors {
-                left: parent.left
-                leftMargin: Theme.horizontalPageMargin
-                right: selectButtons.left
-                rightMargin: Theme.paddingMedium
-                verticalCenter: parent.verticalCenter
-            }
-            truncationMode: TruncationMode.Fade
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.highlightColor
-            text: qsTr("%n selected", "", page.selectedCount)
-                  + (page.selectedCount > 0 ? " · " + TimeFormat.size(page.selectedBytes, qsTr("%1 MB"), qsTr("%1 GB")) : "")
+        count: selection.count
+        info: page.selectedBytes > 0 ? TimeFormat.size(page.selectedBytes, qsTr("%1 MB"), qsTr("%1 GB")) : ""
+        actionText: selection.kind === "kept" ? qsTr("Stop keeping %1").arg(page.stopIds.length)
+                                              : qsTr("Delete %1").arg(page.deleteIds.length)
+        actionEnabled: (selection.kind === "kept" ? page.stopIds.length : page.deleteIds.length) > 0
+        destructive: selection.kind !== "kept"
+        secondText: selection.kind === "kept" ? "" : qsTr("Keep %1").arg(page.keepIds.length)
+        secondEnabled: page.keepIds.length > 0
+        onTriggered: {
+            if (selection.kind === "kept") page.keepSelected(true)
+            else page.deleteSelected()
         }
-        // A Flow (ActionPill measures itself against it), filled from the right
-        Flow {
-            id: selectButtons
-            anchors {
-                right: parent.right
-                rightMargin: Theme.horizontalPageMargin
-                verticalCenter: parent.verticalCenter
-            }
-            width: Math.round(parent.width * 0.5)
-            layoutDirection: Qt.RightToLeft
-            spacing: Theme.paddingMedium
-            ActionPill {
-                kind: "destructive"
-                enabled: page.selectedCount > 0
-                text: qsTr("Delete")
-                onClicked: page.deleteSelected()
-            }
-            ActionPill {
-                text: qsTr("Cancel")
-                onClicked: page.endSelect()
-            }
-        }
+        onSecondTriggered: page.keepSelected(false)
+        onCancelled: page.endSelect()
     }
 
     SilicaListView {
@@ -411,17 +340,17 @@ Page {
             MenuItem {
                 visible: page.selectMode
                 text: qsTr("Invert selection")
-                onClicked: page.invertSelection()
+                onClicked: selection.invert()
             }
             MenuItem {
-                visible: page.selectMode
+                visible: page.selectMode && selection.kind !== "kept"
                 text: qsTr("Select all not in the playlist")
-                onClicked: page.selectList(downloaded.episodeIdsNotQueued())
+                onClicked: selection.selectList(downloaded.episodeIdsNotQueued())
             }
             MenuItem {
                 visible: page.selectMode
                 text: qsTr("Select all")
-                onClicked: page.selectList(downloaded.allEpisodeIds())
+                onClicked: selection.selectAll()
             }
             // (264, Thomas 6 Nov: no way from here to the download settings)
             // Navigation first, as "Settings" on the other pages
@@ -444,19 +373,19 @@ Page {
                 text: page.searching ? qsTr("Hide search") : qsTr("Search downloads")
                 onClicked: page.searching = !page.searching
             }
-            // (274) The unplayed episodes of several podcasts at once
-            MenuItem {
-                visible: !page.selectMode
-                text: qsTr("Download unplayed …")
-                onClicked: pageStack.push(Qt.resolvedUrl("DownloadUnplayedDialog.qml"))
-            }
             // (313) Selection mode; (314) named after what it is for, at the
             // bottom (the usual reason to come here: make room). "Delete
             // played downloads" is the tile now.
             MenuItem {
                 visible: downloaded.activeCount > 1 && !page.selectMode
-                text: qsTr("Delete several …")
-                onClicked: page.startSelect([])
+                text: qsTr("Select …")
+                onDelayedClick: page.startSelect("normal", [])
+            }
+            // (274) The unplayed episodes of several podcasts at once
+            MenuItem {
+                visible: !page.selectMode
+                text: qsTr("Download unplayed …")
+                onClicked: pageStack.push(Qt.resolvedUrl("DownloadUnplayedDialog.qml"))
             }
             // (314) Only while downloads run - then it is the emergency
             // brake, so the last entry (Gemini 14 Nov)
@@ -464,8 +393,7 @@ Page {
                 visible: page.active.length > 0 && !page.selectMode
                 text: qsTr("Cancel all downloads")
                 onClicked: {
-                    page.remorseBusy = true
-                    remorse.execute(qsTr("Cancelling downloads"), function() { core.cancelAllDownloads() })
+                    remorse.run(qsTr("Cancelling downloads"), function() { core.cancelAllDownloads() })
                 }
             }
             // (303) "Add unplayed to the playlist" removed (decision 11 Nov)
@@ -558,8 +486,7 @@ Page {
                       + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB"))
                 onClicked: {
                     if (page.remorseBusy) return
-                    page.remorseBusy = true
-                    remorse.execute(qsTr("Deleting %n played downloads", "", page.stats.played || 0) + " · "
+                    remorse.run(qsTr("Deleting %n played downloads", "", page.stats.played || 0) + " · "
                                     + TimeFormat.size(page.stats.playedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                                     function() { core.cleanupDownloads(0) })
                 }
@@ -575,8 +502,7 @@ Page {
                       + TimeFormat.size(page.stats.cardPlayedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB"))
                 onClicked: {
                     if (page.remorseBusy) return
-                    page.remorseBusy = true
-                    remorse.execute(qsTr("Deleting %n played downloads on the memory card", "", page.stats.cardPlayed || 0) + " · "
+                    remorse.run(qsTr("Deleting %n played downloads on the memory card", "", page.stats.cardPlayed || 0) + " · "
                                     + TimeFormat.size(page.stats.cardPlayedBytes || 0, qsTr("%1 MB"), qsTr("%1 GB")),
                                     function() { core.deleteCardPlayed() })
                 }
@@ -661,12 +587,12 @@ Page {
                     onRescanClicked: core.rescanCardEntries(podcastId)
                     onRemoveClicked: {
                         if (page.remorseBusy) return
-                        page.remorseBusy = true
                         // (review) The list is made again while the countdown runs
                         // (this delegate is gone then): the id is taken now
                         var id = podcastId
-                        remorse.execute(qsTr("Removing %n entries", "", missing),
-                                        function() { core.removeMissingCardEntries(id) })
+                        remorse.run(qsTr("Removing %n entries", "", missing),
+                                        function() { core.removeMissingCardEntries(id) },
+                                        undefined, "missing " + id)
                     }
                 }
             }
@@ -715,8 +641,7 @@ Page {
                                 visible: page.active.length > 1
                                 text: qsTr("Cancel all downloads")
                                 onClicked: {
-                                    page.remorseBusy = true
-                                    remorse.execute(qsTr("Cancelling downloads"),
+                                    remorse.run(qsTr("Cancelling downloads"),
                                                     function() { core.cancelAllDownloads() })
                                 }
                             }
@@ -961,20 +886,24 @@ Page {
                 // (398b, Thomas 25 Nov) "By location": the section names the place
                 showStorageMark: page.sortMode !== 6
                 onMenuOpenChanged: if (menuOpen) list._keepTop = false
-                // (397) Kept and archived rows: the normal menu without "Delete
-                // several …" (the selection would not delete them); in the
-                // selection mode dimmed, not markable, no tap, no menu
+                // (397) Kept and archived rows: their "Select …" leads to a selection
+                // of their own (489, "Stop keeping"). In a selection the other part is dimmed, not
+                // markable, no tap, no menu
                 readonly property bool archivedPart: model.archivedRow === true
-                enabled: !(page.selectMode && archivedPart)
+                readonly property bool inSelection: page.selectMode
+                        && (selection.kind === "kept" ? archivedPart && core.canStopKeeping(model.episodeId)
+                                                      : !archivedPart)
+                enabled: !page.selectMode || inSelection
                 opacity: enabled ? 1.0 : Theme.opacityLow
                 // (313) Selection mode
                 selectable: !archivedPart
-                selectMode: page.selectMode && !archivedPart
-                selected: page.selectMode && page.selected[model.episodeId] === true
-                onSelectStart: page.startSelect([model.episodeId])
-                onSelectPodcast: page.startSelect(page.downloadsModel.episodeIdsOfPodcast(model.podcastId))
-                onSelectToggled: page.toggleSelect(model.episodeId)
-                onSelectRange: page.rangeSelect(model.episodeId)
+                stopSelectable: archivedPart
+                selectMode: inSelection
+                selected: inSelection && selection.selected[model.episodeId] === true
+                onSelectStart: page.startSelect(archivedPart ? "kept" : "normal", [model.episodeId])
+                onSelectPodcast: page.startSelect("normal", page.downloadsModel.episodeIdsOfPodcast(model.podcastId))
+                onSelectToggled: selection.toggle(model.episodeId)
+                onSelectRange: selection.range(model.episodeId)
             }
         }
 

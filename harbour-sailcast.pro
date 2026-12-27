@@ -74,6 +74,10 @@ OTHER_FILES += rpm/harbour-sailcast.spec \
     tools/symvercheck.py \
     harbour-sailcast.desktop \
     qml/harbour-sailcast.qml \
+    qml/CountdownPopup.qml \
+    qml/SelectionBar.qml \
+    qml/SelectionState.qml \
+    qml/SelectionMark.qml \
     qml/BookmarkPanel.qml \
     qml/ChapterList.qml \
     qml/CoverImage.qml \

@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.8.2 (2026-12-27)
+
+**Select …** several entries to delete, keep, remove or move them in one go, keep a podcast's downloads automatically, and no more freezes while downloading to a slow memory card.
+
+### New
+
+- **Select …:** mark several entries and act on all of them: delete, keep or stop keeping downloads, remove from the playlist or a list, move to another list, and move or delete saved favorites and bookmarks.
+- **Keep downloads automatically:** a switch per podcast, for feeds that only offer the latest episodes. Every finished download is then kept.
+- **Delete all bookmarks** of one episode or one podcast on the "Saved" page. Favorites stay.
+- **Stop keeping** can delete the downloads at the same time.
+
+### Changed
+
+- **"Delete download" and "Delete bookmark"** count down on the entry itself, so several can be deleted one after the other.
+- **Shorter menus:** one "Select …" replaces the single entries for several.
+- **"Keep download"** acts at once when the file does not have to be moved.
+- **"Unsubscribe"** is a red button in the podcast settings. The second "group by podcast" switch in the settings is gone; it is on the "New episodes" page.
+
+### Fixed
+
+- **Memory card:** the app no longer stops responding while episodes are downloaded to a slow card.
+- **Two countdowns in a row:** the first action was lost when a second one started within a few seconds.
+- **Deleting many downloads** no longer freezes the app and shows its progress.
+- **Context menu:** "Download" and other actions close the menu smoothly.
+
 ## 1.8.1 (2026-12-25)
 
 A small update for the lists that fill themselves.

@@ -1,5 +1,30 @@
 # Nouveautés
 
+## 1.8.2 (2026-12-27)
+
+**Sélectionner …** plusieurs entrées pour les supprimer, les conserver, les retirer ou les déplacer en une fois, conservez automatiquement les téléchargements d’un podcast, et plus de blocage pendant le téléchargement sur une carte mémoire lente.
+
+### Nouveautés
+
+- **Sélectionner … :** marquez plusieurs entrées et agissez sur toutes : supprimer, conserver ou ne plus conserver des téléchargements, retirer de la liste de lecture ou d’une liste, déplacer vers une autre liste, et déplacer ou supprimer des favoris et des signets enregistrés.
+- **Conserver automatiquement les téléchargements :** un réglage par podcast, pour les flux qui ne proposent que les derniers épisodes. Chaque téléchargement terminé est alors conservé.
+- **Supprimer tous les signets** d’un épisode ou d’un podcast sur la page « Enregistrés ». Les favoris restent.
+- **Ne plus conserver** peut supprimer les téléchargements en même temps.
+
+### Changements
+
+- **La suppression d’un téléchargement ou d’un signet** compte à rebours sur l’entrée elle-même : on peut en supprimer plusieurs à la suite.
+- **Menus plus courts :** un seul « Sélectionner … » remplace les entrées pour plusieurs éléments.
+- **Conserver un téléchargement** agit immédiatement quand le fichier ne doit pas être déplacé.
+- **Le désabonnement** est un bouton rouge dans les réglages du podcast. Le second réglage de regroupement par podcast a disparu des réglages ; il se trouve sur la page des nouveaux épisodes.
+
+### Corrections
+
+- **Carte mémoire :** l’application ne se bloque plus pendant le téléchargement d’épisodes sur une carte lente.
+- **Deux comptes à rebours à la suite :** la première action était perdue quand une seconde démarrait quelques secondes après.
+- **La suppression de nombreux téléchargements** ne bloque plus l’application et affiche sa progression.
+- **Menu contextuel :** « Télécharger » et les autres actions ferment le menu sans saccades.
+
 ## 1.8.1 (2026-12-25)
 
 Une petite mise à jour pour les listes qui se remplissent seules.

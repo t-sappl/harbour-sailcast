@@ -1380,9 +1380,8 @@ void ArchiveTest::cardPart_removedByAWorker()
         job->target = target;
         job->onCard = true;
         job->cancelled = cancelled;
-        job->file = new QFile(target + QStringLiteral(".part"));
-        QVERIFY(job->file->open(QIODevice::WriteOnly | QIODevice::Append));
-        job->file->write(QByteArray(100000, 'x'));
+        job->card = d->m_writer->open(job->episodeId, target + QStringLiteral(".part"), QString());
+        d->m_writer->write(job->card, QByteArray(100000, 'x'));
         d->m_active.insert(job->episodeId, job);
         d->fail(job, cancelled ? DownloadManager::cancelledError() : QStringLiteral("network"));
     };
@@ -1400,13 +1399,13 @@ void ArchiveTest::cardPart_removedByAWorker()
     other->target = target.toUpper();
     QVERIFY(d->targetInUse(other));
     d->m_queue.clear();
-    d->m_endPool->waitForDone();
+    d->m_writer->waitForDone();
     QVERIFY(!QFile::exists(target + QStringLiteral(".part")));
     QCoreApplication::sendPostedEvents(d);
     QVERIFY(d->m_ending.isEmpty() && !d->targetInUse(other));
     // Not canceled: the half file stays, complete as far as it came
     running(false);
-    d->m_endPool->waitForDone();
+    d->m_writer->waitForDone();
     QCOMPARE(QFileInfo(target + QStringLiteral(".part")).size(), qint64(100000));
     QCoreApplication::sendPostedEvents(d);
     QVERIFY(d->m_ending.isEmpty());

@@ -76,11 +76,11 @@ Column {
         var folder = section.folder
         var ids = section.selected
         if (section.mode === 2 && section.remorse) {
-            section.remorse.execute(qsTr("Moving the files of %1").arg(section.appName), function() {
+            section.remorse.run(qsTr("Moving the files of %1").arg(section.appName), function() {
                 if (core.appFilesStart(app, folder, "move", ids)) {
                     section.started()
                 }
-            })
+            }, undefined, "move " + app + " " + folder + " " + ids.join(","))
             return
         }
         if (core.appFilesStart(app, folder, modeName, ids)) {
@@ -279,10 +279,10 @@ Column {
             var app = section.app
             var folder = section.folder
             if (section.remorse) {
-                section.remorse.execute(qsTr("Deleting %n originals", "", section.report.twice || 0), function() {
+                section.remorse.run(qsTr("Deleting %n originals", "", section.report.twice || 0), function() {
                     core.appFilesDeleteOriginals(app, folder)
                     section.started()
-                })
+                }, undefined, "originals " + app + " " + folder)
             }
         }
     }

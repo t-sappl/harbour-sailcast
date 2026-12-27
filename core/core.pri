@@ -57,6 +57,8 @@ HEADERS += \
     $$PWD/releasenotes.h \
     $$PWD/backuppack.h \
     $$PWD/cardbackups.h \
+    $$PWD/cardwriter.h \
+    $$PWD/slowcall.h \
     $$PWD/removablemedia.h \
     $$PWD/savedtext.h \
     $$PWD/shownoteschapters.h \
@@ -109,6 +111,7 @@ SOURCES += \
     $$PWD/releasenotes.cpp \
     $$PWD/backuppack.cpp \
     $$PWD/cardbackups.cpp \
+    $$PWD/cardwriter.cpp \
     $$PWD/removablemedia.cpp \
     $$PWD/savedtext.cpp \
     $$PWD/shownoteschapters.cpp \

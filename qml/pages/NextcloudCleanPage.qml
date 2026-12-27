@@ -243,7 +243,7 @@ Page {
                     text: qsTr("Clean up")
                     onClicked: {
                         if (page.deletedCount > 0) {
-                            remorse.execute(qsTr("Deleting older copies"), function() { page.begin() })
+                            remorse.run(qsTr("Deleting older copies"), function() { page.begin() })
                         } else {
                             page.begin()
                         }
@@ -263,5 +263,5 @@ Page {
         VerticalScrollDecorator {}
     }
 
-    RemorsePopup { id: remorse }
+    CountdownPopup { id: remorse }
 }

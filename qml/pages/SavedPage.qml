@@ -42,17 +42,97 @@ Page {
     }
 
     function chooseTab(index) {
+        endSelect()         // (490)
         tab = index
         core.setSetting("saved.tab", "" + index)
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
+    }
+
+    // (490) The selections of both tabs: kind "fav" (episode ids; "Remove", "Move") or "marks"
+    // (bookmark ids; "Delete" takes the marked bookmarks, "Move" their whole episodes)
+    readonly property bool selectMode: marks.active
+    readonly property bool favSelecting: selectMode && tab === 0
+    property bool _inDialog: false
+    SelectionState {
+        id: marks
+        allKeys: function() {
+            if (marks.kind === "marks") return bookmarkList.markKeys()
+            return favorites.unfoldedEpisodeIds(favoriteList.closedFolders)
+        }
+        onMarked: {
+            if (marks.kind === "marks") {
+                appWindow.showHint("selectRangeMarks", qsTr("Press and hold another bookmark to mark all bookmarks in between"), page, true)
+            } else {
+                appWindow.showHint("selectRange", qsTr("Press and hold another episode to mark all episodes in between"), page, true)
+            }
+        }
+    }
+    // The episodes "Move" takes
+    readonly property var moveIds: {
+        marks.selected
+        bookmarkList.bookmarkList
+        bookmarkList.closedFolders
+        if (!marks.active || marks.count === 0) return []
+        return marks.kind === "marks" ? bookmarkList.episodesOf(marks.selected) : marks.visibleKeys()
+    }
+    function startSelect(kind, ids) {
+        favoriteList._keepTop = false
+        bookmarkList._keepTop = false
+        appWindow.collapsePlayerBar()
+        marks.begin(kind, ids)
+    }
+    function endSelect() {
+        marks.end()
+    }
+    // Rows gone (deleted elsewhere, filter, search, folder folded): their marks go
+    function pruneSelection() {
+        if (!selectMode) return
+        if (tab === 0 ? favorites.count === 0 : bookmarkList.bookmarkList.length === 0) endSelect()
+        else marks.prune()
+    }
+    function removeSelected() {
+        var ids = marks.visibleKeys()
+        if (ids.length === 0) return
+        var favorite = marks.kind === "fav"
+        var text = favorite ? qsTr("Removing %n favorites", "", ids.length)
+                            : qsTr("Deleting %n bookmarks", "", ids.length)
+        endSelect()
+        remorse.run(text, function() {
+            if (favorite) core.removeFavorites(ids)
+            else core.removeBookmarks(ids)
+        }, undefined, (favorite ? "favorites " : "bookmarks ") + ids.join(","))
+    }
+    function moveSelected() {
+        var ids = page.moveIds
+        if (ids.length === 0) return
+        _inDialog = true
+        var choice = pageStack.push(Qt.resolvedUrl("FavoriteFolderChoicePage.qml"), { episodeIds: ids })
+        choice.chosen.connect(function(key) {
+            page.endSelect()
+            core.moveSavedSeveral(ids, key)
+        })
+    }
+    // Leaving the page ends the selection (not for the folder choice over it)
+    onStatusChanged: {
+        if (status === PageStatus.Inactive && selectMode && !_inDialog) {
+            endSelect()
+        } else if (status === PageStatus.Active) {
+            _inDialog = false
+        }
     }
 
     EpisodeListModel {
         id: favorites
         filter: EpisodeListModel.Favorites
+        // (490)
+        onCountChanged: page.pruneSelection()
+        onRowsRemoved: page.pruneSelection()
+        onModelReset: page.pruneSelection()
+        onDataChanged: page.pruneSelection()    // a favorite moved into a folded folder
+        onFolderKeyChanged: if (page.selectMode) marks.anchorId = -1
     }
 
     // Title and the two tabs; at the top of both lists, so the lists keep
@@ -125,6 +205,7 @@ Page {
             }
             ComboBox {
                 id: folderBox
+                enabled: !page.favSelecting     // (490) a long menu opens a page: the selection would end
                 visible: favoriteList.folderChoices.length > 1
                 width: parent.width
                 label: qsTr("Folder")
@@ -166,7 +247,7 @@ Page {
         onOriginYChanged: if (_keepTop) positionViewAtBeginning()
         Component.onCompleted: { positionViewAtBeginning(); refreshNotQueued() }
         anchors.fill: parent
-        anchors.bottomMargin: appWindow.playerBarHeight
+        anchors.bottomMargin: appWindow.playerBarHeight + selectBar.height
         anchors.rightMargin: appWindow.playerPanelWidth
         clip: true
         model: favorites
@@ -181,6 +262,7 @@ Page {
         property var closedFolders: JSON.parse(core.setting("saved.closed.0", "[]"))
         function toggleFolder(key) {
             closedFolders = page.toggled(closedFolders, key)
+            page.pruneSelection()       // (490) nothing marked in a folded folder
             core.setSetting("saved.closed.0", JSON.stringify(closedFolders))
         }
         function countOf(key) {
@@ -236,22 +318,42 @@ Page {
         }
 
         PullDownMenu {
+            // (490) Selection mode: only the quick selections
+            MenuItem {
+                visible: page.favSelecting
+                text: qsTr("Invert selection")
+                onClicked: marks.invert()
+            }
+            MenuItem {
+                visible: page.favSelecting
+                text: qsTr("Select all")
+                onClicked: marks.selectAll()
+            }
             // (457, 458) The folders for saved items alone
             MenuItem {
+                visible: !page.favSelecting
                 text: qsTr("Manage folders")
                 onClicked: pageStack.push(Qt.resolvedUrl("FavoriteFoldersPage.qml"))
             }
             MenuItem {
+                visible: !page.favSelecting
                 text: qsTr("New folder …")
                 onClicked: appWindow.newSavedFolder()
             }
             // (461) Export as a text file, read such a file back in
             MenuItem {
+                visible: !page.favSelecting
                 text: qsTr("Export and import …")
                 onClicked: pageStack.push(Qt.resolvedUrl("SavedExportPage.qml"), { folderKey: favorites.folderKey })
             }
+            // (490)
             MenuItem {
-                visible: favoriteList.notQueued > 0
+                visible: favorites.count > 1 && !page.favSelecting
+                text: qsTr("Select …")
+                onDelayedClick: page.startSelect("fav", [])
+            }
+            MenuItem {
+                visible: favoriteList.notQueued > 0 && !page.favSelecting
                 text: qsTr("Add all to playlist")
                 onClicked: {
                     // A long list does not flood the playlist by a slip: a countdown from 10 on
@@ -266,7 +368,7 @@ Page {
                     }
                     var n = favoriteList.notQueued
                     if (n >= 10) {
-                        remorse.execute(qsTr("Adding %n favorites to the playlist", "", n),
+                        remorse.run(qsTr("Adding %n favorites to the playlist", "", n),
                                         function() { core.queueAddFavorites() })
                     } else {
                         core.queueAddFavorites()
@@ -292,6 +394,7 @@ Page {
                 folderName: model.favoriteFolderName
                 scope: 0
                 closed: favBlock.closed
+                menuEnabled: !page.favSelecting
                 count: visible ? favoriteList.countOf(folderKey) : 0
                 onToggled: {
                     favoriteList._keepTop = false
@@ -304,6 +407,13 @@ Page {
                 width: parent.width
                 showMarkPlayed: false
                 onMenuOpenChanged: if (menuOpen) favoriteList._keepTop = false
+                // (490)
+                listSelect: true
+                selectMode: page.favSelecting
+                selected: page.favSelecting && marks.selected[model.episodeId] === true
+                onSelectStart: page.startSelect("fav", [model.episodeId])
+                onSelectToggled: marks.toggle(model.episodeId)
+                onSelectRange: marks.range(model.episodeId)
             }
         }
 
@@ -323,5 +433,33 @@ Page {
         id: bookmarkList
         visible: page.tab === 1
         topHeader: tabHeader
+        // (490)
+        selection: marks
+        bottomRoom: selectBar.height
+        onSelectRequested: page.startSelect("marks", ids)
+        onBookmarkListChanged: page.pruneSelection()
+        onClosedFoldersChanged: page.pruneSelection()
+    }
+
+    // (490) Above the player bar, as on the Downloads page
+    SelectionBar {
+        id: selectBar
+        visible: page.selectMode
+        anchors {
+            bottom: parent.bottom
+            bottomMargin: appWindow.playerBarHeight
+            left: parent.left
+            right: parent.right
+            rightMargin: appWindow.playerPanelWidth
+        }
+        count: marks.count
+        actionText: marks.kind === "marks" ? qsTr("Delete %1").arg(marks.count) : qsTr("Remove %1").arg(marks.count)
+        destructive: true
+        secondText: marks.kind === "marks" ? qsTr("Move %n episodes", "", page.moveIds.length)
+                                           : qsTr("Move %1").arg(page.moveIds.length)
+        secondEnabled: page.moveIds.length > 0
+        onTriggered: page.removeSelected()
+        onSecondTriggered: page.moveSelected()
+        onCancelled: page.endSelect()
     }
 }

@@ -81,7 +81,7 @@ Page {
         if (action === "opml") {
             core.importOpml(path, importFolderId, markOlderSwitch.checked)
         } else if (action === "database") {
-            remorse.execute(qsTr("Replacing the database"), function() {
+            remorse.run(qsTr("Replacing the database"), function() {
                 core.restoreBackup(path)        // (472) onRestoreFinished follows
             })
         }
@@ -117,7 +117,7 @@ Page {
         mimeType: "application/xml"
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 

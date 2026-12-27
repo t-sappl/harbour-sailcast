@@ -1552,6 +1552,14 @@ void reportDownloads(DownloadManager &downloads, Database &db, int *ok, int *fai
         out() << "  resuming " << elide(db.episode(id).title, 50) << " at " << formatSize(offset) << nl;
     });
     QObject::connect(&downloads, &DownloadManager::downloaded, [&db, ok, received](qint64 id, const QString &path) {
+        // (488) "Keep downloads automatically": noted here, the app keeps it at its next start
+        if (db.setting(QStringLiteral("podcast.%1.keepDownloads").arg(db.episode(id).podcastId)) == QLatin1String("1")) {
+            QStringList waiting = db.setting(QStringLiteral("restore.rekeep")).split(QLatin1Char(','), QString::SkipEmptyParts);
+            if (!waiting.contains(QString::number(id))) {
+                waiting.append(QString::number(id));
+                db.setSetting(QStringLiteral("restore.rekeep"), waiting.join(QLatin1Char(',')));
+            }
+        }
         received->remove(id);
         ++*ok;
         clearProgressLine();
@@ -1831,7 +1839,7 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("sailcast-cli"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("1.8.1"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("1.8.2"));
 
     const QString defaultDb = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
             + QStringLiteral("/sailcast-cli/sailcast.db");

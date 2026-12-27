@@ -393,7 +393,7 @@ Page {
         }
     }
 
-    RemorsePopup { id: remorse }
+    CountdownPopup { id: remorse }
 
     // The search stays above the list while it scrolls
     Item {
@@ -523,7 +523,7 @@ Page {
             }
             MenuItem {
                 text: qsTr("Delete transcript")
-                onClicked: remorse.execute(qsTr("Deleting transcript"), function() { core.removeTranscript(page.episodeId) })
+                onClicked: remorse.run(qsTr("Deleting transcript"), function() { core.removeTranscript(page.episodeId) })
             }
             MenuItem {
                 enabled: !page.loading

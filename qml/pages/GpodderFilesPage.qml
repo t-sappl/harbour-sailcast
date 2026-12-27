@@ -175,7 +175,7 @@ Page {
         }
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 

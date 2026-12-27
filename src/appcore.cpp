@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "appcore.h"
 #include "../core/localfolders.h"
+#include "slowcall.h"
 #include "cardfolder.h"
 #include "applog.h"
 
 #include <algorithm>
+#include <memory>
 #include <cmath>
 #include <functional>
 
@@ -1229,6 +1231,13 @@ AppCore::AppCore(QObject *parent)
     connect(m_downloads, &DownloadManager::downloaded, this, [this](qint64 id, const QString &) {
         setCardKept(id, false);     // (392, review) a new download is not kept
         setKeptByHand(id, false);   // (398b) nor kept by hand
+        setKeptInPlace(id, false);  // (488) nor in place
+        // (488) "Keep downloads automatically" of the podcast: waits like a restored "kept"
+        // mark (protected at once, kept when the player and a move let go of it)
+        if (m_database->setting(QStringLiteral("podcast.%1.keepDownloads").arg(m_database->episode(id).podcastId))
+                == QLatin1String("1")) {
+            setRekeep(id, true);
+        }
         if (rekeepIds().contains(id)) {
             QTimer::singleShot(0, this, &AppCore::rekeepPending);   // (464) kept in the restored backup
         }
@@ -1366,6 +1375,7 @@ AppCore::AppCore(QObject *parent)
     // Not during the start itself: the backup copies the whole database
     QTimer::singleShot(20000, this, &AppCore::backupIfDue);
     QTimer::singleShot(12000, this, &AppCore::startKeepMigration);      // (398c)
+    QTimer::singleShot(15000, this, &AppCore::rekeepPending);          // (488) still waiting to be kept
     QTimer::singleShot(90000, this, &AppCore::dailyEmptyFolders);       // (422)
     // (375) Playlists and covers that are missing or outdated (also after
     // the start-up clean-up): with the episodes.json timer
@@ -1375,6 +1385,7 @@ AppCore::AppCore(QObject *parent)
 AppCore::~AppCore()
 {
     m_closing = true;   // (289) aborting downloads now must not empty the list to resume
+    dropBulk();         // (488) the rest stays downloaded
     m_gpodderCancel = true;     // (421) a running gPodder search ends at the next folder
     m_emptyCancel = true;       // (431)
     // Pending episodes.json updates of archived podcasts (375: and playlists;
@@ -1457,6 +1468,13 @@ bool AppCore::isKept(const EpisodeRow &e) const
     if (!e.downloaded || e.archiveFile.isEmpty()) {
         return false;
     }
+    // (434) A file of another app taken over where it lies ("Leave where they are"): its own
+    // list (not "kept by hand": an old entry there must not keep a new card download), named
+    // in archiveFile - never deleted automatically, "Stop keeping" undoes it. (488) Before the download folder
+    // rule: an automatic keep leaves a file there when the archive folder is on another file system
+    if (keptInPlace().contains(e.id) && QFileInfo(e.downloadPath).fileName() == e.archiveFile) {
+        return true;
+    }
     // (418) The app's own download folder never holds an archive copy: a very
     // wide archive folder (HOME) or old root must not make a plain download
     // with a leftover archive name "kept" for good
@@ -1464,12 +1482,6 @@ bool AppCore::isKept(const EpisodeRow &e) const
         return false;
     }
     if (isInside(e.downloadPath, archiveRoot()) || isInside(e.downloadPath, videoRoot())) {
-        return true;
-    }
-    // (434) A file of another app taken over where it lies ("Leave where they are"): its own
-    // list (not "kept by hand": an old entry there must not keep a new card download), named
-    // in archiveFile - never deleted automatically, "Stop keeping" undoes it
-    if (keptInPlace().contains(e.id) && QFileInfo(e.downloadPath).fileName() == e.archiveFile) {
         return true;
     }
     // (392) Marked as kept on the memory card (cleanup leaves it alone). Own
@@ -1638,7 +1650,7 @@ QString AppCore::archiveRoot() const
 
 QString AppCore::versionText()
 {
-    return QStringLiteral("1.8.1");
+    return QStringLiteral("1.8.2");
 }
 
 QString AppCore::version() const
@@ -3013,7 +3025,7 @@ void AppCore::startNextWaiting()
 
 bool AppCore::removalOrMoveBusy() const
 {
-    return m_removal.active || m_removalStarting > 0 || !m_removalWaiting.isEmpty()
+    return bulkBusy() || m_removal.active || m_removalStarting > 0 || !m_removalWaiting.isEmpty()
             || (m_mover && m_mover->isRunning()) || !m_tailPodcasts.isEmpty();
 }
 
@@ -4304,6 +4316,7 @@ QVariantMap AppCore::episode(int episodeId) const
 
 QVariantMap AppCore::podcast(int podcastId) const
 {
+    const SlowCall slow("podcast");
     QVariantMap map;
     const PodcastRow p = m_database->podcast(podcastId);
     if (!p.id) {
@@ -5638,7 +5651,10 @@ bool AppCore::startDownload(int episodeId)
     QElapsedTimer clock;
     clock.start();
     // (374) A download whose file is gone is loaded again
-    verifyDownload(episodeId);
+    {
+        const SlowCall slow("download start: looking for an old file");
+        verifyDownload(episodeId);
+    }
     const qint64 verifyMs = clock.restart();
     // (380, SD step 3) To the memory card: the file there, or a message (no
     // download to the phone instead)
@@ -5655,6 +5671,7 @@ bool AppCore::startDownload(int episodeId)
         }
         if (check.id && podcastLocation(check.podcastId) == QLatin1String("card")) {
             QString error;
+            const SlowCall slow("download start: the file on the memory card");
             cardFile = cardTarget(check, &error);
             if (cardFile.isEmpty()) {
                 noteCard(s_cardReason);
@@ -6134,6 +6151,7 @@ void AppCore::deleteDownload(int episodeId)
             return;
         }
         m_database->clearDownload(episodeId);
+        setRekeep(episodeId, false);    // (488) deleted on purpose: no "keep" for a later download
         forgetPendingPlaylistDownload(episodeId);
         // (422) Its folder goes when it is empty now (a card folder: the daily pass)
         if (!m_downloads->isCardPath(e.downloadPath)) {
@@ -6157,42 +6175,164 @@ void AppCore::forgetPendingPlaylistDownload(int episodeId)
 
 int AppCore::deleteDownloads(const QVariantList &episodeIds)
 {
-    if (m_restoring) {
+    return startDeleteDownloads(episodeIds, std::function<void()>());
+}
+
+// (488) In portions (runBulk): 19 files on the memory card in one go froze the app. What the
+// first portion does happens at once, so a few files are gone when this returns. Returns the
+// number deleted so far
+int AppCore::startDeleteDownloads(const QVariantList &episodeIds, const std::function<void()> &after)
+{
+    if (m_restoring || episodeIds.isEmpty()) {
         return 0;     // (472)
     }
-    int deleted = 0;
-    int stays = 0;
+    struct Counts {
+        int deleted = 0;
+        int stays = 0;
+        QElapsedTimer clock;
+    };
+    const std::shared_ptr<Counts> counts(new Counts);
+    BulkJob job;
+    job.title = tr("Deleting downloads …");
     for (const QVariant &v : episodeIds) {
-        const int id = v.toInt();
+        job.ids.append(v.toLongLong());
+    }
+    // Everything is asked when the episode's turn comes: the player may have loaded it since
+    job.step = [this, counts](qint64 id) {
+        if (!counts->clock.isValid()) {
+            counts->clock.start();
+        }
         const EpisodeRow e = m_database->episode(id);
         if (!e.downloaded) {
-            continue;
+            return;
         }
         // The archive and the episode in the player keep their file;
         // (401b) so does one being renamed on the card right now
         if (staysOnDelete(e) || id == m_currentEpisode || (m_moveHeld > 0 && id == m_moveHeld)) {
-            ++stays;
-            continue;
+            ++counts->stays;
+            return;
         }
         // (380) On a memory card that is not there: stays noted (see above)
         if ((m_downloads->isCardPath(e.downloadPath) && m_downloads->storageMissing(e.downloadPath))
                 || (!LocalFolders::removeFile(e.downloadPath) && QFileInfo::exists(e.downloadPath))) {
-            ++stays;    // (320, code review) could not be deleted: stays noted
-            continue;
+            ++counts->stays;    // (320, code review) could not be deleted: stays noted
+            return;
         }
         m_database->clearDownload(id);
-        forgetPendingPlaylistDownload(id);
+        forgetPendingPlaylistDownload(int(id));
         markFoldersChanged(e.podcastId);    // (375)
-        emit episodeChanged(id);
-        ++deleted;
+        ++counts->deleted;
+    };
+    job.finish = [this, counts, after]() {
+        if (after) {
+            after();
+        }
+        qInfo("Delete downloads: %d deleted, %d stay, %lld ms", counts->deleted, counts->stays,
+              counts->clock.isValid() ? counts->clock.elapsed() : 0);
+        if (counts->deleted > 0) {
+            emit dataChanged();
+        }
+        if (counts->stays > 0) {
+            emitMessage(tr("%n episodes stay: archive or playing now", "", counts->stays));
+        }
+    };
+    runBulk(job);
+    return counts->deleted;
+}
+
+void AppCore::runBulk(const BulkJob &job)
+{
+    m_bulkWaiting.append(job);
+    if (!m_bulkActive) {
+        startNextBulk();
     }
-    if (deleted > 0) {
-        emit dataChanged();
+}
+
+void AppCore::startNextBulk()
+{
+    if (m_bulkActive || m_bulkWaiting.isEmpty()) {
+        return;
     }
-    if (stays > 0) {
-        emitMessage(tr("%n episodes stay: archive or playing now", "", stays));
+    m_bulk = m_bulkWaiting.takeFirst();
+    m_bulkActive = true;
+    m_bulkSlices = 0;
+    m_bulkLongestMs = 0;
+    m_bulkWall.start();
+    bulkSlice();
+}
+
+void AppCore::bulkSlice()
+{
+    if (!m_bulkActive) {
+        return;
     }
-    return deleted;
+    if (m_restoring) {
+        dropBulk();     // the ids belong to the database that is being replaced
+        return;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    const bool batch = m_database->beginBatch();
+    while (m_bulk.next < m_bulk.ids.size()) {
+        m_bulk.step(m_bulk.ids.at(m_bulk.next));
+        ++m_bulk.next;
+        if (clock.elapsed() >= m_bulkSliceMs) {
+            break;
+        }
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Bulk work: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+    }
+    ++m_bulkSlices;
+    m_bulkLongestMs = qMax(m_bulkLongestMs, clock.elapsed());
+    if (m_bulk.next < m_bulk.ids.size()) {
+        // Over the screen only when it takes a moment
+        m_bulkShown = m_bulkShown || m_bulkWall.elapsed() >= 400;
+        emit bulkChanged();
+        if (!m_bulkTimer) {
+            m_bulkTimer = new QTimer(this);
+            m_bulkTimer->setSingleShot(true);
+            connect(m_bulkTimer, &QTimer::timeout, this, &AppCore::bulkSlice);
+        }
+        m_bulkTimer->start(15);
+        return;
+    }
+    if (m_bulkSlices > 1 || m_timing) {
+        qInfo("Bulk work: %d episodes in %d portions, %lld ms (longest portion %lld ms)", m_bulk.ids.size(),
+              m_bulkSlices, m_bulkWall.elapsed(), m_bulkLongestMs);
+    }
+    const std::function<void()> finish = m_bulk.finish;
+    m_bulkActive = false;
+    m_bulk = BulkJob();
+    if (m_bulkWaiting.isEmpty()) {
+        m_bulkShown = false;
+    }
+    if (finish) {
+        finish();
+    }
+    emit bulkChanged();
+    startNextBulk();
+}
+
+// (488) What is not done yet stays as it was
+void AppCore::dropBulk()
+{
+    if (!m_bulkActive) {
+        return;
+    }
+    qInfo("Bulk work stopped after %d of %d episodes", m_bulk.next, m_bulk.ids.size());
+    if (m_bulkTimer) {
+        m_bulkTimer->stop();
+    }
+    m_bulkActive = false;
+    m_bulkShown = false;
+    m_bulk = BulkJob();
+    m_bulkWaiting.clear();
+    if (!m_restoring) {
+        saveKeptByHand();   // (489, review) files "Keep several" has moved already
+    }
+    emit bulkChanged();
 }
 
 QList<EpisodeRow> AppCore::deletableDownloadRows(int podcastId, bool withPlayer) const
@@ -6212,6 +6352,7 @@ QList<EpisodeRow> AppCore::deletableDownloadRows(int podcastId, bool withPlayer)
 
 QVariantMap AppCore::deletableDownloads(int podcastId, bool withPlayer) const
 {
+    const SlowCall slow("deletableDownloads");
     const QList<EpisodeRow> rows = deletableDownloadRows(podcastId, withPlayer);
     double bytes = 0;
     int inPlace = 0;
@@ -6311,10 +6452,11 @@ int AppCore::deletePodcastDownloads(int podcastId)
         ids.append(int(rows.at(i).id));
         folders.insert(QFileInfo(rows.at(i).downloadPath).absolutePath());
     }
-    const int deleted = deleteDownloads(ids);
-    m_folderExtras->update(podcastId);    // (375) before the folder check: own files go
-    removeEmptyFolders(folders);    // (366) all of the podcast: its folder too
-    return deleted;
+    // (488) After the last portion, when the files are gone
+    return startDeleteDownloads(ids, [this, podcastId, folders]() {
+        m_folderExtras->update(podcastId);    // (375) before the folder check: own files go
+        removeEmptyFolders(folders);    // (366) all of the podcast: its folder too
+    });
 }
 
 bool AppCore::podcastInPlayer(int podcastId) const
@@ -6376,6 +6518,7 @@ void AppCore::keepEpisode(int episodeId)
     // folder on the card)
     if (e.downloaded && m_downloads->isCardPath(e.downloadPath)) {
         markCardKept(e);
+        setRekeep(e.id, false);   // (488) no mark waits any more
         markFoldersChanged(e.podcastId);    // (480) the transcript beside the file, now
         emit episodeChanged(episodeId);
         emit dataChanged();
@@ -6387,6 +6530,7 @@ void AppCore::keepEpisode(int episodeId)
     if (e.downloaded && isInside(e.downloadPath, mediaRootFor(e))) {
         m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
         setKeptByHand(e.id, true);          // (398b) "Stop keeping" can undo it
+        setRekeep(e.id, false);   // (488) no mark waits any more
         markFoldersChanged(e.podcastId);    // (375)
         emit episodeChanged(episodeId);
         emit dataChanged();
@@ -6407,6 +6551,7 @@ void AppCore::keepEpisode(int episodeId)
         return;
     }
     setKeptByHand(e.id, true);          // (398b) moved into the Music folder by "Keep"
+    setRekeep(e.id, false);   // (488) no mark waits any more
     markFoldersChanged(e.podcastId);    // (375)
     emit episodeChanged(episodeId);
     emit dataChanged();
@@ -7480,6 +7625,7 @@ QVariantMap AppCore::planMap(const MovePlan &plan) const
 
 QVariantList AppCore::misplacedDownloads(int podcastId)
 {
+    const SlowCall slow("misplacedDownloads");
     QElapsedTimer planClock;
     planClock.start();
     const QList<MovePlan> plans = movePlans(podcastId);
@@ -8397,6 +8543,7 @@ void AppCore::onMoveFinished(const MoveSummary &s)
     m_moveSkippedTitle.clear();
     if (summary.stop != MoveSummary::Exit) {
         QTimer::singleShot(0, this, &AppCore::catchUpLater);        // (465)
+        QTimer::singleShot(0, this, &AppCore::rekeepPending);       // (488) kept now the move let go
     }
     if (m_clearJob) {
         // (452) "Card empty" only from a recount, never from the summary of the job
@@ -8483,65 +8630,238 @@ void AppCore::onMoveTail()
     }
 }
 
-int AppCore::keepPodcastDownloads(int podcastId)
+// One download of "Keep downloads …" and "Keep several …": marked where it lies, or moved.
+// Kept: true, "folder" is where it is. False without "error": nothing to do (kept already,
+// or the episode in the player, whose file would have to move: "inPlayer"). saveKeptByHand() by
+// the caller
+bool AppCore::keepRow(const EpisodeRow &e, QString *folder, QSet<QString> *movedFrom, QString *error,
+                      bool *inPlayer)
 {
-    const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
-    int saved = 0;
-    QString folder;
-    QString error;
-    QSet<QString> movedFrom;
-    for (int i = 0; i < episodes.size(); ++i) {
-        const EpisodeRow &e = episodes.at(i);
-        if (!e.downloaded || isKept(e)) {
-            continue;
-        }
-        if (m_downloads->isCardPath(e.downloadPath)) {
-            // (392) On the memory card: only marked as kept
-            markCardKept(e);
-            folder = QFileInfo(e.downloadPath).absolutePath();
-            ++saved;
-            emit episodeChanged(int(e.id));
-            continue;
-        }
-        if (isInside(e.downloadPath, mediaRootFor(e))) {
-            // (209) Already in Music: only marked as kept (245: or Videos)
-            m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
-            setKeptByHand(e.id, true, false);   // (398b) written after the loop
-            folder = QFileInfo(e.downloadPath).absolutePath();
-            ++saved;
-            emit episodeChanged(int(e.id));
-            continue;
-        }
+    if (!e.downloaded || isKept(e)) {
+        return false;
+    }
+    if (m_downloads->isCardPath(e.downloadPath)) {
+        // (392) On the memory card: only marked as kept
+        markCardKept(e);
+        *folder = QFileInfo(e.downloadPath).absolutePath();
+    } else if (isInside(e.downloadPath, mediaRootFor(e))) {
+        // (209) Already in Music: only marked as kept (245: or Videos)
+        m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+        setKeptByHand(e.id, true, false);   // (398b) written after the loop
+        *folder = QFileInfo(e.downloadPath).absolutePath();
+    } else {
         // (398b, review) The episode in the player keeps its file (moving it
         // would break the playing); the others go on
         if (e.id == m_currentEpisode) {
-            continue;
+            *inPlayer = true;
+            return false;
         }
-        const QString path = m_archiver->keepEpisode(e.id, &error);
+        const QString path = m_archiver->keepEpisode(e.id, error);
         if (path.isEmpty()) {
-            break;
+            return false;
         }
         setKeptByHand(e.id, true, false);   // (398b)
-        movedFrom.insert(QFileInfo(e.downloadPath).absolutePath());
-        folder = QFileInfo(path).absolutePath();
-        ++saved;
-        emit episodeChanged(int(e.id));
+        movedFrom->insert(QFileInfo(e.downloadPath).absolutePath());
+        *folder = QFileInfo(path).absolutePath();
     }
+    setRekeep(e.id, false);   // (488)
+    emit episodeChanged(int(e.id));
+    return true;
+}
+
+void AppCore::keepFinished(const QSet<qint64> &podcasts, int saved, const QString &folder,
+                           const QSet<QString> &movedFrom, const QString &error, int failed,
+                           bool inPlayer)
+{
     saveKeptByHand();
     // (366) All downloads moved to the archive: the old folder, now empty, goes
     removeEmptyFolders(movedFrom);
     if (saved > 0) {
-        markFoldersChanged(podcastId);    // (375)
+        foreach (qint64 podcastId, podcasts) {
+            markFoldersChanged(podcastId);    // (375)
+        }
         emit dataChanged();
-        emitMessage(tr("%n episodes kept in %1", "", saved).arg(folder));
-    } else if (!error.isEmpty()) {
-        emitMessage(error == DownloadManager::cardMissingError()     // (review 380)
-                    ? tr("Memory card not available – the episode was not saved")
-                    : tr("Cannot save the episode: %1").arg(error));
+    }
+    // (489, review) What could not be kept is always said, also beside what was
+    QString problem;
+    if (error == DownloadManager::cardMissingError()) {     // (review 380)
+        problem = tr("Memory card not available – the episode was not saved");
+    } else if (failed == 1) {
+        problem = tr("Cannot save the episode: %1").arg(error);
+    } else if (failed > 1) {
+        problem = tr("%n episodes could not be saved: %1", "", failed).arg(error);
+    }
+    if (saved > 0) {
+        const QString done = tr("%n episodes kept in %1", "", saved).arg(folder);
+        emitMessage(problem.isEmpty() ? done : done + QStringLiteral(" · ") + problem);
+    } else if (!problem.isEmpty()) {
+        emitMessage(problem);
+    } else if (inPlayer) {
+        emitMessage(tr("Not while this episode is loaded in the player – save it afterwards"));
     } else {
         emitMessage(tr("All downloads are already kept"));
     }
+}
+
+int AppCore::keepPodcastDownloads(int podcastId)
+{
+    const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
+    int saved = 0;
+    int failed = 0;
+    bool inPlayer = false;
+    QString folder;
+    QString error;
+    QSet<QString> movedFrom;
+    // (489, review) One file that cannot be moved does not stop the others; a card that is not
+    // there does
+    for (int i = 0; i < episodes.size() && error != DownloadManager::cardMissingError(); ++i) {
+        QString one;
+        saved += keepRow(episodes.at(i), &folder, &movedFrom, &one, &inPlayer) ? 1 : 0;
+        if (!one.isEmpty()) {
+            ++failed;
+            error = one;
+        }
+    }
+    QSet<qint64> podcasts;
+    podcasts.insert(podcastId);
+    keepFinished(podcasts, saved, folder, movedFrom, error, failed, inPlayer);
     return saved;
+}
+
+// (489) "Keep several …" on the Downloads page, in portions (runBulk), as keepPodcastDownloads
+void AppCore::keepEpisodes(const QVariantList &episodeIds)
+{
+    if (m_restoring || episodeIds.isEmpty()) {
+        return;
+    }
+    struct Work {
+        int saved = 0;
+        int failed = 0;
+        bool inPlayer = false;
+        QString folder, error;
+        QSet<QString> movedFrom;
+        QSet<qint64> podcasts;
+    };
+    const std::shared_ptr<Work> work(new Work);
+    BulkJob job;
+    job.title = tr("Keeping downloads …");
+    for (const QVariant &v : episodeIds) {
+        job.ids.append(v.toLongLong());
+    }
+    job.step = [this, work](qint64 id) {
+        if (work->error == DownloadManager::cardMissingError()) {
+            return;
+        }
+        const EpisodeRow e = m_database->episode(id);
+        QString error;
+        if (keepRow(e, &work->folder, &work->movedFrom, &error, &work->inPlayer)) {
+            ++work->saved;
+            work->podcasts.insert(e.podcastId);
+        }
+        if (!error.isEmpty()) {
+            ++work->failed;
+            work->error = error;
+        }
+    };
+    job.finish = [this, work]() {
+        qInfo("Keep: %d of the selected downloads kept", work->saved);
+        keepFinished(work->podcasts, work->saved, work->folder, work->movedFrom, work->error,
+                     work->failed, work->inPlayer);
+    };
+    runBulk(job);
+}
+
+// (489) "Stop keeping several …" and "Also delete the downloads": the marks go (the files stay),
+// then, with "alsoDelete", those downloads are deleted as with "Delete several"
+void AppCore::stopKeepingEpisodes(const QVariantList &episodeIds, bool alsoDelete)
+{
+    if (m_restoring || episodeIds.isEmpty()) {
+        return;
+    }
+    struct Work {
+        QVariantList done;
+        QSet<qint64> podcasts;
+    };
+    const std::shared_ptr<Work> work(new Work);
+    BulkJob job;
+    job.title = tr("Stopping keeping …");
+    for (const QVariant &v : episodeIds) {
+        job.ids.append(v.toLongLong());
+    }
+    job.step = [this, work](qint64 id) {
+        const EpisodeRow e = m_database->episode(id);
+        if (stopKeepingRow(e)) {
+            work->done.append(int(id));
+            work->podcasts.insert(e.podcastId);
+        }
+    };
+    job.finish = [this, work, alsoDelete]() {
+        saveKeptByHand();
+        if (work->done.isEmpty()) {
+            return;
+        }
+        qInfo("Keep: %d downloads are normal downloads again%s", work->done.size(), alsoDelete ? ", deleting them" : "");
+        foreach (qint64 podcastId, work->podcasts) {
+            markFoldersChanged(podcastId);
+        }
+        emit dataChanged();
+        if (alsoDelete) {
+            startDeleteDownloads(work->done, std::function<void()>());
+        } else {
+            emitMessage(tr("%n downloads no longer kept", "", work->done.size()));
+        }
+    };
+    runBulk(job);
+}
+
+QVariantList AppCore::keptEpisodeIds(int podcastId) const
+{
+    QVariantList ids;
+    const QList<EpisodeRow> episodes = m_database->episodes(podcastId);
+    for (const EpisodeRow &e : episodes) {
+        if (canStopKeepingRow(e)) {
+            ids.append(int(e.id));
+        }
+    }
+    return ids;
+}
+
+QVariantList AppCore::stoppableEpisodeIds(const QVariantList &episodeIds) const
+{
+    QVariantList ids;
+    for (const QVariant &v : episodeIds) {
+        if (canStopKeeping(v.toInt())) {
+            ids.append(v.toInt());
+        }
+    }
+    return ids;
+}
+
+// (490) As the steps of deleteDownloads and keepEpisodes
+QVariantList AppCore::deletableEpisodeIds(const QVariantList &episodeIds) const
+{
+    QVariantList ids;
+    for (const QVariant &v : episodeIds) {
+        const EpisodeRow e = m_database->episode(v.toLongLong());
+        if (e.downloaded && !staysOnDelete(e) && e.id != m_currentEpisode && !(m_moveHeld > 0 && e.id == m_moveHeld)
+                && !(m_downloads->isCardPath(e.downloadPath) && m_downloads->storageMissing(e.downloadPath))) {
+            ids.append(int(e.id));
+        }
+    }
+    return ids;
+}
+
+QVariantList AppCore::keepableEpisodeIds(const QVariantList &episodeIds) const
+{
+    QVariantList ids;
+    for (const QVariant &v : episodeIds) {
+        const EpisodeRow e = m_database->episode(v.toLongLong());
+        // The episode in the player: only when its file stays where it is
+        if (e.downloaded && !isKept(e) && !(e.id == m_currentEpisode && keepMovesFile(int(e.id)))) {
+            ids.append(int(e.id));
+        }
+    }
+    return ids;
 }
 
 int AppCore::queueDownloaded()
@@ -9604,6 +9924,19 @@ void AppCore::queueUnpin(int episodeId)
 
 void AppCore::queueRemove(int episodeId)
 {
+    queueStopLoading(episodeId);
+    m_database->queueRemove(episodeId);
+    const bool restore = queueForget(episodeId);
+    emit queueChanged();
+    emit episodeChanged(episodeId);
+    if (restore) {
+        emit dataChanged();
+    }
+}
+
+// (490) What goes with an episode leaving a list, before its row is deleted
+void AppCore::queueStopLoading(int episodeId)
+{
     // (309) A download "to the playlist" started and still running stops with it
     if (m_downloadByPlaylist.remove(episodeId) && m_downloadProgress.contains(episodeId)) {
         cancelDownload(episodeId);
@@ -9615,18 +9948,57 @@ void AppCore::queueRemove(int episodeId)
             storePendingPlaylistDownloads(pending);
         }
     }
-    m_database->queueRemove(episodeId);
+}
+
+// (490) ... and after; true: the "new" flag is back
+bool AppCore::queueForget(int episodeId)
+{
     m_queue.remove(episodeId);
     m_pinned.remove(episodeId);
     m_autoAdded.remove(episodeId);
-    emit queueChanged();
     // (302) The flag this session's "to the playlist" took away: back (only for
     // an episode not heard yet - setNew checks)
-    const bool restore = m_triageByPlaylist.remove(episodeId) && m_database->setNew(episodeId);
-    emit episodeChanged(episodeId);
+    return m_triageByPlaylist.remove(episodeId) && m_database->setNew(episodeId);
+}
+
+int AppCore::queueRemoveSeveral(const QVariantList &episodeIds, int listId)
+{
+    if (m_restoring) {
+        return 0;
+    }
+    // Moved or played away since they were marked: not touched
+    QList<int> ids;
+    for (const QVariant &v : episodeIds) {
+        const int id = v.toInt();
+        if (m_database->queueListOf(id) == listId && !ids.contains(id)) {
+            ids.append(id);
+        }
+    }
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    for (int id : ids) {
+        queueStopLoading(id);
+    }
+    bool restore = false;
+    const bool batch = m_database->beginBatch();
+    for (int id : ids) {
+        m_database->queueRemove(id);
+        restore = queueForget(id) || restore;
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Remove several: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+        reloadQueue();
+    }
+    emit queueChanged();
+    for (int id : ids) {
+        emit episodeChanged(id);
+    }
     if (restore) {
         emit dataChanged();
     }
+    return ids.size();
 }
 
 QSet<int> AppCore::pendingPlaylistDownloads() const
@@ -10419,6 +10791,53 @@ void AppCore::moveToList(int episodeId, int listId)
         rememberList(listId);
         currentFirst();
     }
+}
+
+int AppCore::moveSeveralToList(const QVariantList &episodeIds, int listId)
+{
+    if (m_restoring || listId < 0 || (listId > 0 && m_database->listName(listId).isEmpty())) {
+        return 0;
+    }
+    // The order they were given in is kept at the end of the target
+    QList<int> ids;
+    const bool batch = m_database->beginBatch();
+    for (const QVariant &v : episodeIds) {
+        const int id = v.toInt();
+        const qint64 from = m_database->queueListOf(id);
+        if (from >= 0 && from != listId && m_database->queueSetList(id, listId)) {
+            ids.append(id);
+        }
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Move several: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+        return 0;
+    }
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    for (int id : ids) {
+        m_pinned.remove(id);
+        m_autoAdded.remove(id);
+    }
+    // A playlist kept sorted: one sorting for all (Smart Shuffle is random: one by one)
+    const QString mode = m_database->setting(QStringLiteral("playlist.sortMode"));
+    if (listId == 0 && keepSorted() && mode != QLatin1String("smartShuffle")) {
+        queueSort(mode, true);
+    } else if (listId == 0) {
+        for (int id : ids) {
+            placeSorted(id);
+        }
+    }
+    emit queueChanged();
+    for (int id : ids) {
+        emit episodeChanged(id);
+    }
+    if (ids.contains(m_currentEpisode)) {
+        rememberList(listId);
+        currentFirst();
+    }
+    return ids.size();
 }
 
 // --- (476) The rule of a list ---------------------------------------------------
@@ -12315,6 +12734,7 @@ bool AppCore::stopKeepingRow(const EpisodeRow &e)
     TranscriptCopies::removeFor(m_database, e.downloadPath);      // (479) it came with the keeping
     setKeptByHand(e.id, false, false);  // written by the caller (saveKeptByHand)
     setKeptInPlace(e.id, false, true);  // (434)
+    setRekeep(e.id, false);             // (488) or it would be kept again
     emit episodeChanged(int(e.id));
     return true;
 }
@@ -12354,12 +12774,28 @@ int AppCore::stopKeepingPodcast(int podcastId)
 
 QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
 {
+    const SlowCall slow("keepInfo");
     QList<EpisodeRow> rows;
     if (episodeId > 0) {
         rows.append(m_database->episode(episodeId));
     } else {
         rows = m_database->episodes(podcastId);
     }
+    return keepInfoRows(rows, stop, episodeId > 0);
+}
+
+QVariantMap AppCore::keepInfoFor(const QVariantList &episodeIds, bool stop) const
+{
+    QList<EpisodeRow> rows;
+    for (const QVariant &v : episodeIds) {
+        rows.append(m_database->episode(v.toLongLong()));
+    }
+    return keepInfoRows(rows, stop, false);
+}
+
+// "single": one episode, asked from its menu (the page closes the player first)
+QVariantMap AppCore::keepInfoRows(const QList<EpisodeRow> &rows, bool stop, bool single) const
+{
     int count = 0;
     int move = 0;       // keep: files on the phone that go to the Music folder
     int played = 0;     // stop: played ones the clean-up may take
@@ -12367,18 +12803,43 @@ QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
     int archivePlayed = 0;
     int unsure = 0;     // (398c) stop: of those, not checked yet
     int moveVideos = 0;
+    int playing = 0;    // (489) stop: the episode in the player is among them
+    int cardAway = 0;   // (489) stop: on a memory card that is not there
+    // Can a clean-up take the played ones? (review) "Delete played downloads" by hand takes
+    // every podcast but those set to "never" and the ended ones, also when the automatic
+    // clean-up is off. (489) Asked for each podcast of the rows
+    const QHash<qint64, int> own = podcastCleanupDays();
+    QHash<qint64, bool> cleanable;
+    bool cleanup = false;
+    const auto cleans = [&](qint64 podcastId) {
+        if (!cleanable.contains(podcastId)) {
+            const int days = m_database->podcast(podcastId).archived ? -1 : own.value(podcastId, 0);
+            cleanable.insert(podcastId, days >= 0);
+        }
+        return cleanable.value(podcastId);
+    };
     for (int i = 0; i < rows.size(); ++i) {
         const EpisodeRow &e = rows.at(i);
+        if (e.id) {
+            cleanup = cleans(e.podcastId) || cleanup;
+        }
         if (stop) {
             const int kind = keptKind(e);
             if (kind != NotKept) {
                 ++count;
-                if (e.played) {
+                if (e.id == m_currentEpisode) {
+                    ++playing;
+                }
+                if (e.id != m_currentEpisode && m_downloads->isCardPath(e.downloadPath)
+                        && m_downloads->storageMissing(e.downloadPath)) {
+                    ++cardAway;     // (review) counted once, as "playing" or as this
+                }
+                if (e.played && cleans(e.podcastId)) {
                     ++played;
                 }
                 if (kind != KeptByHandKind) {
                     ++archive;
-                    if (e.played) {
+                    if (e.played && cleans(e.podcastId)) {
                         ++archivePlayed;
                     }
                     if (kind == UncheckedKind) {
@@ -12395,7 +12856,7 @@ QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
         // (398b, review) All of a podcast: the episode in the player is not
         // moved (keepPodcastDownloads skips it); one episode: the page
         // closes the player first
-        if (moves && episodeId <= 0 && e.id == m_currentEpisode) {
+        if (moves && !single && e.id == m_currentEpisode) {
             continue;
         }
         ++count;
@@ -12406,15 +12867,6 @@ QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
             }
         }
     }
-    // Can a clean-up take its played ones? (review) "Delete played downloads"
-    // by hand takes every podcast but those set to "never" and the ended
-    // ones, also when the automatic clean-up is off
-    const qint64 pid = episodeId > 0 && !rows.isEmpty() ? rows.first().podcastId : podcastId;
-    const QHash<qint64, int> own = podcastCleanupDays();
-    int days = own.contains(pid) ? own.value(pid) : 0;
-    if (m_database->podcast(pid).archived) {
-        days = -1;
-    }
     QVariantMap map;
     map.insert(QStringLiteral("count"), count);
     map.insert(QStringLiteral("move"), move);
@@ -12423,7 +12875,9 @@ QVariantMap AppCore::keepInfo(int podcastId, int episodeId, bool stop) const
     map.insert(QStringLiteral("archive"), archive);
     map.insert(QStringLiteral("archivePlayed"), archivePlayed);
     map.insert(QStringLiteral("unsure"), unsure);
-    map.insert(QStringLiteral("cleanup"), days >= 0);
+    map.insert(QStringLiteral("cleanup"), cleanup);
+    map.insert(QStringLiteral("playing"), playing);
+    map.insert(QStringLiteral("cardAway"), cardAway);
     return map;
 }
 
@@ -12932,6 +13386,7 @@ QVariantMap AppCore::storageData()
 
 QVariantMap AppCore::podcastStorage(int podcastId)
 {
+    const SlowCall slow("podcastStorage");
     QVariantMap map;
     const char *places[] = {"phone", "music", "card"};
     int count[3] = {0, 0, 0};
@@ -15195,7 +15650,11 @@ bool AppCore::keepPending(qint64 episodeId) const
 // The episodes that wait for their "kept" mark: downloaded again, or no longer in the player
 void AppCore::rekeepPending()
 {
+    if (m_restoring || m_closing) {
+        return;
+    }
     const QList<qint64> ids = rekeepIds().toList();
+    bool changed = false;
     for (int i = 0; i < ids.size(); ++i) {
         const EpisodeRow e = m_database->episode(ids.at(i));
         if (!e.id) {
@@ -15211,6 +15670,12 @@ void AppCore::rekeepPending()
             } else if (isInside(e.downloadPath, mediaRootFor(e))) {
                 m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
                 setKeptByHand(e.id, true);
+            } else if (!sameFileSystem(e.downloadPath,       // (398) of a target file in it
+                                       mediaRootFor(e) + QLatin1Char('/') + QFileInfo(e.downloadPath).fileName())) {
+                // (488) A move would copy the file in the GUI thread (phone -> memory card):
+                // nothing waits for that here, the file is kept where it lies
+                m_database->setArchiveFile(e.id, QFileInfo(e.downloadPath).fileName());
+                setKeptInPlace(e.id, true);
             } else {
                 QString error;
                 if (m_archiver->keepEpisode(e.id, &error).isEmpty()) {
@@ -15221,8 +15686,12 @@ void AppCore::rekeepPending()
             }
             markFoldersChanged(int(e.podcastId));
             emit episodeChanged(int(e.id));
+            changed = true;
         }
         setRekeep(e.id, false);
+    }
+    if (changed) {
+        emit dataChanged();     // (488) the counts and "Kept and archived"
     }
 }
 
@@ -15527,6 +15996,9 @@ QString AppCore::restoreHindrance() const
 {
     if (m_updater->isBusy() || m_sync->isRunning() || m_downloads->isWorking() || m_archiver->isRunning()) {
         return tr("Please wait until updates and downloads are finished");
+    }
+    if (bulkBusy()) {     // (488)
+        return tr("Please wait until the downloads are deleted");
     }
     if (removalOrMoveBusy()) {
         // (413, code review) a restore under a running unsubscribe or move would work on ids of the old database;
@@ -19957,6 +20429,63 @@ void AppCore::removeBookmark(int bookmarkId)
     }
 }
 
+int AppCore::removeBookmarks(const QVariantList &bookmarkIds)
+{
+    if (m_restoring) {
+        return 0;
+    }
+    int removed = 0;
+    QSet<qint64> episodes;
+    const bool batch = m_database->beginBatch();
+    for (const QVariant &v : bookmarkIds) {
+        const qint64 episodeId = m_database->removeBookmark(v.toInt());
+        if (episodeId > 0) {
+            episodes.insert(episodeId);
+            ++removed;
+        }
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Delete bookmarks: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+        return 0;
+    }
+    if (removed == 0) {
+        return 0;
+    }
+    for (qint64 episodeId : episodes) {
+        bookmarkArchiveChanged(episodeId);
+    }
+    emit bookmarksChanged(0);
+    for (qint64 episodeId : episodes) {
+        emit episodeChanged(int(episodeId));
+    }
+    return removed;
+}
+
+QVariantList AppCore::bookmarkIdsOfEpisode(int episodeId) const
+{
+    QVariantList ids;
+    if (episodeId > 0) {
+        const QList<BookmarkRow> rows = m_database->bookmarks(episodeId, false);
+        for (const BookmarkRow &b : rows) {
+            ids.append(int(b.id));
+        }
+    }
+    return ids;
+}
+
+QVariantList AppCore::bookmarkIdsOfPodcast(int podcastId) const
+{
+    QVariantList ids;
+    const QList<BookmarkRow> rows = m_database->bookmarks(0, false);
+    for (const BookmarkRow &b : rows) {
+        if (b.podcastId == podcastId) {
+            ids.append(int(b.id));
+        }
+    }
+    return ids;
+}
+
 int AppCore::bookmarkCount() const
 {
     return m_database->bookmarkCount();
@@ -19978,6 +20507,58 @@ void AppCore::setFavorite(int episodeId, bool on)
         emit favoritesChanged(episodeId);
         emit episodeChanged(episodeId);     // the heart in the lists, the line "not deleted automatically"
     }
+}
+
+int AppCore::removeFavorites(const QVariantList &episodeIds)
+{
+    if (m_restoring) {
+        return 0;
+    }
+    QList<int> ids;
+    const bool batch = m_database->beginBatch();
+    for (const QVariant &v : episodeIds) {
+        const int id = v.toInt();
+        if (id > 0 && m_database->setFavorite(id, false)) {
+            ids.append(id);
+        }
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Remove favorites: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+        return 0;
+    }
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    emit favoritesChanged(0);
+    for (int id : ids) {
+        emit episodeChanged(id);
+    }
+    return ids.size();
+}
+
+int AppCore::moveSavedSeveral(const QVariantList &episodeIds, const QString &key)
+{
+    if (m_restoring) {
+        return 0;
+    }
+    int moved = 0;
+    const bool batch = m_database->beginBatch();
+    for (const QVariant &v : episodeIds) {
+        if (m_database->moveSaved(v.toInt(), key)) {
+            ++moved;
+        }
+    }
+    if (batch && !m_database->commitBatch()) {
+        qWarning("Move to folder: %s", qPrintable(m_database->lastError()));
+        m_database->rollbackBatch();
+        return 0;
+    }
+    if (moved > 0) {
+        emit favoritesChanged(0);
+        emit savedFoldersChanged();
+    }
+    return moved;
 }
 
 QVariantList AppCore::savedFolders(bool all, int scope) const

@@ -6,6 +6,8 @@ import Sailfish.Silica 1.0
 // search results, later the bookmarks page), so the items and their order
 // stay the same everywhere. `ep` is anything with the episode's status:
 // the row's `model` in a list, or core.episodeStatus(id) elsewhere.
+// (489) What changes or removes the row runs on onDelayedClick, after the menu has closed
+// (the list was read again during the closing animation and the menu stuttered).
 ContextMenu {
     id: menu
 
@@ -23,11 +25,19 @@ ContextMenu {
                                       && appWindow.player.episodeId === ep.episodeId
     signal selectStart()
     signal selectPodcast()
+    // (489) Downloads page: a kept row ("Stop keeping" in the selection)
+    property bool stopSelectable: false
+    // (490) The playlist, own lists and favorites have a selection too
+    property bool listSelect: false
+    // (488) "Delete download": the row carries the countdown (never a function made here:
+    // the menu is destroyed when it has closed)
+    signal deleteRequested(int episodeId)
     // (review 348) The episode is gone (e.g. removed by a sync while the
     // search results were shown): no actions on it
     readonly property bool known: ep !== undefined && ep !== null && ep.episodeId > 0
     // (435, device test) Keep state from the core (the list's "kept" role is only a hint)
     readonly property var keepInfo: known && ep.downloaded ? core.episode(ep.episodeId) : ({})
+    readonly property bool keepMoves: known && ep.downloaded === true && core.keepMovesFile(ep.episodeId)
     MenuItem {
         visible: !menu.known
         enabled: false
@@ -39,7 +49,7 @@ ContextMenu {
     MenuItem {
         visible: menu.known && (ep.downloading)
         text: qsTr("Cancel download")
-        onClicked: core.userCancelDownload(ep.episodeId)
+        onDelayedClick: core.userCancelDownload(ep.episodeId)
     }
 
     // (304, Thomas 13 Nov: first item) (253, usability audit #35) Out of "New episodes" without
@@ -47,7 +57,7 @@ ContextMenu {
     MenuItem {
         visible: menu.known && (menu.setAsideOffered && ep.isNew === true && !ep.played)
         text: qsTr("Set aside")
-        onClicked: core.removeFromNew(ep.episodeId)
+        onDelayedClick: core.removeFromNew(ep.episodeId)
     }
     // Playlist and (475) own lists
     readonly property int queueListId: known ? core.queueList(ep.episodeId) : -1
@@ -58,12 +68,12 @@ ContextMenu {
         visible: menu.known && (!menu.isCurrent && menu.queueListId !== core.playNextList()
                                 && !(menu.queueListId > 0 && appWindow.player.episodeId <= 0))
         text: qsTr("Play next")
-        onClicked: core.queueAddPlaced(ep.episodeId, true)
+        onDelayedClick: core.queueAddPlaced(ep.episodeId, true)
     }
     MenuItem {
         visible: menu.known && (!menu.inPlaylist && !ep.queued)
         text: qsTr("Add to end of playlist")
-        onClicked: core.queueAddPlaced(ep.episodeId, false)
+        onDelayedClick: core.queueAddPlaced(ep.episodeId, false)
     }
     // (334, forum 16 Nov) ➕ with the other download choice: steer
     // "playlist" and "download" apart without the setting. Where ➕
@@ -72,7 +82,7 @@ ContextMenu {
         visible: menu.known && (!menu.inPlaylist && !ep.queued && ep.downloaded !== true && ep.downloading !== true && ep.local !== true)
         text: core.setting("playlist.download", "1") === "1" ? qsTr("Add to playlist without downloading")
                                                              : qsTr("Add to playlist and download")
-        onClicked: core.queueAddDefaultOtherDownload(ep.episodeId)
+        onDelayedClick: core.queueAddDefaultOtherDownload(ep.episodeId)
     }
     MenuItem {
         visible: menu.known && core.listCount > 0
@@ -82,20 +92,20 @@ ContextMenu {
     MenuItem {
         visible: menu.known && (ep.queued)
         text: menu.queueListId > 0 ? qsTr("Remove from list") : qsTr("Remove from playlist")
-        onClicked: core.queueRemove(ep.episodeId)
+        onDelayedClick: core.queueRemove(ep.episodeId)
     }
     // (277) Lets go of the pin of this episode alone
     MenuItem {
         visible: menu.known && (ep.queued && ep.pinned === true)
         text: qsTr("Release pin")
-        onClicked: core.queueUnpin(ep.episodeId)
+        onDelayedClick: core.queueUnpin(ep.episodeId)
     }
     // (445) The heart: the whole episode, kept for later; a favorite is not deleted by
     // the automatic clean-up (a bookmark is a place in the episode, set in the player)
     MenuItem {
         visible: menu.known
         text: ep.favorite === true ? qsTr("Remove from favorites") : qsTr("Add to favorites")
-        onClicked: core.setFavorite(ep.episodeId, ep.favorite !== true)
+        onDelayedClick: core.setFavorite(ep.episodeId, ep.favorite !== true)
     }
     // (457) A favorite goes into a folder (default: the folder of its podcast)
     MenuItem {
@@ -113,7 +123,7 @@ ContextMenu {
     MenuItem {
         visible: menu.known && menu.showMarkPlayed && (!menu.selectable && !ep.played)
         text: qsTr("Mark as played")
-        onClicked: {
+        onDelayedClick: {
             if (menu.isCurrent) {
                 appWindow.player.pause()
             }
@@ -123,7 +133,7 @@ ContextMenu {
     MenuItem {
         visible: menu.known && menu.showMarkPlayed && (!menu.selectable && (ep.played || ep.inProgress))
         text: qsTr("Mark as unplayed")
-        onClicked: {
+        onDelayedClick: {
             if (menu.isCurrent) {
                 appWindow.player.pause()
                 appWindow.player.seek(0)
@@ -139,52 +149,38 @@ ContextMenu {
     MenuItem {
         visible: menu.known && (menu.showMarkOlder && ep.book !== true)
         text: qsTr("Mark older ones as played")
-        onClicked: appWindow.remorseMarkOlderPlayed(ep.episodeId)
+        onDelayedClick: appWindow.remorseMarkOlderPlayed(ep.episodeId)
     }
     // File
     MenuItem {
         visible: menu.known && (!ep.downloaded && !ep.downloading && ep.local !== true)
         text: qsTr("Download")
-        onClicked: appWindow.requestDownload(ep.episodeId)
+        onDelayedClick: appWindow.requestDownload(ep.episodeId)
     }
     MenuItem {
         visible: menu.known && (ep.downloaded)
         text: qsTr("Delete download")
-        // The countdown and its action live in the app window: a
-        // function created in this menu loses its context when the
-        // menu is destroyed - the countdown ran, the row went blank,
-        // but nothing was deleted (25)
-        onClicked: appWindow.remorseDeleteDownload(ep.episodeId)
+        // (25) Nothing made in this menu may run later: it loses its context when the
+        // menu is destroyed; the list handles the signal at once
+        onClicked: menu.deleteRequested(ep.episodeId)
     }
     // (435, device test: looked for here, it was only in the episode page's pulley)
     MenuItem {
         visible: menu.known && menu.keepInfo.downloaded === true && menu.keepInfo.kept !== true
-        text: qsTr("Keep download …")
-        onClicked: appWindow.askKeep(ep.episodeId)
+        // (488) "…" only when a page follows: a file that stays where it is is kept at once
+        text: menu.keepMoves ? qsTr("Keep download …") : qsTr("Keep download")
+        onDelayedClick: appWindow.askKeep(ep.episodeId)
     }
     MenuItem {
         visible: menu.known && menu.keepInfo.kept === true && core.canStopKeeping(ep.episodeId)
         text: qsTr("Stop keeping …")
         onClicked: appWindow.askStopKeeping(ep.episodeId)
     }
-    // (313) Starts the selection mode with this row marked; (314)
-    // named after what it is for. "… of this podcast": all its
-    // downloads marked, to look over before "Delete"
-    MenuItem {
-        visible: menu.known && (menu.selectable && ep.downloaded)
-        text: qsTr("Delete several …")
-        onClicked: menu.selectStart()
-    }
-    MenuItem {
-        visible: menu.known && (menu.selectable && ep.downloaded)
-        text: qsTr("Delete all of this podcast …")
-        onClicked: menu.selectPodcast()
-    }
     // (314) Status on the Downloads page: after the file
     MenuItem {
         visible: menu.known && (menu.selectable && !ep.played)
         text: qsTr("Mark as played")
-        onClicked: {
+        onDelayedClick: {
             if (menu.isCurrent) {
                 appWindow.player.pause()
             }
@@ -194,13 +190,33 @@ ContextMenu {
     MenuItem {
         visible: menu.known && (menu.selectable && (ep.played || ep.inProgress))
         text: qsTr("Mark as unplayed")
-        onClicked: {
+        onDelayedClick: {
             if (menu.isCurrent) {
                 appWindow.player.pause()
                 appWindow.player.seek(0)
             }
             core.markUnplayed(ep.episodeId)
         }
+    }
+    // (490) One entry: the bar below the list then offers what can be done
+    MenuItem {
+        visible: menu.known && menu.listSelect
+        text: qsTr("Select …")
+        onDelayedClick: menu.selectStart()
+    }
+    // (313, 490) Downloads page: starts the selection with this row marked; the bar offers
+    // the actions (a kept row: "Stop keeping"). "… of this podcast": all its downloads
+    // marked, to look over before "Delete"
+    MenuItem {
+        visible: menu.known && ((menu.selectable && ep.downloaded === true)
+                 || (menu.stopSelectable && menu.keepInfo.kept === true && core.canStopKeeping(ep.episodeId)))
+        text: qsTr("Select …")
+        onDelayedClick: menu.selectStart()
+    }
+    MenuItem {
+        visible: menu.known && (menu.selectable && ep.downloaded)
+        text: qsTr("Delete all of this podcast …")
+        onClicked: menu.selectPodcast()
     }
     // Other. (156) Its podcast is not subscribed (147)
     MenuItem {

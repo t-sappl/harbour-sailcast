@@ -1130,6 +1130,10 @@
         <source>The file could not be deleted</source>
         <translation>Die Datei konnte nicht gelöscht werden</translation>
     </message>
+    <message>
+        <source>Deleting downloads …</source>
+        <translation>Downloads werden gelöscht …</translation>
+    </message>
     <message numerus="yes">
         <source>%n episodes stay: archive or playing now</source>
         <translation>
@@ -1338,6 +1342,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n episodes could not be saved: %1</source>
+        <translation>
+            <numerusform>%n Folge konnte nicht gespeichert werden: %1</numerusform>
+            <numerusform>%n Folgen konnten nicht gespeichert werden: %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n episodes kept in %1</source>
         <translation>
             <numerusform>%n Folge behalten in %1</numerusform>
@@ -1347,6 +1358,21 @@
     <message>
         <source>All downloads are already kept</source>
         <translation>Alle Downloads sind bereits behalten</translation>
+    </message>
+    <message>
+        <source>Keeping downloads …</source>
+        <translation>Downloads werden behalten …</translation>
+    </message>
+    <message>
+        <source>Stopping keeping …</source>
+        <translation>Behalten wird beendet …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n downloads no longer kept</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten</numerusform>
+        </translation>
     </message>
     <message>
         <source>No unplayed downloads outside the playlist</source>
@@ -1687,13 +1713,6 @@
         <source>No longer kept</source>
         <translation>Nicht mehr behalten</translation>
     </message>
-    <message numerus="yes">
-        <source>%n downloads no longer kept</source>
-        <translation>
-            <numerusform>%n Download nicht mehr behalten</numerusform>
-            <numerusform>%n Downloads nicht mehr behalten</numerusform>
-        </translation>
-    </message>
     <message>
         <source>The new memory card is no longer there – nothing was changed</source>
         <translation>Die neue Speicherkarte ist nicht mehr da – es wurde nichts geändert</translation>
@@ -1831,6 +1850,10 @@
     <message>
         <source>Please wait until updates and downloads are finished</source>
         <translation>Bitte warten, bis Aktualisierung und Downloads fertig sind</translation>
+    </message>
+    <message>
+        <source>Please wait until the downloads are deleted</source>
+        <translation>Bitte warte, bis die Downloads gelöscht sind</translation>
     </message>
     <message>
         <source>Backup not found: %1</source>
@@ -2966,8 +2989,8 @@
         <translation>So schützt du Folgen</translation>
     </message>
     <message>
-        <source>In an episode&apos;s menu choose &quot;Keep download …&quot;, or set &quot;Delete played downloads&quot; in a podcast&apos;s settings to &quot;Never&quot;. &quot;Stop keeping …&quot; undoes it: the file stays where it is and the normal rules apply again.</source>
-        <translation>Wähle im Menü einer Folge „Download behalten …“ oder stelle in den Einstellungen eines Podcasts „Gehörte Downloads löschen“ auf „Nie“. „Nicht mehr behalten …“ macht es rückgängig: Die Datei bleibt, wo sie ist, und die normalen Regeln gelten wieder.</translation>
+        <source>In an episode&apos;s menu choose &quot;Keep download&quot;, turn on &quot;Keep downloads automatically&quot; in a podcast&apos;s settings, or set &quot;Delete played downloads&quot; there to &quot;Never&quot;. &quot;Stop keeping …&quot; undoes it for one episode: the file stays where it is and the normal rules apply again.</source>
+        <translation>Wähle im Menü einer Folge „Download behalten“, schalte in den Einstellungen eines Podcasts „Downloads automatisch behalten“ ein oder stelle dort „Gehörte Downloads löschen“ auf „Nie“. „Nicht mehr behalten …“ macht es für eine Folge rückgängig: Die Datei bleibt, wo sie ist, und die normalen Regeln gelten wieder.</translation>
     </message>
     <message>
         <source>Entries whose file is gone are removed from the list – no file is deleted. Card out, or Sailcast cannot be sure? Nothing is deleted and no entry is removed.</source>
@@ -3210,6 +3233,14 @@
         <translation>Nach Podcast</translation>
     </message>
     <message>
+        <source>Invert selection</source>
+        <translation>Auswahl umkehren</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Alle auswählen</translation>
+    </message>
+    <message>
         <source>Manage folders</source>
         <translation>Ordner verwalten</translation>
     </message>
@@ -3224,6 +3255,10 @@
     <message>
         <source>End search</source>
         <translation>Suche beenden</translation>
+    </message>
+    <message>
+        <source>Select …</source>
+        <translation>Auswählen …</translation>
     </message>
     <message>
         <source>Open episode</source>
@@ -3253,12 +3288,24 @@
         <source>Share all bookmarks of the episode …</source>
         <translation>Alle Lesezeichen der Folge teilen …</translation>
     </message>
+    <message>
+        <source>Delete all bookmarks of this episode</source>
+        <translation>Alle Lesezeichen dieser Folge löschen</translation>
+    </message>
+    <message>
+        <source>Delete all bookmarks of this podcast</source>
+        <translation>Alle Lesezeichen dieses Podcasts löschen</translation>
+    </message>
     <message numerus="yes">
         <source>%n bookmarks</source>
         <translation>
             <numerusform>%n Lesezeichen</numerusform>
             <numerusform>%n Lesezeichen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Deleting bookmark</source>
+        <translation>Lesezeichen wird gelöscht</translation>
     </message>
     <message>
         <source>No matching bookmarks</source>
@@ -4387,20 +4434,17 @@
         <source>Last downloaded</source>
         <translation>Zuletzt heruntergeladen</translation>
     </message>
-    <message numerus="yes">
-        <source>%n selected</source>
-        <translation>
-            <numerusform>%n ausgewählt</numerusform>
-            <numerusform>%n ausgewählt</numerusform>
-        </translation>
+    <message>
+        <source>Stop keeping %1</source>
+        <translation>%1 nicht mehr behalten</translation>
     </message>
     <message>
-        <source>Delete</source>
-        <translation>Löschen</translation>
+        <source>Delete %1</source>
+        <translation>%1 löschen</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
+        <source>Keep %1</source>
+        <translation>%1 behalten</translation>
     </message>
     <message>
         <source>Invert selection</source>
@@ -4435,8 +4479,8 @@
         <translation>Ungehörte laden …</translation>
     </message>
     <message>
-        <source>Delete several …</source>
-        <translation>Mehrere löschen …</translation>
+        <source>Select …</source>
+        <translation>Auswählen …</translation>
     </message>
     <message>
         <source>Cancel all downloads</source>
@@ -4630,6 +4674,10 @@
     <message>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Deleting download</source>
+        <translation>Download wird gelöscht</translation>
     </message>
     <message>
         <source>not subscribed</source>
@@ -4837,6 +4885,10 @@
         <translation>In Gemerkt einordnen …</translation>
     </message>
     <message>
+        <source>Select …</source>
+        <translation>Auswählen …</translation>
+    </message>
+    <message>
         <source>Mark as played</source>
         <translation>Als gehört markieren</translation>
     </message>
@@ -4861,12 +4913,12 @@
         <translation>Download behalten …</translation>
     </message>
     <message>
-        <source>Stop keeping …</source>
-        <translation>Nicht mehr behalten …</translation>
+        <source>Keep download</source>
+        <translation>Download behalten</translation>
     </message>
     <message>
-        <source>Delete several …</source>
-        <translation>Mehrere löschen …</translation>
+        <source>Stop keeping …</source>
+        <translation>Nicht mehr behalten …</translation>
     </message>
     <message>
         <source>Delete all of this podcast …</source>
@@ -4942,6 +4994,10 @@
     <message>
         <source>Keep download …</source>
         <translation>Download behalten …</translation>
+    </message>
+    <message>
+        <source>Keep download</source>
+        <translation>Download behalten</translation>
     </message>
     <message>
         <source>Stop keeping …</source>
@@ -5680,6 +5736,13 @@
     <message>
         <source>Move to folder</source>
         <translation>In Ordner verschieben</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n episodes</source>
+        <translation>
+            <numerusform>%n Folge</numerusform>
+            <numerusform>%n Folgen</numerusform>
+        </translation>
     </message>
     <message>
         <source>Like the podcast (default)</source>
@@ -7422,26 +7485,37 @@
 <context>
     <name>KeepConfirmDialog</name>
     <message numerus="yes">
-        <source>Stop keeping %n downloads?</source>
-        <translation>
-            <numerusform>%n Download nicht mehr behalten?</numerusform>
-            <numerusform>%n Downloads nicht mehr behalten?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Keep %n downloads?</source>
         <translation>
             <numerusform>%n Download behalten?</numerusform>
             <numerusform>%n Downloads behalten?</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Stop keeping</source>
-        <translation>Nicht mehr behalten</translation>
+    <message numerus="yes">
+        <source>Stop keeping and delete %n downloads?</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten und löschen?</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten und löschen?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Stop keeping %n downloads?</source>
+        <translation>
+            <numerusform>%n Download nicht mehr behalten?</numerusform>
+            <numerusform>%n Downloads nicht mehr behalten?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Keep</source>
         <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Stop keeping</source>
+        <translation>Nicht mehr behalten</translation>
     </message>
     <message>
         <source>Afterwards it is a normal download again: it can be moved, and the clean-up can delete it after listening.</source>
@@ -7556,6 +7630,29 @@
             <numerusform>%n davon wurde schon gehört – das Aufräumen kann diese Datei sofort löschen, die anderen nach dem Hören.</numerusform>
             <numerusform>%n davon wurden schon gehört – das Aufräumen kann diese Dateien sofort löschen, die anderen nach dem Hören.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Deleting removes it from the archive as well. It may not be available to download again.</source>
+        <translation>Löschen entfernt die Datei auch aus dem Archiv. Vielleicht kann sie nicht mehr heruntergeladen werden.</translation>
+    </message>
+    <message>
+        <source>Deleting removes those from the archive as well. They may not be available to download again.</source>
+        <translation>Löschen entfernt diese auch aus dem Archiv. Vielleicht können sie nicht mehr heruntergeladen werden.</translation>
+    </message>
+    <message>
+        <source>The episode in the player is no longer kept, but its file stays.</source>
+        <translation>Die Folge im Player wird nicht mehr behalten, ihre Datei bleibt aber.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files on a memory card that is not there stay.</source>
+        <translation>
+            <numerusform>%n Datei auf einer nicht eingelegten Speicherkarte bleibt.</numerusform>
+            <numerusform>%n Dateien auf einer nicht eingelegten Speicherkarte bleiben.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Also delete the downloads</source>
+        <translation>Auch die Downloads löschen</translation>
     </message>
     <message>
         <source>A backup that mirrors this folder (for example rclone sync) then loses the file as well.</source>
@@ -8253,6 +8350,10 @@
         <translation>Noch keine Transkripte auf diesem Telefon</translation>
     </message>
     <message>
+        <source>Deleting download</source>
+        <translation>Download wird gelöscht</translation>
+    </message>
+    <message>
         <source>today</source>
         <translation>heute</translation>
     </message>
@@ -8263,6 +8364,10 @@
     <message>
         <source>played</source>
         <translation>gehört</translation>
+    </message>
+    <message>
+        <source>Deleting bookmark</source>
+        <translation>Lesezeichen wird gelöscht</translation>
     </message>
     <message>
         <source>Open episode</source>
@@ -10174,6 +10279,24 @@
         <translation>Eine Folge am Griff ziehen, um die Wiedergabereihenfolge festzulegen, unter die Liste, um sie zu entfernen</translation>
     </message>
     <message>
+        <source>Press and hold another episode to mark all episodes in between</source>
+        <translation>Eine weitere Folge gedrückt halten, um alle Folgen dazwischen auszuwählen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n episodes from the playlist</source>
+        <translation>
+            <numerusform>%n Folge wird aus der Playlist entfernt</numerusform>
+            <numerusform>%n Folgen werden aus der Playlist entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n episodes from the list</source>
+        <translation>
+            <numerusform>%n Folge wird aus der Liste entfernt</numerusform>
+            <numerusform>%n Folgen werden aus der Liste entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Removing from playlist</source>
         <translation>Wird aus der Playlist entfernt</translation>
     </message>
@@ -10266,6 +10389,14 @@
         <translation>Ändern …</translation>
     </message>
     <message>
+        <source>Invert selection</source>
+        <translation>Auswahl umkehren</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Alle auswählen</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
@@ -10298,6 +10429,10 @@
         <translation>Meine Podcasts durchsuchen</translation>
     </message>
     <message>
+        <source>Select …</source>
+        <translation>Auswählen …</translation>
+    </message>
+    <message>
         <source>Release here to remove</source>
         <translation>Zum Entfernen hier loslassen</translation>
     </message>
@@ -10320,6 +10455,14 @@
     <message>
         <source>Recently finished (%1)</source>
         <translation>Zuletzt beendet (%1)</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Move %1</source>
+        <translation>%1 verschieben</translation>
     </message>
 </context>
 <context>
@@ -10952,6 +11095,18 @@
     <message>
         <source>Always</source>
         <translation>Immer</translation>
+    </message>
+    <message>
+        <source>Keep downloads automatically</source>
+        <translation>Downloads automatisch behalten</translation>
+    </message>
+    <message>
+        <source>Each download of this podcast is kept when it finishes, as with &quot;Keep download&quot;.</source>
+        <translation>Jeder Download dieses Podcasts wird behalten, sobald er fertig ist, wie mit „Download behalten“.</translation>
+    </message>
+    <message>
+        <source>&quot;Download new episodes&quot; is off: only downloads started by hand or by the playlist are kept.</source>
+        <translation>„Neue Folgen herunterladen“ ist aus: Behalten wird nur, was du selbst lädst oder die Playlist lädt.</translation>
     </message>
     <message>
         <source>Download episodes …</source>
@@ -11851,6 +12006,28 @@ Neuer Ordner: + über der Liste</translation>
 <context>
     <name>SavedPage</name>
     <message>
+        <source>Press and hold another bookmark to mark all bookmarks in between</source>
+        <translation>Ein anderes Lesezeichen gedrückt halten, um alle Lesezeichen dazwischen zu markieren</translation>
+    </message>
+    <message>
+        <source>Press and hold another episode to mark all episodes in between</source>
+        <translation>Eine weitere Folge gedrückt halten, um alle Folgen dazwischen auszuwählen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removing %n favorites</source>
+        <translation>
+            <numerusform>%n Favorit wird entfernt</numerusform>
+            <numerusform>%n Favoriten werden entfernt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n bookmarks</source>
+        <translation>
+            <numerusform>%n Lesezeichen wird gelöscht</numerusform>
+            <numerusform>%n Lesezeichen werden gelöscht</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Saved</source>
         <translation>Gemerkt</translation>
     </message>
@@ -11889,6 +12066,14 @@ Neuer Ordner: + über der Liste</translation>
         <translation>Kein Ordner</translation>
     </message>
     <message>
+        <source>Invert selection</source>
+        <translation>Auswahl umkehren</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Alle auswählen</translation>
+    </message>
+    <message>
         <source>Manage folders</source>
         <translation>Ordner verwalten</translation>
     </message>
@@ -11912,6 +12097,10 @@ Neuer Ordner: + über der Liste</translation>
         </translation>
     </message>
     <message>
+        <source>Select …</source>
+        <translation>Auswählen …</translation>
+    </message>
+    <message>
         <source>No favorites in this folder</source>
         <translation>Keine Favoriten in diesem Ordner</translation>
     </message>
@@ -11926,6 +12115,25 @@ Neuer Ordner: + über der Liste</translation>
     <message>
         <source>Mark an episode with &quot;Add to favorites&quot; in its menu</source>
         <translation>Im Menü einer Folge „Zu Favoriten hinzufügen“ wählen</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation>%1 löschen</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n episodes</source>
+        <translation>
+            <numerusform>%n Folge verschieben</numerusform>
+            <numerusform>%n Folgen verschieben</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move %1</source>
+        <translation>%1 verschieben</translation>
     </message>
 </context>
 <context>
@@ -12172,6 +12380,20 @@ Neuer Ordner: + über der Liste</translation>
     <message>
         <source>Nothing found in this language right now.</source>
         <translation>In dieser Sprache gerade nichts gefunden.</translation>
+    </message>
+</context>
+<context>
+    <name>SelectionBar</name>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <translation>
+            <numerusform>%n ausgewählt</numerusform>
+            <numerusform>%n ausgewählt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -12934,14 +13156,6 @@ Neuer Ordner: + über der Liste</translation>
     <message>
         <source>Playlist</source>
         <translation>Playlist</translation>
-    </message>
-    <message>
-        <source>New episodes: group by podcast</source>
-        <translation>Neue Folgen: nach Podcast gruppieren</translation>
-    </message>
-    <message>
-        <source>A header per podcast. Also a switch on the page.</source>
-        <translation>Eine Überschrift je Podcast. Auch als Schalter auf der Seite.</translation>
     </message>
     <message>
         <source>Podcasts: listening summary</source>
@@ -15245,6 +15459,13 @@ Neuer Ordner: + über der Liste</translation>
         <source>%1 subscribed</source>
         <translation>%1 abonniert</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleting %n downloads</source>
+        <translation>
+            <numerusform>%n Download wird gelöscht</numerusform>
+            <numerusform>%n Downloads werden gelöscht</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Deleting download</source>
         <translation>Download wird gelöscht</translation>
@@ -15468,6 +15689,13 @@ Neuer Ordner: + über der Liste</translation>
     <message>
         <source>New folder for saved items</source>
         <translation>Neuer Ordner für Gemerktes</translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting %n bookmarks</source>
+        <translation>
+            <numerusform>%n Lesezeichen wird gelöscht</numerusform>
+            <numerusform>%n Lesezeichen werden gelöscht</numerusform>
+        </translation>
     </message>
     <message>
         <source>Deleting bookmark</source>

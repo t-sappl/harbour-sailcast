@@ -17,7 +17,8 @@ BackgroundItem {
     property string kind: "secondary"
     // (398f) A quieter pill for hints (thin outline, secondary text, lower)
     property bool subtle: false
-    // (481) "destructive" filled red: the button that acts on the unsubscribe page
+    // (481) "destructive" filled red: the button that acts on the unsubscribe page,
+    // (488) and "Unsubscribe …" in the podcast settings
     property bool filled: false
     readonly property bool _filledRed: filled && kind === "destructive"
 

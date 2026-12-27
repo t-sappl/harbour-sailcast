@@ -17,6 +17,92 @@ SilicaListView {
 
     // The page's title and tabs (a Component of SavedPage), shown above the filter
     property Component topHeader
+    // (490) The selection of the page (SelectionState), kind "marks": the keys are bookmark
+    // ids. All episodes are open meanwhile; the folders stay as they are, a folded one takes
+    // no marks
+    property var selection
+    property real bottomRoom: 0
+    signal selectRequested(var ids)
+    readonly property bool selecting: !!selection && selection.active && selection.kind === "marks"
+
+    function isFolded(entry) {
+        // (490, review) Not the property "grouped": it may not be new yet when the list has changed
+        return entry.folderKey !== undefined && bookmarkList.length > 0 && bookmarkList[0].firstOfFolder === true
+                && !(searching && searchText !== "")
+                && closedFolders.indexOf(entry.folderKey === "" ? "none" : entry.folderKey) >= 0
+    }
+    // The bookmarks of an episode, in the order shown: the times, then the named ones
+    function idsOf(entry) {
+        var ids = []
+        var i
+        for (i = 0; i < entry.times.length; i++) ids.push(entry.times[i].bookmarkId)
+        for (i = 0; i < entry.named.length; i++) ids.push(entry.named[i].bookmarkId)
+        return ids
+    }
+    function markKeys() {
+        var ids = []
+        for (var i = 0; i < bookmarkList.length; i++) {
+            if (!isFolded(bookmarkList[i])) ids = ids.concat(idsOf(bookmarkList[i]))
+        }
+        return ids
+    }
+    // The episodes with a marked bookmark (those "Move" takes)
+    function episodesOf(selected) {
+        var ids = []
+        for (var i = 0; i < bookmarkList.length; i++) {
+            if (isFolded(bookmarkList[i])) continue
+            var marks = idsOf(bookmarkList[i])
+            for (var k = 0; k < marks.length; k++) {
+                if (selected[marks[k]] === true) {
+                    ids.push(bookmarkList[i].episodeId)
+                    break
+                }
+            }
+        }
+        return ids
+    }
+    function isMarked(mark) {
+        return selecting && selection.selected[mark.bookmarkId] === true
+    }
+    function isEpisodeMarked(entry) {
+        if (!selecting) return false
+        var ids = idsOf(entry)
+        for (var i = 0; i < ids.length; i++) {
+            if (selection.selected[ids[i]] !== true) return false
+        }
+        return ids.length > 0
+    }
+    // (490) A selection unfolds all episodes: the one the menu was opened on stays where it is
+    // on the screen (those above it push it down, out of sight)
+    property int _placeRow: -1
+    property Item _placeCell: null
+    property real _placeOffset: 0
+    property Timer _placeTimer: Timer {
+        interval: 50
+        onTriggered: {
+            if (list._placeRow < 0) return
+            // Makes sure the row is there; near the end it cannot get to the top, so the
+            // place is taken from the row itself, not from where the view ended up
+            list.positionViewAtIndex(list._placeRow, ListView.Contain)
+            if (list._placeCell) {
+                var end = list.originY + list.contentHeight - list.height
+                list.contentY = Math.max(list.originY, Math.min(end, list._placeCell.y - list._placeOffset))
+            }
+            list._placeRow = -1
+            list._placeCell = null
+        }
+    }
+    function holdPlace(cell, row) {
+        if (selecting) return
+        _placeRow = row
+        _placeCell = cell
+        _placeOffset = cell.y - contentY
+        _placeTimer.restart()
+    }
+    function tapMark(mark) {
+        if (selecting) selection.toggle(mark.bookmarkId)
+        else play(mark)
+    }
     property bool searching: false
     property string typed: ""          // what the field says; searchText follows after a short pause
     property string searchText: ""
@@ -50,7 +136,7 @@ SilicaListView {
     property int lastEpisode: parseInt(core.setting("saved.lastEpisode", "0")) || 0
     property var openByHand: ({})           // episode id -> open or not, while the page is there
     function isOpen(entry) {
-        if (entry.count < 3 || !foldEpisodes || (searching && searchText !== "")) {
+        if (selecting || entry.count < 3 || !foldEpisodes || (searching && searchText !== "")) {
             return true
         }
         var chosen = openByHand[entry.episodeId]
@@ -144,10 +230,33 @@ SilicaListView {
         interval: 250
         onTriggered: list.searchText = list.typed
     }
+    // (488) Not at once: a change can come from the countdown of a row that the reload
+    // removes (and with it the countdowns of the other rows run)
+    Timer {
+        id: reloadTimer
+        interval: 10
+        onTriggered: {
+            if (list.reloadHeld()) {
+                interval = 300
+                restart()
+            } else {
+                interval = 10
+                list.reload()
+            }
+        }
+    }
+    // (488) Nor while a countdown of a row has not run (the row would take it along and run it at
+    // once), or while the menu of a bookmark is open (a countdown ending then waits for it)
+    property var countdownRows: []
+    property var shownMenu: null
+    function reloadHeld() {
+        countdownRows = countdownRows.filter(appWindow.rowCountdownBusy)
+        return countdownRows.length > 0 || (!!shownMenu && shownMenu.active)
+    }
     Connections {
         target: core
-        onBookmarksChanged: list.reload()
-        onSavedFoldersChanged: list.reload()      // (458) folders made, renamed, deleted, an episode moved
+        onBookmarksChanged: reloadTimer.restart()
+        onSavedFoldersChanged: reloadTimer.restart()      // (458) folders made, renamed, deleted, an episode moved
     }
 
     // Opens at the top with the page header (66, 83): no current item
@@ -160,7 +269,7 @@ SilicaListView {
     onOriginYChanged: if (_keepTop) positionViewAtBeginning()
     Component.onCompleted: positionViewAtBeginning()
     anchors.fill: parent
-    anchors.bottomMargin: appWindow.playerBarHeight
+    anchors.bottomMargin: appWindow.playerBarHeight + bottomRoom
     anchors.rightMargin: appWindow.playerPanelWidth
     clip: true
     model: list.bookmarkList
@@ -187,6 +296,7 @@ SilicaListView {
         }
         // (458) The folders that hold bookmarks (from two on, or when an own folder exists)
         ComboBox {
+            enabled: !list.selecting     // (490) a long menu opens a page: the selection would end
             id: folderBox
             visible: list.folderChoices.length > 1
             width: parent.width
@@ -213,6 +323,7 @@ SilicaListView {
         }
         // The podcasts that have bookmarks (only when there is a choice)
         ComboBox {
+            enabled: !list.selecting     // (490) a long menu opens a page: the selection would end
             id: filterBox
             visible: list.podcasts.length > 1
             width: parent.width
@@ -239,6 +350,7 @@ SilicaListView {
         }
         // (478)
         ComboBox {
+            enabled: !list.selecting     // (490) a long menu opens a page: the selection would end
             visible: list.podcasts.length > 1
             width: parent.width
             label: qsTr("Sort")
@@ -257,23 +369,43 @@ SilicaListView {
     }
 
     PullDownMenu {
+        // (490) Selection mode: only the quick selections
+        MenuItem {
+            visible: list.selecting
+            text: qsTr("Invert selection")
+            onClicked: list.selection.invert()
+        }
+        MenuItem {
+            visible: list.selecting
+            text: qsTr("Select all")
+            onClicked: list.selection.selectAll()
+        }
         // (458) The folders for saved items (favorites and bookmarks)
         MenuItem {
+            visible: !list.selecting
             text: qsTr("Manage folders")
             onClicked: pageStack.push(Qt.resolvedUrl("pages/FavoriteFoldersPage.qml"))
         }
         MenuItem {
+            visible: !list.selecting
             text: qsTr("New folder …")
             onClicked: appWindow.newSavedFolder()
         }
         // (461) Export as a text file, read such a file back in
         MenuItem {
+            visible: !list.selecting
             text: qsTr("Export and import …")
             onClicked: pageStack.push(Qt.resolvedUrl("pages/SavedExportPage.qml"),
                                       { folderKey: list.folderFilter })
         }
+        // (490)
         MenuItem {
-            visible: core.bookmarkCount > 0
+            visible: list.bookmarkList.length > 0 && !list.selecting
+            text: qsTr("Select …")
+            onDelayedClick: list.selectRequested([])
+        }
+        MenuItem {
+            visible: core.bookmarkCount > 0 && !list.selecting
             text: list.searching ? qsTr("End search") : qsTr("Search bookmarks")
             onClicked: list.searching = !list.searching
         }
@@ -283,8 +415,10 @@ SilicaListView {
     Component {
         id: markMenu
         ContextMenu {
+            id: bookmarkMenu
             // Kept while it closes: the next one held must not change it
             property var mark: list.menuMark
+            onActiveChanged: if (active) list.shownMenu = bookmarkMenu
             MenuItem {
                 text: qsTr("Open episode")
                 onClicked: pageStack.push(Qt.resolvedUrl("pages/EpisodePage.qml"), { episodeId: mark.episodeId })
@@ -308,20 +442,37 @@ SilicaListView {
             }
             MenuItem {
                 text: qsTr("Delete bookmark")
-                onClicked: appWindow.remorseDeleteBookmark(mark.bookmarkId)
+                // (488) A named bookmark has a row of its own for the countdown, a time button not
+                onClicked: {
+                    if (list.menuRow) {
+                        list.menuRow.deleteWithCountdown(mark.bookmarkId)
+                    } else {
+                        appWindow.remorseDeleteBookmark(mark.bookmarkId)
+                    }
+                }
+            }
+            // (490)
+            MenuItem {
+                text: qsTr("Select …")
+                onDelayedClick: {
+                    list.holdPlace(list.menuCell, list.menuCell.entryRow)
+                    list.selectRequested([mark.bookmarkId])
+                }
             }
         }
     }
     // Set before the menu of a bookmark is opened (only one can be open)
     property var menuMark: ({ episodeId: -1, bookmarkId: -1, position: 0 })
+    property Item menuRow: null      // (488) its row, null for a time button
+    property Item menuCell: null     // (490) the episode it belongs to
 
     // (478) One entry per episode
     delegate: Column {
         id: cell
+        readonly property int entryRow: index
         width: list.width
         readonly property var entry: modelData
-        readonly property bool hidden: entry.folderKey !== undefined && list.grouped && !(list.searching && list.searchText !== "")
-                                       && list.closedFolders.indexOf(entry.folderKey === "" ? "none" : entry.folderKey) >= 0
+        readonly property bool hidden: list.isFolded(entry)
         readonly property bool open: list.isOpen(entry)
 
         // (458) The folder header before the first episode of a folder (from two folders on)
@@ -333,6 +484,7 @@ SilicaListView {
             folderName: cell.entry.folderName
             scope: 1
             closed: cell.hidden
+            menuEnabled: !list.selecting
             count: cell.entry.folderCount
             onToggled: {
                 list._keepTop = false
@@ -360,9 +512,19 @@ SilicaListView {
                 width: parent.width
                 contentHeight: Math.max(Theme.itemSizeMedium, headerText.height + 2 * Theme.paddingMedium)
                 onMenuOpenChanged: if (menuOpen) list._keepTop = false
-                onClicked: pageStack.push(Qt.resolvedUrl("pages/EpisodePage.qml"), { episodeId: cell.entry.episodeId })
+                // (490) In a selection: marks all bookmarks of the episode
+                readonly property bool marked: list.isEpisodeMarked(cell.entry)
+                highlighted: down || menuOpen || marked
+                onClicked: {
+                    if (!list.selecting) {
+                        pageStack.push(Qt.resolvedUrl("pages/EpisodePage.qml"), { episodeId: cell.entry.episodeId })
+                    } else {
+                        list.selection.toggleList(list.idsOf(cell.entry))
+                    }
+                }
                 // (458) The folder is one for the favorite and all bookmarks of the episode
-                menu: Component {
+                menu: list.selecting ? null : headerMenu
+                property Component headerMenu: Component {
                     ContextMenu {
                         MenuItem {
                             text: qsTr("Open episode")
@@ -377,6 +539,25 @@ SilicaListView {
                         MenuItem {
                             text: qsTr("Share all bookmarks of the episode …")
                             onClicked: appWindow.shareEpisodeBookmarks(cell.entry.episodeId)
+                        }
+                        // (490) All bookmarks of the episode marked
+                        MenuItem {
+                            text: qsTr("Select …")
+                            onDelayedClick: {
+                                list.holdPlace(cell, cell.entryRow)
+                                list.selectRequested(list.idsOf(cell.entry))
+                            }
+                        }
+                        // All of them, also those a search or filter hides
+                        MenuItem {
+                            text: qsTr("Delete all bookmarks of this episode")
+                            onDelayedClick: appWindow.remorseDeleteBookmarks(
+                                                core.bookmarkIdsOfEpisode(cell.entry.episodeId), cell.entry.episodeTitle)
+                        }
+                        MenuItem {
+                            text: qsTr("Delete all bookmarks of this podcast")
+                            onDelayedClick: appWindow.remorseDeleteBookmarks(
+                                                core.bookmarkIdsOfPodcast(cell.entry.podcastId), cell.entry.podcastTitle)
                         }
                     }
                 }
@@ -394,8 +575,8 @@ SilicaListView {
                     anchors {
                         left: headerCover.right
                         leftMargin: Theme.paddingMedium
-                        right: parent.right
-                        rightMargin: Theme.horizontalPageMargin
+                        right: list.selecting ? headerMark.left : parent.right
+                        rightMargin: list.selecting ? Theme.paddingMedium : Theme.horizontalPageMargin
                         verticalCenter: parent.verticalCenter
                     }
                     Label {
@@ -415,12 +596,22 @@ SilicaListView {
                         color: Theme.secondaryColor
                     }
                 }
+                SelectionMark {
+                    id: headerMark
+                    visible: list.selecting
+                    anchors {
+                        right: parent.right
+                        rightMargin: Theme.horizontalPageMargin
+                        verticalCenter: parent.verticalCenter
+                    }
+                    marked: episodeHeader.marked
+                }
             }
 
             // (478) Folded with many bookmarks; the row stays to fold it again
             BackgroundItem {
                 id: foldRow
-                visible: list.foldEpisodes && cell.entry.count >= 3 && !(list.searching && list.searchText !== "")
+                visible: !list.selecting && list.foldEpisodes && cell.entry.count >= 3 && !(list.searching && list.searchText !== "")
                 width: parent.width
                 height: Theme.itemSizeExtraSmall
                 onClicked: {
@@ -462,12 +653,20 @@ SilicaListView {
                         model: cell.open ? cell.entry.times : []
                         Chip {
                             readonly property bool playingHere: list.playsAt(modelData)
-                            text: (playingHere ? "▶ " : "") + TimeFormat.clock(modelData.position)
-                            on: playingHere
+                            readonly property bool marked: list.isMarked(modelData)
+                            text: (list.selecting ? (marked ? "✓ " : "") : playingHere ? "▶ " : "")
+                                  + TimeFormat.clock(modelData.position)
+                            on: list.selecting ? marked : playingHere
                             holdable: true
-                            onClicked: list.play(modelData)
+                            onClicked: list.tapMark(modelData)
                             onHeld: {
+                                if (list.selecting) {
+                                    list.selection.range(modelData.bookmarkId)
+                                    return
+                                }
+                                list.menuCell = cell
                                 list.menuMark = modelData
+                                list.menuRow = null
                                 timesRow.openMenu()
                             }
                         }
@@ -484,12 +683,31 @@ SilicaListView {
                     contentHeight: Math.max(Theme.itemSizeSmall, textColumn.height + 2 * Theme.paddingSmall)     // (457) compact
                     readonly property bool playingHere: list.playsAt(modelData)
                     openMenuOnPressAndHold: false
+                    readonly property bool marked: list.isMarked(modelData)     // (490)
+                    highlighted: down || menuOpen || marked
                     onPressAndHold: {
+                        if (list.selecting) {
+                            list.selection.range(modelData.bookmarkId)
+                            return
+                        }
+                        list.menuCell = cell
                         list.menuMark = modelData
+                        list.menuRow = row
                         openMenu()
                     }
-                    onClicked: list.play(modelData)
+                    onClicked: list.tapMark(modelData)
                     menu: markMenu
+                    function deleteWithCountdown(bookmarkId) {
+                        var countdown = remorseAction(qsTr("Deleting bookmark"), appWindow.deleteBookmarkAction(bookmarkId))
+                        list.countdownRows = list.countdownRows.concat([countdown])
+                        ranCountdown.target = countdown
+                    }
+                    // (488) Deleted, but the reload waits for another row: not shown again
+                    Connections {
+                        id: ranCountdown
+                        target: null
+                        onTriggered: row.hidden = true
+                    }
 
                     Column {
                         id: textColumn
@@ -497,8 +715,8 @@ SilicaListView {
                             left: parent.left
                             // Indented under the episode header (its cover)
                             leftMargin: list.indent
-                            right: parent.right
-                            rightMargin: Theme.horizontalPageMargin
+                            right: list.selecting ? rowMark.left : parent.right
+                            rightMargin: list.selecting ? Theme.paddingMedium : Theme.horizontalPageMargin
                             verticalCenter: parent.verticalCenter
                         }
                         // (255) The bookmark ribbon
@@ -533,6 +751,16 @@ SilicaListView {
                             font.pixelSize: Theme.fontSizeExtraSmall
                             color: row.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
                         }
+                    }
+                    SelectionMark {
+                        id: rowMark
+                        visible: list.selecting
+                        anchors {
+                            right: parent.right
+                            rightMargin: Theme.horizontalPageMargin
+                            verticalCenter: parent.verticalCenter
+                        }
+                        marked: row.marked
                     }
                 }
             }

@@ -241,7 +241,7 @@ Page {
                 // (248) With the number, and a countdown (a podcast can have
                 // hundreds of unplayed episodes)
                 text: qsTr("Add unplayed to the playlist (%1)").arg(page.podcast ? core.queuePodcastCount(page.podcastId) : 0)
-                onClicked: remorse.execute(qsTr("Adding %n episodes to the playlist", "", core.queuePodcastCount(page.podcastId)),
+                onClicked: remorse.run(qsTr("Adding %n episodes to the playlist", "", core.queuePodcastCount(page.podcastId)),
                                            function() { core.queuePodcast(page.podcastId) })
             }
             MenuItem {
@@ -844,7 +844,7 @@ Page {
     }
 
     // (248) Countdown of "Add unplayed to the playlist"
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
     }
 }

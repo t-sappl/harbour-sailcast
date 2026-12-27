@@ -51,9 +51,9 @@ Page {
         if (core.syncConfigured) {
             // (413, code review) the account, the password and unsent changes
             // go at once: a few seconds to take it back
-            remorse.execute(qsTr("Removing the account and unsent changes"), function() {
+            remorse.run(qsTr("Removing the account and unsent changes"), function() {
                 page.applyBackend(index)
-            }, 6000)
+            }, 6000, "backend " + index)
             return
         }
         applyBackend(index)
@@ -122,7 +122,7 @@ Page {
         onSyncingChanged: page.lastSyncText = page.lastSync()
     }
 
-    RemorsePopup {
+    CountdownPopup {
         id: remorse
         // Cancelled: the box shows the type that is still in use again
         onCanceled: backendBox.currentIndex = page._shownBackend
@@ -372,7 +372,7 @@ Page {
                     visible: core.syncConfigured
                     text: qsTr("Remove account")
                     enabled: !core.syncing
-                    onClicked: remorse.execute(qsTr("Removing the sync account"), function() {
+                    onClicked: remorse.run(qsTr("Removing the sync account"), function() {
                         core.removeSyncAccount()
                         secretStore.remove("sync-password")
                         serverField.text = ""

@@ -586,7 +586,7 @@ Two pages asked the same question, and the way from one to the other ended at th
 On "Share my podcasts" the button was at the end of a long page of choices. The choices have good defaults; the button and what it wrote come first.
 
 ## One name: "Unsubscribe" (481, 1.8)
-The settings and "Not updated" said "Stop following", the page behind them "Unsubscribe". Both say "Unsubscribe …" now; from these two ways "Keep it" is still preselected. On that page alone the button that acts is filled red.
+The settings and "Not updated" said "Stop following", the page behind them "Unsubscribe". Both say "Unsubscribe …" now; from these two ways "Keep it" is still preselected. The button that acts on that page is filled red, and since 488 (1.8.2) so is "Unsubscribe …" in the podcast settings, where it was too easy to overlook as an outline pill (all other destructive actions stay outlined).
 
 ## The name offered for a new folder (481, 1.8)
 A single folder of files is usually one talk or one album inside a folder that names the group, so that name is offered. A folder with subfolders is the group itself.
@@ -602,3 +602,30 @@ A path segment "private" makes an address private. UUIDs in general do not: many
 
 ## Wrap instead of fade (482, 1.8)
 At large font sizes rows wrap rather than fade out. Where Silica gives no choice (the value of a ComboBox), the text is shorter.
+
+## A second countdown carries out the first (488, 1.8.2)
+Silica's popup only swaps what it will do when asked again while it counts: the first deletion never happened. All countdowns over a page go through one small component (`CountdownPopup`) that carries the waiting action out before it starts the next one. Not chosen: a queue of countdowns (the person would wait for something already decided).
+
+## Where the countdown stands (488, 1.8.2)
+"Delete download" and "Delete bookmark" count down on the row itself (tap to undo there), because the row says what goes. Where there is no row of its own (episode page, player, transcript, bookmark time buttons), for the episode in the player (question first) and for several at once the countdown stays over the page. "Remove from playlist/list" stays immediate. A row countdown runs at once when the page is left or the row is rebuilt.
+
+## Many at once, in portions (488, 1.8.2)
+Deleting many downloads in one go froze the app. The work goes on in portions of a few tens of milliseconds, one database transaction each; the lists are read again once at the end; if it takes a moment, "3 of 19" stands over the screen and nothing else can be started. Closing the app leaves the rest downloaded. A restore waits. Meant for the later bulk actions too.
+
+## Keep downloads automatically (488, 1.8.2)
+A feed that only offers its newest episodes loses the older ones for good; "Keep downloads …" only takes what is there at that moment. The switch per podcast (off) keeps each download when it finishes, exactly as "Keep download" does, also older episodes loaded by hand. It acts only at that moment: existing downloads are untouched and "Stop keeping" for one episode holds. While the episode is in the player it waits (protected) and is kept afterwards, without a message per episode.
+
+## "…" only when something follows (488, 1.8.2)
+"Keep download" has the dots only when the file would move (a page asks first); a file on the memory card or in the Music folder is kept at once.
+
+## Several at once on the Downloads page (489, 1.8.2)
+"Keep several …" and "Stop keeping several …" work like "Delete several …"; the bar offers only the chosen action, so keeping never turns into deleting by a slip. "Stop keeping" can also delete the downloads (off by default, with a warning for archive copies).
+
+## Card downloads are written in the background (489, 1.8.2)
+A memory card can take seconds for a small write. The files are therefore written by a thread of their own; a slow card slows the download, not the app.
+
+## One "Select …", the actions in the bar (490, 1.8.2)
+One menu entry per action made the context menus too long. "Select …" marks the row; the bottom bar offers every fitting action with the number it really takes.
+
+## Several at once in lists and Saved (490, 1.8.2)
+Playlist, own lists and Saved use the same selection as Downloads. Moving bookmarks to a folder moves the whole episode, since favorite and bookmarks share one folder; deleting several removes only the marked bookmarks. "Delete all" says how many and counts down.

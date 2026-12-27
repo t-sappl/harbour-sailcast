@@ -3,11 +3,13 @@
 #define DOWNLOADMANAGER_H
 
 #include <functional>
+#include "cardwriter.h"
 #include "database.h"
 #include <QHash>
 #include <QSet>
 #include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
@@ -362,6 +364,11 @@ private slots:
                             int failed, qint64 bytes, int reason);
     // (389) A worker closed the file of a card download and put it in place
     void onCardPartEnded(qint64 episodeId);                             // (473)
+    // (489) From the thread that writes to the card
+    void onPartOpened(qint64 token, qint64 episodeId, bool ok, qint64 size, int error, int problems);
+    void onPartWritten(qint64 token, qint64 episodeId);
+    void onPartWriteFailed(qint64 token, qint64 episodeId, int problems);
+    void onPartFinished(qint64 token, qint64 episodeId, bool ok, int fd, int problems);
     void onCardPartsFound(int generation, const QStringList &paths);
     void onCardPartsRemoved();
     void onCardFinished(qint64 episodeId, int result, const QString &target, qint64 closeMs, qint64 renameMs);
@@ -377,7 +384,6 @@ private:
     friend class CardDeleteJob;
     friend class CardFinishJob;
     friend class CardRemoveJob;
-    friend class CardPartEndJob;
     friend class CardPartsJob;
     QSharedPointer<VerifyShared> m_verifyShared;
     QThreadPool *m_verifyPool = nullptr;
@@ -399,7 +405,7 @@ private:
     void startOnVerifyPool(QRunnable *job);
     // (473) Downloads to a card whose ".part" is being closed or removed: episode id -> target
     QHash<qint64, QString> m_ending;
-    QThreadPool *m_endPool = nullptr;
+    CardWriter *m_writer = nullptr;       // (489)
     QList<CardEntry> m_removeAfterEnd;
     bool m_rescanning = false;
     qint64 m_rescanPodcast = 0;     // the podcast of the running rescan (<= 0: all)
@@ -449,7 +455,8 @@ private:
         // seconds on a card (vfat "flush"), so a worker does it
         bool finishing = false;
         bool cancelRequested = false;   // cancel() came while finishing: the finished file goes
-        qint64 flushMs = 0;
+        qint64 flushMs = 0;                 // waiting until all was written
+        qint64 startedFlushAt = 0;
         qint64 closeMs = 0;
         qint64 renameMs = 0;
         qint64 lastProgressMs = 0;  // (389) progress signals at most 4 per second
@@ -457,7 +464,12 @@ private:
         qint64 resumeFrom = 0;
         qint64 total = 0;
         int status = 0;
-        QFile *file = nullptr;
+        QFile *file = nullptr;              // on the phone
+        CardWriter::FilePtr card;           // (489) on a memory card: written by m_writer
+        bool opening = false;               // (489) waiting for the writer to open it
+        bool paused = false;                // (489) the card is slow: nothing is taken from the network
+        bool writeError = false;            // (489) writing to the card failed
+        QPointer<QTimer> stall;
         QNetworkReply *reply = nullptr;
     };
     typedef QSharedPointer<Job> JobPtr;
@@ -478,18 +490,22 @@ private:
     void start(const Queued &queued);
     void putBack(const JobPtr &job, qint64 notBefore = 0);                                            // (478)
     void send(const JobPtr &job);
-    void onReadyRead(const JobPtr &job);
+    // (489) "all": the reply is done, everything is taken
+    void onReadyRead(const JobPtr &job, bool all = false);
+    // (489) The job of this file, when it is still the current one
+    JobPtr cardJob(qint64 token, qint64 episodeId) const;
     void onFinished(const JobPtr &job);
     void onFeedUpdated(qint64 podcastId);
     void succeed(const JobPtr &job);
     void fail(const JobPtr &job, const QString &error);
     void closeFile(const JobPtr &job);
-    void endPart(qint64 episodeId, const QString &target, QFile *file, const QString &path, bool remove);
+    void endPart(qint64 episodeId, const QString &target, const QString &path);
     void endCardPart(const JobPtr &job, const QString &path, bool remove);      // (473)
     void done(const JobPtr &job);
     // (380) The checks of start() for a target on a memory card
     bool prepareCardTarget(const JobPtr &job, qint64 fileSize, QString *error);
     void logCardTiming(const JobPtr &job, const char *result) const;
+    void logCardStats(const JobPtr &job) const;     // (489) from the writer into the job
     // (review 380) The path is on a memory card by its name alone (also
     // without the card class: the CLI)
     static bool onCardByName(const QString &path);
