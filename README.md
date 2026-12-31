@@ -54,6 +54,8 @@ Harpoon, choose "Add app" and scan this code, or enter
 Sailcast is also in
 [SailfishOS:Chum](https://sailfishos-chum.github.io/apps/harbour-sailcast/):
 install it with the Chum app; updates come through Chum.
+**Until 1.9, the Chum build has no search by name (enter the feed address
+instead).**
 
 Take updates from one place only, Harpoon or Chum, so the two do not replace
 each other's package.
