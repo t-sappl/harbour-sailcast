@@ -44,17 +44,18 @@ Nextcloud with the app **GPodder Sync** or a gpodder.net compatible server.
 
 ## Install and update
 
-Sailcast is in [SailfishOS:Chum](https://sailfishos-chum.github.io/apps/harbour-sailcast/):
-install it with the Chum app; updates come through Chum.
-
-You can also use [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon), which
-installs apps straight from their releases and keeps them up to date. In
+The easiest way is [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon),
+which installs apps straight from their releases and keeps them up to date. In
 Harpoon, choose "Add app" and scan this code, or enter
 `https://github.com/t-sappl/harbour-sailcast`.
 
 <img src="screenshots/add-to-harpoon.png" alt="QR code to add Sailcast to Harpoon" width="180">
 
-Take updates from one place only, Chum or Harpoon, so the two do not replace
+Sailcast is also in
+[SailfishOS:Chum](https://sailfishos-chum.github.io/apps/harbour-sailcast/):
+install it with the Chum app; updates come through Chum.
+
+Take updates from one place only, Harpoon or Chum, so the two do not replace
 each other's package.
 
 Packages for every release are also on the
